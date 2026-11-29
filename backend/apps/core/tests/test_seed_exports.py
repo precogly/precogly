@@ -25,7 +25,6 @@ from apps.threat_models.models import ThreatModel
 from apps.threat_models.tmbom import TmBomAdapter
 from apps.threat_models.tmbom.testing import assert_valid_tmbom
 
-
 # A threat model that exists before `seed` runs, so the pack-scope checks can
 # tell a pre-existing record apart from anything seed creates. `seed` must leave
 # it alone.
@@ -56,9 +55,9 @@ class SeededModelsExportTests(TestCase):
         }
         # The pre-existing model is not one of seed's samples.
         seeded_names = set(
-            ThreatModel.objects.exclude(
-                organization=self.preexisting_org
-            ).values_list("name", flat=True)
+            ThreatModel.objects.exclude(organization=self.preexisting_org).values_list(
+                "name", flat=True
+            )
         )
         self.assertEqual(seeded_names, expected_names)
 
