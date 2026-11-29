@@ -10,7 +10,7 @@ user is doing is cutting off an application that can currently act as them, and
 the copy says that, along with the one thing they need in order to decide: which
 application.
 
-`authorized_token` is the view's own object. The form posts to the empty action
+`object` is the view's access token. The form posts to the empty action
 deliberately, as in the template this replaces: the URL carries the token's
 primary key.
 {% endcomment %}
@@ -18,7 +18,7 @@ primary key.
 {% block title %}Revoke access · Precogly{% endblock %}
 
 {% block heading %}
-  <h1 class="leading-none font-semibold">Revoke access for {{ authorized_token.application }}?</h1>
+  <h1 class="leading-none font-semibold">Revoke access for {{ object.application }}?</h1>
   <p class="text-muted-foreground text-sm">
     It will no longer be able to act on your behalf in Precogly. Anything it has
     already done stays. You can authorize it again at any time.
