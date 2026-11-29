@@ -77,14 +77,14 @@ const nodeTypeConfig: Record<
   DiagramNodeType,
   { label: string; icon: React.ComponentType<{ className?: string }>; color: string }
 > = {
-  process: { label: 'Process', icon: Cog, color: 'text-blue-600' },
-  datastore: { label: 'Data Store', icon: Database, color: 'text-purple-600' },
-  humanActor: { label: 'Human Actor', icon: User, color: 'text-green-600' },
-  systemActor: { label: 'System Actor', icon: Server, color: 'text-slate-600' },
-  trustZone: { label: 'Zone', icon: Shield, color: 'text-orange-600' },
-  systemScope: { label: 'System Scope', icon: Box, color: 'text-gray-600' },
-  stickyNote: { label: 'Sticky Note', icon: Box, color: 'text-amber-700' },
-  table: { label: 'Table', icon: Table, color: 'text-sky-700' },
+  process: { label: 'Process', icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
+  datastore: { label: 'Data Store', icon: Database, color: 'text-purple-600 dark:text-purple-400' },
+  humanActor: { label: 'Human Actor', icon: User, color: 'text-green-600 dark:text-green-400' },
+  systemActor: { label: 'System Actor', icon: Server, color: 'text-slate-600 dark:text-muted-foreground' },
+  trustZone: { label: 'Zone', icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
+  systemScope: { label: 'System Scope', icon: Box, color: 'text-gray-600 dark:text-muted-foreground' },
+  stickyNote: { label: 'Sticky Note', icon: Box, color: 'text-amber-700 dark:text-amber-300' },
+  table: { label: 'Table', icon: Table, color: 'text-sky-700 dark:text-sky-300' },
 }
 
 /** The "use the default" item of the kind select; Radix Select refuses an empty value. */
@@ -247,7 +247,7 @@ function DataAssetsSection({
       <Separator />
       <div className="space-y-2">
         <Label className="flex items-center gap-1.5">
-          <Database className="h-3.5 w-3.5 text-purple-600" />
+          <Database className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
           Data Assets
           {componentDataAssets.length > 0 && (
             <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
@@ -284,7 +284,7 @@ function DataAssetsSection({
                     title="Encrypted"
                   />
                   {cda.encrypted ? (
-                    <Lock className="h-3 w-3 text-green-600" />
+                    <Lock className="h-3 w-3 text-green-600 dark:text-green-400" />
                   ) : (
                     <LockOpen className="h-3 w-3 text-muted-foreground" />
                   )}
@@ -942,7 +942,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                   <Separator />
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1.5">
-                      <ShieldCheck className="h-3.5 w-3.5 text-orange-600" />
+                      <ShieldCheck className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
                       Boundaries
                     </Label>
                     <div className="space-y-1">
@@ -959,7 +959,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                             className="flex items-center gap-2 p-2 rounded-md bg-muted/50 text-sm"
                           >
                             <ArrowRight
-                              className={`h-3 w-3 text-orange-600 ${isSource ? '' : 'rotate-180'}`}
+                              className={`h-3 w-3 text-orange-600 ${isSource ? '' : 'rotate-180'} dark:text-orange-400`}
                             />
                             <span className="text-muted-foreground">
                               {isSource ? 'To' : 'From'}:
@@ -1076,11 +1076,11 @@ export const NodeEditPanel = memo(function NodeEditPanel({
               <Label className="text-muted-foreground">Contained In</Label>
               <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
                 {parentNode.type === 'trustZone' ? (
-                  <Shield className="h-4 w-4 text-orange-600" />
+                  <Shield className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                 ) : parentNode.type === 'process' ? (
-                  <Cog className="h-4 w-4 text-blue-600" />
+                  <Cog className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 ) : (
-                  <Box className="h-4 w-4 text-gray-600" />
+                  <Box className="h-4 w-4 text-gray-600 dark:text-muted-foreground" />
                 )}
                 <span className="text-sm font-medium">{parentNode.data.label}</span>
               </div>
@@ -1122,7 +1122,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-amber-500" />
+              <AlertTriangle className="h-5 w-5 text-amber-500 dark:text-amber-400" />
               Change Technology?
             </AlertDialogTitle>
             <AlertDialogDescription>

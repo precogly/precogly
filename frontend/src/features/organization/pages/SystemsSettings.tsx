@@ -199,7 +199,7 @@ export function SystemsSettings() {
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm text-muted-foreground">
                 {deleteConflict ? (
-                  <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-red-800">
+                  <div className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
                     <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                     <div>
                       <p>

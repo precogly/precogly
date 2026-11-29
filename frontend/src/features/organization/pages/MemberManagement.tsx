@@ -48,8 +48,8 @@ const roleLabels: Record<string, string> = {
 }
 
 const roleColors: Record<string, string> = {
-  security_team: 'bg-blue-100 text-blue-800',
-  member: 'bg-gray-100 text-gray-800',
+  security_team: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+  member: 'bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300',
 }
 
 export function MemberManagement() {
@@ -263,7 +263,7 @@ export function MemberManagement() {
                           </SelectContent>
                         </Select>
                       ) : (
-                        <Badge className={roleColors[member.role] ?? 'bg-gray-100'}>
+                        <Badge className={roleColors[member.role] ?? 'bg-gray-100 dark:bg-gray-950'}>
                           {roleLabels[member.role] ?? member.role}
                         </Badge>
                       )}

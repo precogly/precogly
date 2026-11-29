@@ -84,8 +84,8 @@ export function ResetPassword() {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <div className="flex justify-center mb-4">
-              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-                <CheckCircle2 className="h-6 w-6 text-green-600" />
+              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center dark:bg-green-950">
+                <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
               </div>
             </div>
             <CardTitle>Password reset successful</CardTitle>

@@ -93,13 +93,13 @@ export function getStrideFromTaxonomy(entries?: TaxonomyEntry[]): STRIDECategory
 
 // Taxonomy-agnostic color configuration per taxonomy slug
 export const TAXONOMY_COLOR_CONFIG: Record<string, { bg: string; text: string; border: string }> = {
-  capec: { bg: 'bg-cyan-50', text: 'text-cyan-700', border: 'border-cyan-200' },
-  cwe: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-  'mitre-attack': { bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200' },
-  'mitre-attack-ics': { bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
+  capec: { bg: 'bg-cyan-50 dark:bg-cyan-950', text: 'text-cyan-700 dark:text-cyan-300', border: 'border-cyan-200 dark:border-cyan-800' },
+  cwe: { bg: 'bg-amber-50 dark:bg-amber-950', text: 'text-amber-700 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-800' },
+  'mitre-attack': { bg: 'bg-indigo-50 dark:bg-indigo-950', text: 'text-indigo-700 dark:text-indigo-300', border: 'border-indigo-200 dark:border-indigo-800' },
+  'mitre-attack-ics': { bg: 'bg-rose-50 dark:bg-rose-950', text: 'text-rose-700 dark:text-rose-300', border: 'border-rose-200 dark:border-rose-800' },
 }
 
-const TAXONOMY_COLOR_FALLBACK = { bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-slate-200' }
+const TAXONOMY_COLOR_FALLBACK = { bg: 'bg-slate-50 dark:bg-slate-950', text: 'text-slate-600 dark:text-slate-400', border: 'border-slate-200 dark:border-slate-800' }
 
 /**
  * Returns a human-readable display label for a taxonomy entry.

@@ -241,7 +241,7 @@ export function AIProviderSettings() {
                       <div className="flex items-center gap-2">
                         {provider.name}
                         {provider.isDefault && (
-                          <Badge className="bg-blue-100 text-blue-800 gap-1">
+                          <Badge className="bg-blue-100 text-blue-800 gap-1 dark:bg-blue-950 dark:text-blue-300">
                             <Star className="h-3 w-3" />
                             Default
                           </Badge>
@@ -254,16 +254,16 @@ export function AIProviderSettings() {
                     </TableCell>
                     <TableCell>
                       {provider.hasApiKey ? (
-                        <Badge className="bg-green-100 text-green-800">Set</Badge>
+                        <Badge className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">Set</Badge>
                       ) : (
-                        <Badge className="bg-gray-100 text-gray-800">None</Badge>
+                        <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300">None</Badge>
                       )}
                     </TableCell>
                     <TableCell>
                       {provider.enabled ? (
-                        <Badge className="bg-green-100 text-green-800">Enabled</Badge>
+                        <Badge className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">Enabled</Badge>
                       ) : (
-                        <Badge className="bg-gray-100 text-gray-800">Disabled</Badge>
+                        <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300">Disabled</Badge>
                       )}
                     </TableCell>
                     <TableCell>

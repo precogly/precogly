@@ -278,10 +278,10 @@ export function RiskDetailPanel({
                     variant="outline"
                     className={
                       threat.status === 'mitigated'
-                        ? 'bg-green-50 text-green-700'
+                        ? 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300'
                         : threat.status === 'addressable'
-                          ? 'bg-amber-50 text-amber-700'
-                          : 'bg-red-50 text-red-700'
+                          ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300'
+                          : 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300'
                     }
                   >
                     {threat.status}

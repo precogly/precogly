@@ -239,12 +239,12 @@ export function ReviewCard({ threatModelId, threatModelName, isSecurityTeam }: R
       {!isLoading && (approvalState === 'changed' || (reviewState?.reviewDue && reviewState.validUntil) || sourceApproval) && (
         <div className="mt-2 space-y-1">
           {approvalState === 'changed' && (
-            <p className="text-xs text-amber-700">
+            <p className="text-xs text-amber-700 dark:text-amber-300">
               The content differs from what was approved. Approve again or undo the change.
             </p>
           )}
           {reviewState?.reviewDue && reviewState.validUntil && (
-            <p className="text-xs text-red-700">Review due since {formatReviewDate(reviewState.validUntil)}.</p>
+            <p className="text-xs text-red-700 dark:text-red-300">Review due since {formatReviewDate(reviewState.validUntil)}.</p>
           )}
           {sourceApproval && (
             <p className="text-xs text-muted-foreground border-l-2 pl-2" data-testid="source-document-approval">

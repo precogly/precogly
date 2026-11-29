@@ -139,7 +139,7 @@ export function ThreatList({
       <div
         className={cn(
           'group flex items-center gap-1 rounded-md px-2 py-1.5 transition-colors',
-          isOpen ? 'border border-slate-300 bg-slate-100' : 'border border-transparent hover:bg-slate-50'
+          isOpen ? 'border border-slate-300 dark:border-border bg-slate-100 dark:bg-muted' : 'border border-transparent hover:bg-slate-50 dark:hover:bg-accent'
         )}
         data-threat-number={threat.displayNumber}
         data-selected={threat.id === selectedThreatId ? 'true' : undefined}
@@ -210,7 +210,7 @@ export function ThreatList({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 shrink-0 text-xs text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+            className="h-7 shrink-0 text-xs text-blue-600 hover:bg-blue-50 hover:text-blue-700 dark:text-blue-400 dark:hover:bg-blue-950 dark:hover:text-blue-300"
             onClick={() => onUpdateTriageStatus(threat.id, 'open')}
           >
             Reopen
@@ -273,7 +273,7 @@ export function ThreatList({
               >
                 <div className="flex items-center gap-2">
                   <span className="font-medium">Triaged threats</span>
-                  <Badge variant="outline" className="bg-slate-100 text-xs">
+                  <Badge variant="outline" className="bg-slate-100 dark:bg-muted text-xs">
                     {triagedThreats.length}
                   </Badge>
                 </div>

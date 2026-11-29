@@ -1,3 +1,4 @@
+import { ThemeMenu } from '@/components/ThemeMenu'
 /**
  * Public view for threat models shared via magic link.
  * No authentication required. Shows read-only view of threat model data.
@@ -66,7 +67,7 @@ export function SharedThreatModelView() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto" />
           <p className="mt-4 text-muted-foreground">Loading threat model...</p>
@@ -77,7 +78,10 @@ export function SharedThreatModelView() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
+        <div className="fixed right-3 top-3">
+          <ThemeMenu />
+        </div>
         <Card className="max-w-md w-full mx-4">
           <CardContent className="pt-6">
             <div className="text-center">
@@ -139,11 +143,11 @@ export function SharedThreatModelView() {
   const dfds = tm.dfds ?? []
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       {/* Header */}
-      <header className="bg-white border-b sticky top-0 z-10">
+      <header className="bg-background border-b sticky top-0 z-10">
         <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Lock className="h-5 w-5 text-muted-foreground" />
               <span className="font-semibold">Precogly</span>
@@ -152,7 +156,7 @@ export function SharedThreatModelView() {
                 Read Only
               </Badge>
               {savedToAccount && (
-                <Badge variant="secondary" className="ml-1 bg-green-100 text-green-700">
+                <Badge variant="secondary" className="ml-1 bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300">
                   <Bookmark className="h-3 w-3 mr-1" />
                   Saved to your account
                 </Badge>
@@ -172,6 +176,7 @@ export function SharedThreatModelView() {
                   Go to Dashboard
                 </Link>
               )}
+              <ThemeMenu />
             </div>
           </div>
         </div>
@@ -209,7 +214,7 @@ export function SharedThreatModelView() {
                   <Shield className="h-4 w-4" />
                   Threat Analysis
                   {threatStats.exposed > 0 && (
-                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-red-100 text-red-700 rounded-full">
+                    <span className="ml-1 px-1.5 py-0.5 text-xs bg-red-100 text-red-700 rounded-full dark:bg-red-950 dark:text-red-300">
                       {threatStats.exposed}
                     </span>
                   )}
@@ -231,7 +236,7 @@ export function SharedThreatModelView() {
                       return (
                         <div key={item.id} className="flex items-center gap-2">
                           {isChecked ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />
+                            <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0 dark:text-green-400" />
                           ) : (
                             <Circle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                           )}
@@ -440,7 +445,7 @@ export function SharedThreatModelView() {
                               <h4 className="font-medium">
                                 {dfd.name}
                                 {dfd.isPrimary ? (
-                                  <span className="ml-2 text-xs text-green-600 font-medium">(Primary)</span>
+                                  <span className="ml-2 text-xs text-green-600 font-medium dark:text-green-400">(Primary)</span>
                                 ) : (
                                   <span className="ml-2 text-xs text-muted-foreground">(Reference)</span>
                                 )}
@@ -512,7 +517,7 @@ export function SharedThreatModelView() {
               <div className="text-center">
                 {isAuthenticated ? (
                   <>
-                    <div className="flex items-center justify-center gap-2 text-green-600 mb-2">
+                    <div className="flex items-center justify-center gap-2 text-green-600 mb-2 dark:text-green-400">
                       <CheckCircle2 className="h-5 w-5" />
                       <span className="font-medium">Saved to your Shared with Me list</span>
                     </div>

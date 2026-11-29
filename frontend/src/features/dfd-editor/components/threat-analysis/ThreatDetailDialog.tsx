@@ -135,7 +135,7 @@ function ThreatDetailContent({
                 {onSelectTarget && !isShownTarget ? (
                   <button
                     type="button"
-                    className="text-blue-600 hover:underline"
+                    className="text-blue-600 hover:underline dark:text-blue-400"
                     onClick={() => {
                       onClose()
                       onSelectTarget(targetAsSelection)
@@ -211,7 +211,7 @@ function ThreatDetailContent({
       </DialogHeader>
 
       {threat.libraryMismatch && (
-        <div className="flex items-center gap-1 text-xs text-amber-700">
+        <div className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-300">
           <AlertTriangle className="h-3 w-3 shrink-0" />
           The library no longer lists this threat here. It was kept because it has been edited.
         </div>
@@ -232,8 +232,8 @@ function ThreatDetailContent({
           </SelectContent>
         </Select>
         {pendingTriageStatus && (
-          <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-2">
-            <div className="text-xs font-medium text-amber-800">
+          <div className="space-y-2 rounded-md border border-amber-200 bg-amber-50 p-2 dark:border-amber-800 dark:bg-amber-950">
+            <div className="text-xs font-medium text-amber-800 dark:text-amber-300">
               Rationale for {TRIAGE_STATUSES.find((entry) => entry.value === pendingTriageStatus)?.label}:
             </div>
             <input
@@ -286,7 +286,7 @@ function ThreatDetailContent({
         <Button
           variant="ghost"
           size="sm"
-          className="gap-1 text-destructive hover:bg-red-50 hover:text-destructive"
+          className="gap-1 text-destructive hover:bg-red-50 hover:text-destructive dark:hover:bg-red-950"
           onClick={() => onRequestDelete(threat)}
         >
           <Trash2 className="h-3.5 w-3.5" />

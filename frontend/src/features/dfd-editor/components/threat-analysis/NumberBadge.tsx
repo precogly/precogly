@@ -13,8 +13,8 @@ interface NumberBadgeProps {
 export function NumberBadge({ number, className, onClick, title }: NumberBadgeProps) {
   if (!number) return null
   const classes = cn(
-    'inline-flex shrink-0 items-center rounded border border-slate-300 bg-slate-50 px-1 font-mono text-[10px] leading-4 text-slate-700',
-    onClick && 'cursor-pointer hover:bg-slate-200',
+    'inline-flex shrink-0 items-center rounded border border-slate-300 dark:border-border bg-slate-50 dark:bg-muted px-1 font-mono text-[10px] leading-4 text-slate-700 dark:text-muted-foreground',
+    onClick && 'cursor-pointer hover:bg-slate-200 dark:hover:bg-accent',
     className
   )
   if (onClick) {

@@ -88,19 +88,19 @@ export function ValidationWarningsDialog({
           {/* Errors */}
           {hasErrors && (
             <div className="space-y-2">
-              <h4 className="text-sm font-medium text-red-800">
+              <h4 className="text-sm font-medium text-red-800 dark:text-red-300">
                 Errors ({validationResult.errorCount})
               </h4>
               {validationResult.errors.map((error, index) => (
                 <div
                   key={index}
-                  className="p-3 bg-red-50 border border-red-200 rounded-md"
+                  className="p-3 bg-red-50 border border-red-200 rounded-md dark:bg-red-950 dark:border-red-800"
                 >
                   <div className="flex items-start gap-2">
-                    <XCircle className="h-4 w-4 text-red-600 mt-0.5 shrink-0" />
+                    <XCircle className="h-4 w-4 text-red-600 mt-0.5 shrink-0 dark:text-red-400" />
                     <div className="text-sm">
-                      <p className="text-red-800 font-medium">{error.message}</p>
-                      <p className="text-red-600 mt-1">
+                      <p className="text-red-800 font-medium dark:text-red-300">{error.message}</p>
+                      <p className="text-red-600 mt-1 dark:text-red-400">
                         File: {error.file}
                         {error.reference && <> | Reference: {error.reference}</>}
                       </p>
@@ -128,22 +128,22 @@ export function ValidationWarningsDialog({
           {/* Warnings */}
           {hasWarnings && !onlyWaiting && (
             <div className="space-y-2">
-              <h4 className="text-sm font-medium text-amber-800">
+              <h4 className="text-sm font-medium text-amber-800 dark:text-amber-300">
                 Warnings ({validationResult.warningCount})
               </h4>
               {validationResult.warnings.map((warning, index) => (
                 <div
                   key={index}
-                  className="p-3 bg-amber-50 border border-amber-200 rounded-md"
+                  className="p-3 bg-amber-50 border border-amber-200 rounded-md dark:bg-amber-950 dark:border-amber-800"
                 >
                   <div className="flex items-start gap-2">
-                    <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+                    <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0 dark:text-amber-400" />
                     <div className="text-sm">
-                      <p className="text-amber-800">{warning.message}</p>
-                      <p className="text-amber-600 mt-1">
+                      <p className="text-amber-800 dark:text-amber-300">{warning.message}</p>
+                      <p className="text-amber-600 mt-1 dark:text-amber-400">
                         File: {warning.file} | Field: {warning.field}
                       </p>
-                      <p className="text-amber-700 mt-1 font-medium">
+                      <p className="text-amber-700 mt-1 font-medium dark:text-amber-300">
                         Fix: {warning.suggestion}
                       </p>
                     </div>

@@ -21,21 +21,21 @@ import {
 
 /** The six board columns, in lifecycle order. */
 export const RISK_BOARD_COLUMNS: { status: RiskStatus; label: string; className: string }[] = [
-  { status: 'identified', label: 'Identified', className: 'border-gray-300 bg-gray-50' },
-  { status: 'assessed', label: 'Assessed', className: 'border-blue-300 bg-blue-50' },
-  { status: 'mitigated', label: 'Mitigated', className: 'border-green-300 bg-green-50' },
-  { status: 'accepted', label: 'Accepted', className: 'border-purple-300 bg-purple-50' },
-  { status: 'transferred', label: 'Transferred', className: 'border-yellow-300 bg-yellow-50' },
-  { status: 'retired', label: 'Retired', className: 'border-slate-300 bg-slate-100' },
+  { status: 'identified', label: 'Identified', className: 'border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-950' },
+  { status: 'assessed', label: 'Assessed', className: 'border-blue-300 bg-blue-50 dark:border-blue-700 dark:bg-blue-950' },
+  { status: 'mitigated', label: 'Mitigated', className: 'border-green-300 bg-green-50 dark:border-green-700 dark:bg-green-950' },
+  { status: 'accepted', label: 'Accepted', className: 'border-purple-300 bg-purple-50 dark:border-purple-700 dark:bg-purple-950' },
+  { status: 'transferred', label: 'Transferred', className: 'border-yellow-300 bg-yellow-50 dark:border-yellow-700 dark:bg-yellow-950' },
+  { status: 'retired', label: 'Retired', className: 'border-slate-300 bg-slate-100 dark:border-slate-700 dark:bg-slate-950' },
 ]
 
 export const RISK_STATUS_CLASSES: Record<RiskStatus, string> = {
-  identified: 'bg-gray-100 text-gray-800 border-gray-200',
-  assessed: 'bg-blue-100 text-blue-800 border-blue-200',
-  mitigated: 'bg-green-100 text-green-800 border-green-200',
-  accepted: 'bg-purple-100 text-purple-800 border-purple-200',
-  transferred: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  retired: 'bg-slate-100 text-slate-700 border-slate-200',
+  identified: 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-950 dark:text-gray-300 dark:border-gray-800',
+  assessed: 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
+  mitigated: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
+  accepted: 'bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800',
+  transferred: 'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-800',
+  retired: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800',
 }
 
 export const RISK_STATUS_LABELS: Record<RiskStatus, string> = Object.fromEntries(
@@ -50,9 +50,9 @@ export const RISK_EXPOSURE_LABELS: Record<RiskExposure, string> = {
 }
 
 export const RISK_EXPOSURE_CLASSES: Record<RiskExposure, string> = {
-  exposed: 'bg-red-50 text-red-700 border-red-200',
-  addressable: 'bg-amber-50 text-amber-700 border-amber-200',
-  mitigated: 'bg-green-50 text-green-700 border-green-200',
+  exposed: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800',
+  addressable: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
+  mitigated: 'bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800',
 }
 
 /** The backend's methodology guard text (threat_models/serializers.py validate_scoring_method_change). */

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, Github } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ThemeMenu } from '@/components/ThemeMenu'
 
 const isGuestOnly = import.meta.env.VITE_GUEST_ONLY === 'true'
 
@@ -90,6 +91,7 @@ export function LandingPage() {
             <Github className="h-4 w-4" />
             GitHub
           </a>
+          <ThemeMenu />
         </div>
       </div>
     </div>

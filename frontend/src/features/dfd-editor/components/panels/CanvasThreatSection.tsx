@@ -232,7 +232,7 @@ export function CanvasThreatSection({
                         }}
                       >
                         <span className="text-sm font-medium leading-snug">
-                          <span className="mr-1.5 inline-flex rounded border border-slate-300 bg-slate-50 px-1 font-mono text-[10px] text-slate-700">
+                          <span className="mr-1.5 inline-flex rounded border border-slate-300 dark:border-border bg-slate-50 dark:bg-muted px-1 font-mono text-[10px] text-slate-700 dark:text-muted-foreground">
                             {threat.displayNumber}
                           </span>
                           {threat.threatName || 'Unnamed threat'}
@@ -356,7 +356,7 @@ export function CanvasThreatSection({
                           data-threat-number={threat.displayNumber}
                           onClick={() => setOpenThreatId(threat.id)}
                         >
-                          <span className="inline-flex rounded border border-slate-300 bg-slate-50 px-1 font-mono text-[10px] text-slate-700">
+                          <span className="inline-flex rounded border border-slate-300 dark:border-border bg-slate-50 dark:bg-muted px-1 font-mono text-[10px] text-slate-700 dark:text-muted-foreground">
                             {threat.displayNumber}
                           </span>
                           <span className="min-w-0 flex-1 truncate line-through text-muted-foreground">

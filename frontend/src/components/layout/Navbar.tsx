@@ -11,6 +11,7 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/contexts/AuthContext'
+import { ThemeMenu } from '@/components/ThemeMenu'
 import { TeamSwitcher } from './TeamSwitcher'
 
 const navItems = [
@@ -105,6 +106,8 @@ export function Navbar() {
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+
+        <ThemeMenu />
 
         {/* User Menu */}
         <DropdownMenu>

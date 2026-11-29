@@ -1,3 +1,4 @@
+import { ThemeMenu } from '@/components/ThemeMenu'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useNavigate, useLocation } from 'react-router-dom'
@@ -365,7 +366,7 @@ export function GuestEditorHeader({
             className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Guest</span>
+            <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full dark:bg-amber-950 dark:text-amber-300">Guest</span>
           </button>
           <div className="mr-2 min-w-0 max-w-[240px] shrink">
             {isEditingTitle ? (
@@ -404,7 +405,7 @@ export function GuestEditorHeader({
           )}
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="outline" size="sm" className="bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100" onClick={() => setShowSystemContextModal(true)}>
+              <Button variant="outline" size="sm" className="bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800 dark:hover:bg-teal-950" onClick={() => setShowSystemContextModal(true)}>
                 <Pencil className="h-3.5 w-3.5 mr-1.5" />
                 Add / Edit Context
               </Button>
@@ -527,6 +528,7 @@ export function GuestEditorHeader({
 
           {/* Right-aligned items */}
           <div className="flex items-center gap-2 ml-auto shrink-0">
+            <ThemeMenu />
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="ghost" size="sm" onClick={handleOpen}>

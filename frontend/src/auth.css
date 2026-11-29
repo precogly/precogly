@@ -1,10 +1,8 @@
-/* Stylesheet for the two server-rendered pages in the OAuth authorization flow.
+/* Stylesheet for the server-rendered pages in the OAuth authorization flow.
  *
  * Those pages are Django templates (django-oauth-toolkit's authorize view needs a
  * session, which a client-side JWT cannot establish), so they cannot import from
- * the application. They used to carry a hand-written copy of its palette and a
- * hand-compilation of its Tailwind classes, which drifted — most visibly into a
- * dark mode the application does not have.
+ * the application.
  *
  * This builds the same utilities the application uses, from the same tokens,
  * against the Django templates as the source of class names. The templates can
@@ -28,11 +26,14 @@
  * template. These are the strings from `components/ui/input.tsx` and `label.tsx`,
  * applied by element instead. */
 @layer base {
-  /* The application is light-only (nothing mounts a ThemeProvider), so declare
-   * it: without this a dark-mode browser paints its own canvas and form
-   * controls dark underneath these styles. */
+  * {
+    @apply border-border outline-ring/50;
+  }
   :root {
     color-scheme: light;
+  }
+  :root.dark {
+    color-scheme: dark;
   }
   input[type="checkbox"] {
     @apply size-4;

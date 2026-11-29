@@ -366,7 +366,7 @@ function ContextButton({
       variant="outline"
       className={cn(
         'h-auto py-3 px-4 flex flex-col items-center gap-2 text-center relative',
-        active && 'border-amber-500 border-2 bg-amber-50'
+        active && 'border-amber-500 border-2 bg-amber-50 dark:bg-amber-950'
       )}
       onClick={onClick}
     >
