@@ -15,6 +15,7 @@ import {
   LevelFormat,
 } from 'docx'
 import type { IStylesOptions, INumberingOptions, ISectionPropertiesOptions } from 'docx'
+import { DARK_DIAGRAM_BACKGROUND, type DiagramAppearance } from '@/features/dfd-editor/lib/export-diagram-image'
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -23,7 +24,7 @@ import type { IStylesOptions, INumberingOptions, ISectionPropertiesOptions } fro
 // US Letter, 1" margins — content width 9360 DXA
 export const CONTENT_WIDTH = 9360
 export const CELL_MARGINS = { top: 80, bottom: 80, left: 120, right: 120 }
-export type WordReportAppearance = 'light' | 'dark'
+export type WordReportAppearance = DiagramAppearance
 
 export const WORD_REPORT_COLORS = {
   light: {
@@ -39,7 +40,7 @@ export const WORD_REPORT_COLORS = {
     tableBorder: 'CCCCCC',
   },
   dark: {
-    background: '171B24',
+    background: DARK_DIAGRAM_BACKGROUND.slice(1),
     text: 'F1F4F9',
     heading: 'C5D8FF',
     subheading: '9FC8FF',
@@ -230,9 +231,4 @@ export function createPageProperties(): ISectionPropertiesOptions {
       margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 }, // 1" margins
     },
   }
-}
-
-/** Keep the original diagram colors readable on a dark document page. */
-export function diagramShading(appearance: WordReportAppearance) {
-  return appearance === 'dark' ? { fill: 'FFFFFF', type: ShadingType.CLEAR } : undefined
 }

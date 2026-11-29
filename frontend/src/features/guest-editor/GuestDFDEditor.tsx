@@ -57,7 +57,7 @@ function GuestDFDEditorContent() {
     notationStyle,
     exportImageRef,
     captureImageRef,
-    onCacheImage,
+    clearCachedDiagramImages,
     showComponentPanel,
     setShowComponentPanel,
     exportDialogOpen,
@@ -184,14 +184,14 @@ function GuestDFDEditorContent() {
 
   // Register capture image handler so the header can capture PNG bytes for the Word report
   useEffect(() => {
-    captureImageRef.current = async (): Promise<Uint8Array | null> => {
+    captureImageRef.current = async (appearance): Promise<Uint8Array | null> => {
       if (!reactFlowWrapper.current || nodes.length === 0) return null
-      return captureDiagramImage(reactFlowWrapper.current, nodes, getViewport, setViewport, getNodesBounds)
+      return captureDiagramImage(reactFlowWrapper.current, nodes, getViewport, setViewport, getNodesBounds, appearance)
     }
     // Canvas re-mounted — invalidate cached image since user may edit the diagram
-    onCacheImage(null)
+    clearCachedDiagramImages()
     return () => { captureImageRef.current = null }
-  }, [captureImageRef, nodes, getNodesBounds, getViewport, setViewport, onCacheImage])
+  }, [captureImageRef, nodes, getNodesBounds, getViewport, setViewport, clearCachedDiagramImages])
 
   // Handle node click
   const handleNodeClick = useCallback(
@@ -437,6 +437,7 @@ function GuestDFDEditorContent() {
       <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle}>
             <ReactFlow
+              className="dfd-canvas"
               nodes={nodes}
               edges={edges}
               onNodesChange={onNodesChange}

@@ -67,8 +67,9 @@ interface GuestEditorHeaderProps {
   /** Undefined when the file did not record a notation; the select then shows the default. */
   notationStyle?: DFDNotationStyle
   onNotationChange?: (notation: DFDNotationStyle) => void
-  onCaptureImage: () => Promise<Uint8Array | null>
+  onCaptureImage: (appearance: WordReportAppearance) => Promise<Uint8Array | null>
   onAnalyzeThreats: () => void
+  isPreparingThreatAnalysis: boolean
   onOpenExportDialog?: () => void
   onUndo?: () => void
   onRedo?: () => void
@@ -92,6 +93,7 @@ export function GuestEditorHeader({
   onNotationChange,
   onCaptureImage,
   onAnalyzeThreats,
+  isPreparingThreatAnalysis,
   onOpenExportDialog,
   onUndo,
   onRedo,
@@ -317,7 +319,7 @@ export function GuestEditorHeader({
     if (!guestEditor) return
     setIsExportingReport(true)
     try {
-      const diagramImage = await onCaptureImage() ?? undefined
+      const diagramImage = await onCaptureImage(appearance) ?? undefined
       await exportGuestWordDoc({
         title,
         nodes: guestEditor.nodes,
@@ -484,6 +486,7 @@ export function GuestEditorHeader({
                   variant="ghost"
                   size="sm"
                   className="gap-2"
+                  aria-label="Export Image"
                   onClick={onOpenExportDialog}
                 >
                   <ImageDown className="h-4 w-4" />
@@ -588,7 +591,7 @@ export function GuestEditorHeader({
             {!isOnThreatsView && (
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="default" size="sm" onClick={onAnalyzeThreats}>
+                  <Button variant="default" size="sm" disabled={isPreparingThreatAnalysis} onClick={onAnalyzeThreats}>
                     <ShieldAlert className="h-4 w-4 mr-2" />
                     Analyze Threats
                   </Button>

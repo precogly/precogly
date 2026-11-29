@@ -27,7 +27,6 @@ import {
   downloadDocx,
   slugify,
   createDocumentStyles,
-  diagramShading,
   WORD_REPORT_COLORS,
   type WordReportAppearance,
   createNumberingConfig,
@@ -157,7 +156,7 @@ function buildOverviewSection(data: GuestReportData, sectionNum: number, buildTa
 /** CONTENT_WIDTH in DXA = 6.5 inches at 1440 DXA/inch. Convert to pixels at 96 DPI. */
 const CONTENT_WIDTH_PX = (CONTENT_WIDTH / 1440) * 96 // ≈ 624 px
 
-function buildDiagramImageSection(diagramImage: Uint8Array, appearance: WordReportAppearance): (Paragraph | Table)[] {
+function buildDiagramImageSection(diagramImage: Uint8Array): (Paragraph | Table)[] {
   // Decode PNG header to read image dimensions (width × height at bytes 16–23)
   const widthBytes = diagramImage.slice(16, 20)
   const heightBytes = diagramImage.slice(20, 24)
@@ -179,7 +178,6 @@ function buildDiagramImageSection(diagramImage: Uint8Array, appearance: WordRepo
     h1('Data Flow Diagram'),
     spacer(),
     new Paragraph({
-      shading: diagramShading(appearance),
       children: [
         new ImageRun({
           data: diagramImage,
@@ -756,7 +754,7 @@ export async function exportGuestWordDoc(data: GuestReportData, appearance: Word
 
   // DFD Image
   if (data.diagramImage) {
-    children.push(...buildDiagramImageSection(data.diagramImage, appearance), pageBreak())
+    children.push(...buildDiagramImageSection(data.diagramImage), pageBreak())
   } else {
     children.push(pageBreak())
   }

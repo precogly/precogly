@@ -818,6 +818,7 @@ function DFDEditorContent() {
                 variant="ghost"
                 size="sm"
                 className="gap-2"
+                aria-label="Export Image"
                 onClick={() => setExportDialogOpen(true)}
               >
                 <ImageDown className="h-4 w-4" />
@@ -975,6 +976,7 @@ function DFDEditorContent() {
         <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={visibleFlowTypes}>
             <ReactFlow
+              className="dfd-canvas"
               nodes={nodes}
               edges={edges}
               onNodesChange={onNodesChange}

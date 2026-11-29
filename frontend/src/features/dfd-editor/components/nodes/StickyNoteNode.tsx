@@ -1,4 +1,4 @@
-import { memo, useCallback } from 'react'
+import { memo, useCallback, type CSSProperties } from 'react'
 import { NodeResizer, useReactFlow, type Node, type NodeProps, type ResizeDragEvent, type ResizeParams } from '@xyflow/react'
 import { StickyNote } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -52,8 +52,13 @@ export const StickyNoteNode = memo(function StickyNoteNode({ id, data, selected 
         onResizeEnd={handleResizeEnd}
       />
       <div
-        className={cn('relative h-full w-full rounded-sm border-2 p-3 shadow-sm transition-shadow', selected && 'shadow-md ring-2 ring-amber-300')}
-        style={{ backgroundColor: colors.background, borderColor: colors.border, color: colors.text }}
+        className={cn('relative h-full w-full rounded-sm border-2 p-3 shadow-sm transition-shadow bg-[var(--note-background)] text-[color:var(--note-text)] diagram-dark:bg-[color-mix(in_srgb,var(--note-border)_24%,var(--card))] diagram-dark:text-card-foreground', selected && 'shadow-md ring-2 ring-amber-300 diagram-dark:ring-amber-700')}
+        style={{
+          '--note-background': colors.background,
+          '--note-text': colors.text,
+          '--note-border': colors.border,
+          borderColor: colors.border,
+        } as CSSProperties}
       >
         <StickyNote className="absolute right-2 top-2 h-4 w-4 opacity-60" />
         <InlineEditableLabel

@@ -12,7 +12,7 @@ import { TechnologyCatalogProvider } from '@/features/dfd-editor/context/Technol
 import type { TechnologyCatalogEntry } from '@/features/dfd-editor/lib/technology-catalog'
 import { DEFAULT_NOTATION } from '@/features/dfd-editor/types/notation'
 import type { FlowType } from '@/types/domain'
-import { captureDiagramImage } from '@/features/dfd-editor/lib/export-diagram-image'
+import { captureDiagramImage, type DiagramAppearance } from '@/features/dfd-editor/lib/export-diagram-image'
 
 // Flexible canvas data type that accepts the API response format
 interface CanvasData {
@@ -35,7 +35,7 @@ interface ReadOnlyDFDViewerProps {
 }
 
 export interface ReadOnlyDFDViewerHandle {
-  captureImage: () => Promise<Uint8Array>
+  captureImage: (appearance?: DiagramAppearance) => Promise<Uint8Array>
 }
 
 const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerProps>(function DFDViewerContent(
@@ -49,7 +49,7 @@ const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerPr
   const notationStyle = (canvasData.notationStyle as 'dfd3' | 'yourdon') ?? DEFAULT_NOTATION
 
   useImperativeHandle(ref, () => ({
-    captureImage: () => {
+    captureImage: (appearance) => {
       if (!wrapperRef.current) {
         throw new Error('DFD viewer is not mounted')
       }
@@ -60,6 +60,7 @@ const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerPr
         reactFlow.getViewport,
         reactFlow.setViewport,
         reactFlow.getNodesBounds,
+        appearance,
       )
     },
   }), [reactFlow])
@@ -69,6 +70,7 @@ const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerPr
       <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={canvasData.visibleFlowTypes}>
         <TechnologyCatalogProvider technologies={technologies}>
         <ReactFlow
+          className="dfd-canvas"
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}

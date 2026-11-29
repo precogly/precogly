@@ -54,7 +54,6 @@ import {
   downloadDocx,
   slugify,
   createDocumentStyles,
-  diagramShading,
   WORD_REPORT_COLORS,
   type WordReportAppearance,
   createNumberingConfig,
@@ -344,7 +343,7 @@ function buildArchitectureSection(data: ReportData, dfdImages: Map<string, Uint8
       children.push(
         h3(`Figure ${index + 1}: ${dfd.name}${dfd.isPrimary ? ' (Primary)' : ''}`),
         image
-          ? new Paragraph({ shading: diagramShading(appearance), children: [new ImageRun({ data: image, type: 'png', transformation: { width: 600, height: 360 } })] })
+          ? new Paragraph({ children: [new ImageRun({ data: image, type: 'png', transformation: { width: 600, height: 360 } })] })
           : placeholder(`Diagram unavailable: ${dfd.name}`, appearance),
         spacer()
       )

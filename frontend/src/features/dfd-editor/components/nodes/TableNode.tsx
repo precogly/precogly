@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useReactFlow, type Node, type NodeProps } from '@xyflow/react'
 import {
@@ -449,8 +450,8 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
           whose visible parts sit outside its box, and hidden would clip them. */}
       <div
         className={cn(
-          'grid rounded-sm border border-slate-400 bg-white',
-          selected && 'ring-2 ring-blue-400'
+          'grid rounded-sm border border-slate-400 bg-white diagram-dark:bg-card diagram-dark:border-border',
+          selected && 'ring-2 ring-blue-400 diagram-dark:ring-blue-700'
         )}
         style={{ gridTemplateColumns, gridTemplateRows }}
       >
@@ -509,14 +510,16 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
                       fontSize,
                       gridColumn: `${colIndex + 1} / span ${colSpan}`,
                       gridRow: `${rowIndex + 1} / span ${rowSpan}`,
-                      backgroundColor: cell.fill ? TABLE_FILL_COLORS[cell.fill] : undefined,
-                    }}
+                      '--table-cell-fill': cell.fill ? TABLE_FILL_COLORS[cell.fill] : undefined,
+                    } as CSSProperties}
                     className={cn(
-                      'relative flex items-center border-slate-300 px-2 leading-tight text-slate-800',
+                      'relative flex items-center border-slate-300 px-2 leading-tight diagram-dark:border-border',
                       colIndex + colSpan < row.cells.length && 'border-r',
                       rowIndex + rowSpan < data.rows.length && 'border-b',
                       isHeader && 'font-semibold',
-                      isHeader && !cell.fill && 'bg-slate-100',
+                      'text-slate-800 diagram-dark:text-card-foreground',
+                      cell.fill && 'bg-[var(--table-cell-fill)] diagram-dark:bg-[color-mix(in_srgb,var(--table-cell-fill)_22%,var(--card))]',
+                      isHeader && !cell.fill && 'bg-slate-100 diagram-dark:bg-muted',
                       // What actually hands the press to the table rather than
                       // to React Flow, and only once the node is selected: an
                       // unselected table drags from its body like every other
@@ -664,7 +667,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
               key={corner}
               onPointerDown={(event) => beginScale(corner, event)}
               className={cn(
-                'nodrag nopan absolute z-10 rounded-[2px] border border-blue-400 bg-white',
+                'nodrag nopan absolute z-10 rounded-[2px] border border-blue-400 bg-white diagram-dark:bg-card diagram-dark:border-blue-700',
                 cursor
               )}
               style={{ width: HANDLE, height: HANDLE, ...style(HANDLE) }}

@@ -74,7 +74,8 @@ export const TrustZoneNode = memo(function TrustZoneNode({
         <div
           className="absolute -top-3 left-3 px-2 py-0.5 rounded text-xs font-medium flex items-center gap-1.5"
           style={{
-            backgroundColor: displayBorderColor,
+            // Keep white labels readable even when the saved zone color is bright.
+            backgroundColor: `color-mix(in srgb, ${displayBorderColor} 40%, black)`,
             color: 'white',
           }}
         >
@@ -86,7 +87,7 @@ export const TrustZoneNode = memo(function TrustZoneNode({
             inputClassName="max-w-[120px] text-white placeholder-white/50"
           />
           <span
-            className="rounded bg-white/25 px-1 py-px text-[10px] font-normal uppercase tracking-wide whitespace-nowrap"
+            className="rounded bg-white/10 px-1 py-px text-[10px] font-normal uppercase tracking-wide whitespace-nowrap"
             title={zoneTypeLabel}
             data-testid="zone-type-badge"
           >
@@ -97,12 +98,8 @@ export const TrustZoneNode = memo(function TrustZoneNode({
         {/* Trust level indicator, only when a level is set */}
         {displayedTrustLevel !== null && (
           <div
-            className="absolute -top-3 right-3 px-2 py-0.5 rounded text-xs"
-            style={{
-              backgroundColor: 'white',
-              color: displayBorderColor,
-              border: `1px solid ${displayBorderColor}`,
-            }}
+            className="absolute -top-3 right-3 rounded border bg-white px-2 py-0.5 text-xs text-gray-900 diagram-dark:bg-card diagram-dark:text-foreground"
+            style={{ borderColor: displayBorderColor }}
             title={`Trust level ${displayedTrustLevel}`}
             data-testid="zone-trust-level"
           >

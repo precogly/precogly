@@ -161,7 +161,7 @@ export function ReportView({ threatModelId }: ReportViewProps) {
         if (!canvasData?.nodes?.length) continue
         const viewer = dfdViewerRefs.current[dfd.id]
         if (!viewer) throw new Error(`DFD viewer is not ready: ${dfd.name}`)
-        dfdImages.set(dfd.id, await viewer.captureImage())
+        dfdImages.set(dfd.id, await viewer.captureImage(appearance))
       }
       await exportWordDoc(reportData, reportData.metadata.name, dfdImages, appearance)
     } catch (error) {
