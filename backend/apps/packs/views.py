@@ -2,6 +2,8 @@
 Views for packs app.
 """
 
+from typing import assert_never
+
 from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
@@ -19,13 +21,14 @@ from .serializers import (
     LibraryPackListSerializer,
 )
 from .services import (
+    DependencyImportStatus,
     ValidationResult,
     discover_available_packs,
     get_available_overlays_for_pack,
     get_pack_preview_from_database,
     get_pack_preview_from_source,
     import_pack_with_dependencies,
-    open_discovered_pack,
+    open_pack,
     sync_all_packs_from_source,
     validate_pack,
     waiting_framework_mappings,
@@ -244,75 +247,74 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
         progress = {
             "dependencies_imported": outcome.dependencies_imported,
         }
-        if outcome.status != "imported":
+        if outcome.status != DependencyImportStatus.IMPORTED:
             progress["not_imported"] = outcome.not_imported
 
-        if outcome.status == "not_found":
-            return Response(
-                {"error": outcome.message}, status=status.HTTP_404_NOT_FOUND
-            )
-        if outcome.status == "cycle":
-            return Response(
-                {"error": outcome.message}, status=status.HTTP_400_BAD_REQUEST
-            )
-        if outcome.status == "download_failed":
-            return Response(
-                {
-                    "error": outcome.message,
-                    "failed_dependency": outcome.failed_dependency,
-                    **progress,
-                },
-                status=status.HTTP_502_BAD_GATEWAY,
-            )
-        if outcome.status == "dependency_failed":
-            # Never 422: "Import anyway" must not be offered for a dependency.
-            # `validation` only when the dependency failed validation; when it
-            # validated but its import failed, the import's own message goes in
-            # `error`, since the page reads `validation` as a validation result.
-            failed_validation = isinstance(outcome.result, ValidationResult)
-            error_message = outcome.message
-            if not failed_validation and outcome.result.message:
-                error_message = f"{outcome.message} {outcome.result.message}"
-            return Response(
-                {
-                    "error": error_message,
-                    "failed_dependency": outcome.failed_dependency,
-                    "validation": outcome.result.to_dict()
-                    if failed_validation
-                    else None,
-                    **progress,
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        result = outcome.result
-        if isinstance(result, ValidationResult):
-            if not result.success:
-                # Errors block import entirely
+        match outcome.status:
+            case DependencyImportStatus.NOT_FOUND:
+                return Response(
+                    {"error": outcome.message}, status=status.HTTP_404_NOT_FOUND
+                )
+            case DependencyImportStatus.CYCLE:
+                return Response(
+                    {"error": outcome.message}, status=status.HTTP_400_BAD_REQUEST
+                )
+            case DependencyImportStatus.DOWNLOAD_FAILED:
+                return Response(
+                    {
+                        "error": outcome.message,
+                        "failed_dependency": outcome.failed_dependency,
+                        **progress,
+                    },
+                    status=status.HTTP_502_BAD_GATEWAY,
+                )
+            case DependencyImportStatus.DEPENDENCY_FAILED:
+                # Never 422: "Import anyway" must not be offered for a dependency.
+                # `validation` only when the dependency failed validation; when
+                # it validated but its import failed, the import's own message
+                # goes in `error`, since the page reads `validation` as a
+                # validation result.
+                failed_validation = isinstance(outcome.result, ValidationResult)
+                error_message = outcome.message
+                if not failed_validation and outcome.result.message:
+                    error_message = f"{outcome.message} {outcome.result.message}"
+                return Response(
+                    {
+                        "error": error_message,
+                        "failed_dependency": outcome.failed_dependency,
+                        "validation": outcome.result.to_dict()
+                        if failed_validation
+                        else None,
+                        **progress,
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            case DependencyImportStatus.REQUESTED_FAILED:
+                result = outcome.result
+                if isinstance(result, ValidationResult) and result.success:
+                    # Warnings only: 422 so the page can offer "Import anyway".
+                    return Response({**result.to_dict(), **progress}, status=422)
+                # Validation errors, or an import that failed: refused.
                 return Response(
                     {**result.to_dict(), **progress},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            # Warnings only: return 422 so frontend can show "Import Anyway" dialog
-            return Response({**result.to_dict(), **progress}, status=422)
-
-        if result.success:
-            # Connected to every threat model by import_pack_with_dependencies.
-            imported_pack = LibraryPack.objects.filter(slug=slug).first()
-            waiting_frameworks = (
-                waiting_framework_mappings(imported_pack) if imported_pack else []
-            )
-            return Response(
-                {
-                    **result.to_dict(),
-                    **progress,
-                    "waiting_frameworks": waiting_frameworks,
-                },
-                status=status.HTTP_201_CREATED,
-            )
-        return Response(
-            {**result.to_dict(), **progress}, status=status.HTTP_400_BAD_REQUEST
-        )
+            case DependencyImportStatus.IMPORTED:
+                # Connected to every threat model by import_pack_with_dependencies.
+                imported_pack = LibraryPack.objects.filter(slug=slug).first()
+                waiting_frameworks = (
+                    waiting_framework_mappings(imported_pack) if imported_pack else []
+                )
+                return Response(
+                    {
+                        **outcome.result.to_dict(),
+                        **progress,
+                        "waiting_frameworks": waiting_frameworks,
+                    },
+                    status=status.HTTP_201_CREATED,
+                )
+            case _:
+                assert_never(outcome.status)
 
     @action(detail=True, methods=["get"])
     def preview(self, request, pk=None):
@@ -444,10 +446,9 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Find the pack among bundled and catalog packs
-        packs, catalog_result = discover_available_packs()
-        pack_info = next((p for p in packs if p.slug == slug), None)
-
+        # The whole list, not one lookup: pending_dependencies below needs it.
+        packs, _ = discover_available_packs()
+        pack_info = next((listed for listed in packs if listed.slug == slug), None)
         if not pack_info:
             return Response(
                 {"error": f"Pack '{slug}' not found among bundled or catalog packs"},
@@ -455,7 +456,7 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
             )
 
         try:
-            with open_discovered_pack(pack_info, catalog_result) as pack_dir:
+            with open_pack(pack_info) as pack_dir:
                 result = validate_pack(pack_dir)
         except CatalogPackError as error:
             return _download_failed(error)

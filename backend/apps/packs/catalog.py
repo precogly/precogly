@@ -27,7 +27,7 @@ import tarfile
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit, urlunsplit
 
@@ -35,6 +35,8 @@ import requests
 import yaml
 from django.conf import settings
 from django.core.cache import cache
+
+from apps.packs.demo_packs import DEMO_PACK_SLUG_PREFIX
 
 logger = logging.getLogger(__name__)
 
@@ -48,17 +50,12 @@ UNPACKED_MAX_MEMBERS = 2000
 FAILED_FETCH_MEMORY_SECONDS = 60
 DOWNLOAD_CHUNK_BYTES = 64 * 1024
 ALLOWED_PACK_FILE_SUFFIXES = {".yaml", ".yml", ".svg", ".md"}
-DEMO_SLUG_PREFIX = "demo-"
 LATEST_RELEASE_CATALOG_SUFFIX = "/releases/latest/download/catalog.json"
 
-# Same pattern as _SLUG_RE in services.py. Repeated rather than imported:
-# services imports this module.
-_SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 _ARCHIVE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.tar\.gz$")
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _RELEASE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
-
-_reported_bad_catalog_urls: set[str] = set()
 
 
 class CatalogPackError(Exception):
@@ -78,12 +75,13 @@ class CatalogEntry:
     pack_type: str
     schema_version: int
     author: str
-    tags: list[str]
+    # Lists cannot be hashed, so they stay out of the hash frozen=True makes.
+    tags: list[str] = field(hash=False)
     component_count: int
     threat_count: int
     countermeasure_count: int
     taxonomy_count: int
-    depends_on: list  # raw entries, as in pack.yaml
+    depends_on: list = field(hash=False)  # raw entries, as in pack.yaml
     archive: str
     archive_size: int
     sha256: str
@@ -105,26 +103,13 @@ class CatalogResult:
     enabled: bool  # False when PACK_CATALOG_URL is empty
 
 
-def configured_catalog_url(catalog_url: str | None = None) -> str:
+def configured_catalog_url() -> str:
     """The catalog address to use, or "" when the catalog is off.
 
-    Only http:// and https:// addresses are used. Anything else, a file://
-    address for example, counts as off and is logged once.
+    The startup check pack_catalog_url_is_http (apps/core/checks.py) refuses
+    any address that is not http:// or https://.
     """
-    url = (settings.PACK_CATALOG_URL if catalog_url is None else catalog_url) or ""
-    url = url.strip()
-    if not url:
-        return ""
-    if urlsplit(url).scheme.lower() not in ("http", "https"):
-        if url not in _reported_bad_catalog_urls:
-            _reported_bad_catalog_urls.add(url)
-            logger.warning(
-                "PACK_CATALOG_URL must start with http:// or https://; "
-                "the pack catalog is off. Got: %s",
-                url,
-            )
-        return ""
-    return url
+    return (settings.PACK_CATALOG_URL or "").strip()
 
 
 def _cache_key(catalog_url: str) -> str:
@@ -169,9 +154,9 @@ def _entry_from_raw(raw: object, release: str) -> CatalogEntry:
     if not isinstance(raw, dict):
         raise ValueError("entry is not an object")
     slug = raw.get("slug")
-    if not isinstance(slug, str) or not _SLUG_RE.match(slug):
+    if not isinstance(slug, str) or not SLUG_RE.match(slug):
         raise ValueError(f"slug {slug!r} is not a valid slug")
-    if slug.startswith(DEMO_SLUG_PREFIX):
+    if slug.startswith(DEMO_PACK_SLUG_PREFIX):
         raise ValueError(
             f"slug {slug!r} uses the demo- prefix reserved for bundled packs"
         )
@@ -179,7 +164,7 @@ def _entry_from_raw(raw: object, release: str) -> CatalogEntry:
     path_parts = path.split("/") if isinstance(path, str) else []
     if (
         len(path_parts) != 2
-        or not all(_SLUG_RE.match(part) for part in path_parts)
+        or not all(SLUG_RE.match(part) for part in path_parts)
         or path_parts[1] != slug
     ):
         raise ValueError(f"path {path!r} is not <category>/{slug}")
@@ -270,13 +255,9 @@ def _parse_catalog(document: object) -> CatalogResult:
     return CatalogResult(entries=entries, release=release, available=True, enabled=True)
 
 
-def load_catalog(catalog_url: str | None = None) -> CatalogResult:
-    """The catalog's packs, from the cache or one fetch. Never raises.
-
-    catalog_url defaults to settings.PACK_CATALOG_URL. Taking it as an argument
-    keeps a later list of catalogs a change in one place.
-    """
-    url = configured_catalog_url(catalog_url)
+def load_catalog() -> CatalogResult:
+    """The catalog's packs, from the cache or one fetch. Never raises."""
+    url = configured_catalog_url()
     if not url:
         return CatalogResult(entries=[], release="", available=False, enabled=False)
 
@@ -319,16 +300,14 @@ class CatalogSource:
     packs_url: str  # the packs/ folder at that release on GitHub, else ""
 
 
-def catalog_source(
-    catalog_url: str | None = None, release: str = ""
-) -> CatalogSource | None:
+def catalog_source(release: str = "") -> CatalogSource | None:
     """Name and links for the catalog's source, or None when the catalog is off.
 
     A GitHub release address gives the repository name and links to the
     release and to its packs folder at that tag. Any other address, such as an
     operator's internal copy, gives its host and no links.
     """
-    url = configured_catalog_url(catalog_url)
+    url = configured_catalog_url()
     if not url:
         return None
     parts = urlsplit(url)
@@ -459,19 +438,18 @@ def _check_unpacked_pack(entry: CatalogEntry, pack_dir: Path) -> None:
     except (yaml.YAMLError, UnicodeDecodeError, AttributeError):
         raise mismatch from None
     if (
-        pack_meta.get("slug") != entry.slug
+        not isinstance(pack_meta, dict)
+        or pack_meta.get("slug") != entry.slug
         or str(pack_meta.get("version", "0.0.0")) != entry.version
     ):
         raise mismatch
 
 
 @contextmanager
-def downloaded_pack(
-    entry: CatalogEntry, catalog_url: str | None = None
-) -> Iterator[Path]:
+def downloaded_pack(entry: CatalogEntry) -> Iterator[Path]:
     """Download and unpack one pack into a temporary folder, yield the pack
     folder, and remove everything on exit."""
-    url = configured_catalog_url(catalog_url)
+    url = configured_catalog_url()
     if not url:
         raise CatalogPackError("The pack library is turned off on this server.")
     with tempfile.TemporaryDirectory(prefix="precogly-pack-") as temporary_root:

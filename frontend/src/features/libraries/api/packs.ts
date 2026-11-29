@@ -54,6 +54,8 @@ export interface SourcePackInfo {
   dependsOn: Array<{ slug: string; name: string; isImported: boolean }>
   /** "bundled": on this server's disk. "catalog": from the pack library. Optional: older backends omit it. */
   source?: 'bundled' | 'catalog'
+  /** A small demo pack bundled with the app, decided by the server from the slug. Optional: older backends omit it. */
+  isDemo?: boolean
 }
 
 export interface AvailablePacksResponse {

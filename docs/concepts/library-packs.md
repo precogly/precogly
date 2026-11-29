@@ -49,11 +49,11 @@ If the catalog cannot be reached, the page shows "The pack library could not be 
 
 Every pack is a directory, organized by category (`taxonomies/`, `standards/`, `threat-libraries/`, `worksheets/`). Only `pack.yaml` is required. Other files depend on the pack type.
 
-The full set lives in the [library-packs](https://github.com/precogly/library-packs) repository under `packs/`. This repository keeps only the three bundled demo packs under `libraries/packs/`:
+The full set lives in the [library-packs](https://github.com/precogly/library-packs) repository under `packs/`. This repository keeps only three bundled packs under `libraries/packs/`: two small demo packs and the full STRIDE taxonomy they depend on.
 
 ```
 libraries/packs/
-├── demo-taxonomies/stride-taxonomy
+├── taxonomies/stride-taxonomy
 ├── demo-standards/demo-asvs
 └── demo-threat-libraries/demo-aws
 ```

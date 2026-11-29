@@ -145,7 +145,7 @@ The Libraries page lists the three bundled demo packs plus every pack in the [li
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `PACK_CATALOG_URL` | `https://github.com/precogly/library-packs/releases/latest/download/catalog.json` | Where the catalog is read from. The default follows the latest library-packs release, so a pack merged there reaches installs within about 10 minutes with no app release. library-packs publishes a release on every merge that changes a pack, named by date, for example `v2026.11.26.1`. To freeze the packs, set it to one release: `https://github.com/precogly/library-packs/releases/download/<tag>/catalog.json`. Empty turns the catalog off, with no notice shown. Only `http://` and `https://` are accepted. |
+| `PACK_CATALOG_URL` | `https://github.com/precogly/library-packs/releases/latest/download/catalog.json` | Where the catalog is read from. The default follows the latest library-packs release, so a pack merged there reaches installs within about 10 minutes with no app release. library-packs publishes a release on every merge that changes a pack, named by date, for example `v2026.11.26.1`. To freeze the packs, set it to one release: `https://github.com/precogly/library-packs/releases/download/<tag>/catalog.json`. Empty turns the catalog off, with no notice shown. Only `http://` and `https://` are accepted: with any other address, such as `file://`, the backend does not start, and the error `precogly.E002` names the address. |
 | `PACK_DOWNLOAD_MAX_BYTES` | 20 MB | Largest pack download accepted. |
 | `PACK_CATALOG_TTL_SECONDS` | 600 | How long the catalog is kept before it is read again. |
 

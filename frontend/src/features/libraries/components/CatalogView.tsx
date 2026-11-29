@@ -16,6 +16,7 @@ import { PreviewPackDialog } from './PreviewPackDialog'
 import { ImportPackDialog } from './ImportPackDialog'
 import { ValidationWarningsDialog, type FailedImportSummary } from './ValidationWarningsDialog'
 import { CatalogPackCard } from './CatalogPackCard'
+import { PacksLoadingNotice } from './PacksLoadingNotice'
 import {
   useAvailablePacksFromSource,
   useImportSinglePack,
@@ -110,7 +111,7 @@ export function CatalogView() {
     if (filters.category) {
       // A pack with no path (imported earlier, files no longer offered) has no
       // category, so a category filter hides it; the "Imported" status finds it.
-      filtered = filtered.filter((p) => packCategoryFromPath(p.relativePath).category === filters.category)
+      filtered = filtered.filter((p) => packCategoryFromPath(p.relativePath) === filters.category)
     }
     filtered = filtered.filter((p) => matchesStatus(p, statusFilter))
     return sortPacksForList(filtered)
@@ -362,11 +363,7 @@ export function CatalogView() {
 
       {/* Pack Grid */}
       {isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-48 bg-muted animate-pulse rounded-lg" />
-          ))}
-        </div>
+        <PacksLoadingNotice />
       ) : visiblePacks.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {visiblePacks.map((pack) => (

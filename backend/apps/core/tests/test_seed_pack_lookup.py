@@ -20,9 +20,7 @@ class SeedMissingPackTests(TestCase):
         bundled_packs = Path(settings.LIBRARIES_PATH) / "packs"
         with tempfile.TemporaryDirectory() as temporary_root:
             packs_dir = Path(temporary_root) / "packs"
-            shutil.copytree(
-                bundled_packs / "demo-taxonomies", packs_dir / "demo-taxonomies"
-            )
+            shutil.copytree(bundled_packs / "taxonomies", packs_dir / "taxonomies")
             shutil.copytree(
                 bundled_packs / "demo-standards", packs_dir / "demo-standards"
             )

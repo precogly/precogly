@@ -178,8 +178,9 @@ LIBRARIES_PATH = Path(env("LIBRARIES_PATH", default=str(BASE_DIR.parent / "libra
 # reaches this install without an app release. To freeze the packs, set this
 # to one release: .../releases/download/<tag>/catalog.json. For an offline site,
 # host a release's catalog.json and archives in one folder on an internal web
-# server and point this at that catalog.json. Empty turns the catalog off. Only
-# http:// and https:// addresses are used (apps/packs/catalog.py).
+# server and point this at that catalog.json. Empty turns the catalog off. Any
+# address that is not http:// or https:// stops startup (precogly.E002 in
+# apps/core/checks.py).
 PACK_CATALOG_URL = env(
     "PACK_CATALOG_URL",
     default="https://github.com/precogly/library-packs/releases/latest/download/catalog.json",

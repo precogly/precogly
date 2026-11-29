@@ -3,23 +3,21 @@ import type { AvailablePacksResponse, ImportFailureBody, SourcePackInfo } from '
 import type { LibraryPackListItem, ValidationResult, WaitingFramework } from '@/features/libraries/types/packs'
 import type { UnifiedPack } from './unified-pack'
 
-/** Folder prefix of the demo packs bundled with the app: demo-taxonomies, demo-standards. */
+/** Folder prefix of the demo packs bundled with the app: demo-standards, demo-threat-libraries. */
 const DEMO_FOLDER_PREFIX = 'demo-'
 
 /**
  * The Libraries page category of a pack, from the first folder of its path.
  *
- * Bundled demo packs sit in `demo-taxonomies/`, `demo-standards/` and
- * `demo-threat-libraries/`. They belong to the same categories as the full
- * packs, so the prefix is dropped and `isDemo` says it was there. A pack with no
- * path (imported earlier, its files no longer offered) has no category.
+ * Bundled demo packs sit in `demo-standards/` and `demo-threat-libraries/`.
+ * They belong to the same categories as the full packs, so the prefix is
+ * dropped. Whether a pack is a demo comes from the server (`isDemo`), not from
+ * the folder. A pack with no path (imported earlier, its files no longer
+ * offered) has no category.
  */
-export function packCategoryFromPath(relativePath: string): { category: string; isDemo: boolean } {
+export function packCategoryFromPath(relativePath: string): string {
   const firstFolder = relativePath.split('/')[0] ?? ''
-  if (firstFolder.startsWith(DEMO_FOLDER_PREFIX)) {
-    return { category: firstFolder.slice(DEMO_FOLDER_PREFIX.length), isDemo: true }
-  }
-  return { category: firstFolder, isDemo: false }
+  return firstFolder.startsWith(DEMO_FOLDER_PREFIX) ? firstFolder.slice(DEMO_FOLDER_PREFIX.length) : firstFolder
 }
 
 /** The server's `error` text from a failed request, when it sent one. */
@@ -63,6 +61,7 @@ export function buildUnifiedPacks(
       databaseId: databasePack?.id ?? null,
       dependsOn: sourcePack.dependsOn ?? [],
       source: sourcePack.source ?? 'bundled',
+      isDemo: sourcePack.isDemo ?? false,
       needsUpdate: sourcePack.needsUpdate ?? false,
       databaseVersion: sourcePack.databaseVersion ?? null,
     })
@@ -91,6 +90,7 @@ export function buildUnifiedPacks(
       isImported: databasePack.isImported,
       databaseId: databasePack.id,
       dependsOn: [],
+      isDemo: false,
       needsUpdate: false,
       databaseVersion: databasePack.version,
     })

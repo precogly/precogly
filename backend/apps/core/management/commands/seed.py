@@ -50,9 +50,10 @@ SECOND_ORG_NAME = "Contoso Financial"
 SECOND_ORG_TEAM_NAME = "Payments"
 SECOND_ORG_EMAIL = "contoso@precogly.dev"
 
-# The demo packs bundled under libraries/packs. Import order matters:
-# taxonomies first, then standards, then the threat library that maps to both.
-TAXONOMY_PACKS = ["demo-taxonomies/stride-taxonomy"]
+# The packs bundled under libraries/packs: the full STRIDE and two demo packs.
+# Import order matters: taxonomies first, then standards, then the threat
+# library that maps to both.
+TAXONOMY_PACKS = ["taxonomies/stride-taxonomy"]
 STANDARD_PACKS = ["demo-standards/demo-asvs"]
 FULL_PACKS = ["demo-threat-libraries/demo-aws"]
 

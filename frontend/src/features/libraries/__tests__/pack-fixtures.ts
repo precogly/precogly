@@ -24,6 +24,7 @@ export function makePack(overrides: Partial<UnifiedPack>): UnifiedPack {
     databaseId: null,
     dependsOn: [],
     source: 'catalog',
+    isDemo: false,
     needsUpdate: false,
     databaseVersion: null,
     ...overrides,

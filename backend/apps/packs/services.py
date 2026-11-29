@@ -8,10 +8,10 @@ This module provides services for:
 """
 
 import logging
-import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 
 import yaml
@@ -21,12 +21,14 @@ from django.db import transaction
 from apps.diagrams.canvas import normalize_canvas
 from apps.diagrams.models import DFDTemplatesLibrary
 from apps.packs.catalog import (
+    SLUG_RE,
     CatalogEntry,
     CatalogPackError,
     CatalogResult,
     downloaded_pack,
     load_catalog,
 )
+from apps.packs.demo_packs import is_demo_pack
 from apps.systems.crossing import (
     ANY_FLOW_TYPE,
     ASSET_TYPES,
@@ -145,9 +147,14 @@ class PackInfo:
     requirement_count: int = 0
     template_count: int = 0
     depends_on: list = field(default_factory=list)
-    # Where the pack's files come from: "bundled" (on disk under
-    # LIBRARIES_PATH) or "catalog" (downloaded from the pack catalog on use).
-    source: str = "bundled"
+    # The catalog entry a catalog pack is downloaded from; None for a bundled
+    # pack, whose files are on disk under LIBRARIES_PATH.
+    catalog_entry: CatalogEntry | None = None
+
+    @property
+    def source(self) -> str:
+        """Where the pack's files come from: "bundled" or "catalog"."""
+        return "catalog" if self.catalog_entry else "bundled"
 
     def to_dict(self):
         return {
@@ -175,6 +182,9 @@ class PackInfo:
             "template_count": self.template_count,
             "depends_on": self.depends_on,
             "source": self.source,
+            # The one rule for a demo pack is its slug (demo_packs.py); the
+            # page shows the Demo badge from this, not from the folder name.
+            "is_demo": is_demo_pack(self.slug),
         }
 
 
@@ -224,12 +234,10 @@ def get_libraries_path() -> Path:
 
 SUPPORTED_SCHEMA_VERSIONS = {1}
 
-_SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-
 
 def _is_valid_slug(value: str) -> bool:
     """Check if a value matches the slug format: lowercase alphanumeric with hyphens."""
-    return bool(_SLUG_RE.match(value))
+    return bool(SLUG_RE.match(value))
 
 
 def _count_items_in_file(file_path: Path, key: str) -> int:
@@ -352,8 +360,11 @@ def discover_available_packs() -> tuple[list[PackInfo], CatalogResult]:
     A slug present in both is the bundled pack; its catalog entry is dropped,
     whatever the versions. Dependencies are resolved over the merged list, so a
     catalog pack that depends on `taxonomies/stride-taxonomy` finds the bundled
-    STRIDE. Returns the catalog result too, for its availability flags and its
-    entries (catalog_entries_by_slug).
+    STRIDE. Returns the catalog result too, for its availability flags.
+
+    Bundled wins on purpose. The only pack in both places is STRIDE, a fixed
+    model that does not get content updates; a fix to its pack ships with the
+    next app release.
     """
     existing_packs = {p.slug: p.version for p in LibraryPack.objects.all()}
     packs = _scan_bundled_packs(existing_packs)
@@ -385,21 +396,38 @@ def discover_available_packs() -> tuple[list[PackInfo], CatalogResult]:
                 requirement_count=entry.requirement_count,
                 template_count=entry.template_count,
                 depends_on=list(entry.depends_on),
-                source="catalog",
+                catalog_entry=entry,
             )
         )
     _resolve_dependencies(packs, existing_packs)
     return packs, catalog_result
 
 
-def catalog_entries_by_slug(catalog_result: CatalogResult) -> dict[str, CatalogEntry]:
-    return {entry.slug: entry for entry in catalog_result.entries}
+def available_pack_at(relative_path: str) -> PackInfo | None:
+    """The bundled or catalog pack at relative_path, or None.
+
+    Only a path the merged list contains is found, so a request cannot name a
+    folder outside the packs root.
+    """
+    if not relative_path:
+        return None
+    packs, _ = discover_available_packs()
+    return next(
+        (pack_info for pack_info in packs if pack_info.relative_path == relative_path),
+        None,
+    )
+
+
+def available_pack_named(slug: str) -> PackInfo | None:
+    """The bundled or catalog pack with this slug, or None."""
+    if not slug:
+        return None
+    packs, _ = discover_available_packs()
+    return next((pack_info for pack_info in packs if pack_info.slug == slug), None)
 
 
 @contextmanager
-def open_discovered_pack(
-    pack_info: PackInfo, catalog_result: CatalogResult
-) -> Iterator[Path]:
+def open_pack(pack_info: PackInfo) -> Iterator[Path]:
     """Yield the folder holding one listed pack's files.
 
     A bundled pack yields its folder on disk. A catalog pack is downloaded into a
@@ -407,40 +435,10 @@ def open_discovered_pack(
     inside the `with` block and keeps no path afterwards. CatalogPackError
     passes through.
     """
-    if pack_info.source != "catalog":
+    if pack_info.catalog_entry is None:
         yield Path(pack_info.path)
         return
-    entry = catalog_entries_by_slug(catalog_result)[pack_info.slug]
-    with downloaded_pack(entry) as pack_dir:
-        yield pack_dir
-
-
-@contextmanager
-def open_pack_dir(
-    *, slug: str | None = None, relative_path: str | None = None
-) -> Iterator[Path | None]:
-    """Yield the folder holding the pack's files, or None when the pack is in
-    neither place. A bundled pack yields its folder on disk. A catalog pack is
-    downloaded into a temporary folder that is removed on exit.
-
-    The pack is looked up in the merged list (discover_available_packs), by slug
-    or by relative path. A path must be one the list contains, so a request
-    cannot name a folder outside the packs root.
-    """
-    packs, catalog_result = discover_available_packs()
-    pack_info = next(
-        (
-            candidate
-            for candidate in packs
-            if (slug and candidate.slug == slug)
-            or (relative_path and candidate.relative_path == relative_path)
-        ),
-        None,
-    )
-    if pack_info is None:
-        yield None
-        return
-    with open_discovered_pack(pack_info, catalog_result) as pack_dir:
+    with downloaded_pack(pack_info.catalog_entry) as pack_dir:
         yield pack_dir
 
 
@@ -518,13 +516,14 @@ def get_pack_preview_from_source(pack_relative_path: str) -> dict | None:
         Dictionary with pack metadata, components, threats, and countermeasures
         or None if pack not found
     """
-    with open_pack_dir(relative_path=pack_relative_path) as pack_dir:
+    pack_info = available_pack_at(pack_relative_path)
+    if pack_info is None:
+        return None
+    with open_pack(pack_info) as pack_dir:
         return _read_pack_preview(pack_dir)
 
 
-def _read_pack_preview(pack_dir: Path | None) -> dict | None:
-    if pack_dir is None:
-        return None
+def _read_pack_preview(pack_dir: Path) -> dict | None:
     try:
         with open(pack_dir / "pack.yaml") as f:
             pack_data = yaml.safe_load(f)
@@ -549,7 +548,10 @@ def get_pack_preview_from_database(pack: "LibraryPack") -> dict | None:
         Dictionary with pack metadata, components, threats, and countermeasures
         or None if the pack is neither bundled nor in the catalog
     """
-    with open_pack_dir(slug=pack.slug) as pack_dir:
+    pack_info = available_pack_named(pack.slug)
+    if pack_info is None:
+        return None
+    with open_pack(pack_info) as pack_dir:
         return _read_pack_preview(pack_dir)
 
 
@@ -1861,20 +1863,28 @@ def _resolve_countermeasure_reference_exists(pack_slug: str, ref: str) -> bool:
         ).exists()
 
 
+class DependencyImportStatus(StrEnum):
+    """How import_pack_with_dependencies ended."""
+
+    # The requested pack was imported (result is its ImportResult).
+    IMPORTED = "imported"
+    # No bundled or catalog pack has the slug.
+    NOT_FOUND = "not_found"
+    # The dependencies form a cycle (message names the packs).
+    CYCLE = "cycle"
+    # A dependency did not validate or import (result says why).
+    DEPENDENCY_FAILED = "dependency_failed"
+    # A pack could not be downloaded (message is safe to show).
+    DOWNLOAD_FAILED = "download_failed"
+    # The requested pack did not validate or import (result says why).
+    REQUESTED_FAILED = "requested_failed"
+
+
 @dataclass
 class DependencyImportOutcome:
-    """What import_pack_with_dependencies did.
+    """What import_pack_with_dependencies did."""
 
-    status is one of:
-      "imported"          the requested pack was imported (result is its ImportResult)
-      "not_found"         no bundled or catalog pack has the slug
-      "cycle"             the dependencies form a cycle (message names the packs)
-      "dependency_failed" a dependency did not validate or import (result says why)
-      "download_failed"   a pack could not be downloaded (message is safe to show)
-      "requested_failed"  the requested pack did not validate or import (result says why)
-    """
-
-    status: str
+    status: DependencyImportStatus
     result: "ImportResult | ValidationResult | None" = None
     message: str = ""
     dependencies_imported: list[str] = field(default_factory=list)
@@ -1953,19 +1963,21 @@ def import_pack_with_dependencies(
     before it stay, since each is a valid pack on its own. Every pack imported
     here is connected to every threat model, the same as a single import.
     """
-    packs, catalog_result = discover_available_packs()
+    packs, _ = discover_available_packs()
     pack_by_slug = {pack_info.slug: pack_info for pack_info in packs}
     requested = pack_by_slug.get(slug)
     if requested is None:
         return DependencyImportOutcome(
-            status="not_found",
+            status=DependencyImportStatus.NOT_FOUND,
             message=f"Pack '{slug}' not found among bundled or catalog packs",
         )
 
     try:
         dependencies = _missing_dependencies_in_order(requested, pack_by_slug)
     except ValueError as cycle_error:
-        return DependencyImportOutcome(status="cycle", message=str(cycle_error))
+        return DependencyImportOutcome(
+            status=DependencyImportStatus.CYCLE, message=str(cycle_error)
+        )
 
     dependencies_imported: list[str] = []
     for position, dependency in enumerate(dependencies):
@@ -1973,11 +1985,11 @@ def import_pack_with_dependencies(
             slug
         ]
         try:
-            with open_discovered_pack(dependency, catalog_result) as dependency_dir:
+            with open_pack(dependency) as dependency_dir:
                 dependency_result = import_pack_from_path(dependency_dir, force=False)
         except CatalogPackError as download_error:
             return DependencyImportOutcome(
-                status="download_failed",
+                status=DependencyImportStatus.DOWNLOAD_FAILED,
                 message=str(download_error),
                 dependencies_imported=dependencies_imported,
                 failed_dependency=dependency.slug,
@@ -1988,7 +2000,7 @@ def import_pack_with_dependencies(
             or not dependency_result.success
         ):
             return DependencyImportOutcome(
-                status="dependency_failed",
+                status=DependencyImportStatus.DEPENDENCY_FAILED,
                 result=dependency_result,
                 message=(
                     f"Dependency '{dependency.name}' could not be imported, so "
@@ -2002,7 +2014,7 @@ def import_pack_with_dependencies(
         dependencies_imported.append(dependency.slug)
 
     try:
-        with open_discovered_pack(requested, catalog_result) as requested_dir:
+        with open_pack(requested) as requested_dir:
             requested_result = import_pack_from_path(
                 requested_dir,
                 force=force,
@@ -2011,21 +2023,21 @@ def import_pack_with_dependencies(
             )
     except CatalogPackError as download_error:
         return DependencyImportOutcome(
-            status="download_failed",
+            status=DependencyImportStatus.DOWNLOAD_FAILED,
             message=str(download_error),
             dependencies_imported=dependencies_imported,
             not_imported=[slug],
         )
     if isinstance(requested_result, ValidationResult) or not requested_result.success:
         return DependencyImportOutcome(
-            status="requested_failed",
+            status=DependencyImportStatus.REQUESTED_FAILED,
             result=requested_result,
             dependencies_imported=dependencies_imported,
             not_imported=[slug],
         )
     connect_pack_to_all_threat_models(slug)
     return DependencyImportOutcome(
-        status="imported",
+        status=DependencyImportStatus.IMPORTED,
         result=requested_result,
         dependencies_imported=dependencies_imported,
     )
@@ -4346,9 +4358,10 @@ def get_available_overlays_for_pack(pack_relative_path: str) -> list[OverlayInfo
     Returns:
         List of OverlayInfo with framework_id, framework_name, mapping_count, framework_exists
     """
-    with open_pack_dir(relative_path=pack_relative_path) as pack_dir:
-        if pack_dir is None:
-            return []
+    pack_info = available_pack_at(pack_relative_path)
+    if pack_info is None:
+        return []
+    with open_pack(pack_info) as pack_dir:
         return _overlays_in_pack_dir(pack_dir)
 
 

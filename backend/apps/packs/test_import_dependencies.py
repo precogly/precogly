@@ -267,3 +267,37 @@ class ImportWithDependenciesTests(TestCase):
         self.assertEqual(
             response.json()["dependenciesImported"], ["first", "second", "third"]
         )
+
+    def post_import(self, **body):
+        api_client = APIClient()
+        api_client.force_authenticate(user=self.user)
+        return api_client.post(
+            "/api/packs/import_single/", body, content_type="application/json"
+        )
+
+    def test_a_requested_pack_with_an_error_is_refused_with_400(self):
+        self.add("base")
+        self.add("top", depends_on=["base"], files=broken_files())
+
+        response = self.post_import(slug="top")
+
+        self.assertEqual(response.status_code, 400, response.content)
+        body = response.json()
+        self.assertTrue(body["errors"])
+        self.assertEqual(body["dependenciesImported"], ["base"])
+        self.assertEqual(body["notImported"], ["top"])
+        self.assertEqual(self.imported_slugs(), {"base"})
+
+    def test_a_requested_pack_with_only_a_warning_offers_import_anyway(self):
+        self.add("odd", pack_type="not-a-real-type")
+
+        response = self.post_import(slug="odd")
+
+        self.assertEqual(response.status_code, 422, response.content)
+        self.assertTrue(response.json()["warnings"])
+        self.assertEqual(self.imported_slugs(), set())
+
+        response = self.post_import(slug="odd", skipValidation=True)
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(self.imported_slugs(), {"odd"})

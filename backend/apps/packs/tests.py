@@ -175,8 +175,8 @@ class DiscoveryAndDisambiguationTests(SimpleTestCase):
                 self.assertEqual(dep["path"], "demo/nist-csf")
 
     def test_path_format_dependency_finds_the_pack_in_another_folder(self):
-        # The full aws pack says taxonomies/stride-taxonomy; the app bundles
-        # STRIDE at demo-taxonomies/stride-taxonomy.
+        # The full aws pack says taxonomies/stride-taxonomy; here STRIDE sits
+        # in another folder. Only the slug, the last part, is used.
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             with self._patch_db_and_path(base):
@@ -317,6 +317,27 @@ class MergedDiscoveryTests(SimpleTestCase):
                 (1, 2, 3),
             )
             self.assertTrue(catalog_result.available)
+
+    def test_demo_comes_from_the_slug_and_a_catalog_pack_carries_its_entry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            # STRIDE in a demo- folder is still not a demo: only the slug counts.
+            _write_pack(base, "demo-taxonomies/stride-taxonomy", slug="stride-taxonomy")
+            _write_pack(base, "demo-threat-libraries/demo-aws", slug="demo-aws")
+            azure_entry = _catalog_entry("azure")
+
+            packs, _ = self._discover(base, [azure_entry])
+
+            pack_by_slug = {pack.slug: pack for pack in packs}
+            self.assertEqual(
+                {
+                    slug: pack.to_dict()["is_demo"]
+                    for slug, pack in pack_by_slug.items()
+                },
+                {"stride-taxonomy": False, "demo-aws": True, "azure": False},
+            )
+            self.assertIs(pack_by_slug["azure"].catalog_entry, azure_entry)
+            self.assertIsNone(pack_by_slug["demo-aws"].catalog_entry)
 
     def test_a_slug_in_both_places_is_the_bundled_pack_whatever_the_versions(self):
         for catalog_version in ("0.1.0", "1.0.0", "9.0.0"):

@@ -33,7 +33,7 @@ describe('CatalogPackCard', () => {
 
   it('shows a Demo badge and a Bundled badge on a bundled demo pack', () => {
     const markup = renderCard(
-      makePack({ slug: 'demo-aws', relativePath: 'demo-threat-libraries/demo-aws', source: 'bundled' }),
+      makePack({ slug: 'demo-aws', relativePath: 'demo-threat-libraries/demo-aws', source: 'bundled', isDemo: true }),
     )
     expect(markup).toContain('data-testid="demo-pack-badge"')
     expect(markup).toContain('Bundled')
@@ -44,6 +44,14 @@ describe('CatalogPackCard', () => {
     const markup = renderCard(makePack({ slug: 'aws' }))
     expect(markup).toContain('Library repo')
     expect(markup).not.toContain('demo-pack-badge')
+  })
+
+  it('shows no Demo badge on the bundled STRIDE, the full pack', () => {
+    const markup = renderCard(
+      makePack({ slug: 'stride-taxonomy', relativePath: 'taxonomies/stride-taxonomy', source: 'bundled' }),
+    )
+    expect(markup).not.toContain('demo-pack-badge')
+    expect(markup).toContain('Bundled')
   })
 
   it('shows both versions and the install button for the security team when the versions differ', () => {
@@ -71,7 +79,12 @@ describe('CatalogPackCard', () => {
   })
 
   it('has a Full version link only when the full pack is offered', () => {
-    const demo = makePack({ slug: 'demo-aws', source: 'bundled', relativePath: 'demo-threat-libraries/demo-aws' })
+    const demo = makePack({
+      slug: 'demo-aws',
+      source: 'bundled',
+      relativePath: 'demo-threat-libraries/demo-aws',
+      isDemo: true,
+    })
     const full = makePack({ slug: 'aws', name: 'AWS' })
     expect(renderCard(demo, { fullVersionPack: full })).toContain('Full version: AWS')
     expect(renderCard(demo)).not.toContain('full-version-link')

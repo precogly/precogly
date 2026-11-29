@@ -22,6 +22,8 @@ export interface UnifiedPack {
   /** Where the pack's files come from. A database-only pack (imported earlier,
    * offered by neither source now) has none. */
   source?: 'bundled' | 'catalog'
+  /** A small demo pack bundled with the app. The server decides, from the slug. */
+  isDemo: boolean
   /** In the database at a version that differs from the offered one. */
   needsUpdate: boolean
   /** The imported version, or null when the pack is not imported. */

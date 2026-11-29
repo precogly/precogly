@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { UnifiedPack } from './unified-pack'
 import { packTypeColors } from '../constants'
-import { packCategoryFromPath, type CatalogSourceInfo } from './pack-list-helpers'
+import type { CatalogSourceInfo } from './pack-list-helpers'
 import { PackBadge } from './PackBadge'
 
 export function CatalogPackCard({
@@ -38,7 +38,6 @@ export function CatalogPackCard({
   /** Names the source in the Library repo badge's tooltip. */
   catalogSource?: CatalogSourceInfo | null
 }) {
-  const { isDemo } = packCategoryFromPath(pack.relativePath)
   // Imported earlier, but no copy of its files is offered any more.
   const sourceUnavailable = pack.isInDatabase && !pack.relativePath
   // The versions differ; which one is newer is for the user to judge, since a
@@ -60,7 +59,7 @@ export function CatalogPackCard({
               >
                 {pack.packType}
               </Badge>
-              {isDemo && (
+              {pack.isDemo && (
                 <Badge variant="outline" className="text-xs" data-testid="demo-pack-badge">
                   Demo
                 </Badge>

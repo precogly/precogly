@@ -21,7 +21,6 @@ from apps.packs.catalog import (
     CatalogEntry,
     CatalogPackError,
     archive_url,
-    configured_catalog_url,
     downloaded_pack,
     load_catalog,
 )
@@ -245,14 +244,18 @@ class LoadCatalogTests(SimpleTestCase):
             (0, 0, 0, 0),
         )
 
-    def test_an_address_that_is_not_http_turns_the_catalog_off(self):
-        for address in ("file:///etc/passwd", "ftp://host/catalog.json", "", "   "):
-            with self.subTest(address):
-                self.assertEqual(configured_catalog_url(address), "")
-                with override_settings(PACK_CATALOG_URL=address):
-                    result = load_catalog()
+    def test_an_empty_address_turns_the_catalog_off(self):
+        # A file:// or ftp:// address never gets this far: the startup check
+        # precogly.E002 refuses it (apps/core/tests/test_pack_catalog_url_check.py).
+        for address in ("", "   "):
+            with self.subTest(address), override_settings(PACK_CATALOG_URL=address):
+                result = load_catalog()
                 self.assertFalse(result.enabled)
                 self.assertFalse(result.available)
+
+    def test_an_entry_can_be_hashed(self):
+        entry = entry_for(b"x")
+        self.assertEqual(hash(entry), hash(entry_for(b"x")))
 
     def test_the_source_name_and_links(self):
         cases = {
@@ -273,12 +276,13 @@ class LoadCatalogTests(SimpleTestCase):
             ),
         }
         for address, expected in cases.items():
-            with self.subTest(address):
-                source = catalog.catalog_source(address, "v2026.11.26.2")
+            with self.subTest(address), override_settings(PACK_CATALOG_URL=address):
+                source = catalog.catalog_source("v2026.11.26.2")
                 self.assertEqual(
                     (source.name, source.release_url, source.packs_url), expected
                 )
-        self.assertIsNone(catalog.catalog_source("", "v1"))
+        with override_settings(PACK_CATALOG_URL=""):
+            self.assertIsNone(catalog.catalog_source("v1"))
 
     def test_archive_urls(self):
         entry = entry_for(b"x", release="v2026.11.26.1")
@@ -406,6 +410,11 @@ class DownloadedPackTests(SimpleTestCase):
         self.assert_refused(
             good_archive(pack_yaml=b"pack:\n  slug: other\n  version: 2.0.0\n")
         )
+
+    def test_a_pack_key_that_is_not_a_mapping_is_refused(self):
+        for pack_yaml in (b"pack: hello\n", b"pack:\n  - azure\n"):
+            with self.subTest(pack_yaml):
+                self.assert_refused(good_archive(pack_yaml=pack_yaml))
 
     def test_a_pack_yaml_version_that_differs_from_the_entry_is_refused(self):
         self.assert_refused(
