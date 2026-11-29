@@ -34,6 +34,8 @@ Open-source threat modeling tools lack enterprise features. Commercial tools com
 
 ## Quick Start
 
+Requires Docker with the Compose plugin. On macOS and Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Homebrew's `docker` package does not include Compose). Check with `docker compose version`. See [Installation](getting-started/installation.md#prerequisites) for details.
+
 ```bash
 git clone --branch v0.4.0 https://github.com/precogly/precogly.git
 cd precogly
