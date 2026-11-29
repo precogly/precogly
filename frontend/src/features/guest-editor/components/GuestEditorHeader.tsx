@@ -50,6 +50,7 @@ import {
   downloadAsFallback,
   openFileViaInput,
 } from '../lib/file-system-access'
+import type { WordReportAppearance } from '@/features/reports/utils/wordHelpers'
 import { exportGuestWordDoc } from '../lib/guestWordExport'
 import { GuestSystemContextModal } from './GuestSystemContextModal'
 
@@ -310,19 +311,27 @@ export function GuestEditorHeader({
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [handleSave])
 
-  const handleDownloadReport = useCallback(async () => {
+  const [isExportingReport, setIsExportingReport] = useState(false)
+
+  const handleDownloadReport = useCallback(async (appearance: WordReportAppearance) => {
     if (!guestEditor) return
-    // onCaptureImage tries live canvas capture first, falls back to cached image
-    const diagramImage = await onCaptureImage() ?? undefined
-    await exportGuestWordDoc({
-      title,
-      nodes: guestEditor.nodes,
-      edges: guestEditor.edges,
-      threats: guestEditor.getAllThreats(),
-      countermeasures: guestEditor.getAllCountermeasures(),
-      diagramImage,
-      systemContext: guestEditor.getSystemContext(),
-    })
+    setIsExportingReport(true)
+    try {
+      const diagramImage = await onCaptureImage() ?? undefined
+      await exportGuestWordDoc({
+        title,
+        nodes: guestEditor.nodes,
+        edges: guestEditor.edges,
+        threats: guestEditor.getAllThreats(),
+        countermeasures: guestEditor.getAllCountermeasures(),
+        diagramImage,
+        systemContext: guestEditor.getSystemContext(),
+      }, appearance)
+    } catch (error) {
+      toast.error(error instanceof Error ? `Failed to export Word report: ${error.message}` : 'Failed to export Word report')
+    } finally {
+      setIsExportingReport(false)
+    }
   }, [title, guestEditor, onCaptureImage])
 
   // Determine save button tooltip
@@ -589,15 +598,24 @@ export function GuestEditorHeader({
             )}
 
             {isOnThreatsView && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button variant="default" size="sm" onClick={handleDownloadReport}>
-                    <FileText className="h-4 w-4 mr-2" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" disabled={isExportingReport}>
+                    <FileText className="h-4 w-4" />
                     Report
+                    <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                   </Button>
-                </TooltipTrigger>
-                <TooltipContent>Download threat model report as Word document</TooltipContent>
-              </Tooltip>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Word report</DropdownMenuLabel>
+                  <DropdownMenuItem onSelect={() => void handleDownloadReport('light')}>
+                    Light
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void handleDownloadReport('dark')}>
+                    Dark
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
           </div>
         </div>

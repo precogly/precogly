@@ -5,6 +5,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
@@ -40,6 +45,7 @@ import {
   exportComplianceMatrixCSV,
 } from './utils/csvExport'
 import { exportWordDoc } from './utils/wordExport'
+import type { WordReportAppearance } from './utils/wordHelpers'
 import { ReadOnlyDFDViewer, type ReadOnlyDFDViewerHandle } from '@/components/shared/ReadOnlyDFDViewer'
 
 interface ReportViewProps {
@@ -139,7 +145,7 @@ export function ReportView({ threatModelId }: ReportViewProps) {
   const { data, isLoading, error } = useReport(threatModelId)
   const sections = getSectionsForType(reportType, { methodologies: data?.metadata.methodologies ?? [] })
 
-  const handleWordExport = async (reportData: ReportData) => {
+  const handleWordExport = async (reportData: ReportData, appearance: WordReportAppearance) => {
     setIsExportingWord(true)
 
     // Give each off-screen React Flow viewer time to mount, measure its nodes,
@@ -157,7 +163,9 @@ export function ReportView({ threatModelId }: ReportViewProps) {
         if (!viewer) throw new Error(`DFD viewer is not ready: ${dfd.name}`)
         dfdImages.set(dfd.id, await viewer.captureImage())
       }
-      await exportWordDoc(reportData, reportData.metadata.name, dfdImages)
+      await exportWordDoc(reportData, reportData.metadata.name, dfdImages, appearance)
+    } catch (error) {
+      toast.error(error instanceof Error ? `Failed to export Word report: ${error.message}` : 'Failed to export Word report')
     } finally {
       setIsExportingWord(false)
     }
@@ -221,11 +229,12 @@ export function ReportView({ threatModelId }: ReportViewProps) {
                 <DropdownMenuTrigger asChild>
                   <Button variant="outline" size="sm" className="gap-1.5">
                     <Download className="h-4 w-4" />
-                    Export CSV
+                    Export Report
                     <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>CSV</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => exportThreatsCSV(data, data.metadata.name)}>
                     Threats
                   </DropdownMenuItem>
@@ -244,21 +253,18 @@ export function ReportView({ threatModelId }: ReportViewProps) {
                   <DropdownMenuItem onClick={() => exportComplianceMatrixCSV(data, data.metadata.name)}>
                     Compliance Matrix
                   </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={async () => {
-                      try {
-                        await handleWordExport(data)
-                      } catch (err) {
-                        toast.error(
-                          err instanceof Error
-                            ? "Failed to export Word report: " + err.message
-                            : "Failed to export Word report"
-                        )
-                      }
-                    }}
-                  >
-                    Full Report (Word)
-                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger disabled={isExportingWord}>Full Report (Word)</DropdownMenuSubTrigger>
+                    <DropdownMenuSubContent>
+                      <DropdownMenuItem onSelect={() => void handleWordExport(data, 'light')}>
+                        Light
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => void handleWordExport(data, 'dark')}>
+                        Dark
+                      </DropdownMenuItem>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuSub>
                 </DropdownMenuContent>
               </DropdownMenu>
               </div>

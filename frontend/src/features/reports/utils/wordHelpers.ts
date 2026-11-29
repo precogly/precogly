@@ -22,15 +22,35 @@ import type { IStylesOptions, INumberingOptions, ISectionPropertiesOptions } fro
 
 // US Letter, 1" margins — content width 9360 DXA
 export const CONTENT_WIDTH = 9360
-export const CELL_BORDER = { style: BorderStyle.SINGLE, size: 1, color: 'CCCCCC' }
-export const CELL_BORDERS = {
-  top: CELL_BORDER,
-  bottom: CELL_BORDER,
-  left: CELL_BORDER,
-  right: CELL_BORDER,
-}
 export const CELL_MARGINS = { top: 80, bottom: 80, left: 120, right: 120 }
-export const HEADER_FILL = { fill: 'D5E8F0', type: ShadingType.CLEAR }
+export type WordReportAppearance = 'light' | 'dark'
+
+export const WORD_REPORT_COLORS = {
+  light: {
+    background: undefined,
+    text: undefined,
+    heading: '1F3864',
+    subheading: '2E74B5',
+    secondary: '444444',
+    muted: '888888',
+    metadata: '666666',
+    tableHeader: 'D5E8F0',
+    tableBody: undefined,
+    tableBorder: 'CCCCCC',
+  },
+  dark: {
+    background: '171B24',
+    text: 'F1F4F9',
+    heading: 'C5D8FF',
+    subheading: '9FC8FF',
+    secondary: 'D4DEEC',
+    muted: 'AFBED1',
+    metadata: 'C4CFDE',
+    tableHeader: '304563',
+    tableBody: '202A39',
+    tableBorder: '576C87',
+  },
+} as const
 
 // ---------------------------------------------------------------------------
 // Download helper
@@ -79,13 +99,13 @@ export function para(text: string, options?: { bold?: boolean; italic?: boolean;
   })
 }
 
-export function placeholder(text: string): Paragraph {
+export function placeholder(text: string, appearance: WordReportAppearance): Paragraph {
   return new Paragraph({
     children: [
       new TextRun({
         text: `[${text}]`,
         italics: true,
-        color: '888888',
+        color: WORD_REPORT_COLORS[appearance].muted,
       }),
     ],
   })
@@ -103,52 +123,40 @@ export function pageBreak(): Paragraph {
 // Table builders
 // ---------------------------------------------------------------------------
 
-export function headerCell(text: string, width: number): TableCell {
-  return new TableCell({
-    borders: CELL_BORDERS,
-    width: { size: width, type: WidthType.DXA },
-    shading: HEADER_FILL,
-    margins: CELL_MARGINS,
-    children: [
-      new Paragraph({
-        children: [new TextRun({ text, bold: true })],
-      }),
-    ],
-  })
-}
+export type WordTableBuilder = (columnWidths: number[], headers: string[], rows: string[][]) => Table
 
-export function dataCell(text: string, width: number): TableCell {
-  const parts = (text ?? '').split('\n')
-  const children: TextRun[] = parts.flatMap((part, i) =>
-    i === 0 ? [new TextRun(part)] : [new TextRun({ break: 1, text: part })]
-  )
-  return new TableCell({
-    borders: CELL_BORDERS,
-    width: { size: width, type: WidthType.DXA },
-    margins: CELL_MARGINS,
-    children: [new Paragraph({ children })],
-  })
-}
+export function createWordTableBuilder(appearance: WordReportAppearance): WordTableBuilder {
+  const colors = WORD_REPORT_COLORS[appearance]
+  const border = { style: BorderStyle.SINGLE, size: 1, color: colors.tableBorder }
+  const cellBorders = { top: border, bottom: border, left: border, right: border }
 
-export function buildTable(
-  columnWidths: number[],
-  headers: string[],
-  rows: string[][],
-): Table {
-  return new Table({
+  function cell(text: string, width: number, header: boolean) {
+    const fill = header ? colors.tableHeader : colors.tableBody
+    const children = (text ?? '').split('\n').map((part, index) => new TextRun({
+      text: part,
+      bold: header || undefined,
+      break: index > 0 ? 1 : undefined,
+    }))
+    return new TableCell({
+      borders: cellBorders,
+      width: { size: width, type: WidthType.DXA },
+      shading: fill ? { fill, type: ShadingType.CLEAR } : undefined,
+      margins: CELL_MARGINS,
+      children: [new Paragraph({ children })],
+    })
+  }
+
+  return (columnWidths, headers, rows) => new Table({
     width: { size: CONTENT_WIDTH, type: WidthType.DXA },
     columnWidths,
     rows: [
       new TableRow({
         tableHeader: true,
-        children: headers.map((h, i) => headerCell(h, columnWidths[i])),
+        children: headers.map((header, index) => cell(header, columnWidths[index], true)),
       }),
-      ...rows.map(
-        (row) =>
-          new TableRow({
-            children: row.map((cell, i) => dataCell(cell, columnWidths[i])),
-          }),
-      ),
+      ...rows.map((row) => new TableRow({
+        children: row.map((text, index) => cell(text, columnWidths[index], false)),
+      })),
     ],
   })
 }
@@ -157,10 +165,12 @@ export function buildTable(
 // Document config factories
 // ---------------------------------------------------------------------------
 
-export function createDocumentStyles(): IStylesOptions {
+export function createDocumentStyles(appearance: WordReportAppearance): IStylesOptions {
+  const colors = WORD_REPORT_COLORS[appearance]
   return {
     default: {
-      document: { run: { font: 'Arial', size: 22 } }, // 11pt
+      document: { run: { font: 'Arial', size: 22, color: colors.text } }, // 11pt
+      title: colors.text ? { run: { size: 56, color: colors.text } } : undefined,
     },
     paragraphStyles: [
       {
@@ -169,7 +179,7 @@ export function createDocumentStyles(): IStylesOptions {
         basedOn: 'Normal',
         next: 'Normal',
         quickFormat: true,
-        run: { size: 32, bold: true, font: 'Arial', color: '1F3864' },
+        run: { size: 32, bold: true, font: 'Arial', color: colors.heading },
         paragraph: { spacing: { before: 360, after: 120 }, outlineLevel: 0 },
       },
       {
@@ -178,7 +188,7 @@ export function createDocumentStyles(): IStylesOptions {
         basedOn: 'Normal',
         next: 'Normal',
         quickFormat: true,
-        run: { size: 26, bold: true, font: 'Arial', color: '2E74B5' },
+        run: { size: 26, bold: true, font: 'Arial', color: colors.subheading },
         paragraph: { spacing: { before: 240, after: 80 }, outlineLevel: 1 },
       },
       {
@@ -187,7 +197,7 @@ export function createDocumentStyles(): IStylesOptions {
         basedOn: 'Normal',
         next: 'Normal',
         quickFormat: true,
-        run: { size: 24, bold: true, font: 'Arial', color: '444444' },
+        run: { size: 24, bold: true, font: 'Arial', color: colors.secondary },
         paragraph: { spacing: { before: 180, after: 60 }, outlineLevel: 2 },
       },
     ],
@@ -220,4 +230,9 @@ export function createPageProperties(): ISectionPropertiesOptions {
       margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 }, // 1" margins
     },
   }
+}
+
+/** Keep the original diagram colors readable on a dark document page. */
+export function diagramShading(appearance: WordReportAppearance) {
+  return appearance === 'dark' ? { fill: 'FFFFFF', type: ShadingType.CLEAR } : undefined
 }

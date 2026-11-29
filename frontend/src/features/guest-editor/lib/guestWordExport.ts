@@ -22,10 +22,14 @@ import {
   para,
   spacer,
   pageBreak,
-  buildTable,
+  createWordTableBuilder,
+  type WordTableBuilder,
   downloadDocx,
   slugify,
   createDocumentStyles,
+  diagramShading,
+  WORD_REPORT_COLORS,
+  type WordReportAppearance,
   createNumberingConfig,
   createPageProperties,
 } from '@/features/reports/utils/wordHelpers'
@@ -128,7 +132,7 @@ function formatThreatStatus(status: ThreatStatus | undefined): string {
 // Section: Diagram Overview
 // ---------------------------------------------------------------------------
 
-function buildOverviewSection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
+function buildOverviewSection(data: GuestReportData, sectionNum: number, buildTable: WordTableBuilder): (Paragraph | Table)[] {
   return [
     h1(`${sectionNum}. Diagram Overview`),
     spacer(),
@@ -153,7 +157,7 @@ function buildOverviewSection(data: GuestReportData, sectionNum: number): (Parag
 /** CONTENT_WIDTH in DXA = 6.5 inches at 1440 DXA/inch. Convert to pixels at 96 DPI. */
 const CONTENT_WIDTH_PX = (CONTENT_WIDTH / 1440) * 96 // ≈ 624 px
 
-function buildDiagramImageSection(diagramImage: Uint8Array): (Paragraph | Table)[] {
+function buildDiagramImageSection(diagramImage: Uint8Array, appearance: WordReportAppearance): (Paragraph | Table)[] {
   // Decode PNG header to read image dimensions (width × height at bytes 16–23)
   const widthBytes = diagramImage.slice(16, 20)
   const heightBytes = diagramImage.slice(20, 24)
@@ -175,6 +179,7 @@ function buildDiagramImageSection(diagramImage: Uint8Array): (Paragraph | Table)
     h1('Data Flow Diagram'),
     spacer(),
     new Paragraph({
+      shading: diagramShading(appearance),
       children: [
         new ImageRun({
           data: diagramImage,
@@ -217,7 +222,7 @@ function buildSystemInfoSection(systemContext: GuestSystemContext, sectionNum: n
 // Section: Data Assets
 // ---------------------------------------------------------------------------
 
-function buildDataAssetsSection(systemContext: GuestSystemContext, sectionNum: number): (Paragraph | Table)[] {
+function buildDataAssetsSection(systemContext: GuestSystemContext, sectionNum: number, buildTable: WordTableBuilder): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Data Assets`), spacer()]
 
   if (systemContext.dataAssets.length === 0) {
@@ -252,7 +257,7 @@ function buildDataAssetsSection(systemContext: GuestSystemContext, sectionNum: n
 // Section: Assumptions
 // ---------------------------------------------------------------------------
 
-function buildAssumptionsSection(systemContext: GuestSystemContext, sectionNum: number): (Paragraph | Table)[] {
+function buildAssumptionsSection(systemContext: GuestSystemContext, sectionNum: number, buildTable: WordTableBuilder): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Assumptions`), spacer()]
 
   if (systemContext.assumptions.length === 0) {
@@ -283,7 +288,7 @@ function buildAssumptionsSection(systemContext: GuestSystemContext, sectionNum: 
 // Section: Out of Scope
 // ---------------------------------------------------------------------------
 
-function buildOutOfScopeSection(systemContext: GuestSystemContext, sectionNum: number): (Paragraph | Table)[] {
+function buildOutOfScopeSection(systemContext: GuestSystemContext, sectionNum: number, buildTable: WordTableBuilder): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Out of Scope`), spacer()]
 
   if (systemContext.outOfScopeItems.length === 0) {
@@ -313,7 +318,7 @@ function buildOutOfScopeSection(systemContext: GuestSystemContext, sectionNum: n
 // Section: Component Inventory
 // ---------------------------------------------------------------------------
 
-function buildComponentInventorySection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
+function buildComponentInventorySection(data: GuestReportData, sectionNum: number, buildTable: WordTableBuilder): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Component Inventory`), spacer()]
 
   // Group nodes by type, leaving out the container types (trustZone, systemScope)
@@ -390,7 +395,7 @@ function buildComponentInventorySection(data: GuestReportData, sectionNum: numbe
 // Section 3: Threat Analysis
 // ---------------------------------------------------------------------------
 
-function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
+function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number, buildTable: WordTableBuilder): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Threat Analysis`), spacer()]
 
   if (data.threats.length === 0) {
@@ -496,7 +501,7 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
 // Section 4: Countermeasures
 // ---------------------------------------------------------------------------
 
-function buildCountermeasuresSection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
+function buildCountermeasuresSection(data: GuestReportData, sectionNum: number, buildTable: WordTableBuilder): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Countermeasures`), spacer()]
 
   if (data.countermeasures.length === 0) {
@@ -583,7 +588,7 @@ function buildCountermeasuresSection(data: GuestReportData, sectionNum: number):
 // Section 5: Coverage Summary
 // ---------------------------------------------------------------------------
 
-function buildCoverageSummarySection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
+function buildCoverageSummarySection(data: GuestReportData, sectionNum: number, buildTable: WordTableBuilder): (Paragraph | Table)[] {
   const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Coverage Summary`), spacer()]
 
   if (data.threats.length === 0) {
@@ -659,7 +664,9 @@ function buildCoverageSummarySection(data: GuestReportData, sectionNum: number):
 // Main export
 // ---------------------------------------------------------------------------
 
-export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
+export async function exportGuestWordDoc(data: GuestReportData, appearance: WordReportAppearance = 'light'): Promise<void> {
+  const buildTable = createWordTableBuilder(appearance)
+  const colors = WORD_REPORT_COLORS[appearance]
   const systemContext = data.systemContext
   const hasSystemContext = systemContext && (
     systemContext.systemInfo.description ||
@@ -679,7 +686,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
         new TextRun({
           text: 'Threat Model Report (Guest)',
           size: 28,
-          color: '444444',
+          color: colors.secondary,
         }),
       ],
     }),
@@ -688,7 +695,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
         new TextRun({
           text: `Generated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`,
           size: 24,
-          color: '888888',
+          color: colors.muted,
         }),
       ],
     }),
@@ -700,7 +707,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
       children.push(
         new Paragraph({
           children: [
-            new TextRun({ text: `Facilitator: ${systemContext.session.facilitator}`, size: 22, color: '666666' }),
+            new TextRun({ text: `Facilitator: ${systemContext.session.facilitator}`, size: 22, color: colors.metadata }),
           ],
         }),
       )
@@ -709,7 +716,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
       children.push(
         new Paragraph({
           children: [
-            new TextRun({ text: `Participants: ${systemContext.session.participants.join(', ')}`, size: 22, color: '666666' }),
+            new TextRun({ text: `Participants: ${systemContext.session.participants.join(', ')}`, size: 22, color: colors.metadata }),
           ],
         }),
       )
@@ -718,7 +725,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
       children.push(
         new Paragraph({
           children: [
-            new TextRun({ text: `Meeting Date: ${systemContext.session.meetingDate}`, size: 22, color: '666666' }),
+            new TextRun({ text: `Meeting Date: ${systemContext.session.meetingDate}`, size: 22, color: colors.metadata }),
           ],
         }),
       )
@@ -735,7 +742,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
   let sectionNum = 1
 
   // 1. Diagram Overview
-  children.push(...buildOverviewSection(data, sectionNum++))
+  children.push(...buildOverviewSection(data, sectionNum++, buildTable))
 
   // System Information (if present)
   if (hasSystemContext && systemContext.systemInfo.description) {
@@ -744,45 +751,46 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
 
   // Data Assets (if present)
   if (hasSystemContext && systemContext.dataAssets.length > 0) {
-    children.push(...buildDataAssetsSection(systemContext, sectionNum++))
+    children.push(...buildDataAssetsSection(systemContext, sectionNum++, buildTable))
   }
 
   // DFD Image
   if (data.diagramImage) {
-    children.push(...buildDiagramImageSection(data.diagramImage), pageBreak())
+    children.push(...buildDiagramImageSection(data.diagramImage, appearance), pageBreak())
   } else {
     children.push(pageBreak())
   }
 
   // Component Inventory
-  children.push(...buildComponentInventorySection(data, sectionNum++))
+  children.push(...buildComponentInventorySection(data, sectionNum++, buildTable))
   children.push(pageBreak())
 
   // Threat Analysis
-  children.push(...buildThreatAnalysisSection(data, sectionNum++))
+  children.push(...buildThreatAnalysisSection(data, sectionNum++, buildTable))
   children.push(pageBreak())
 
   // Countermeasures
-  children.push(...buildCountermeasuresSection(data, sectionNum++))
+  children.push(...buildCountermeasuresSection(data, sectionNum++, buildTable))
   children.push(pageBreak())
 
   // Coverage Summary
-  children.push(...buildCoverageSummarySection(data, sectionNum++))
+  children.push(...buildCoverageSummarySection(data, sectionNum++, buildTable))
 
   // Assumptions (if present)
   if (hasSystemContext && systemContext.assumptions.length > 0) {
     children.push(pageBreak())
-    children.push(...buildAssumptionsSection(systemContext, sectionNum++))
+    children.push(...buildAssumptionsSection(systemContext, sectionNum++, buildTable))
   }
 
   // Out of Scope (if present)
   if (hasSystemContext && systemContext.outOfScopeItems.length > 0) {
     children.push(pageBreak())
-    children.push(...buildOutOfScopeSection(systemContext, sectionNum++))
+    children.push(...buildOutOfScopeSection(systemContext, sectionNum++, buildTable))
   }
 
   const doc = new Document({
-    styles: createDocumentStyles(),
+    background: colors.background ? { color: colors.background } : undefined,
+    styles: createDocumentStyles(appearance),
     numbering: createNumberingConfig(),
     sections: [
       {
@@ -792,5 +800,5 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
     ],
   })
 
-  await downloadDocx(doc, `${slugify(data.title)}-guest-threat-model-report.docx`)
+  await downloadDocx(doc, `${slugify(data.title)}-guest-threat-model-report${appearance === 'dark' ? '-dark' : ''}.docx`)
 }
