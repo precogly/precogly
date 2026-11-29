@@ -38,12 +38,12 @@ Anything Django renders itself — form widgets — is styled by element in
           Shield here instead of the logo, which is a disagreement inside the
           frontend rather than something to reproduce.
 
-          The file is a copy of frontend/public/precogly-logo.png. Django serves no
-          frontend assets, so there is nothing to reference; if the logo changes,
-          this copy has to be updated with it.
+          The logos mirror the assets in frontend/public because Django serves
+          these pages independently of the frontend.
           {% endcomment %}
           <div class="mb-2 flex items-center justify-center gap-2">
-            <img src="{% static 'img/precogly-logo.png' %}" alt="" class="h-8 w-8" aria-hidden="true" />
+            <img src="{% static 'img/precogly-logo.png' %}" alt="" class="h-8 w-8 dark:hidden" aria-hidden="true" />
+            <img src="{% static 'img/precogly-dark.png' %}" alt="" class="hidden h-8 w-8 dark:block" aria-hidden="true" />
             <span class="text-2xl font-bold">Precogly</span>
           </div>
           {% block heading %}{% endblock %}

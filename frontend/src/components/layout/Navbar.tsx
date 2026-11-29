@@ -49,7 +49,12 @@ export function Navbar() {
           <img
             src="/precogly-logo.png"
             alt="Precogly"
-            className={cn(isMinimalNav ? 'h-6 w-6' : 'h-8 w-8')}
+            className={cn('dark:hidden', isMinimalNav ? 'h-6 w-6' : 'h-8 w-8')}
+          />
+          <img
+            src="/precogly-dark.png"
+            alt="Precogly"
+            className={cn('hidden dark:block', isMinimalNav ? 'h-6 w-6' : 'h-8 w-8')}
           />
           <span className={cn('font-semibold', isMinimalNav ? 'text-base' : 'text-lg')}>
             Precogly
