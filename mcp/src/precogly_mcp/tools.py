@@ -52,6 +52,12 @@ EXECUTE_MAX_REQUESTS = 100
 # clock. Past this the run is cancelled.
 EXECUTE_WALL_CLOCK_SECS = 30.0
 
+# Heap per run. Measured on pydantic-monty 1.5.0 (2026-11-30): `search` needs 7.9 MB,
+# all of it the spec; the largest pager the other limits allow (100 pages of 200 rows
+# at 2 KB, every row kept) needs 73.5 MB. Higher multiplies across sandbox workers,
+# one per CPU in each gunicorn process.
+SANDBOX_MAX_MEMORY = 100_000_000
+
 # Run by `check_sandbox` at startup. Each block tries one way out of the sandbox and
 # records it if it worked. What each expects, measured on pydantic-monty 1.5.0 with
 # no mount and no `os` handler:
@@ -254,10 +260,12 @@ Response bodies use camelCase field names (`zoneType`). Lists are paginated: \
 `{{count, next, previous, results}}`, 20 rows per page unless `page_size` says \
 otherwise.
 
-Each run may make {EXECUTE_MAX_REQUESTS} requests, compute for \
-{EXECUTE_TIME_LIMIT_SECS:g} seconds and take {EXECUTE_WALL_CLOCK_SECS:g} seconds in \
-all. Results over about {RESULT_MAX_CHARS:,} characters are cut, and each cut is \
-marked `--- TRUNCATED ---`: return what the question needs, not whole responses.
+Each run may make {EXECUTE_MAX_REQUESTS} requests, hold \
+{SANDBOX_MAX_MEMORY // 1_000_000} MB, compute for {EXECUTE_TIME_LIMIT_SECS:g} seconds \
+and take {EXECUTE_WALL_CLOCK_SECS:g} seconds in all: keep the fields you need from \
+each page, not whole rows. Results over about {RESULT_MAX_CHARS:,} characters are \
+cut, and each cut is marked `--- TRUNCATED ---`: return what the question needs, \
+not whole responses.
 
 Examples:
 
@@ -344,6 +352,9 @@ async def _run(
     # `max_bytes` the collector fails the whole run rather than truncating, so the
     # bound is generous (1 MB, arbitrary) and `fit` does the trimming afterwards.
     printed = CollectString(max_bytes=1_000_000)
+    # Set here, not by each caller, so `check_sandbox` probes the same cap the tools
+    # run under. pydantic-monty turns off any limit left out.
+    limits = ResourceLimits(**limits, max_memory=SANDBOX_MAX_MEMORY)
     try:
         async with sandbox.checkout(limits=limits) as session:
             result = await session.feed_run(
@@ -416,6 +427,25 @@ async def check_sandbox(sandbox: AsyncMonty) -> None:
             f"The code sandbox let a probe reach: {', '.join(escapes)}. The MCP tools "
             f"run model-written code there, so the endpoint will not start."
         )
+
+    # A separate run: the `MemoryError` ends it, so it cannot be one more block of
+    # the probe above. One byte over the cap, so a missing cap costs 100 MB once.
+    try:
+        await _run(
+            sandbox,
+            f"len('a' * {SANDBOX_MAX_MEMORY + 1})",
+            ResourceLimits(max_feed_duration_secs=SEARCH_TIME_LIMIT_SECS),
+            provided="nothing",
+        )
+    except ToolError as err:
+        if "MemoryError" in str(err):
+            return
+        raise
+    raise RuntimeError(
+        f"The code sandbox let a probe allocate more than {SANDBOX_MAX_MEMORY:,} "
+        f"bytes. Without that cap, a few `execute` calls can exhaust the server's "
+        f"memory, so the endpoint will not start."
+    )
 
 
 async def whoami(ctx: Context[ToolContext, Any]) -> dict[str, Any]:

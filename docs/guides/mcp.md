@@ -10,7 +10,7 @@ Precogly includes an MCP server. It lets AI assistants such as Claude.ai, Claude
 | `search` | Finds API endpoints. The assistant writes Python that searches the API's OpenAPI schema for the endpoints, parameters, and request bodies it needs. |
 | `execute` | Calls the API. The assistant writes Python that makes the calls and works out the answer, for example counting threats across every page of a listing. |
 
-The assistant's code runs in a sandbox with no network or file access. Its only way to reach Precogly is the API, as you, so it sees only your organizations and can do only what you can. Each `execute` run may make 100 API calls and take 30 seconds.
+The assistant's code runs in a sandbox with no network or file access. Its only way to reach Precogly is the API, as you, so it sees only your organizations and can do only what you can. Each `execute` run may make 100 API calls, use 100 MB of memory and take 30 seconds.
 
 ### Reading and changing data
 

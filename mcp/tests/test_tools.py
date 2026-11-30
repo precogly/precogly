@@ -370,3 +370,19 @@ async def test_a_sandbox_that_lets_code_out_refuses_to_start(
     async with AsyncMonty() as sandbox:
         with pytest.raises(RuntimeError, match="reach: socket, env"):
             await tools.check_sandbox(sandbox)
+
+
+async def test_a_sandbox_without_a_memory_cap_refuses_to_start(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Stands in for `max_memory` going missing from `_run`. pydantic-monty then sets
+    # no cap, so a script run through `execute` can allocate gigabytes. The probe
+    # allocates one byte over `SANDBOX_MAX_MEMORY`, 100 MB.
+    def limits_without_memory_cap(**limits: Any) -> dict[str, Any]:
+        return {key: value for key, value in limits.items() if key != "max_memory"}
+
+    monkeypatch.setattr(tools, "ResourceLimits", limits_without_memory_cap)
+
+    async with AsyncMonty() as sandbox:
+        with pytest.raises(RuntimeError, match="allocate more than 100,000,000"):
+            await tools.check_sandbox(sandbox)
