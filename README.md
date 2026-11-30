@@ -3,6 +3,8 @@
 [![Latest Release](https://img.shields.io/github/v/release/precogly/precogly)](https://github.com/precogly/precogly/releases/latest)
 [![License](https://img.shields.io/github/license/precogly/precogly)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/precogly/precogly)](https://github.com/precogly/precogly/stargazers)
+[![Clones](https://img.shields.io/badge/dynamic/json?label=Clones&query=%24.count&url=https%3A%2F%2Fraw.githubusercontent.com%2Fprecogly%2Fstats%2Fmain%2Fdata%2Fprecogly%2Fprecogly%2Fclones.json&logo=github&color=success)](https://github.com/precogly/stats)
+[![Unique Cloners](https://img.shields.io/badge/dynamic/json?label=Unique%20Cloners&query=%24.uniques&url=https%3A%2F%2Fraw.githubusercontent.com%2Fprecogly%2Fstats%2Fmain%2Fdata%2Fprecogly%2Fprecogly%2Fclones.json&logo=github&color=success)](https://github.com/precogly/stats)
 [![Discord](https://img.shields.io/badge/Discord-Join%20Chat-5865F2?logo=discord&logoColor=white)](https://discord.gg/uBFZGJzpYa)
 [![OWASP Slack](https://img.shields.io/badge/OWASP%20Slack-%23project--precogly-4A154B)](https://owasp.slack.com/archives/C0C1HV90L5P)
 ![OWASP Project](https://img.shields.io/badge/OWASP-Project-blue?logo=owasp)
@@ -14,6 +16,8 @@
 ## The open-source alternative to commercial threat modeling platforms
 
 ### Quick Start
+
+Requires Docker with the Compose plugin. On macOS and Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Homebrew's `docker` package does not include Compose). Check with `docker compose version`.
 
 ```bash
   git clone --branch v0.4.0 https://github.com/precogly/precogly.git
@@ -45,7 +49,7 @@ Precogly bridges this gap and democratizes threat modeling for every org in the 
 - Use cases and abuse cases linked to threats and countermeasures, so you can analyze a system by what users do as well as by its diagram
 - A risk register with ratings, owners and responses, plus tracking of overdue countermeasures
 - Review and approval sign-off, with a clear flag when a model has changed since it was approved
-- Community library packs with links to taxonomies like MITRE ATT&CK, CAPEC, LINDDUN, STRIDE etc. - allows your team to quickly create high quality threat models
+- Community library packs with links to taxonomies like MITRE ATT&CK, CAPEC, LINDDUN, STRIDE etc. - allows your team to quickly create high quality threat models. The packs live in the [library-packs](https://github.com/precogly/library-packs) repository and import in one click from the Libraries page; a fresh install bundles three small demo packs
 - An MCP server that lets AI agents like Claude use Precogly's API as you. With read access an agent sees what you can see; once you grant a client write access, its agent can also create and change what you can.
 
 ### Who is Precogly for?
@@ -62,7 +66,7 @@ Precogly is designed for enterprise workflows, but smaller organizations can als
 - **Compliance-aware** — Built-in traceability to DORA, CRA, ASVS, NIST CSF, SOC 2, and more. Threats can link to security taxonomies, while countermeasures map to framework requirements.
 - **Structured library packs** — Not just brainstorming. Curated packs with components, threats, countermeasures, and taxonomy links (MITRE ATT&CK, CAPEC, CWE, STRIDE) give your team a structured starting point.
 - **AI-agent ready architecture** — An MCP server and a clean REST API with full OpenAPI docs, designed to be a foundation for AI-powered threat modeling assistants. See [Self-hosting on AWS with remote MCP](docs/guides/self-hosting-aws.md) and [AI threat model generation](docs/guides/ai-threat-model-generation.md).
-- **Pack ecosystem** — Community and official packs for AWS, Azure, GCP, banking, and compliance frameworks. Extend or create your own.
+- **Pack ecosystem**: Community and official packs for AWS, Azure, GCP, banking, and compliance frameworks, in the [library-packs](https://github.com/precogly/library-packs) repository. Extend or create your own.
 
 ### Our AI Philosophy
 
@@ -80,16 +84,18 @@ Precogly is designed for enterprise workflows, but smaller organizations can als
 
 - **0.3: DFD Editor Features** (released July 2026)
 - **0.4: MCP and AI Agents Support** (released September 2026)
-- **0.5: Threat Modeling Program Management and TM-BOM Alignment**
+- **0.5: TM-BOM Alignment and Library Packs Repository**
+  - Align Precogly's data model with the CycloneDX 2.0 TM-BOM (done on `main`, not yet released; see the [changelog](docs/changelog.md))
+  - Move library packs to a separate repository (done, not yet released; see [library-packs](https://github.com/precogly/library-packs))
+- **0.6: Threat Modeling Program Management**
   - See threat modeling coverage and risk management progress across the organization
   - Report on risk ownership, treatment status and overdue actions by business unit, team and product
   - Align program management with the [Threat Modeling Capabilities](https://www.threatmodelingmanifesto.org/capabilities/), especially the Measurement and Program Management areas
-  - Align Precogly's data model with the CycloneDX 2.0 TM-BOM (done on `main`, not yet released; see the [changelog](docs/changelog.md))
-- **0.6: Risk Management**
+- **0.7: Risk Management**
   - Extend the risk register to record risks from vulnerabilities and assessments, alongside those from threat modeling
   - Assign risk owners, record treatment decisions and track residual risk
   - Run risk assessments and produce reports that support compliance, including the EU CRA
-- **0.7: Security Controls Management**
+- **0.8: Security Controls Management**
   - Show auditors that security controls are in place and working
   - Define verification steps and record evidence
   - Maintain control libraries at product and organization levels

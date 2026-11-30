@@ -13,7 +13,10 @@ You need the following installed on your machine:
 | **Git**           | 2.0+            | `git --version`       |
 
 !!! tip "Docker Desktop"
-    On macOS and Windows, [Docker Desktop](https://www.docker.com/products/docker-desktop/) includes both Docker and Docker Compose. On Linux, you may need to install the [Compose plugin](https://docs.docker.com/compose/install/linux/) separately.
+    On macOS and Windows, [Docker Desktop](https://www.docker.com/products/docker-desktop/) includes Docker, Docker Compose and the engine that runs containers. On Linux, you may need to install the [Compose plugin](https://docs.docker.com/compose/install/linux/) separately.
+
+!!! warning "Homebrew on macOS"
+    `brew install docker` installs only the command-line tool. It does not include Compose or a container engine, so `docker compose` will not work. Install Docker Desktop instead, or see [Unknown flag: --build](#unknown-flag-build) below for a Homebrew-only setup.
 
 ## Quick Start
 
@@ -45,7 +48,7 @@ This builds and starts four containers:
 On first launch, the backend automatically:
 
 1. Runs database migrations
-2. Seeds demo data — a superuser, two organizations, sample library packs, and sample threat models
+2. Seeds demo data: a superuser, two organizations, three demo library packs, and sample threat models
 
 ### 3. Log in
 
@@ -114,6 +117,19 @@ The `-v` flag removes the PostgreSQL data volume. On the next start, the databas
 Use this reset after pulling changes that alter migrations or seed data, or when local demo data no longer matches the current branch. A normal `docker compose down` stops containers but keeps the database volume, so old schema/data can survive rebuilds.
 
 ## Troubleshooting
+
+### Unknown flag: --build
+
+If `docker compose up --build` fails with `unknown flag: --build`, the Compose plugin is not installed. Docker does not recognise `compose` as a command, so it rejects the flag that follows. A related sign is the warning `DEPRECATED: The legacy builder is deprecated`, which means the buildx plugin is missing too.
+
+Run `docker compose version` to confirm. To fix it, install [Docker Desktop](https://www.docker.com/products/docker-desktop/), which includes everything. If you prefer Homebrew on macOS, install a container engine and the plugins:
+
+```bash
+brew install colima docker-compose docker-buildx
+colima start
+```
+
+Then follow the steps Homebrew prints to register `docker-compose` and `docker-buildx` as Docker plugins (they go in `cliPluginsExtraDirs` in `~/.docker/config.json`).
 
 ### Port conflicts
 

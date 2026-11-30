@@ -15,6 +15,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+      # backend's depends_on waits for db to be declared healthy, so with
+      # only `interval` backend starts 5s late: Docker's first probe runs 5s
+      # after start, though pg_isready passes in under a second. Inside
+      # start_period it probes every start_interval instead. 30s is an
+      # untimed estimate for initdb on an empty volume; if initdb runs
+      # longer, probing drops back to `interval` and failures count.
+      start_period: 30s
+      start_interval: 250ms
 
   backend:
     build:
@@ -26,7 +34,8 @@ services:
     container_name: precogly-backend
     volumes:
       - ./backend:/app/backend
-      # settings.LIBRARIES_PATH defaults here; the mount keeps pack edits live.
+      # settings.LIBRARIES_PATH defaults here. It holds the three bundled demo packs;
+      # the mount keeps edits to them live. The full packs come from the pack catalog.
       - ./libraries:/app/libraries
       # Read-only: the docs example test validates the TM-BOM sample in the guides.
       - ./docs:/app/docs:ro
