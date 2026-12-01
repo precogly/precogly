@@ -125,6 +125,8 @@ Without the two `MCP_` variables, the [MCP endpoint](../guides/mcp.md) keeps its
 
 The production settings module automatically configures HTTPS redirect, HSTS, secure cookies, `X-Frame-Options: DENY`, and content type sniffing protection. The frontend is served by nginx as a static bundle.
 
+The frontend also refuses to load in a frame on another site: `frontend/nginx.conf` and `frontend/vercel.json` send `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. To embed Precogly in another tool, change `frame-ancestors 'none'` to list the tool's address, for example `frame-ancestors https://risk-tool.example`, and remove the `X-Frame-Options` header, which has no supported way to allow one site.
+
 ## AI Threat Suggestions (Bring Your Own Model)
 
 For the complete user-facing guide—including how to set up an AI provider, AI threat suggestions, AI-powered DFD generation, usage reporting, and key handling—see [AI Features](../guides/ai-features.md).
