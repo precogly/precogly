@@ -4540,6 +4540,92 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/oauth/authorization-request/:
+    get:
+      operationId: oauth_authorization_request_retrieve
+      description: |-
+        Returns what the consent page shows for the authorization request in the query
+        string. An invalid request is a 404.
+      tags:
+      - oauth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthorizationRequest'
+          description: ''
+  /api/oauth/authorized-apps/:
+    get:
+      operationId: oauth_authorized_apps_list
+      description: Lists the MCP clients that can currently act on the user's account.
+      tags:
+      - oauth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuthorizedApplication'
+          description: ''
+  /api/oauth/authorized-apps/{application_id}/:
+    delete:
+      operationId: oauth_authorized_apps_destroy
+      description: Revokes one MCP client's access to the user's account.
+      parameters:
+      - in: path
+        name: application_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - oauth
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/oauth/decision/:
+    post:
+      operationId: oauth_decision_create
+      description: |-
+        Allows or denies the authorization request in the query string, and returns
+        where the browser goes next.
+
+            query    decision  password  response
+            -------  --------  --------  ------------------
+            invalid  any       any       404
+            valid    deny      ignored   200, access_denied
+            valid    allow     correct   200, code
+            valid    allow     wrong     400
+
+        TODO(AlvinKuruvilla): wrong passwords are not limited here. One limit per user,
+            shared with the JWT login (`/api/auth/login/`, which has none either), is the
+            split-out password rate-limiting PR. The design is in SESSION.md, "Per-user
+            password rate limit".
+      tags:
+      - oauth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionResult'
+          description: ''
   /api/organizations/:
     get:
       operationId: organizations_list
@@ -11295,6 +11381,54 @@ components:
       - id
       - ownerEmail
       - updatedAt
+    AuthorizationRequest:
+      type: object
+      description: |-
+        What the consent page shows before the user allows or denies a client.
+
+        The registering client supplies `client_name` during dynamic client registration,
+        unvetted, so the page must render it as plain text, never as HTML.
+      properties:
+        clientName:
+          type: string
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        redirectUri:
+          type: string
+        loopbackRedirect:
+          type: boolean
+      required:
+      - clientName
+      - loopbackRedirect
+      - redirectUri
+      - scopes
+    AuthorizedApplication:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        registeredAt:
+          type: string
+          format: date-time
+        runsLocally:
+          type: boolean
+        redirectHost:
+          type: string
+      required:
+      - id
+      - name
+      - redirectHost
+      - registeredAt
+      - runsLocally
+      - scopes
     AvailabilityEnum:
       enum:
       - low
@@ -12164,6 +12298,23 @@ components:
       description: |-
         * `at_rest` - At Rest
         * `processed` - Processed
+    Decision:
+      type: object
+      properties:
+        allow:
+          type: boolean
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - allow
+    DecisionResult:
+      type: object
+      properties:
+        redirectUrl:
+          type: string
+      required:
+      - redirectUrl
     DefaultLevelEnum:
       enum:
       - info
@@ -16807,6 +16958,16 @@ components:
         * `owasp-risk-rating` - OWASP Risk Rating
         * `fair` - FAIR
         * `mozilla-rra` - Mozilla Rapid Risk Assessment
+    Scope:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+      required:
+      - description
+      - name
     SharedWithMe:
       type: object
       description: Serializer for SharedWithMe model - threat models shared via magic
