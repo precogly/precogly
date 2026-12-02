@@ -308,7 +308,7 @@ function OwaspEditor({
         const groupSchema = scoringMethod?.inputSchema?.[group.key]
         const values = current[group.key] as Record<string, number>
         return (
-          <fieldset key={group.key} className="space-y-2 rounded-md border p-2">
+          <fieldset key={group.key} className="min-w-0 space-y-2 rounded-md border p-2">
             <legend className="px-1 text-xs font-medium">{groupSchema?.label ?? group.label}</legend>
             <div className="grid grid-cols-2 gap-2">
               {group.fields.map((field) => {
@@ -349,23 +349,31 @@ function OwaspFactorSelect({
   const max = schema?.max ?? 9
   const labels = schema?.labels ?? []
   const options = Array.from({ length: max - min + 1 }, (_, index) => min + index)
+  const formatOption = (score: number) => {
+    const label = labels[score - min]
+    return label ? `${score} - ${label}` : String(score)
+  }
+  const selectedLabel = options.includes(value) ? formatOption(value) : undefined
+
   return (
-    <div className="space-y-1">
+    <div className="min-w-0 space-y-1">
       <Label className="text-[11px]">{OWASP_FACTOR_LABELS[field] ?? field}</Label>
       <Select value={String(value)} disabled={disabled} onValueChange={(next) => onChange(Number(next))}>
-        <SelectTrigger className="h-8 text-xs" aria-label={OWASP_FACTOR_LABELS[field] ?? field}>
-          <SelectValue />
+        <SelectTrigger
+          className="h-8 w-full text-xs *:data-[slot=select-value]:min-w-0"
+          aria-label={OWASP_FACTOR_LABELS[field] ?? field}
+          title={selectedLabel}
+        >
+          <SelectValue>
+            {selectedLabel && <span className="truncate">{selectedLabel}</span>}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {options.map((score) => {
-            const label = labels[score - min]
-            return (
-              <SelectItem key={score} value={String(score)}>
-                {score}
-                {label ? ` - ${label}` : ''}
-              </SelectItem>
-            )
-          })}
+          {options.map((score) => (
+            <SelectItem key={score} value={String(score)}>
+              {formatOption(score)}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
     </div>
