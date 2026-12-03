@@ -49,64 +49,120 @@ export class ApiError extends Error {
   }
 }
 
-// Refresh token if expired
-async function refreshAccessToken(): Promise<string | null> {
+// Session expiry. fetchWithAuth announces it when a request still gets 401 after
+// trying to refresh, so the React auth state can sign the user out of the UI. An
+// EventTarget rather than `window`, so the API layer also runs under node in tests.
+const sessionEvents = new EventTarget()
+const SESSION_EXPIRED_EVENT = 'session-expired'
+
+export function onSessionExpired(listener: () => void): () => void {
+  sessionEvents.addEventListener(SESSION_EXPIRED_EVENT, listener)
+  return () => sessionEvents.removeEventListener(SESSION_EXPIRED_EVENT, listener)
+}
+
+/**
+ * Returns a new access token, or null when the session is over. Throws an ApiError
+ * when the refresh could not be tried (network error, server error), so a brief
+ * outage fails the request instead of signing the user out.
+ */
+async function requestNewAccessToken(): Promise<string | null> {
   const refreshToken = getRefreshToken()
   if (!refreshToken) return null
 
+  let response: Response
   try {
-    const response = await fetch(`${API_BASE}/auth/token/refresh/`, {
+    response = await fetch(`${API_BASE}/auth/token/refresh/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh: refreshToken }),
     })
-
-    if (!response.ok) {
-      clearTokens()
-      return null
-    }
-
-    const data = await response.json()
-    localStorage.setItem(TOKEN_KEY, data.access)
-    return data.access
   } catch {
-    clearTokens()
-    return null
+    throw new ApiError('Could not refresh the session', 0)
   }
+
+  if (response.ok) {
+    // SIMPLE_JWT rotates refresh tokens and blacklists the one just used, so the
+    // response's refresh token must replace it or the next refresh fails.
+    const data = await response.json()
+    setTokens(data.access, data.refresh ?? refreshToken)
+    return data.access
+  }
+
+  if (response.status !== 400 && response.status !== 401) {
+    throw new ApiError('Could not refresh the session', response.status)
+  }
+
+  // Rejected. If another tab refreshed meanwhile, this tab sent the refresh token
+  // that tab just blacklisted: use the tokens it stored rather than clearing them.
+  if (getRefreshToken() !== refreshToken) {
+    return getAccessToken()
+  }
+  clearTokens()
+  return null
 }
 
-// Main fetch wrapper with auth
-export async function apiFetch<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<T> {
-  const url = endpoint.startsWith('/') ? `${API_BASE}${endpoint}` : `${API_BASE}/${endpoint}`
+// One refresh at a time. Requests that get 401 together share it: a second refresh
+// would send the refresh token the first one just blacklisted.
+let refreshInFlight: Promise<string | null> | null = null
 
-  // Build headers
-  const headers = new Headers(options.headers)
-  if (!headers.has('Content-Type') && options.body) {
-    headers.set('Content-Type', 'application/json')
+function refreshAccessToken(): Promise<string | null> {
+  if (!refreshInFlight) {
+    refreshInFlight = requestNewAccessToken().finally(() => {
+      refreshInFlight = null
+    })
   }
+  return refreshInFlight
+}
 
-  // Add auth token if available
+function apiUrl(endpoint: string): string {
+  return endpoint.startsWith('/') ? `${API_BASE}${endpoint}` : `${API_BASE}/${endpoint}`
+}
+
+/**
+ * fetch with the access token. On 401 it refreshes once and retries. A 401 that
+ * survives that means the session is over: the tokens are cleared and, unless
+ * `announceExpiry` is false, the expiry event fires.
+ *
+ * The event fires whether or not this request sent a token. Another tab may have
+ * cleared the shared localStorage, and this tab's React state must still find out.
+ */
+async function fetchWithAuth(
+  url: string,
+  init: RequestInit,
+  { announceExpiry = true }: { announceExpiry?: boolean } = {}
+): Promise<Response> {
+  const headers = new Headers(init.headers)
   const token = getAccessToken()
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
 
-  // Make request
-  let response = await fetch(url, { ...options, headers })
+  let response = await fetch(url, { ...init, headers })
+  if (response.status !== 401) {
+    return response
+  }
 
-  // If 401, try to refresh token and retry
-  if (response.status === 401 && token) {
-    const newToken = await refreshAccessToken()
+  if (token) {
+    // Another request, or another tab, may have refreshed while this one was in flight.
+    const storedToken = getAccessToken()
+    const newToken = storedToken && storedToken !== token ? storedToken : await refreshAccessToken()
     if (newToken) {
       headers.set('Authorization', `Bearer ${newToken}`)
-      response = await fetch(url, { ...options, headers })
+      response = await fetch(url, { ...init, headers })
     }
   }
 
-  // Handle errors
+  if (response.status === 401) {
+    clearTokens()
+    if (announceExpiry) {
+      sessionEvents.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
+    }
+  }
+  return response
+}
+
+/** Throws an ApiError for a failed response, otherwise returns its JSON body. */
+async function readJsonResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let errorData: unknown
     try {
@@ -127,6 +183,19 @@ export async function apiFetch<T>(
   }
 
   return response.json()
+}
+
+// Main fetch wrapper with auth
+export async function apiFetch<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const headers = new Headers(options.headers)
+  if (!headers.has('Content-Type') && options.body) {
+    headers.set('Content-Type', 'application/json')
+  }
+  const response = await fetchWithAuth(apiUrl(endpoint), { ...options, headers })
+  return readJsonResponse<T>(response)
 }
 
 // Convenience methods
@@ -170,51 +239,9 @@ export const api = {
       })
     }
 
-    const url = endpoint.startsWith('/') ? `${API_BASE}${endpoint}` : `${API_BASE}/${endpoint}`
-
-    // Build headers (don't set Content-Type - browser sets it with boundary for FormData)
-    const headers = new Headers()
-    const token = getAccessToken()
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`)
-    }
-
-    // Make request
-    let response = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: formData,
-    })
-
-    // If 401, try to refresh token and retry
-    if (response.status === 401 && token) {
-      const newToken = await refreshAccessToken()
-      if (newToken) {
-        headers.set('Authorization', `Bearer ${newToken}`)
-        response = await fetch(url, {
-          method: 'POST',
-          headers,
-          body: formData,
-        })
-      }
-    }
-
-    // Handle errors
-    if (!response.ok) {
-      let errorData: unknown
-      try {
-        errorData = await response.json()
-      } catch {
-        errorData = await response.text()
-      }
-      throw new ApiError(
-        `API Error: ${response.status} ${response.statusText}`,
-        response.status,
-        errorData
-      )
-    }
-
-    return response.json()
+    // No Content-Type: the browser sets it, with the boundary, for FormData.
+    const response = await fetchWithAuth(apiUrl(endpoint), { method: 'POST', body: formData })
+    return readJsonResponse<T>(response)
   },
 }
 
@@ -331,7 +358,10 @@ export async function register(input: RegisterInput): Promise<LoginResponse> {
 
 export async function logout(): Promise<void> {
   try {
-    await apiFetch('/auth/logout/', { method: 'POST' })
+    // A 401 here is not news: the user is signing out anyway, and announcing expiry
+    // would send them to /login?redirect=<this page>, which the next person to sign
+    // in on this browser would then land on.
+    await fetchWithAuth(apiUrl('/auth/logout/'), { method: 'POST' }, { announceExpiry: false })
   } finally {
     clearTokens()
   }
