@@ -206,7 +206,8 @@ REST_FRAMEWORK = {
         # does not catch it, so a class listed before this one ends the chain for
         # every OAuth access token. django-oauth-toolkit's returns None when the
         # token is not its own, so a JWT falls through it to simplejwt below.
-        "oauth2_provider.contrib.rest_framework.OAuth2Authentication",
+        # Precogly's subclass also refuses disabled accounts, as simplejwt does.
+        "apps.core.authentication.ActiveUserOAuth2Authentication",
         "rest_framework_simplejwt.authentication.JWTAuthentication",
         # SessionAuthentication removed - it causes CSRF errors when stale sessionid
         # cookies are present during login. Since we use JWT, sessions aren't needed.
