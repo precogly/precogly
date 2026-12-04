@@ -10,6 +10,8 @@ export interface AuthContextType {
   user: User | null
   isLoading: boolean
   isAuthenticated: boolean
+  /** The user signed out from the menu, as opposed to their session expiring. */
+  signedOutByUser: boolean
   login: (credentials: LoginCredentials) => Promise<void>
   register: (input: RegisterInput) => Promise<void>
   logout: () => Promise<void>
