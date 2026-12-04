@@ -69,9 +69,11 @@ async function withExportViewport<T>(
   // Wait for the viewport transform to apply
   await new Promise((resolve) => requestAnimationFrame(resolve))
 
+  reactFlowElement.classList.add('dfd-image-capture')
   try {
     return await capture(reactFlowElement, paddedBounds)
   } finally {
+    reactFlowElement.classList.remove('dfd-image-capture')
     setViewport(originalViewport)
   }
 }
