@@ -142,10 +142,10 @@ export const DataFlowEdge = memo(function DataFlowEdge({
       <EdgeLabelRenderer>
         <div
           data-id={id}
+          data-edge-selected={Boolean(selected)}
           className={cn(
             'absolute pointer-events-auto nodrag nopan flex flex-col items-center gap-1',
-            'transform -translate-x-1/2 -translate-y-1/2 transition-opacity',
-            selected ? 'opacity-100' : 'opacity-100'
+            'transform -translate-x-1/2 -translate-y-1/2'
           )}
           style={{
             left: labelX,

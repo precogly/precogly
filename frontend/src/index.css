@@ -47,3 +47,18 @@
   opacity: 1;
   pointer-events: auto;
 }
+
+/* Follow React Flow's selection, including keyboard and multi-selection.
+ * Edge labels render in a separate layer from their paths. */
+.dfd-selection-emphasis:not(.dfd-image-capture):has(.react-flow__node.selected, .react-flow__edge.selected .react-flow__edge-path)
+  :is(
+    .react-flow__node:not(.selected, :focus-visible),
+    .react-flow__edge:not(.selected, :focus-visible),
+    [data-edge-selected="false"]:not(:focus-within)
+  ) {
+  opacity: 0.45;
+}
+
+.dfd-image-capture [data-edge-selected] {
+  transition: none;
+}
