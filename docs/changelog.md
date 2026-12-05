@@ -2,7 +2,7 @@
 
 All notable releases of Precogly are documented here.
 
-## Unreleased
+## v0.5.0
 
 This release aligns Precogly's data model with the CycloneDX 2.0 Threat Modeling BOM (issues #583 and #584). What you draw, rate, and approve is what the export contains, and a file from any tool that writes the schema imports with warnings instead of errors.
 
