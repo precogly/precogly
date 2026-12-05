@@ -69,6 +69,7 @@ const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerPr
       <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={canvasData.visibleFlowTypes}>
         <TechnologyCatalogProvider technologies={technologies}>
         <ReactFlow
+          className="dfd-canvas"
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}

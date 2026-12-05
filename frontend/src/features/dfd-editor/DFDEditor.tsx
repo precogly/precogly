@@ -871,7 +871,7 @@ function DFDEditorContent() {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => setShowDeleteDialog(true)}
-                className="text-red-600 focus:text-red-600"
+                className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
                 Delete diagram
@@ -938,7 +938,7 @@ function DFDEditorContent() {
               size="sm"
               variant="outline"
               onClick={() => setShowDeleteDialog(true)}
-              className="hidden xl:inline-flex text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="hidden xl:inline-flex text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950"
             >
               <Trash2 className="h-4 w-4 mr-2" />
               Delete
@@ -949,7 +949,7 @@ function DFDEditorContent() {
 
       {/* Reference diagram banner */}
       {diagram && !diagram.isPrimary && (
-        <div className="flex items-center gap-2 px-4 py-1.5 bg-amber-50 border-b border-amber-200 text-amber-800 text-sm">
+        <div className="flex items-center gap-2 px-4 py-1.5 bg-amber-50 border-b border-amber-200 text-amber-800 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-200 text-sm">
           <Info className="h-4 w-4 shrink-0" />
           <span>
             This is a reference diagram. Components here are not synced to threat analysis.
@@ -975,6 +975,7 @@ function DFDEditorContent() {
         <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={visibleFlowTypes}>
             <ReactFlow
+              className="dfd-canvas"
               nodes={nodes}
               edges={edges}
               onNodesChange={onNodesChange}

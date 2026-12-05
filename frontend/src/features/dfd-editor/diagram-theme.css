@@ -1,0 +1,26 @@
+/* Diagram artwork uses light colors during downloads and Word image capture. */
+@custom-variant diagram-dark (&:where(.dark .dfd-canvas:not([data-dfd-export]) *));
+
+/* Keep the canvas fill on the grid overlay so transparent exports stay transparent. */
+html.dark .dfd-canvas {
+  --xy-background-pattern-color: color-mix(in oklch, var(--muted-foreground) 55%, var(--background));
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--card-foreground);
+  --xy-controls-button-color-hover: var(--accent-foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-attribution-background-color: var(--muted);
+}
+
+html.dark .dfd-canvas .react-flow__background {
+  background-color: var(--background);
+}
+
+.dfd-canvas[data-dfd-export] {
+  color: var(--color-zinc-950);
+  color-scheme: light;
+}
+
+.dfd-canvas[data-dfd-export] * {
+  transition-property: none;
+}

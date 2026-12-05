@@ -33,22 +33,22 @@ interface DfdTypeItem {
 }
 
 const dfdTypes: DfdTypeItem[] = [
-  { type: 'humanActor', label: 'Human Actor', icon: User, color: 'text-green-600' },
-  { type: 'systemActor', label: 'System Actor', icon: Server, color: 'text-slate-600' },
-  { type: 'process', label: 'Process', icon: Cog, color: 'text-blue-600' },
-  { type: 'datastore', label: 'Data Store', icon: Database, color: 'text-purple-600' },
+  { type: 'humanActor', label: 'Human Actor', icon: User, color: 'text-green-600 dark:text-green-400' },
+  { type: 'systemActor', label: 'System Actor', icon: Server, color: 'text-slate-600 dark:text-muted-foreground' },
+  { type: 'process', label: 'Process', icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
+  { type: 'datastore', label: 'Data Store', icon: Database, color: 'text-purple-600 dark:text-purple-400' },
   // A zone's type (trust, network, ...) is picked in the panel after placing it.
-  { type: 'trustZone', label: 'Zone', icon: Shield, color: 'text-orange-600' },
-  { type: 'systemScope', label: 'System Scope', icon: Box, color: 'text-gray-600' },
-  { type: 'stickyNote', label: 'Sticky Note', icon: StickyNote, color: 'text-amber-700' },
-  { type: 'table', label: 'Table', icon: Table, color: 'text-sky-700' },
+  { type: 'trustZone', label: 'Zone', icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
+  { type: 'systemScope', label: 'System Scope', icon: Box, color: 'text-gray-600 dark:text-muted-foreground' },
+  { type: 'stickyNote', label: 'Sticky Note', icon: StickyNote, color: 'text-amber-700 dark:text-amber-300' },
+  { type: 'table', label: 'Table', icon: Table, color: 'text-sky-700 dark:text-sky-300' },
 ]
 
 const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
-  process: { icon: Cog, color: 'text-blue-600' },
-  datastore: { icon: Database, color: 'text-purple-600' },
-  external_human_actor: { icon: User, color: 'text-green-600' },
-  external_system_actor: { icon: Server, color: 'text-slate-600' },
+  process: { icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
+  datastore: { icon: Database, color: 'text-purple-600 dark:text-purple-400' },
+  external_human_actor: { icon: User, color: 'text-green-600 dark:text-green-400' },
+  external_system_actor: { icon: Server, color: 'text-slate-600 dark:text-muted-foreground' },
 }
 
 function handleDfdTypeDragStart(event: React.DragEvent, nodeType: DiagramNodeType) {
@@ -215,7 +215,7 @@ export function ComponentPanel({
                   onClick={() => onBoundaryModeChange(!boundaryMode)}
                   className={cn(
                     'flex items-center gap-2 px-4 py-1.5 cursor-pointer text-sm select-none',
-                    boundaryMode ? 'bg-primary text-primary-foreground' : 'text-amber-700 hover:bg-muted/50'
+                    boundaryMode ? 'bg-primary text-primary-foreground' : 'text-amber-700 hover:bg-muted/50 dark:text-amber-300'
                   )}
                 >
                   <ShieldCheck className="h-4 w-4 flex-shrink-0" />

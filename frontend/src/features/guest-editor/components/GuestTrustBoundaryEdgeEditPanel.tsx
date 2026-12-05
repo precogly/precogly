@@ -99,7 +99,7 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
     <div className="w-80 bg-background border-l h-full flex flex-col" data-testid="guest-boundary-panel">
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-orange-600" />
+          <ShieldCheck className="h-5 w-5 text-orange-600 dark:text-orange-400" />
           <span className="font-medium">{BOUNDARY_TYPES.find((entry) => entry.value === boundaryType)?.label ?? 'Boundary'}</span>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose}>

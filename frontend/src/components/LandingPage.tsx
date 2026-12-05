@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, BookOpen, Github } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ThemeMenu } from '@/components/ThemeMenu'
 
 const isGuestOnly = import.meta.env.VITE_GUEST_ONLY === 'true'
 
@@ -10,7 +11,8 @@ export function LandingPage() {
       <div className="flex flex-col items-center gap-8 max-w-md text-center">
         {/* Logo */}
         <div className="flex items-center gap-3">
-          <img src="/precogly-logo.png" alt="Precogly" className="h-12 w-12" />
+          <img src="/precogly-logo.png" alt="Precogly" className="h-12 w-12 dark:hidden" />
+          <img src="/precogly-dark.png" alt="Precogly" className="hidden h-12 w-12 dark:block" />
           <h1 className="text-3xl font-bold">Precogly</h1>
         </div>
 
@@ -90,6 +92,7 @@ export function LandingPage() {
             <Github className="h-4 w-4" />
             GitHub
           </a>
+          <ThemeMenu />
         </div>
       </div>
     </div>

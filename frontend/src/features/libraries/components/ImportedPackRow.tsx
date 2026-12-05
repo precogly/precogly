@@ -58,7 +58,7 @@ export function ImportedPackRow({
           <div>
             <h3 className="font-semibold">{pack.name}</h3>
             {pack.waitingFrameworks && pack.waitingFrameworks.length > 0 && (
-              <p className="text-xs text-amber-700" data-testid="waiting-frameworks">
+              <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="waiting-frameworks">
                 Mappings waiting for a framework:{' '}
                 {pack.waitingFrameworks
                   .map((waiting) => `${waiting.frameworkSlug} (${waiting.mappingCount})`)
@@ -70,7 +70,7 @@ export function ImportedPackRow({
         <div className="flex items-center gap-3">
           <Badge
             variant="secondary"
-            className={packTypeColors[pack.packType] || 'bg-gray-100'}
+            className={packTypeColors[pack.packType] || 'bg-gray-100 dark:bg-gray-950'}
           >
             {pack.packType}
           </Badge>

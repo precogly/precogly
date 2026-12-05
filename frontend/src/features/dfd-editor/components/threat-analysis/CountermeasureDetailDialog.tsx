@@ -190,8 +190,8 @@ function CountermeasureDetailContent({
           />
         )}
         {countermeasure.status === 'waived' && countermeasure.notes && !waiving && (
-          <div className="rounded border border-blue-200 bg-blue-50 p-2 text-xs text-muted-foreground">
-            <span className="font-medium text-blue-700">Waiver reason:</span> {countermeasure.notes}
+          <div className="rounded border border-blue-200 bg-blue-50 p-2 text-xs text-muted-foreground dark:border-blue-800 dark:bg-blue-950">
+            <span className="font-medium text-blue-700 dark:text-blue-300">Waiver reason:</span> {countermeasure.notes}
           </div>
         )}
       </Section>
@@ -222,7 +222,7 @@ function CountermeasureDetailContent({
           <span className="text-muted-foreground">Owner</span>
           <div className="flex items-center gap-2">
             {countermeasure.owner ? (
-              <span className="flex items-center gap-1 text-blue-600">
+              <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400">
                 <User className="h-3 w-3" />
                 {countermeasure.owner}
               </span>
@@ -243,7 +243,7 @@ function CountermeasureDetailContent({
             onChange={(event) => onDueDateChange(countermeasure.id, event.target.value ? event.target.value : null)}
             className={cn(
               'h-7 w-fit rounded border bg-background px-2 text-xs',
-              countermeasure.dueDate && countermeasure.dueDate < today ? 'border-red-500 bg-red-50 text-red-600' : ''
+              countermeasure.dueDate && countermeasure.dueDate < today ? 'border-red-500 bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400' : ''
             )}
             aria-label="Due date"
           />
@@ -291,7 +291,7 @@ function CountermeasureDetailContent({
         <Section title="Compliance coverage">
           {backendId !== null ? (
             <button
-              className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700"
+              className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
               onClick={() => onEditCompliance(countermeasure)}
             >
               <Shield className="h-3 w-3" />
@@ -330,7 +330,7 @@ function CountermeasureDetailContent({
             <NumberBadge
               key={link.threatId}
               number={link.displayNumber}
-              className={cn(link.current && 'border-slate-500 bg-slate-200')}
+              className={cn(link.current && 'border-slate-500 dark:border-border bg-slate-200 dark:bg-accent')}
               onClick={link.current ? undefined : () => onOpenThreat(link.threatId)}
               title={link.current ? 'This threat' : 'Open this threat'}
             />
@@ -340,7 +340,7 @@ function CountermeasureDetailContent({
           <ul className="space-y-0.5 text-xs" data-testid="also-mitigates">
             {countermeasure.alsoMitigates.map((entry) => (
               <li key={entry.threatId}>
-                <button type="button" className="text-left text-blue-600 hover:underline" onClick={() => onOpenThreat(entry.threatId)}>
+                <button type="button" className="text-left text-blue-600 hover:underline dark:text-blue-400" onClick={() => onOpenThreat(entry.threatId)}>
                   {formatAlsoMitigatesLine(entry)}
                 </button>
               </li>
@@ -356,7 +356,7 @@ function CountermeasureDetailContent({
             <Button
               variant="ghost"
               size="sm"
-              className="h-6 gap-1 px-1.5 text-xs text-blue-600 hover:text-blue-700"
+              className="h-6 gap-1 px-1.5 text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
               onClick={() => setScopeOpen(true)}
             >
               <Pencil className="h-3 w-3" /> Edit
@@ -370,7 +370,7 @@ function CountermeasureDetailContent({
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1 text-destructive hover:bg-red-50 hover:text-destructive"
+            className="gap-1 text-destructive hover:bg-red-50 hover:text-destructive dark:hover:bg-red-950"
             onClick={() => onRequestDelete(countermeasure)}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -518,7 +518,7 @@ function CountermeasureAdvancedForm({
             </Button>
           )}
         </div>
-        {effectivenessInvalid && <p className="text-[11px] text-red-600">Give a whole number from 0 to 100.</p>}
+        {effectivenessInvalid && <p className="text-[11px] text-red-600 dark:text-red-400">Give a whole number from 0 to 100.</p>}
       </div>
       <div className="space-y-1">
         <Label className="text-xs">Implemented by: components</Label>

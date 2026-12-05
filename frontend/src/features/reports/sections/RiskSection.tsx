@@ -23,9 +23,9 @@ interface RiskSectionProps {
 }
 
 const EXPOSURE_COLORS: Record<string, string> = {
-  exposed: 'bg-red-100 text-red-700',
-  addressable: 'bg-yellow-100 text-yellow-700',
-  mitigated: 'bg-green-100 text-green-700',
+  exposed: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+  addressable: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  mitigated: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
 }
 
 function ResponsesTable({ responses }: { responses: ReportRiskResponse[] }) {

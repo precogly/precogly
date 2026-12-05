@@ -103,7 +103,7 @@ export function MagicLinkDialog({
                       onClick={() => handleCopy(link.url, link.id)}
                     >
                       {copiedId === link.id ? (
-                        <Check className="h-4 w-4 text-green-500" />
+                        <Check className="h-4 w-4 text-green-500 dark:text-green-400" />
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}

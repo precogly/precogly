@@ -17,12 +17,12 @@ interface ReviewSectionProps {
 }
 
 const APPROVAL_STATE_COLORS: Record<string, string> = {
-  none: 'bg-gray-100 text-gray-700',
-  approved: 'bg-green-100 text-green-700',
-  changed: 'bg-yellow-100 text-yellow-700',
+  none: 'bg-gray-100 text-gray-700 dark:bg-gray-950 dark:text-gray-300',
+  approved: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+  changed: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
 }
 
-const REVIEW_DUE_COLOR = 'bg-orange-100 text-orange-700'
+const REVIEW_DUE_COLOR = 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'
 
 /** "2 verified, 2 unverified, 1 invalid" in a fixed order; the empty string with no assumptions. */
 function assumptionValiditySummary(assumptions: readonly ReportAssumption[]): string {

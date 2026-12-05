@@ -29,10 +29,10 @@ import {
 } from '../utils/complianceMatrix'
 
 const STATE_CLASSES: Record<ComplianceMatrixState, string> = {
-  satisfied: 'border-green-300 bg-green-50 text-green-800',
-  covered: 'border-blue-300 bg-blue-50 text-blue-800',
-  partial_only: 'border-amber-300 bg-amber-50 text-amber-800',
-  not_covered: 'border-red-300 bg-red-50 text-red-800',
+  satisfied: 'border-green-300 bg-green-50 text-green-800 dark:border-green-700 dark:bg-green-950 dark:text-green-300',
+  covered: 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-300',
+  partial_only: 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300',
+  not_covered: 'border-red-300 bg-red-50 text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-300',
 }
 
 function StateBadge({ state, count }: { state: ComplianceMatrixState; count?: number }) {
@@ -151,7 +151,7 @@ export function ComplianceMatrixSection({ matrix = [], threatModelId }: Complian
                   </TableCell>
                   <TableCell className="align-top">
                     <StateBadge state={row.state} />
-                    {row.overdue && <div className="mt-1 text-xs text-red-700">Overdue</div>}
+                    {row.overdue && <div className="mt-1 text-xs text-red-700 dark:text-red-300">Overdue</div>}
                   </TableCell>
                   <TableCell className="whitespace-normal align-top text-sm">
                     {row.controls.length === 0 ? (
@@ -164,7 +164,7 @@ export function ComplianceMatrixSection({ matrix = [], threatModelId }: Complian
                             {control.threats.length > 0 ? (
                               <Link
                                 to={`/threat-models/${threatModelId}/threat-analysis/components?countermeasure=${control.displayNumber}`}
-                                className="font-mono text-xs text-blue-600 hover:underline"
+                                className="font-mono text-xs text-blue-600 hover:underline dark:text-blue-400"
                               >
                                 {control.displayNumber}
                               </Link>
@@ -179,7 +179,7 @@ export function ComplianceMatrixSection({ matrix = [], threatModelId }: Complian
                               {control.sufficiency === 'partial' && ', partial'}
                             </span>
                             {(control.daysOverdue ?? 0) > 0 && (
-                              <span className="text-xs text-red-700">{control.daysOverdue} days overdue</span>
+                              <span className="text-xs text-red-700 dark:text-red-300">{control.daysOverdue} days overdue</span>
                             )}
                           </li>
                         ))}

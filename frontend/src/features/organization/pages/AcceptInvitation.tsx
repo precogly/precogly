@@ -30,7 +30,7 @@ export function AcceptInvitation() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
         <div className="text-center">
           <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
           <p className="mt-4 text-muted-foreground">Loading invitation...</p>
@@ -41,7 +41,7 @@ export function AcceptInvitation() {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
         <Card className="max-w-md w-full mx-4">
           <CardContent className="pt-6">
             <div className="text-center">
@@ -68,11 +68,11 @@ export function AcceptInvitation() {
   // Successfully accepted
   if (acceptMutation.isSuccess) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
         <Card className="max-w-md w-full mx-4">
           <CardContent className="pt-6">
             <div className="text-center">
-              <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
+              <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto dark:text-green-400" />
               <h2 className="mt-4 text-xl font-semibold">Welcome to the team!</h2>
               <p className="mt-2 text-muted-foreground">
                 You've joined {invitation.teamName}. Redirecting to dashboard...
@@ -85,7 +85,7 @@ export function AcceptInvitation() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
       <Card className="max-w-md w-full mx-4">
         <CardHeader>
           <CardTitle className="text-center">Team Invitation</CardTitle>
@@ -122,7 +122,7 @@ export function AcceptInvitation() {
                 Signed in as <strong>{user.email}</strong>
               </p>
               {user.email.toLowerCase() !== invitation.email.toLowerCase() && (
-                <p className="text-sm text-amber-600 text-center">
+                <p className="text-sm text-amber-600 text-center dark:text-amber-400">
                   Note: You're signed in with a different email than the invitation was sent to.
                 </p>
               )}

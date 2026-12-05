@@ -44,6 +44,9 @@ async function withExportViewport<T>(
   if (!reactFlowElement) {
     throw new Error('Could not find React Flow container')
   }
+  if (reactFlowElement.hasAttribute('data-dfd-export')) {
+    throw new Error('A diagram capture is already in progress')
+  }
 
   const nodeBounds = getNodesBounds(nodes)
 
@@ -64,14 +67,14 @@ async function withExportViewport<T>(
   )
 
   const originalViewport = getViewport()
-  setViewport(exportViewport)
-
-  // Wait for the viewport transform to apply
-  await new Promise((resolve) => requestAnimationFrame(resolve))
-
+  reactFlowElement.setAttribute('data-dfd-export', '')
   try {
+    setViewport(exportViewport)
+    // Wait for the viewport transform and export palette to apply.
+    await new Promise((resolve) => requestAnimationFrame(resolve))
     return await capture(reactFlowElement, paddedBounds)
   } finally {
+    reactFlowElement.removeAttribute('data-dfd-export')
     setViewport(originalViewport)
   }
 }

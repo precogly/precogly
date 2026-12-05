@@ -142,7 +142,7 @@ export function ProfileSettings() {
                 Change Password
               </Button>
               {passwordSuccess && (
-                <span className="text-sm text-green-600 flex items-center gap-1">
+                <span className="text-sm text-green-600 flex items-center gap-1 dark:text-green-400">
                   <Check className="h-4 w-4" />
                   Password changed successfully
                 </span>

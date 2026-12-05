@@ -17,9 +17,9 @@ export function isActiveThreat(status: TriageStatus): boolean {
 export const RATIONALE_REQUIRED_STATUSES: TriageStatus[] = ['accept', 'delegate', 'eliminate']
 
 export const TRIAGE_STATUS_COLORS: Record<TriageStatus, string> = {
-  open: 'bg-gray-100 text-gray-800',
-  accept: 'bg-yellow-100 text-yellow-800',
-  mitigate: 'bg-green-100 text-green-800',
-  delegate: 'bg-purple-100 text-purple-800',
-  eliminate: 'bg-blue-100 text-blue-800',
+  open: 'bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300',
+  accept: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
+  mitigate: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
+  delegate: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
+  eliminate: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
 }

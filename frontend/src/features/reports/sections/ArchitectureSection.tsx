@@ -36,7 +36,7 @@ export function ArchitectureSection({ architecture }: ArchitectureSectionProps) 
                         <h4 className="font-medium">
                           {dfd.name}
                           {dfd.isPrimary ? (
-                            <span className="ml-2 text-xs text-green-600 font-medium">(Primary)</span>
+                            <span className="ml-2 text-xs text-green-600 font-medium dark:text-green-400">(Primary)</span>
                           ) : (
                             <span className="ml-2 text-xs text-muted-foreground">(Reference)</span>
                           )}

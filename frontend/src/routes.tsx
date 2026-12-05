@@ -1,4 +1,5 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
+import { ThemeMenu } from '@/components/ThemeMenu'
 import { RootRoute } from '@/components/RootRoute'
 import { GuestOnlyNotice } from '@/components/GuestOnlyNotice'
 import {
@@ -35,40 +36,52 @@ const isGuestOnly = import.meta.env.VITE_GUEST_ONLY === 'true'
 
 export const router = createBrowserRouter([
   {
-    path: '/login',
-    element: isGuestOnly ? <GuestOnlyNotice /> : <Login />,
-  },
-  {
-    path: '/signup',
-    element: isGuestOnly ? <GuestOnlyNotice /> : <Signup />,
-  },
-  {
-    path: '/forgot-password',
-    element: isGuestOnly ? <GuestOnlyNotice /> : <ForgotPassword />,
-  },
-  {
-    path: '/reset-password/:uid/:token',
-    element: isGuestOnly ? <GuestOnlyNotice /> : <ResetPassword />,
+    element: (
+      <>
+        <div className="fixed right-3 top-3 z-20">
+          <ThemeMenu />
+        </div>
+        <Outlet />
+      </>
+    ),
+    children: [
+      {
+        path: '/login',
+        element: isGuestOnly ? <GuestOnlyNotice /> : <Login />,
+      },
+      {
+        path: '/signup',
+        element: isGuestOnly ? <GuestOnlyNotice /> : <Signup />,
+      },
+      {
+        path: '/forgot-password',
+        element: isGuestOnly ? <GuestOnlyNotice /> : <ForgotPassword />,
+      },
+      {
+        path: '/reset-password/:uid/:token',
+        element: isGuestOnly ? <GuestOnlyNotice /> : <ResetPassword />,
+      },
+      // Team invitation route (works for both logged-in and logged-out users)
+      {
+        path: '/invite/:token',
+        element: isGuestOnly ? <Navigate to="/" replace /> : <AcceptInvitation />,
+      },
+      // Consent for MCP clients; signs the user in first if needed
+      {
+        path: '/oauth/consent',
+        element: isGuestOnly ? <Navigate to="/" replace /> : <OAuthConsent />,
+      },
+      // An authorization error with no trusted redirect URI to send it back to
+      {
+        path: '/oauth/error',
+        element: isGuestOnly ? <Navigate to="/" replace /> : <OAuthError />,
+      },
+    ],
   },
   // Public magic link route (no auth required)
   {
     path: '/share/:token/:tab?',
     element: isGuestOnly ? <Navigate to="/" replace /> : <SharedThreatModelView />,
-  },
-  // Team invitation route (works for both logged-in and logged-out users)
-  {
-    path: '/invite/:token',
-    element: isGuestOnly ? <Navigate to="/" replace /> : <AcceptInvitation />,
-  },
-  // Consent for MCP clients; signs the user in first if needed
-  {
-    path: '/oauth/consent',
-    element: isGuestOnly ? <Navigate to="/" replace /> : <OAuthConsent />,
-  },
-  // An authorization error with no trusted redirect URI to send it back to
-  {
-    path: '/oauth/error',
-    element: isGuestOnly ? <Navigate to="/" replace /> : <OAuthError />,
   },
   // Guest mode DFD editor (no auth required)
   {

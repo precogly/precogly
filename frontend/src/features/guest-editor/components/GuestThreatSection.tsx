@@ -85,7 +85,7 @@ export function GuestThreatSection({ target, targetName }: GuestThreatSectionPro
                         {warning && (
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+                              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500 dark:text-amber-400" />
                             </TooltipTrigger>
                             <TooltipContent side="top">
                               <p className="text-xs">{warning}</p>
@@ -96,7 +96,7 @@ export function GuestThreatSection({ target, targetName }: GuestThreatSectionPro
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 w-6 p-0 shrink-0 text-muted-foreground hover:text-red-600"
+                        className="h-6 w-6 p-0 shrink-0 text-muted-foreground hover:text-red-600 dark:hover:text-red-400"
                         onClick={(e) => {
                           e.stopPropagation()
                           guestEditor.removeThreat(threat.id)

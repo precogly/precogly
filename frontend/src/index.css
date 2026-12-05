@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./theme.css";
+@import "./features/dfd-editor/diagram-theme.css";
 
 @custom-variant touch (@media (hover: none));
 

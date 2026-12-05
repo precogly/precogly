@@ -194,7 +194,7 @@ function GuestThreatDialogForm({
               idPrefix="threat-target"
             />
             {!hasTargets && (
-              <p className="text-xs text-amber-600">Pick at least one element, or mark the threat as whole system.</p>
+              <p className="text-xs text-amber-600 dark:text-amber-400">Pick at least one element, or mark the threat as whole system.</p>
             )}
           </div>
 
@@ -266,7 +266,7 @@ function GuestThreatDialogForm({
                 rows={2}
               />
               {showRationaleWarning && (
-                <div className="flex items-center gap-1.5 text-amber-600 text-xs">
+                <div className="flex items-center gap-1.5 text-amber-600 text-xs dark:text-amber-400">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   <span>Rationale is recommended for &ldquo;{status}&rdquo; status</span>
                 </div>

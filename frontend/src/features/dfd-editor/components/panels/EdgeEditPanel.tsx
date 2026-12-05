@@ -100,7 +100,7 @@ function FlowDataAssetsSection({
       <Separator />
       <div className="space-y-2" data-testid="flow-data-assets">
         <Label className="flex items-center gap-1.5">
-          <Database className="h-3.5 w-3.5 text-purple-600" />
+          <Database className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
           Data Assets
           {flowDataAssets.length > 0 && (
             <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
@@ -150,7 +150,7 @@ function FlowDataAssetsSection({
                 </div>
                 <div className="flex items-center gap-1 flex-shrink-0">
                   {flowAsset.protectionMethod === 'encrypted' ? (
-                    <Lock className="h-3 w-3 text-green-600" />
+                    <Lock className="h-3 w-3 text-green-600 dark:text-green-400" />
                   ) : (
                     <LockOpen className="h-3 w-3 text-muted-foreground" />
                   )}
@@ -330,7 +330,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2 min-w-0">
-          <ArrowRight className="h-5 w-5 text-gray-600 shrink-0" />
+          <ArrowRight className="h-5 w-5 text-gray-600 dark:text-muted-foreground shrink-0" />
           <span className="font-medium">Flow</span>
           <Badge variant="outline" className="text-[10px] h-5 px-1.5 truncate" title={flowTypeLabel}>
             {flowTypeLabel}

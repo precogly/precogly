@@ -86,7 +86,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
     <div className="w-80 bg-background border-l h-full flex flex-col" data-testid="guest-edge-panel">
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2">
-          <ArrowRight className="h-5 w-5 text-blue-600" />
+          <ArrowRight className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           <span className="font-medium">{FLOW_TYPES.find((entry) => entry.value === flowType)?.label ?? 'Flow'}</span>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose}>
@@ -183,7 +183,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
                 checked={data.encrypted === true}
                 onCheckedChange={(checked) => updateEdgeData({ encrypted: checked === true })}
               />
-              {data.encrypted ? <Lock className="h-3.5 w-3.5 text-green-600" /> : <LockOpen className="h-3.5 w-3.5 text-muted-foreground" />}
+              {data.encrypted ? <Lock className="h-3.5 w-3.5 text-green-600 dark:text-green-400" /> : <LockOpen className="h-3.5 w-3.5 text-muted-foreground" />}
               Encrypted in transit
             </label>
           </>
