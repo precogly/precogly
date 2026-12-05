@@ -20,7 +20,7 @@
 Requires Docker with the Compose plugin. On macOS and Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Homebrew's `docker` package does not include Compose). Check with `docker compose version`.
 
 ```bash
-  git clone --branch v0.4.0 https://github.com/precogly/precogly.git
+  git clone --branch v0.5.0 https://github.com/precogly/precogly.git
   cd precogly
   docker compose up --build
 ```
