@@ -84,9 +84,9 @@ Precogly is designed for enterprise workflows, but smaller organizations can als
 
 - **0.3: DFD Editor Features** (released July 2026)
 - **0.4: MCP and AI Agents Support** (released September 2026)
-- **0.5: TM-BOM Alignment and Library Packs Repository**
-  - Align Precogly's data model with the CycloneDX 2.0 TM-BOM (done on `main`, not yet released; see the [changelog](docs/changelog.md))
-  - Move library packs to a separate repository (done, not yet released; see [library-packs](https://github.com/precogly/library-packs))
+- **0.5: TM-BOM Alignment and Library Packs Repository** (released December 2026)
+  - Align Precogly's data model with the CycloneDX 2.0 TM-BOM (see the [changelog](docs/changelog.md))
+  - Move library packs to a separate repository (see [library-packs](https://github.com/precogly/library-packs))
 - **0.6: Threat Modeling Program Management**
   - See threat modeling coverage and risk management progress across the organization
   - Report on risk ownership, treatment status and overdue actions by business unit, team and product
