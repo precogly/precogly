@@ -49,10 +49,13 @@ import {
   placeholder,
   spacer,
   pageBreak,
-  buildTable,
+  createWordTableBuilder,
+  type WordTableBuilder,
   downloadDocx,
   slugify,
   createDocumentStyles,
+  WORD_REPORT_COLORS,
+  type WordReportAppearance,
   createNumberingConfig,
   createPageProperties,
 } from './wordHelpers'
@@ -135,7 +138,7 @@ function canvasNodeLabel(node: CanvasNodeLike): string {
 // Section builders
 // ---------------------------------------------------------------------------
 
-function buildMetadataSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildMetadataSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const metadata = data.metadata
   const rows = [
     ['Threat Model Name', metadata.name],
@@ -153,7 +156,7 @@ function buildMetadataSection(data: ReportData, numbers: SectionNumberer): Block
   return [h1(numbers.next('Document Information')), spacer(), buildTable([3000, 6360], ['Field', 'Value'], rows), spacer()]
 }
 
-function buildReviewSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildReviewSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const metadata = data.metadata
   const review = metadata.review
   const personAndDate = (person: string | null, date: string | null) =>
@@ -187,7 +190,7 @@ function buildReviewSection(data: ReportData, numbers: SectionNumberer): Block[]
   return children
 }
 
-function buildSummarySection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildSummarySection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const summary = data.summaryMetrics
   const statusRows = Object.entries(summary.threatsByStatus).map(([status, count]) => [threatStatusLabel(status), String(count)])
   const countermeasureRows = Object.entries(summary.countermeasuresByStatus).map(([status, count]) => [
@@ -229,7 +232,7 @@ function buildSummarySection(data: ReportData, numbers: SectionNumberer): Block[
   ]
 }
 
-function buildScopeSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildScopeSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const scope = data.scope
   let subsection = 1
   const children: Block[] = [
@@ -311,7 +314,7 @@ function buildScopeSection(data: ReportData, numbers: SectionNumberer): Block[] 
   return children
 }
 
-function buildArchitectureSection(data: ReportData, dfdImages: Map<string, Uint8Array>, numbers: SectionNumberer): Block[] {
+function buildArchitectureSection(data: ReportData, dfdImages: Map<string, Uint8Array>, numbers: SectionNumberer, appearance: WordReportAppearance, buildTable: WordTableBuilder): Block[] {
   const architecture = data.architecture
   const children: Block[] = [h1(numbers.next('System Architecture')), spacer()]
   let subsection = 0
@@ -341,7 +344,7 @@ function buildArchitectureSection(data: ReportData, dfdImages: Map<string, Uint8
         h3(`Figure ${index + 1}: ${dfd.name}${dfd.isPrimary ? ' (Primary)' : ''}`),
         image
           ? new Paragraph({ children: [new ImageRun({ data: image, type: 'png', transformation: { width: 600, height: 360 } })] })
-          : placeholder(`Diagram unavailable: ${dfd.name}`),
+          : placeholder(`Diagram unavailable: ${dfd.name}`, appearance),
         spacer()
       )
 
@@ -411,7 +414,7 @@ function buildArchitectureSection(data: ReportData, dfdImages: Map<string, Uint8
   return children
 }
 
-function buildDataAssetsSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildDataAssetsSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   return [
     h1(numbers.next('Data Assets')),
     spacer(),
@@ -433,7 +436,7 @@ function buildDataAssetsSection(data: ReportData, numbers: SectionNumberer): Blo
   ]
 }
 
-function buildComponentsSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildComponentsSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const components = data.components
   const allComponents = [
     ...components.processes.map((component) => ({ ...component, categoryLabel: 'Process' })),
@@ -495,7 +498,7 @@ function buildComponentsSection(data: ReportData, numbers: SectionNumberer): Blo
   return children
 }
 
-function buildStrideSummarySection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildStrideSummarySection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   return [
     h1(numbers.next('STRIDE Summary')),
     spacer(),
@@ -508,7 +511,7 @@ function buildStrideSummarySection(data: ReportData, numbers: SectionNumberer): 
   ]
 }
 
-function buildThreatAnalysisSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildThreatAnalysisSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const threats = data.threatAnalysis.threats
 
   return [
@@ -537,7 +540,7 @@ function buildThreatAnalysisSection(data: ReportData, numbers: SectionNumberer):
   ]
 }
 
-function buildTriagedThreatsSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildTriagedThreatsSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const triaged = data.threatAnalysis.triagedThreats
   return [
     h1(numbers.next('Triaged Threats')),
@@ -559,7 +562,7 @@ function buildTriagedThreatsSection(data: ReportData, numbers: SectionNumberer):
   ]
 }
 
-function buildCountermeasureStatusSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildCountermeasureStatusSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const rows = Object.entries(data.countermeasureSummary.statusBreakdown).map(([status, count]) => [
     countermeasureStatusLabel(status),
     String(count),
@@ -576,7 +579,7 @@ function buildCountermeasureStatusSection(data: ReportData, numbers: SectionNumb
   ]
 }
 
-function buildCountermeasuresSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildCountermeasuresSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const rows = buildCountermeasureDetailRows(data.threatAnalysis.threats)
 
   return [
@@ -602,7 +605,7 @@ function buildCountermeasuresSection(data: ReportData, numbers: SectionNumberer)
   ]
 }
 
-function buildGapsSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildGapsSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const gaps = data.countermeasureSummary.gaps
   return [
     h1(numbers.next('Gaps')),
@@ -625,7 +628,7 @@ function buildGapsSection(data: ReportData, numbers: SectionNumberer): Block[] {
   ]
 }
 
-function buildWaivedSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildWaivedSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const waived = data.countermeasureSummary.waived
   return [
     h1(numbers.next('Waived Countermeasures')),
@@ -641,7 +644,7 @@ function buildWaivedSection(data: ReportData, numbers: SectionNumberer): Block[]
   ]
 }
 
-function buildUnattachedSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildUnattachedSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const unattached = data.countermeasureSummary.unattached
   return [
     h1(numbers.next('Controls Not Linked to Any Threat')),
@@ -663,7 +666,7 @@ function buildUnattachedSection(data: ReportData, numbers: SectionNumberer): Blo
   ]
 }
 
-function buildRisksSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildRisksSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const children: Block[] = [h1(numbers.next('Risk Register')), spacer()]
 
   if (data.risks.length === 0) {
@@ -726,7 +729,7 @@ function buildRisksSection(data: ReportData, numbers: SectionNumberer): Block[] 
   return children
 }
 
-function buildComplianceSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildComplianceSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   return [
     h1(numbers.next('Compliance Mapping')),
     spacer(),
@@ -746,7 +749,7 @@ function buildComplianceSection(data: ReportData, numbers: SectionNumberer): Blo
   ]
 }
 
-function buildComplianceMatrixSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildComplianceMatrixSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const matrix = data.complianceMatrix ?? []
   const children: Block[] = [h1(numbers.next('Compliance Matrix')), spacer()]
   if (matrix.length === 0) {
@@ -789,7 +792,7 @@ function buildComplianceMatrixSection(data: ReportData, numbers: SectionNumberer
   return children
 }
 
-function buildCrossFrameworkMappingsSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildCrossFrameworkMappingsSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const groups = data.compliance.crossFrameworkMappings ?? []
   const children: Block[] = [h1(numbers.next('Cross-Framework Mappings')), spacer()]
 
@@ -819,7 +822,7 @@ function buildCrossFrameworkMappingsSection(data: ReportData, numbers: SectionNu
   return children
 }
 
-function buildAssumptionsReviewSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildAssumptionsReviewSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const assumptions = data.scope.assumptions
   return [
     h1(numbers.next('Assumptions Review')),
@@ -842,7 +845,7 @@ function buildAssumptionsReviewSection(data: ReportData, numbers: SectionNumbere
   ]
 }
 
-function buildFindingsSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildFindingsSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const findings = deriveFindings(data, 'full').map((finding) => [
     finding.severity.charAt(0).toUpperCase() + finding.severity.slice(1),
     finding.title,
@@ -855,7 +858,7 @@ function buildFindingsSection(data: ReportData, numbers: SectionNumberer): Block
   return [h1(numbers.next('Findings & Action Items')), spacer(), buildTable([1080, 3240, 5040], ['Severity', 'Finding', 'Detail'], findings), spacer()]
 }
 
-function buildProgressSection(data: ReportData, numbers: SectionNumberer): Block[] {
+function buildProgressSection(data: ReportData, numbers: SectionNumberer, buildTable: WordTableBuilder): Block[] {
   const checklistRows = data.progressChecklist.map((item) => [
     item.checked ? 'Complete' : 'Incomplete',
     item.label,
@@ -886,49 +889,51 @@ function buildProgressSection(data: ReportData, numbers: SectionNumberer): Block
 // Main export
 // ---------------------------------------------------------------------------
 
-export async function exportWordDoc(data: ReportData, modelName: string, dfdImages: Map<string, Uint8Array>): Promise<void> {
+export async function exportWordDoc(data: ReportData, modelName: string, dfdImages: Map<string, Uint8Array>, appearance: WordReportAppearance = 'light'): Promise<void> {
+  const buildTable = createWordTableBuilder(appearance)
+  const colors = WORD_REPORT_COLORS[appearance]
   const numbers = new SectionNumberer()
   const sectionBuilders: Array<(numbers: SectionNumberer) => Block[]> = [
-    (n) => buildMetadataSection(data, n),
-    (n) => buildReviewSection(data, n),
-    (n) => buildSummarySection(data, n),
-    (n) => buildScopeSection(data, n),
-    (n) => buildArchitectureSection(data, dfdImages, n),
-    (n) => buildDataAssetsSection(data, n),
-    (n) => buildComponentsSection(data, n),
-    ...(isStrideSummaryVisible(data.metadata.methodologies) ? [(n: SectionNumberer) => buildStrideSummarySection(data, n)] : []),
-    (n) => buildThreatAnalysisSection(data, n),
-    (n) => buildTriagedThreatsSection(data, n),
-    (n) => buildCountermeasureStatusSection(data, n),
-    (n) => buildCountermeasuresSection(data, n),
-    (n) => buildGapsSection(data, n),
-    (n) => buildWaivedSection(data, n),
-    (n) => buildUnattachedSection(data, n),
-    (n) => buildRisksSection(data, n),
-    (n) => buildComplianceSection(data, n),
-    (n) => buildComplianceMatrixSection(data, n),
-    (n) => buildCrossFrameworkMappingsSection(data, n),
-    (n) => buildAssumptionsReviewSection(data, n),
-    (n) => buildFindingsSection(data, n),
-    (n) => buildProgressSection(data, n),
+    (n) => buildMetadataSection(data, n, buildTable),
+    (n) => buildReviewSection(data, n, buildTable),
+    (n) => buildSummarySection(data, n, buildTable),
+    (n) => buildScopeSection(data, n, buildTable),
+    (n) => buildArchitectureSection(data, dfdImages, n, appearance, buildTable),
+    (n) => buildDataAssetsSection(data, n, buildTable),
+    (n) => buildComponentsSection(data, n, buildTable),
+    ...(isStrideSummaryVisible(data.metadata.methodologies) ? [(n: SectionNumberer) => buildStrideSummarySection(data, n, buildTable)] : []),
+    (n) => buildThreatAnalysisSection(data, n, buildTable),
+    (n) => buildTriagedThreatsSection(data, n, buildTable),
+    (n) => buildCountermeasureStatusSection(data, n, buildTable),
+    (n) => buildCountermeasuresSection(data, n, buildTable),
+    (n) => buildGapsSection(data, n, buildTable),
+    (n) => buildWaivedSection(data, n, buildTable),
+    (n) => buildUnattachedSection(data, n, buildTable),
+    (n) => buildRisksSection(data, n, buildTable),
+    (n) => buildComplianceSection(data, n, buildTable),
+    (n) => buildComplianceMatrixSection(data, n, buildTable),
+    (n) => buildCrossFrameworkMappingsSection(data, n, buildTable),
+    (n) => buildAssumptionsReviewSection(data, n, buildTable),
+    (n) => buildFindingsSection(data, n, buildTable),
+    (n) => buildProgressSection(data, n, buildTable),
   ]
 
   const children: Block[] = [
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: modelName })] }),
     new Paragraph({
-      children: [new TextRun({ text: 'Threat Model: Full Report', size: 28, color: '444444' })],
+      children: [new TextRun({ text: 'Threat Model: Full Report', size: 28, color: colors.secondary })],
     }),
     new Paragraph({
       children: [
         new TextRun({
           text: `Generated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`,
           size: 24,
-          color: '888888',
+          color: colors.muted,
         }),
       ],
     }),
     spacer(),
-    placeholder('This document is auto-generated. Review all sections before submission.'),
+    placeholder('This document is auto-generated. Review all sections before submission.', appearance),
   ]
 
   for (const build of sectionBuilders) {
@@ -938,10 +943,11 @@ export async function exportWordDoc(data: ReportData, modelName: string, dfdImag
   }
 
   const doc = new Document({
-    styles: createDocumentStyles(),
+    background: colors.background ? { color: colors.background } : undefined,
+    styles: createDocumentStyles(appearance),
     numbering: createNumberingConfig(),
     sections: [{ properties: createPageProperties(), children }],
   })
 
-  await downloadDocx(doc, `${slugify(modelName)}-threat-model-report.docx`)
+  await downloadDocx(doc, `${slugify(modelName)}-threat-model-report${appearance === 'dark' ? '-dark' : ''}.docx`)
 }

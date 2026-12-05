@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import type { NodeChange, EdgeChange } from '@xyflow/react'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
-import type { ExportImageOptions } from '@/features/dfd-editor/lib/export-diagram-image'
+import type { DiagramAppearance, ExportImageOptions } from '@/features/dfd-editor/lib/export-diagram-image'
 import { useGuestDiagramState } from './hooks/useGuestDiagramState'
 import { useGuestModel } from './hooks/useGuestModel'
 import { useGuestSystemContext } from './hooks/useGuestSystemContext'
@@ -32,8 +32,8 @@ export interface GuestDiagramOutletContext {
   notationStyle: DFDNotationStyle
   setNotationStyle: (notation: DFDNotationStyle) => void
   exportImageRef: React.MutableRefObject<((format: 'png' | 'svg', options?: ExportImageOptions) => void | Promise<void>) | null>
-  captureImageRef: React.MutableRefObject<(() => Promise<Uint8Array | null>) | null>
-  onCacheImage: (image: Uint8Array | null) => void
+  captureImageRef: React.MutableRefObject<((appearance: DiagramAppearance) => Promise<Uint8Array | null>) | null>
+  clearCachedDiagramImages: () => void
   showComponentPanel: boolean
   setShowComponentPanel: React.Dispatch<React.SetStateAction<boolean>>
   exportDialogOpen: boolean
@@ -47,6 +47,7 @@ export function GuestLayout() {
   const systemContextOps = useGuestSystemContext()
   // Undefined means the file did not record a notation; the canvas draws the default.
   const [notationStyle, setNotationStyle] = useState<DFDNotationStyle | undefined>(undefined)
+  const [isPreparingThreatAnalysis, setIsPreparingThreatAnalysis] = useState(false)
   const [showComponentPanel, setShowComponentPanel] = useState(true)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [fileWarnings, setFileWarnings] = useState<string[]>([])
@@ -54,8 +55,8 @@ export function GuestLayout() {
   const [hiddenElementCount, setHiddenElementCount] = useState(0)
   const fileHandleState = useFileHandle()
   const exportImageRef = useRef<((format: 'png' | 'svg', options?: ExportImageOptions) => void | Promise<void>) | null>(null)
-  const captureImageRef = useRef<(() => Promise<Uint8Array | null>) | null>(null)
-  const [cachedDiagramImage, setCachedDiagramImage] = useState<Uint8Array | null>(null)
+  const captureImageRef = useRef<((appearance: DiagramAppearance) => Promise<Uint8Array | null>) | null>(null)
+  const [cachedDiagramImages, setCachedDiagramImages] = useState<Partial<Record<DiagramAppearance, Uint8Array>>>({})
 
   const contextValue: GuestEditorContextType = useMemo(
     () => ({
@@ -87,8 +88,8 @@ export function GuestLayout() {
     [model, diagramState.nodes, diagramState.edges, diagramState.title, hiddenBlueprintCount, hiddenElementCount, systemContextOps]
   )
 
-  const handleCacheImage = useCallback((image: Uint8Array | null) => {
-    setCachedDiagramImage(image)
+  const clearCachedDiagramImages = useCallback(() => {
+    setCachedDiagramImages((previous) => previous.light || previous.dark ? {} : previous)
   }, [])
 
   const outletContext: GuestDiagramOutletContext = useMemo(
@@ -108,7 +109,7 @@ export function GuestLayout() {
       setNotationStyle,
       exportImageRef,
       captureImageRef,
-      onCacheImage: handleCacheImage,
+      clearCachedDiagramImages,
       showComponentPanel,
       setShowComponentPanel,
       exportDialogOpen,
@@ -127,7 +128,7 @@ export function GuestLayout() {
       diagramState.redo,
       diagramState.canRedo,
       notationStyle,
-      handleCacheImage,
+      clearCachedDiagramImages,
       showComponentPanel,
       exportDialogOpen,
     ]
@@ -137,7 +138,7 @@ export function GuestLayout() {
     (loaded: DeserializedFile) => {
       diagramState.loadFromFile({ title: loaded.title, nodes: loaded.nodes, edges: loaded.edges })
       setNotationStyle(loaded.notationStyle)
-      setCachedDiagramImage(null)
+      clearCachedDiagramImages()
       systemContextOps.loadSystemContext(loaded.systemContext)
       model.loadModel({
         threats: loaded.threats,
@@ -148,14 +149,30 @@ export function GuestLayout() {
       setHiddenBlueprintCount(loaded.hiddenBlueprintCount)
       setHiddenElementCount(loaded.hiddenElementCount)
     },
-    [diagramState, systemContextOps, model]
+    [diagramState, systemContextOps, model, clearCachedDiagramImages]
   )
 
   const handleAnalyzeThreats = useCallback(async () => {
-    const image = await captureImageRef.current?.() ?? null
-    setCachedDiagramImage(image)
+    if (isPreparingThreatAnalysis) return
+    setIsPreparingThreatAnalysis(true)
+    const capture = captureImageRef.current
+    const images: Partial<Record<DiagramAppearance, Uint8Array>> = {}
+    if (capture) {
+      // The editor unmounts when switching to threat analysis. Capture each
+      // appearance in sequence while its live diagram is still available.
+      for (const appearance of ['light', 'dark'] as const) {
+        try {
+          const image = await capture(appearance)
+          if (image) images[appearance] = image
+        } catch (error) {
+          console.error('Could not capture the report diagram:', error)
+        }
+      }
+    }
+    setCachedDiagramImages(images)
+    setIsPreparingThreatAnalysis(false)
     navigate('/guest/threats')
-  }, [navigate])
+  }, [isPreparingThreatAnalysis, navigate])
 
   return (
     <GuestEditorProvider value={contextValue}>
@@ -168,8 +185,9 @@ export function GuestLayout() {
           onLoadFromFile={handleLoadFromFile}
           notationStyle={notationStyle}
           onNotationChange={setNotationStyle}
-          onCaptureImage={async () => (await captureImageRef.current?.()) ?? cachedDiagramImage}
+          onCaptureImage={async (appearance) => (await captureImageRef.current?.(appearance)) ?? cachedDiagramImages[appearance] ?? null}
           onAnalyzeThreats={handleAnalyzeThreats}
+          isPreparingThreatAnalysis={isPreparingThreatAnalysis}
           onOpenExportDialog={() => setExportDialogOpen(true)}
           onUndo={diagramState.undo}
           onRedo={diagramState.redo}

@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, type CSSProperties } from 'react'
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -102,13 +102,14 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
           style={{
             left: labelX,
             top: labelY,
-          }}
+            '--diagram-label-color': color,
+          } as CSSProperties}
         >
           {/* Security badge icons */}
           {hasAuthentication && (
             <div
-              className="p-1 rounded"
-              style={{ backgroundColor: `${color}20`, color }}
+              className="p-1 rounded diagram-tinted-label"
+              style={{ backgroundColor: `${color}20` }}
               title="Authentication required"
             >
               <Lock className="h-3 w-3" />
@@ -116,8 +117,8 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
           )}
           {hasAuthorization && (
             <div
-              className="p-1 rounded"
-              style={{ backgroundColor: `${color}20`, color }}
+              className="p-1 rounded diagram-tinted-label"
+              style={{ backgroundColor: `${color}20` }}
               title="Authorization required"
             >
               <ShieldCheck className="h-3 w-3" />
@@ -126,11 +127,10 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
 
           {/* Boundary type, then the label when there is one */}
           <div
-            className="px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap border flex items-center gap-1.5"
+            className="px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap border flex items-center gap-1.5 diagram-tinted-label"
             style={{
               backgroundColor: `${color}15`,
               borderColor: color,
-              color,
             }}
             data-testid="boundary-label"
           >

@@ -61,8 +61,8 @@ export function TableActionButton({
       disabled={disabled}
       title={title}
       className={cn(
-        'nodrag nopan pointer-events-auto absolute flex items-center justify-center rounded-sm border border-slate-300 bg-white text-slate-500 shadow-sm disabled:opacity-40',
-        destructive ? 'hover:bg-red-50 hover:text-red-600' : 'hover:bg-slate-100 hover:text-slate-800',
+        'nodrag nopan pointer-events-auto absolute flex items-center justify-center rounded-sm border border-slate-300 bg-white diagram-dark:bg-card text-slate-500 diagram-dark:text-muted-foreground diagram-dark:border-border shadow-sm disabled:opacity-40',
+        destructive ? 'hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950 dark:hover:text-red-300' : 'hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-accent dark:hover:text-accent-foreground',
         className
       )}
       style={{ width: BUTTON, height: BUTTON, ...style }}
@@ -140,8 +140,8 @@ export function TableAxisGrip({
               'nopan pointer-events-auto absolute flex items-center justify-center border text-slate-400',
               isColumn ? 'inset-x-0 rounded-t-sm border-b-0' : 'inset-y-0 rounded-l-sm border-r-0',
               selected
-                ? 'border-blue-400 bg-blue-100 text-blue-600'
-                : 'border-slate-300 bg-slate-100 hover:bg-slate-200 hover:text-slate-600'
+                ? 'border-blue-400 bg-blue-100 text-blue-600 dark:bg-blue-950 dark:text-blue-300'
+                : 'border-slate-300 bg-slate-100 hover:bg-slate-200 hover:text-slate-600 dark:border-border dark:bg-muted dark:hover:bg-accent dark:hover:text-accent-foreground'
             )}
             style={isColumn ? { bottom: '100%', height: GRIP } : { right: '100%', width: GRIP }}
           >

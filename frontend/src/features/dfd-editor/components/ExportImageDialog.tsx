@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import type { ExportImageOptions } from '../lib/export-diagram-image'
+import { DARK_DIAGRAM_BACKGROUND, type DiagramAppearance, type ExportImageOptions } from '../lib/export-diagram-image'
 
 interface ExportImageDialogProps {
   open: boolean
@@ -22,6 +22,7 @@ interface ExportImageDialogProps {
 }
 
 export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageDialogProps) {
+  const [appearance, setAppearance] = useState<DiagramAppearance>('light')
   const [format, setFormat] = useState<'png' | 'svg'>('png')
   const [transparent, setTransparent] = useState(false)
   const [selectedOnly, setSelectedOnly] = useState(false)
@@ -79,7 +80,8 @@ export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageD
     setExporting(true)
     try {
       await onExport(format, {
-        backgroundColor: transparent ? undefined : '#ffffff',
+        appearance,
+        backgroundColor: transparent ? undefined : appearance === 'dark' ? DARK_DIAGRAM_BACKGROUND : '#ffffff',
         excludeIds,
       })
       onOpenChange(false)
@@ -121,6 +123,24 @@ export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageD
               <Label htmlFor="export-format-svg">SVG</Label>
             </div>
           </RadioGroup>
+
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Appearance</legend>
+            <RadioGroup
+              value={appearance}
+              onValueChange={(value) => setAppearance(value === 'dark' ? 'dark' : 'light')}
+              className="flex gap-6"
+            >
+              <div className="flex items-center gap-2">
+                <RadioGroupItem value="light" id="export-appearance-light" />
+                <Label htmlFor="export-appearance-light">Light</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <RadioGroupItem value="dark" id="export-appearance-dark" />
+                <Label htmlFor="export-appearance-dark">Dark</Label>
+              </div>
+            </RadioGroup>
+          </fieldset>
 
           <div className="flex items-center gap-2">
             <Checkbox

@@ -5,7 +5,12 @@ import type { Node, Rect, Viewport } from '@xyflow/react'
 const PADDING = 50
 const IMAGE_SCALE = 2 // 2x resolution for crisp output
 
+export type DiagramAppearance = 'light' | 'dark'
+
+export const DARK_DIAGRAM_BACKGROUND = '#171B24'
+
 export interface ExportImageOptions {
+  appearance?: DiagramAppearance
   /** Solid background color; omitted = transparent background. */
   backgroundColor?: string
   /** Node/edge ids to leave out of the capture (bounds and DOM). */
@@ -34,6 +39,7 @@ async function withExportViewport<T>(
   getViewport: () => Viewport,
   setViewport: (viewport: Viewport, options?: { duration?: number }) => void,
   getNodesBounds: (nodes: Node[]) => Rect,
+  appearance: DiagramAppearance,
   capture: (reactFlowElement: HTMLElement, paddedBounds: { width: number; height: number }) => Promise<T>,
 ): Promise<T> {
   if (nodes.length === 0) {
@@ -43,6 +49,9 @@ async function withExportViewport<T>(
   const reactFlowElement = wrapperElement.querySelector<HTMLElement>('.react-flow')
   if (!reactFlowElement) {
     throw new Error('Could not find React Flow container')
+  }
+  if (reactFlowElement.hasAttribute('data-dfd-export')) {
+    throw new Error('A diagram capture is already in progress')
   }
 
   const nodeBounds = getNodesBounds(nodes)
@@ -64,14 +73,14 @@ async function withExportViewport<T>(
   )
 
   const originalViewport = getViewport()
-  setViewport(exportViewport)
-
-  // Wait for the viewport transform to apply
-  await new Promise((resolve) => requestAnimationFrame(resolve))
-
+  reactFlowElement.setAttribute('data-dfd-export', appearance)
   try {
+    setViewport(exportViewport)
+    // Wait for the viewport transform and export palette to apply.
+    await new Promise((resolve) => requestAnimationFrame(resolve))
     return await capture(reactFlowElement, paddedBounds)
   } finally {
+    reactFlowElement.removeAttribute('data-dfd-export')
     setViewport(originalViewport)
   }
 }
@@ -95,7 +104,7 @@ export async function exportDiagramImage(
     ? (node: HTMLElement) => overlayFilter(node) && !excludeIds.has(node.getAttribute?.('data-id') ?? '')
     : overlayFilter
 
-  await withExportViewport(wrapperElement, exportNodes, getViewport, setViewport, getNodesBounds, async (reactFlowElement, paddedBounds) => {
+  await withExportViewport(wrapperElement, exportNodes, getViewport, setViewport, getNodesBounds, options?.appearance ?? 'light', async (reactFlowElement, paddedBounds) => {
     const convertFn = format === 'png' ? toPng : toSvg
     const dataUrl = await convertFn(reactFlowElement, {
       width: paddedBounds.width,
@@ -129,12 +138,14 @@ export async function captureDiagramImage(
   getViewport: () => Viewport,
   setViewport: (viewport: Viewport, options?: { duration?: number }) => void,
   getNodesBounds: (nodes: Node[]) => Rect,
+  appearance: DiagramAppearance = 'light',
 ): Promise<Uint8Array> {
-  return withExportViewport(wrapperElement, nodes, getViewport, setViewport, getNodesBounds, async (reactFlowElement, paddedBounds) => {
+  return withExportViewport(wrapperElement, nodes, getViewport, setViewport, getNodesBounds, appearance, async (reactFlowElement, paddedBounds) => {
     const dataUrl = await toPng(reactFlowElement, {
       width: paddedBounds.width,
       height: paddedBounds.height,
       pixelRatio: IMAGE_SCALE,
+      backgroundColor: appearance === 'dark' ? DARK_DIAGRAM_BACKGROUND : undefined,
       style: {
         width: `${paddedBounds.width}px`,
         height: `${paddedBounds.height}px`,

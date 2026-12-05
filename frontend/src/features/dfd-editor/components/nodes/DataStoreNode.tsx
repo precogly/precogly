@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react'
+import { memo, useEffect, useState, type CSSProperties } from 'react'
 import { Handle, Position, NodeResizer, type Node, type NodeProps } from '@xyflow/react'
 import { Database } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -68,8 +68,8 @@ export const DataStoreNode = memo(function DataStoreNode({
                 showLockAnimation && 'animate-lock-pulse'
               )
             : cn(
-                !isYourdon && isNewlyInserted && 'ring-2 ring-green-400 ring-offset-2 rounded-lg',
-                !isYourdon && showLockAnimation && 'animate-lock-pulse ring-2 ring-orange-400 ring-offset-2 rounded-lg'
+                !isYourdon && isNewlyInserted && 'ring-2 ring-green-400 ring-offset-2 rounded-lg diagram-dark:ring-green-700',
+                !isYourdon && showLockAnimation && 'animate-lock-pulse ring-2 ring-orange-400 ring-offset-2 rounded-lg diagram-dark:ring-orange-700'
               )
         )}
       >
@@ -80,16 +80,16 @@ export const DataStoreNode = memo(function DataStoreNode({
               nodeId={id}
               label={data.label}
               isEditing={data.isInlineEditing}
-              className="font-medium text-xs text-gray-900 text-center break-words max-w-[80px] mt-1"
-              inputClassName="max-w-[80px] text-xs text-gray-900 text-center"
+              className="font-medium text-xs text-gray-900 diagram-dark:text-foreground text-center break-words max-w-[80px] mt-1"
+              inputClassName="max-w-[80px] text-xs text-gray-900 diagram-dark:text-foreground text-center"
             />
             {data.dataSensitivity && DATA_SENSITIVITY_CONFIG[data.dataSensitivity] && (
               <span
-                className="text-[10px] px-1 rounded mt-0.5"
+                className="text-[10px] px-1 rounded mt-0.5 diagram-tinted-label"
                 style={{
                   backgroundColor: `${DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color}20`,
-                  color: DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color,
-                }}
+                  '--diagram-label-color': DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color,
+                } as CSSProperties}
               >
                 {DATA_SENSITIVITY_CONFIG[data.dataSensitivity].label}
               </span>
@@ -99,34 +99,34 @@ export const DataStoreNode = memo(function DataStoreNode({
           /* Yourdon/DeMarco: two parallel horizontal lines */
           <div
             className={cn(
-              'w-full min-h-full relative bg-purple-50 flex items-center border-t-2 border-b-2',
-              selected ? 'border-purple-500 shadow-md' : 'border-purple-200',
+              'w-full min-h-full relative bg-purple-50 diagram-dark:bg-purple-950 flex items-center border-t-2 border-b-2',
+              selected ? 'border-purple-500 shadow-md' : 'border-purple-200 diagram-dark:border-purple-700',
               isNewlyInserted && 'shadow-[0_-2px_0_0_#4ade80,0_2px_0_0_#4ade80]',
               showLockAnimation && 'animate-lock-pulse shadow-[0_-2px_0_0_#fb923c,0_2px_0_0_#fb923c]'
             )}
           >
             <div className="px-3 py-1 flex items-center gap-2 w-full">
-              <Database className="h-3.5 w-3.5 text-purple-600 flex-shrink-0" />
+              <Database className="h-3.5 w-3.5 text-purple-600 diagram-dark:text-purple-300 flex-shrink-0" />
               <div className="flex flex-col min-w-0 flex-1">
                 <InlineEditableLabel
                   nodeId={id}
                   label={data.label}
                   isEditing={data.isInlineEditing}
-                  className="font-medium text-xs text-purple-900 line-clamp-6 break-words"
-                  inputClassName="text-xs text-purple-900 w-full"
+                  className="font-medium text-xs text-purple-900 diagram-dark:text-purple-100 line-clamp-6 break-words"
+                  inputClassName="text-xs text-purple-900 diagram-dark:text-purple-100 w-full"
                 />
                 {data.technology && (
-                  <span className="text-[10px] text-purple-600 truncate">
+                  <span className="text-[10px] text-purple-600 diagram-dark:text-purple-300 truncate">
                     {technologyDisplayName}
                   </span>
                 )}
                 {data.dataSensitivity && DATA_SENSITIVITY_CONFIG[data.dataSensitivity] && (
                   <span
-                    className="text-[10px] px-1 rounded truncate mt-0.5"
+                    className="text-[10px] px-1 rounded truncate mt-0.5 diagram-tinted-label"
                     style={{
                       backgroundColor: `${DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color}20`,
-                      color: DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color,
-                    }}
+                      '--diagram-label-color': DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color,
+                    } as CSSProperties}
                   >
                     {DATA_SENSITIVITY_CONFIG[data.dataSensitivity].label}
                   </span>
@@ -138,27 +138,27 @@ export const DataStoreNode = memo(function DataStoreNode({
           /* DFD3: Cylinder shape using CSS */
           <div
             className={cn(
-              'w-full min-h-full relative bg-purple-50 border-2 rounded-lg overflow-hidden flex flex-col min-w-[120px]',
-              selected ? 'border-purple-500 shadow-md' : 'border-purple-200'
+              'w-full min-h-full relative bg-purple-50 diagram-dark:bg-purple-950 border-2 rounded-lg overflow-hidden flex flex-col min-w-[120px]',
+              selected ? 'border-purple-500 shadow-md' : 'border-purple-200 diagram-dark:border-purple-700'
             )}
           >
             {/* Top ellipse */}
-            <div className="h-3 bg-purple-100 border-b border-purple-200 rounded-t-lg flex-shrink-0" />
+            <div className="h-3 bg-purple-100 diagram-dark:bg-purple-900 border-b border-purple-200 diagram-dark:border-purple-700 rounded-t-lg flex-shrink-0" />
 
             {/* Body */}
             <div className="px-4 py-3 flex-1">
               <div className="flex items-center gap-2">
-                <Database className="h-4 w-4 text-purple-600 flex-shrink-0" />
+                <Database className="h-4 w-4 text-purple-600 diagram-dark:text-purple-300 flex-shrink-0" />
                 <div className="flex flex-col min-w-0">
                   <InlineEditableLabel
                     nodeId={id}
                     label={data.label}
                     isEditing={data.isInlineEditing}
-                    className="font-medium text-sm text-purple-900 line-clamp-6 break-words"
-                    inputClassName="text-sm text-purple-900 w-full"
+                    className="font-medium text-sm text-purple-900 diagram-dark:text-purple-100 line-clamp-6 break-words"
+                    inputClassName="text-sm text-purple-900 diagram-dark:text-purple-100 w-full"
                   />
                   {data.technology && (
-                    <span className="text-xs text-purple-600 truncate">
+                    <span className="text-xs text-purple-600 diagram-dark:text-purple-300 truncate">
                       {technologyDisplayName}
                     </span>
                   )}
@@ -166,11 +166,11 @@ export const DataStoreNode = memo(function DataStoreNode({
               </div>
               {data.dataSensitivity && DATA_SENSITIVITY_CONFIG[data.dataSensitivity] && (
                 <div
-                  className="mt-2 text-xs px-1.5 py-0.5 rounded text-center"
+                  className="mt-2 text-xs px-1.5 py-0.5 rounded text-center diagram-tinted-label"
                   style={{
                     backgroundColor: `${DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color}20`,
-                    color: DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color,
-                  }}
+                    '--diagram-label-color': DATA_SENSITIVITY_CONFIG[data.dataSensitivity].color,
+                  } as CSSProperties}
                 >
                   {DATA_SENSITIVITY_CONFIG[data.dataSensitivity].label}
                 </div>
@@ -178,7 +178,7 @@ export const DataStoreNode = memo(function DataStoreNode({
             </div>
 
             {/* Bottom ellipse */}
-            <div className="h-3 bg-purple-100 border-t border-purple-200 rounded-b-lg flex-shrink-0" />
+            <div className="h-3 bg-purple-100 diagram-dark:bg-purple-900 border-t border-purple-200 diagram-dark:border-purple-700 rounded-b-lg flex-shrink-0" />
           </div>
         )}
       </div>
