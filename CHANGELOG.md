@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/precogly/precogly/compare/v0.5.0...v0.6.0) (2026-12-06)
+
+
+### Features
+
+* add light, dark, and automatic appearance modes ([27d8ae2](https://github.com/precogly/precogly/commit/27d8ae21f0a76698224724c6074b4affda3e5a81))
+
 ## [0.5.0](https://github.com/precogly/precogly/compare/v0.4.0...v0.5.0) (2026-12-05)
 
 
