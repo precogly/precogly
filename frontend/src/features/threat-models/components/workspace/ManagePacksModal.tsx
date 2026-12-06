@@ -94,7 +94,7 @@ export function ManagePacksModal({
           {/* Dependency warnings */}
           {dependencyWarnings.length > 0 && (
             <Alert variant="default" className="border-yellow-500 bg-yellow-50 dark:bg-yellow-950">
-              <AlertTriangle className="h-4 w-4 text-yellow-600" />
+              <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
               <AlertTitle className="text-yellow-800 dark:text-yellow-200">
                 Dependency info
               </AlertTitle>

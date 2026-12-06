@@ -37,7 +37,7 @@ export function CountermeasureCard({ countermeasure, dragHandleRef, isOpen, onOp
     <div
       className={cn(
         'group mb-1 flex items-center gap-2 rounded-md border px-2 py-1.5 transition-colors',
-        isOpen ? 'border-slate-300 bg-slate-100' : 'hover:bg-slate-50'
+        isOpen ? 'border-slate-300 dark:border-border bg-slate-100 dark:bg-muted' : 'hover:bg-slate-50 dark:hover:bg-accent'
       )}
       data-countermeasure-number={countermeasure.displayNumber}
     >

@@ -443,9 +443,9 @@ function TeamMembersDialog({ team, open, onOpenChange }: TeamMembersDialogProps)
   } | null>(null)
 
   const roleColors: Record<string, string> = {
-    lead: 'bg-purple-100 text-purple-800',
-    member: 'bg-blue-100 text-blue-800',
-    viewer: 'bg-gray-100 text-gray-800',
+    lead: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
+    member: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+    viewer: 'bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300',
   }
 
   const handleInvite = () => {
@@ -559,7 +559,7 @@ function TeamMembersDialog({ team, open, onOpenChange }: TeamMembersDialogProps)
               <div className="p-3 rounded-md bg-muted text-sm min-w-0">
                 {inviteResult.status === 'added' ? (
                   <p className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-green-600" />
+                    <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
                     Member added to the team.
                   </p>
                 ) : inviteResult.invitation ? (
@@ -570,7 +570,7 @@ function TeamMembersDialog({ team, open, onOpenChange }: TeamMembersDialogProps)
                         {`${window.location.origin}${inviteResult.invitation.inviteUrl}`}
                       </code>
                       <Button variant="outline" size="sm" onClick={handleCopyInviteLink} className="shrink-0">
-                        {copiedLink ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                        {copiedLink ? <Check className="h-4 w-4 text-green-600 dark:text-green-400" /> : <Copy className="h-4 w-4" />}
                       </Button>
                     </div>
                   </div>

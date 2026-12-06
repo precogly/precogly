@@ -99,8 +99,8 @@ export const ProcessNode = memo(function ProcessNode({
           isContainer ? 'h-full' : 'min-h-full',
           isContainer
             ? cn(
-                'border-2 rounded-lg border-solid',
-                selected ? 'border-blue-500 shadow-md' : 'border-blue-300',
+                'border-2 rounded-lg border-solid bg-blue-100/40 diagram-dark:bg-blue-950/55',
+                selected ? 'border-blue-500 shadow-md' : 'border-blue-300 diagram-dark:border-blue-700',
                 showReceiveAnimation && 'animate-lock-pulse ring-2 ring-orange-400 ring-offset-2'
               )
             : technologyIcon
@@ -111,18 +111,17 @@ export const ProcessNode = memo(function ProcessNode({
                 )
               : isYourdon
                 ? cn(
-                    'border-2 rounded-full bg-blue-50 flex flex-col items-center justify-center',
-                    selected ? 'border-blue-500 shadow-md' : 'border-blue-200',
+                    'border-2 rounded-full bg-blue-50 diagram-dark:bg-blue-950 flex flex-col items-center justify-center',
+                    selected ? 'border-blue-500 shadow-md' : 'border-blue-200 diagram-dark:border-blue-700',
                     showLockAnimation && 'animate-lock-pulse ring-2 ring-orange-400 ring-offset-2'
                   )
                 : cn(
-                    'border-2 rounded-lg px-4 py-3 bg-blue-50 min-w-[120px] flex items-center',
-                    selected ? 'border-blue-500 shadow-md' : 'border-blue-200',
+                    'border-2 rounded-lg px-4 py-3 bg-blue-50 diagram-dark:bg-blue-950 min-w-[120px] flex items-center',
+                    selected ? 'border-blue-500 shadow-md' : 'border-blue-200 diagram-dark:border-blue-700',
                     showLockAnimation && 'animate-lock-pulse ring-2 ring-orange-400 ring-offset-2'
                   ),
           isNewlyInserted && 'ring-2 ring-green-400 ring-offset-2'
         )}
-        style={isContainer ? { backgroundColor: 'rgba(219, 234, 254, 0.4)' } : undefined}
       >
         {isContainer ? (
           <>
@@ -140,7 +139,7 @@ export const ProcessNode = memo(function ProcessNode({
             </div>
             {/* Technology badge at top-right */}
             {data.technology && (
-              <div className="absolute -top-3 right-3 px-2 py-0.5 rounded text-xs bg-white text-blue-600 border border-blue-300">
+              <div className="absolute -top-3 right-3 px-2 py-0.5 rounded text-xs bg-white diagram-dark:bg-popover text-blue-600 diagram-dark:text-blue-300 border border-blue-300 diagram-dark:border-blue-700">
                 {technologyDisplayName}
               </div>
             )}
@@ -164,8 +163,8 @@ export const ProcessNode = memo(function ProcessNode({
               nodeId={id}
               label={data.label}
               isEditing={data.isInlineEditing}
-              className="font-medium text-xs text-gray-900 text-center break-words max-w-[80px] mt-1"
-              inputClassName="max-w-[80px] text-xs text-gray-900 text-center"
+              className="font-medium text-xs text-gray-900 diagram-dark:text-foreground text-center break-words max-w-[80px] mt-1"
+              inputClassName="max-w-[80px] text-xs text-gray-900 diagram-dark:text-foreground text-center"
             />
             {data.dataSensitivity && DATA_SENSITIVITY_CONFIG[data.dataSensitivity] && (
               <span
@@ -181,16 +180,16 @@ export const ProcessNode = memo(function ProcessNode({
           </>
         ) : isYourdon ? (
           <>
-            <Cog className="h-4 w-4 text-blue-600 flex-shrink-0" />
+            <Cog className="h-4 w-4 text-blue-600 diagram-dark:text-blue-300 flex-shrink-0" />
             <InlineEditableLabel
               nodeId={id}
               label={data.label}
               isEditing={data.isInlineEditing}
-              className="font-medium text-xs text-blue-900 line-clamp-6 break-words max-w-[90%] text-center px-1"
-              inputClassName="max-w-[90%] text-xs text-blue-900 text-center"
+              className="font-medium text-xs text-blue-900 diagram-dark:text-blue-100 line-clamp-6 break-words max-w-[90%] text-center px-1"
+              inputClassName="max-w-[90%] text-xs text-blue-900 diagram-dark:text-blue-100 text-center"
             />
             {data.technology && (
-              <span className="text-[10px] text-blue-600 truncate max-w-[90%]">
+              <span className="text-[10px] text-blue-600 diagram-dark:text-blue-300 truncate max-w-[90%]">
                 {technologyDisplayName}
               </span>
             )}
@@ -209,17 +208,17 @@ export const ProcessNode = memo(function ProcessNode({
         ) : (
           <div className="flex flex-col min-w-0 overflow-hidden w-full">
             <div className="flex items-center gap-2 min-w-0">
-              <Cog className="h-4 w-4 text-blue-600 flex-shrink-0" />
+              <Cog className="h-4 w-4 text-blue-600 diagram-dark:text-blue-300 flex-shrink-0" />
               <div className="flex flex-col min-w-0">
                 <InlineEditableLabel
                   nodeId={id}
                   label={data.label}
                   isEditing={data.isInlineEditing}
-                  className="font-medium text-sm text-blue-900 line-clamp-6 break-words"
-                  inputClassName="text-sm text-blue-900 w-full"
+                  className="font-medium text-sm text-blue-900 diagram-dark:text-blue-100 line-clamp-6 break-words"
+                  inputClassName="text-sm text-blue-900 diagram-dark:text-blue-100 w-full"
                 />
                 {data.technology && (
-                  <span className="text-xs text-blue-600 truncate">
+                  <span className="text-xs text-blue-600 diagram-dark:text-blue-300 truncate">
                     {technologyDisplayName}
                   </span>
                 )}

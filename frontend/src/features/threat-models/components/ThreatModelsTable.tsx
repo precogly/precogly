@@ -29,13 +29,13 @@ interface ThreatModelsTableProps {
 }
 
 const criticalityConfig: Record<string, { label: string; className: string }> = {
-  low: { label: 'Low', className: 'bg-gray-100 text-gray-800 hover:bg-gray-100' },
-  medium: { label: 'Medium', className: 'bg-blue-100 text-blue-800 hover:bg-blue-100' },
-  high: { label: 'High', className: 'bg-orange-100 text-orange-800 hover:bg-orange-100' },
-  critical: { label: 'Critical', className: 'bg-red-100 text-red-800 hover:bg-red-100' },
+  low: { label: 'Low', className: 'bg-gray-100 text-gray-800 hover:bg-gray-100 dark:bg-gray-950 dark:text-gray-300 dark:hover:bg-gray-950' },
+  medium: { label: 'Medium', className: 'bg-blue-100 text-blue-800 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-950' },
+  high: { label: 'High', className: 'bg-orange-100 text-orange-800 hover:bg-orange-100 dark:bg-orange-950 dark:text-orange-300 dark:hover:bg-orange-950' },
+  critical: { label: 'Critical', className: 'bg-red-100 text-red-800 hover:bg-red-100 dark:bg-red-950 dark:text-red-300 dark:hover:bg-red-950' },
 }
 
-const defaultCriticality = { label: 'Not Set', className: 'bg-gray-50 text-gray-500 hover:bg-gray-50' }
+const defaultCriticality = { label: 'Not Set', className: 'bg-gray-50 text-gray-500 hover:bg-gray-50 dark:bg-gray-950 dark:text-gray-400 dark:hover:bg-gray-950' }
 
 export function ThreatModelsTable({ threatModels, isLoading }: ThreatModelsTableProps) {
   const navigate = useNavigate()
@@ -132,7 +132,7 @@ export function ThreatModelsTable({ threatModels, isLoading }: ThreatModelsTable
                       e.stopPropagation()
                       setModelToDelete(model)
                     }}
-                    className="text-red-600 focus:text-red-600"
+                    className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete

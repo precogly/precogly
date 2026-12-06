@@ -143,7 +143,7 @@ export function ActorPicker({
             )}
             {allowCustomText && (
               <SelectItem value="custom">
-                <span className="text-blue-600">Custom text</span>
+                <span className="text-blue-600 dark:text-blue-400">Custom text</span>
               </SelectItem>
             )}
           </SelectContent>

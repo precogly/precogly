@@ -10,17 +10,17 @@ interface FindingsSectionProps {
 }
 
 const SEVERITY_ICONS: Record<FindingSeverity, React.ReactNode> = {
-  critical: <XCircle className="h-4 w-4 text-red-500 shrink-0" />,
-  high: <AlertTriangle className="h-4 w-4 text-orange-500 shrink-0" />,
-  medium: <AlertTriangle className="h-4 w-4 text-yellow-500 shrink-0" />,
-  info: <CheckCircle className="h-4 w-4 text-blue-500 shrink-0" />,
+  critical: <XCircle className="h-4 w-4 text-red-500 shrink-0 dark:text-red-400" />,
+  high: <AlertTriangle className="h-4 w-4 text-orange-500 shrink-0 dark:text-orange-400" />,
+  medium: <AlertTriangle className="h-4 w-4 text-yellow-500 shrink-0 dark:text-yellow-400" />,
+  info: <CheckCircle className="h-4 w-4 text-blue-500 shrink-0 dark:text-blue-400" />,
 }
 
 const SEVERITY_BG: Record<FindingSeverity, string> = {
-  critical: 'border-red-200 bg-red-50',
-  high: 'border-orange-200 bg-orange-50',
-  medium: 'border-yellow-200 bg-yellow-50',
-  info: 'border-blue-200 bg-blue-50',
+  critical: 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950',
+  high: 'border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950',
+  medium: 'border-yellow-200 bg-yellow-50 dark:border-yellow-800 dark:bg-yellow-950',
+  info: 'border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950',
 }
 
 export function FindingsSection({ data, depth }: FindingsSectionProps) {

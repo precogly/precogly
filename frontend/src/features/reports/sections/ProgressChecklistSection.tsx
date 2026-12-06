@@ -27,7 +27,7 @@ export function ProgressChecklistSection({ progressChecklist, completionStatus }
         {progressChecklist.map((item) => (
           <div key={item.id} className="flex items-center gap-2 text-sm">
             {item.checked ? (
-              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
             ) : (
               <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
             )}
@@ -54,7 +54,7 @@ function CompletionStatusSection({ completionStatus }: { completionStatus: Repor
               {completionStatus.systemDefinition.map((item) => (
                 <div key={item.id} className="flex items-center gap-2 text-sm">
                   {item.checked ? (
-                    <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
                   ) : (
                     <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
                   )}
@@ -111,11 +111,11 @@ function CompletionStatusSection({ completionStatus }: { completionStatus: Repor
                 <div key={signal.id}>
                   <div className="flex items-center gap-2 text-sm">
                     {signal.status === 'ok' ? (
-                      <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
                     ) : (
-                      <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+                      <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 dark:text-amber-400" />
                     )}
-                    <span className={signal.status === 'ok' ? 'text-green-700' : 'text-amber-700'}>
+                    <span className={signal.status === 'ok' ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300'}>
                       {signal.status === 'ok' ? signal.okLabel : signal.warningLabel}
                     </span>
                   </div>

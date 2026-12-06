@@ -52,19 +52,19 @@ import { targetLabel } from '../lib/guest-model'
 import { hiddenTargetsNote, targetOptions } from '../lib/guest-targets'
 
 const CONTROL_FUNCTION_COLORS: Record<ControlFunction, string> = {
-  preventive: 'bg-green-100 text-green-800',
-  detective: 'bg-blue-100 text-blue-800',
-  corrective: 'bg-orange-100 text-orange-800',
-  deterrent: 'bg-purple-100 text-purple-800',
-  recovery: 'bg-teal-100 text-teal-800',
-  compensating: 'bg-amber-100 text-amber-800',
+  preventive: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
+  detective: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+  corrective: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
+  deterrent: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
+  recovery: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300',
+  compensating: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
 }
 
 const CONTROL_NATURE_COLORS: Record<ControlNature | '', string> = {
   '': 'bg-muted text-muted-foreground',
-  technical: 'bg-sky-100 text-sky-800',
-  administrative: 'bg-rose-100 text-rose-800',
-  physical: 'bg-stone-100 text-stone-800',
+  technical: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300',
+  administrative: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300',
+  physical: 'bg-stone-100 text-stone-800 dark:bg-stone-950 dark:text-stone-300',
 }
 
 const CONTROL_NATURE_LABELS: Record<ControlNature | '', string> = {
@@ -411,7 +411,7 @@ export function GuestThreatAnalysis() {
                                 {warning && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                                      <AlertTriangle className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400" />
                                     </TooltipTrigger>
                                     <TooltipContent side="top">
                                       <p className="text-xs">{warning}</p>
@@ -443,7 +443,7 @@ export function GuestThreatAnalysis() {
                                   variant="ghost"
                                   size="sm"
                                   className={cn(
-                                    'h-6 w-6 p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100 text-muted-foreground hover:text-red-600',
+                                    'h-6 w-6 p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100 text-muted-foreground hover:text-red-600 dark:hover:text-red-400',
                                     selectedThreatId === threat.id && 'opacity-100'
                                   )}
                                   aria-label={`Delete ${threatDisplayNumber(threat)}`}
@@ -579,7 +579,7 @@ export function GuestThreatAnalysis() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-6 w-6 p-0 opacity-60 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100 text-muted-foreground hover:text-red-600"
+                                  className="h-6 w-6 p-0 opacity-60 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100 text-muted-foreground hover:text-red-600 dark:hover:text-red-400"
                                   aria-label={`Delete ${countermeasureDisplayNumber(countermeasure)}`}
                                   onClick={() => guestEditor.removeCountermeasure(countermeasure.id)}
                                 >

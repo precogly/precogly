@@ -95,7 +95,7 @@ export function PackContents({
       {hasComponents && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Server className="h-4 w-4 text-blue-600" />
+            <Server className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             Components ({components.length})
           </div>
           <div className="space-y-1 max-h-60 overflow-y-auto">
@@ -121,7 +121,7 @@ export function PackContents({
       {hasThreats && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Bug className="h-4 w-4 text-red-600" />
+            <Bug className="h-4 w-4 text-red-600 dark:text-red-400" />
             Threats ({threats.length})
           </div>
           <div className="space-y-1 max-h-60 overflow-y-auto">
@@ -147,7 +147,7 @@ export function PackContents({
       {hasCountermeasures && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Shield className="h-4 w-4 text-green-600" />
+            <Shield className="h-4 w-4 text-green-600 dark:text-green-400" />
             Countermeasures ({countermeasures.length})
           </div>
           <div className="space-y-1 max-h-60 overflow-y-auto">
@@ -173,7 +173,7 @@ export function PackContents({
       {hasRequirements && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <ClipboardList className="h-4 w-4 text-purple-600" />
+            <ClipboardList className="h-4 w-4 text-purple-600 dark:text-purple-400" />
             Requirements ({requirements.length})
           </div>
           <div className="space-y-1 max-h-60 overflow-y-auto">
@@ -194,7 +194,7 @@ export function PackContents({
       {hasTaxonomies && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Tags className="h-4 w-4 text-teal-600" />
+            <Tags className="h-4 w-4 text-teal-600 dark:text-teal-400" />
             Taxonomies
           </div>
           <div className="space-y-1 max-h-60 overflow-y-auto">

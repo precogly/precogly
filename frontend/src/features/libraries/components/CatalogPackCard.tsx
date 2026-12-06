@@ -55,7 +55,7 @@ export function CatalogPackCard({
             <div className="flex items-center gap-1">
               <Badge
                 variant="secondary"
-                className={`text-xs ${packTypeColors[pack.packType] || 'bg-gray-100'}`}
+                className={`text-xs ${packTypeColors[pack.packType] || 'bg-muted text-muted-foreground'}`}
               >
                 {pack.packType}
               </Badge>
@@ -94,7 +94,7 @@ export function CatalogPackCard({
       )}
 
       {updateAvailable && (
-        <p className="text-xs text-amber-700" data-testid="pack-versions">
+        <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="pack-versions">
           Installed {pack.databaseVersion}, library has {pack.version}
         </p>
       )}
@@ -150,11 +150,11 @@ export function CatalogPackCard({
           {pack.isImported ? (
             <>
               {updateAvailable && (
-                <Badge variant="outline" className="text-amber-700 border-amber-600" data-testid="update-available-badge">
+                <Badge variant="outline" className="text-amber-700 border-amber-600 dark:text-amber-300" data-testid="update-available-badge">
                   Update available
                 </Badge>
               )}
-              <Badge variant="outline" className="text-green-600 border-green-600">
+              <Badge variant="outline" className="text-green-600 border-green-600 dark:text-green-400">
                 <Check className="mr-1 h-3 w-3" />
                 Imported
               </Badge>

@@ -18,8 +18,8 @@ function ComplianceBadge({
       className={cn(
         'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border',
         sufficiency === 'full'
-          ? 'bg-green-50 text-green-700 border-green-200'
-          : 'bg-amber-50 text-amber-700 border-amber-200'
+          ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800'
+          : 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800'
       )}
       title={`${sufficiency === 'full' ? 'Fully' : 'Partially'} addresses ${frameworkName} ${sectionCode}`}
     >
@@ -86,8 +86,8 @@ export function ComplianceDetailSection({
       {isExpanded && (
         <div className="mt-2 space-y-2">
           {Object.entries(groupedByFramework).map(([framework, fwMappings]) => (
-            <div key={framework} className="pl-2 border-l-2 border-slate-200">
-              <div className="text-xs font-medium text-slate-600 mb-1">{framework}</div>
+            <div key={framework} className="pl-2 border-l-2 border-slate-200 dark:border-border">
+              <div className="text-xs font-medium text-slate-600 dark:text-muted-foreground mb-1">{framework}</div>
               <div className="space-y-1">
                 {fwMappings.map((mapping) => (
                   <div key={mapping.id} className="flex items-start gap-2 text-xs">

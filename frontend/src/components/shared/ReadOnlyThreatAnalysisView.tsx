@@ -29,20 +29,20 @@ export interface DiagramData {
 }
 
 const STATUS_CONFIG: Record<string, { label: string; icon: typeof CheckCircle2; color: string }> = {
-  platform: { label: 'Platform', icon: CheckCircle2, color: 'text-green-600' },
-  verified: { label: 'Verified', icon: CheckCircle2, color: 'text-green-600' },
-  implemented: { label: 'Implemented', icon: CheckCircle2, color: 'text-emerald-600' },
-  in_progress: { label: 'In progress', icon: Clock, color: 'text-orange-600' },
-  planned: { label: 'Planned', icon: Clock, color: 'text-blue-600' },
-  gap: { label: 'Gap', icon: XCircle, color: 'text-red-600' },
-  waived: { label: 'Waived', icon: Info, color: 'text-gray-600' },
-  decommissioned: { label: 'Decommissioned', icon: Info, color: 'text-gray-600' },
+  platform: { label: 'Platform', icon: CheckCircle2, color: 'text-green-600 dark:text-green-400' },
+  verified: { label: 'Verified', icon: CheckCircle2, color: 'text-green-600 dark:text-green-400' },
+  implemented: { label: 'Implemented', icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-400' },
+  in_progress: { label: 'In progress', icon: Clock, color: 'text-orange-600 dark:text-orange-400' },
+  planned: { label: 'Planned', icon: Clock, color: 'text-blue-600 dark:text-blue-400' },
+  gap: { label: 'Gap', icon: XCircle, color: 'text-red-600 dark:text-red-400' },
+  waived: { label: 'Waived', icon: Info, color: 'text-gray-600 dark:text-gray-400' },
+  decommissioned: { label: 'Decommissioned', icon: Info, color: 'text-gray-600 dark:text-gray-400' },
 }
 
 const THREAT_STATUS_CLASSES: Record<SharedThreat['status'], string> = {
-  mitigated: 'bg-green-100 text-green-800',
-  addressable: 'bg-yellow-100 text-yellow-800',
-  exposed: 'bg-red-100 text-red-800',
+  mitigated: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
+  addressable: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
+  exposed: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
 }
 
 const THREAT_STATUS_LABELS: Record<SharedThreat['status'], string> = {
@@ -52,9 +52,9 @@ const THREAT_STATUS_LABELS: Record<SharedThreat['status'], string> = {
 }
 
 const THREAT_CARD_CLASSES: Record<SharedThreat['status'], string> = {
-  mitigated: 'border-l-green-500 bg-green-50/50',
-  addressable: 'border-l-yellow-500 bg-yellow-50/50',
-  exposed: 'border-l-red-500 bg-red-50/50',
+  mitigated: 'border-l-green-500 bg-green-50/50 dark:bg-green-950/50',
+  addressable: 'border-l-yellow-500 bg-yellow-50/50 dark:bg-yellow-950/50',
+  exposed: 'border-l-red-500 bg-red-50/50 dark:bg-red-950/50',
 }
 
 interface ReadOnlyThreatAnalysisViewProps {
@@ -252,17 +252,17 @@ export function ReadOnlyThreatAnalysisView({ diagrams, threatAnalysisData, class
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-sm">
             {stats.exposed > 0 && (
-              <Badge variant="outline" className="bg-red-100 text-red-800">
+              <Badge variant="outline" className="bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300">
                 {stats.exposed} exposed
               </Badge>
             )}
             {stats.addressable > 0 && (
-              <Badge variant="outline" className="bg-yellow-100 text-yellow-800">
+              <Badge variant="outline" className="bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300">
                 {stats.addressable} addressable
               </Badge>
             )}
             {stats.mitigated > 0 && (
-              <Badge variant="outline" className="bg-green-100 text-green-800">
+              <Badge variant="outline" className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">
                 {stats.mitigated} mitigated
               </Badge>
             )}
@@ -331,7 +331,7 @@ export function ReadOnlyThreatAnalysisView({ diagrams, threatAnalysisData, class
                       <span className="font-mono text-xs">
                         {threat.countermeasures.map((countermeasure) => countermeasure.displayNumber).join(', ') || 'None'}
                       </span>
-                      {gaps > 0 && <span className="text-red-600 ml-1 text-xs">({gaps} gaps)</span>}
+                      {gaps > 0 && <span className="text-red-600 ml-1 text-xs dark:text-red-400">({gaps} gaps)</span>}
                     </TableCell>
                   </TableRow>
                 )

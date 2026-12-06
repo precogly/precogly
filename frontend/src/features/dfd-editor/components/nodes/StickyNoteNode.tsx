@@ -52,7 +52,7 @@ export const StickyNoteNode = memo(function StickyNoteNode({ id, data, selected 
         onResizeEnd={handleResizeEnd}
       />
       <div
-        className={cn('relative h-full w-full rounded-sm border-2 p-3 shadow-sm transition-shadow', selected && 'shadow-md ring-2 ring-amber-300')}
+        className={cn('relative h-full w-full rounded-sm border-2 p-3 shadow-sm transition-shadow', selected && 'shadow-md ring-2 ring-amber-300 diagram-dark:ring-amber-700')}
         style={{ backgroundColor: colors.background, borderColor: colors.border, color: colors.text }}
       >
         <StickyNote className="absolute right-2 top-2 h-4 w-4 opacity-60" />

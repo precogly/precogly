@@ -14,7 +14,7 @@ const statItems = [
     key: 'total' as const,
     title: 'Total Models',
     icon: FileText,
-    className: 'text-blue-600',
+    className: 'text-blue-600 dark:text-blue-400',
   },
 ]
 
@@ -49,7 +49,7 @@ export function StatsCards({ stats, isLoading }: StatsCardsProps) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">Risks</CardTitle>
-          <BarChart3 className="h-4 w-4 text-purple-600" />
+          <BarChart3 className="h-4 w-4 text-purple-600 dark:text-purple-400" />
         </CardHeader>
         <CardContent>
           {isLoading ? (

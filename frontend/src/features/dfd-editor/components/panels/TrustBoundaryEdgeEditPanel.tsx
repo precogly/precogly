@@ -116,7 +116,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2 min-w-0">
-          <ShieldCheck className="h-5 w-5 text-orange-600 shrink-0" />
+          <ShieldCheck className="h-5 w-5 text-orange-600 shrink-0 dark:text-orange-400" />
           <span className="font-medium">Boundary</span>
           <Badge variant="outline" className="text-[10px] h-5 px-1.5 truncate" title={boundaryTypeLabel}>
             {boundaryTypeLabel}

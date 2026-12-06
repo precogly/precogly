@@ -71,7 +71,7 @@ export const COUNTERMEASURE_STATUS_CONFIG: Record<
   decommissioned: {
     label: 'Decommissioned',
     color: '#6b7280', // gray
-    bgColor: 'bg-gray-400',
+    bgColor: 'bg-gray-400 dark:bg-gray-800',
     description: 'Control formally retired, no longer tracked as active',
   },
 }
@@ -88,19 +88,19 @@ export const THREAT_STATUS_CONFIG: Record<
   exposed: {
     label: 'exposed',
     color: '#ef4444', // red
-    bgColor: 'bg-red-100 text-red-700',
+    bgColor: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
     description: 'Threat has unaddressed countermeasures (gaps)',
   },
   addressable: {
     label: 'addressable',
     color: '#eab308', // yellow
-    bgColor: 'bg-yellow-100 text-yellow-700',
+    bgColor: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
     description: 'All countermeasures are planned, waived, or platform-level',
   },
   mitigated: {
     label: 'mitigated',
     color: '#22c55e', // green
-    bgColor: 'bg-green-100 text-green-700',
+    bgColor: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
     description: 'All countermeasures are implemented or platform-level',
   },
 }

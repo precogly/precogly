@@ -221,7 +221,7 @@ export function TableView({ threats, onSelectThreat }: TableViewProps) {
                   <TableCell>
                     <span className="font-medium">{row.threat.threatName}</span>
                     {row.threat.libraryMismatch && (
-                      <div className="text-[11px] text-amber-700">The library no longer lists this threat here.</div>
+                      <div className="text-[11px] text-amber-700 dark:text-amber-300">The library no longer lists this threat here.</div>
                     )}
                   </TableCell>
                   <TableCell>
@@ -243,7 +243,7 @@ export function TableView({ threats, onSelectThreat }: TableViewProps) {
                   </TableCell>
                   <TableCell className="text-center">
                     {row.gaps > 0 ? (
-                      <Badge variant="outline" className="bg-red-100 text-red-700">
+                      <Badge variant="outline" className="bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">
                         {row.gaps}
                       </Badge>
                     ) : (

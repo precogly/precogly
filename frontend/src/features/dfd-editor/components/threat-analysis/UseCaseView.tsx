@@ -90,7 +90,7 @@ export interface UseCaseViewProps {
   isSecurityTeam?: boolean
 }
 
-const GAP_BADGE_CLASS = 'shrink-0 border-amber-300 bg-amber-50 px-1 py-0 text-[10px] font-normal text-amber-800'
+const GAP_BADGE_CLASS = 'shrink-0 border-amber-300 bg-amber-50 px-1 py-0 text-[10px] font-normal text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300'
 
 /** A column header: step number, title, actions on the right, and a muted line under it. */
 function ColumnHeader({
@@ -145,7 +145,7 @@ function ColumnRow({
       }}
       className={cn(
         'group w-full cursor-pointer rounded-md border p-1.5 text-left transition-colors',
-        isSelected ? 'border-slate-300 bg-slate-100' : 'border-transparent hover:bg-slate-50'
+        isSelected ? 'border-slate-300 dark:border-border bg-slate-100 dark:bg-muted' : 'border-transparent hover:bg-slate-50 dark:hover:bg-accent'
       )}
     >
       {children}
@@ -360,7 +360,7 @@ export function UseCaseView({
       data-testid="unlinked-realizes"
     >
       <span>Realizes library threat {entry.name}, not linked to a threat in this model.</span>
-      <button type="button" className="text-blue-600 hover:underline" onClick={() => openLinkThreatDialog(abuseCase)}>
+      <button type="button" className="text-blue-600 hover:underline dark:text-blue-400" onClick={() => openLinkThreatDialog(abuseCase)}>
         Link a threat
       </button>
     </div>

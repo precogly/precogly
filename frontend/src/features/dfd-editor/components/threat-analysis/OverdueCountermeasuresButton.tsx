@@ -46,7 +46,7 @@ export function OverdueCountermeasuresButton({ threatModelId, onOpenCountermeasu
       <Button
         variant="outline"
         size="sm"
-        className="h-7 gap-1 border-red-300 text-xs text-red-700 hover:bg-red-50 hover:text-red-800"
+        className="h-7 gap-1 border-red-300 text-xs text-red-700 hover:bg-red-50 hover:text-red-800 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-950 dark:hover:text-red-300"
         onClick={() => setOpen(true)}
         data-testid="model-overdue-button"
       >
@@ -85,7 +85,7 @@ export function OverdueCountermeasuresButton({ threatModelId, onOpenCountermeasu
                         {linked ? (
                           <button
                             type="button"
-                            className="text-left text-blue-600 hover:underline"
+                            className="text-left text-blue-600 hover:underline dark:text-blue-400"
                             onClick={() => {
                               setOpen(false)
                               onOpenCountermeasure(countermeasure.displayNumber)
@@ -102,7 +102,7 @@ export function OverdueCountermeasuresButton({ threatModelId, onOpenCountermeasu
                       <CountermeasureStatusDot status={countermeasure.status as CountermeasureStatus} />
                     </TableCell>
                     <TableCell className="text-sm tabular-nums">{countermeasure.dueDate}</TableCell>
-                    <TableCell className="text-right text-sm tabular-nums text-red-700">{countermeasure.daysOverdue}</TableCell>
+                    <TableCell className="text-right text-sm tabular-nums text-red-700 dark:text-red-300">{countermeasure.daysOverdue}</TableCell>
                     <TableCell className="text-sm">{countermeasure.assignedOwnerEmail ?? ''}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">

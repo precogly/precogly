@@ -140,22 +140,22 @@ export function ImportPackDialog({
             <div className="space-y-1.5">
               {importedDirectDependencies.map((dependency) => (
                 <div key={dependency.slug} className="flex items-center gap-2 text-sm">
-                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
                   <span>{dependency.name}</span>
                 </div>
               ))}
               {packsToImport.map((dependencyPack) => (
                 <div key={dependencyPack.slug} className="flex items-center gap-2 text-sm">
-                  <CircleDashed className="h-4 w-4 text-blue-600" />
+                  <CircleDashed className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                   <span>{dependencyPack.name}</span>
-                  <span className="text-xs text-blue-700">will be imported automatically</span>
+                  <span className="text-xs text-blue-700 dark:text-blue-300">will be imported automatically</span>
                 </div>
               ))}
               {unavailableDependencies.map((dependencySlug) => (
                 <div key={dependencySlug} className="flex items-center gap-2 text-sm">
-                  <AlertCircle className="h-4 w-4 text-amber-600" />
+                  <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                   <span>{dependencySlug}</span>
-                  <span className="text-xs text-amber-600">not available</span>
+                  <span className="text-xs text-amber-600 dark:text-amber-400">not available</span>
                 </div>
               ))}
             </div>
@@ -173,7 +173,7 @@ export function ImportPackDialog({
             {isCatalogPack && <span>Downloading pack...</span>}
           </div>
         ) : overlaysFailed ? (
-          <p className="py-2 text-sm text-red-700" data-testid="overlays-error">
+          <p className="py-2 text-sm text-red-700 dark:text-red-300" data-testid="overlays-error">
             {serverErrorMessage(overlaysError) ?? 'The pack could not be loaded.'}
           </p>
         ) : hasOverlays ? (
@@ -182,7 +182,7 @@ export function ImportPackDialog({
               Compliance mappings: <span className="font-normal text-muted-foreground">uncheck to unmap</span>
             </p>
             {overlaysData?.overlays.some((overlay) => !overlay.frameworkExists) && (
-              <p className="text-xs text-amber-600">
+              <p className="text-xs text-amber-600 dark:text-amber-400">
                 Some frameworks aren&apos;t imported yet. {pack?.name}&apos;s checked mappings to them are kept and
                 show up when you import them.
               </p>
@@ -203,7 +203,7 @@ export function ImportPackDialog({
                         (uncheckedOverlays.has(overlay.frameworkId) ? (
                           <span className="block">Not kept. Check to keep these mappings for later.</span>
                         ) : (
-                          <span className="block text-amber-600">
+                          <span className="block text-amber-600 dark:text-amber-400">
                             Needs the {overlay.frameworkId} framework. Import it anytime to see these mappings.
                           </span>
                         ))}
