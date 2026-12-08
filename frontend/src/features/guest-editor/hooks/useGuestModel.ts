@@ -55,6 +55,8 @@ export interface LoadedModel {
 export function useGuestModel() {
   const [threats, setThreats] = useState<GuestThreat[]>([])
   const [countermeasures, setCountermeasures] = useState<GuestCountermeasure[]>([])
+  const [savedAnalysis, setSavedAnalysis] = useState({ threats, countermeasures })
+  const hasUnsavedAnalysis = savedAnalysis.threats !== threats || savedAnalysis.countermeasures !== countermeasures
   const [documentState, setDocumentState] = useState<GuestDocumentState>(() => newDocumentState())
   // Counters live in a ref so two allocations in one event never hand out the same number.
   const countersRef = useRef({ threat: 1, countermeasure: 1 })
@@ -164,6 +166,7 @@ export function useGuestModel() {
     latestRef.current = { threats: loaded.threats, countermeasures: loaded.countermeasures }
     setThreats(loaded.threats)
     setCountermeasures(loaded.countermeasures)
+    setSavedAnalysis({ threats: loaded.threats, countermeasures: loaded.countermeasures })
     countersRef.current = {
       threat: loaded.documentState.nextThreatNumber,
       countermeasure: loaded.documentState.nextCountermeasureNumber,
@@ -173,7 +176,8 @@ export function useGuestModel() {
 
   const markSaved = useCallback((version: number, digest: string) => {
     setDocumentState((previous) => ({ ...previous, version, exportDigest: digest }))
-  }, [])
+    setSavedAnalysis({ threats, countermeasures })
+  }, [threats, countermeasures])
 
   const getThreatsForTarget = useCallback(
     (elementId: string) => threats.filter((threat) => threat.targets.some((target) => target.id === elementId)),
@@ -200,6 +204,7 @@ export function useGuestModel() {
       threats,
       countermeasures,
       documentState,
+      hasUnsavedAnalysis,
       addThreat,
       updateThreat,
       removeThreat,
@@ -221,6 +226,7 @@ export function useGuestModel() {
       threats,
       countermeasures,
       documentState,
+      hasUnsavedAnalysis,
       addThreat,
       updateThreat,
       removeThreat,
