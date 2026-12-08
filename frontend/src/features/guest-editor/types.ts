@@ -262,19 +262,19 @@ export const GUEST_THREAT_STATUS_OPTIONS = [
 export const RATIONALE_REQUIRED_STATUSES: ThreatStatus[] = ['accept', 'delegate', 'eliminate']
 
 export const STATUS_COLORS: Record<ThreatStatus, string> = {
-  open: 'bg-gray-100 text-gray-800',
-  accept: 'bg-yellow-100 text-yellow-800',
-  mitigate: 'bg-green-100 text-green-800',
-  delegate: 'bg-purple-100 text-purple-800',
-  eliminate: 'bg-blue-100 text-blue-800',
+  open: 'bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300',
+  accept: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
+  mitigate: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
+  delegate: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
+  eliminate: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
 }
 
 export const LEVEL_COLORS: Record<GuestRatingLevel, string> = {
-  info: 'bg-slate-100 text-slate-700',
-  low: 'bg-blue-100 text-blue-800',
-  medium: 'bg-yellow-100 text-yellow-800',
-  high: 'bg-orange-100 text-orange-800',
-  critical: 'bg-red-100 text-red-800',
+  info: 'bg-slate-100 text-slate-700 dark:bg-slate-950 dark:text-slate-300',
+  low: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
+  medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
+  high: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
+  critical: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
 }
 
 export function threatDisplayNumber(threat: Pick<GuestThreat, 'number'>): string {

@@ -93,7 +93,7 @@ export const SystemScopeNode = memo(function SystemScopeNode({
       <div
         className={cn(
           'w-full h-full rounded-lg border-2 border-solid bg-slate-500/10 transition-all',
-          selected ? 'border-slate-500' : 'border-slate-300',
+          selected ? 'border-slate-500' : 'border-slate-300 diagram-dark:border-slate-700',
           isNewlyInserted && 'ring-2 ring-green-400 ring-offset-2',
           showLockAnimation && 'animate-lock-pulse ring-2 ring-orange-400 ring-offset-2'
         )}
@@ -123,7 +123,7 @@ export const SystemScopeNode = memo(function SystemScopeNode({
 
         {/* Owner/Classification info */}
         {(data.owner || data.classification) && (
-          <div className="absolute bottom-2 left-2 text-xs text-slate-500">
+          <div className="absolute bottom-2 left-2 text-xs text-slate-500 diagram-dark:text-muted-foreground">
             {data.owner && <div>Owner: {data.owner}</div>}
             {data.classification && <div>Class: {data.classification}</div>}
           </div>

@@ -84,7 +84,7 @@ function SystemDefinitionRow({ item }: { item: SystemDefinitionItem }) {
   return (
     <div className="flex items-center gap-2">
       {item.checked ? (
-        <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+        <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
       ) : (
         <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
       )}
@@ -129,13 +129,13 @@ function PackCrossCheckSummary({
       <div className="flex items-center gap-2">
         {flaggedCount === 0 ? (
           <>
-            <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
-            <span className="text-sm text-green-700">All entries match installed packs</span>
+            <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
+            <span className="text-sm text-green-700 dark:text-green-300">All entries match installed packs</span>
           </>
         ) : (
           <>
-            <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
-            <span className="text-sm text-amber-700">
+            <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 dark:text-amber-400" />
+            <span className="text-sm text-amber-700 dark:text-amber-300">
               {flaggedCount} {flaggedCount === 1 ? 'item' : 'items'} flagged
             </span>
           </>
@@ -185,11 +185,11 @@ function QualitySignalRow({ signal }: { signal: QualitySignal }) {
     <div>
       <div className="flex items-center gap-2">
         {isOk ? (
-          <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+          <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
         ) : (
-          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
+          <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 dark:text-amber-400" />
         )}
-        <span className={cn('text-sm', isOk ? 'text-green-700' : 'text-amber-700')}>
+        <span className={cn('text-sm', isOk ? 'text-green-700 dark:text-green-300' : 'text-amber-700 dark:text-amber-300')}>
           {isOk ? signal.okLabel : signal.warningLabel}
         </span>
       </div>
@@ -224,7 +224,7 @@ function LegacyChecklist({ items }: { items: ProgressChecklistItem[] }) {
         {leftColumn.map((item) => (
           <div key={item.id} className="flex items-center gap-2">
             {item.checked ? (
-              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
             ) : (
               <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
             )}
@@ -238,7 +238,7 @@ function LegacyChecklist({ items }: { items: ProgressChecklistItem[] }) {
         {rightColumn.map((item) => (
           <div key={item.id} className="flex items-center gap-2">
             {item.checked ? (
-              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
             ) : (
               <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
             )}

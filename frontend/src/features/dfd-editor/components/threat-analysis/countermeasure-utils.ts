@@ -39,11 +39,11 @@ export function countermeasureStatusAction(
 }
 
 export const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
-  none: { label: 'None', color: 'bg-gray-100 text-gray-600' },
-  low: { label: 'Low', color: 'bg-blue-100 text-blue-700' },
-  medium: { label: 'Medium', color: 'bg-yellow-100 text-yellow-700' },
-  high: { label: 'High', color: 'bg-orange-100 text-orange-700' },
-  critical: { label: 'Critical', color: 'bg-red-100 text-red-700' },
+  none: { label: 'None', color: 'bg-gray-100 dark:bg-muted text-gray-600 dark:text-muted-foreground' },
+  low: { label: 'Low', color: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' },
+  medium: { label: 'Medium', color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300' },
+  high: { label: 'High', color: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300' },
+  critical: { label: 'Critical', color: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' },
 }
 
 /** How many target names a line spells out before "and N more". */

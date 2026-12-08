@@ -154,10 +154,10 @@ export function boundaryCrossingRequirementsText(boundary: ReportBoundary): stri
 
 /** Badge classes per assumption validity, shared by the scope and review sections. */
 export const ASSUMPTION_VALIDITY_COLORS: Record<string, string> = {
-  verified: 'bg-green-100 text-green-700',
-  unverified: 'bg-yellow-100 text-yellow-700',
-  unknown: 'bg-yellow-100 text-yellow-700',
-  invalid: 'bg-red-100 text-red-700',
+  verified: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+  unverified: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  unknown: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  invalid: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
 }
 
 /** "Whole system" for an empty target list, else the names joined. */

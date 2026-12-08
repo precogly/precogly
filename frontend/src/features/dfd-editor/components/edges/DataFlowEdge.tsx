@@ -180,11 +180,11 @@ export const DataFlowEdge = memo(function DataFlowEdge({
                 onBlur={commitOnBlur}
                 onClick={(event) => event.stopPropagation()}
                 onMouseDown={(event) => event.stopPropagation()}
-                className="nodrag nopan nowheel min-w-24 resize-none overflow-hidden rounded border border-blue-400 bg-white px-2 py-0.5 text-xs text-gray-950 outline-none"
+                className="nodrag nopan nowheel min-w-24 resize-none overflow-hidden rounded border border-blue-400 bg-white diagram-dark:bg-background px-2 py-0.5 text-xs text-gray-950 diagram-dark:text-foreground outline-none diagram-dark:border-blue-700"
               />
             ) : (
               <div
-                className="cursor-text rounded border border-gray-300 bg-white px-2 py-0.5 text-center text-xs font-medium text-gray-950 shadow-sm whitespace-pre-line break-words max-w-[240px]"
+                className="cursor-text rounded border border-gray-300 diagram-dark:border-border bg-white diagram-dark:bg-background px-2 py-0.5 text-center text-xs font-medium text-gray-950 diagram-dark:text-foreground shadow-sm whitespace-pre-line break-words max-w-[240px]"
                 onDoubleClick={startEditing}
                 title="Double-click to edit"
               >
@@ -209,7 +209,7 @@ export const DataFlowEdge = memo(function DataFlowEdge({
 
           {/* Protocol badge */}
           {data?.protocol && (
-            <div className="px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700 border border-blue-200 whitespace-nowrap flex items-center gap-1">
+            <div className="px-2 py-0.5 rounded text-xs bg-blue-100 text-blue-700 border border-blue-200 whitespace-nowrap flex items-center gap-1 diagram-dark:bg-blue-950 diagram-dark:text-blue-300 diagram-dark:border-blue-800">
               <span>🔌</span>
               {data.protocol}
             </div>
@@ -221,7 +221,7 @@ export const DataFlowEdge = memo(function DataFlowEdge({
               {data.dataClassification.map((classification) => (
                 <div
                   key={classification}
-                  className="px-1.5 py-0.5 rounded text-xs bg-purple-100 text-purple-700 border border-purple-200 whitespace-nowrap flex items-center gap-0.5"
+                  className="px-1.5 py-0.5 rounded text-xs bg-purple-100 text-purple-700 border border-purple-200 whitespace-nowrap flex items-center gap-0.5 diagram-dark:bg-purple-950 diagram-dark:text-purple-300 diagram-dark:border-purple-800"
                 >
                   <span>🏷️</span>
                   {DATA_SENSITIVITY_TAG_CONFIG[classification as DataSensitivityTag]?.label || classification}
@@ -238,8 +238,8 @@ export const DataFlowEdge = memo(function DataFlowEdge({
                   className={cn(
                     'p-1 rounded',
                     data.encrypted
-                      ? 'bg-green-100 text-green-700'
-                      : 'bg-red-100 text-red-700'
+                      ? 'bg-green-100 text-green-700 diagram-dark:bg-green-950 diagram-dark:text-green-300'
+                      : 'bg-red-100 text-red-700 diagram-dark:bg-red-950 diagram-dark:text-red-300'
                   )}
                   title={data.encrypted ? 'Encrypted' : 'Not Encrypted'}
                 >
@@ -252,7 +252,7 @@ export const DataFlowEdge = memo(function DataFlowEdge({
               )}
               {flowIsAuthenticated && (
                 <div
-                  className="p-1 rounded bg-green-100 text-green-700"
+                  className="p-1 rounded bg-green-100 text-green-700 diagram-dark:bg-green-950 diagram-dark:text-green-300"
                   title="Authenticated"
                 >
                   <ShieldCheck className="h-3 w-3" />

@@ -161,11 +161,11 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm font-medium">{asset.name}</span>
-          <span className="text-xs px-2 py-0.5 bg-amber-100 text-amber-700 rounded">
+          <span className="text-xs px-2 py-0.5 bg-amber-100 text-amber-700 rounded dark:bg-amber-950 dark:text-amber-300">
             {ASSET_CLASSIFICATION_CONFIG[asset.classification as AssetClassification]?.label || asset.classification}
           </span>
           {asset.dataSensitivity?.map((tag) => (
-            <span key={tag} className="text-xs px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded">
+            <span key={tag} className="text-xs px-1.5 py-0.5 bg-purple-100 text-purple-700 rounded dark:bg-purple-950 dark:text-purple-300">
               {DATA_SENSITIVITY_TAG_CONFIG[tag as DataSensitivityTag]?.label || tag}
             </span>
           ))}

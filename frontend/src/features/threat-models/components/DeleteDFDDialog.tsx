@@ -60,8 +60,8 @@ export function DeleteDFDDialog({
       <AlertDialogContent className="max-w-lg">
         <AlertDialogHeader>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
-              <AlertTriangle className="h-5 w-5 text-red-600" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-950">
+              <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
             </div>
             <AlertDialogTitle>Delete Data Flow Diagram</AlertDialogTitle>
           </div>
@@ -77,8 +77,8 @@ export function DeleteDFDDialog({
           ) : preview ? (
             <div className="mt-3 space-y-3">
               {/* DFD Info */}
-              <div className="rounded-md bg-gray-50 border border-gray-200 p-3">
-                <div className="text-sm text-gray-700">
+              <div className="rounded-md bg-gray-50 border border-gray-200 p-3 dark:bg-gray-950 dark:border-gray-800">
+                <div className="text-sm text-gray-700 dark:text-gray-300">
                   <div className="flex justify-between">
                     <span>Nodes:</span>
                     <span className="font-medium">{preview.dfd.nodeCount}</span>
@@ -92,8 +92,8 @@ export function DeleteDFDDialog({
 
               {/* Primary DFD promotion notice */}
               {isPrimary && remainingDfdCount > 0 && (
-                <div className="rounded-md bg-blue-50 border border-blue-200 p-3">
-                  <div className="flex items-center gap-2 text-sm text-blue-700">
+                <div className="rounded-md bg-blue-50 border border-blue-200 p-3 dark:bg-blue-950 dark:border-blue-800">
+                  <div className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
                     <Info className="h-4 w-4 flex-shrink-0" />
                     This is the primary DFD. Another DFD will be automatically promoted to primary.
                   </div>
@@ -102,8 +102,8 @@ export function DeleteDFDDialog({
 
               {/* Affected threat model */}
               {affectedThreatModels.length > 0 && (
-                <div className="rounded-md bg-blue-50 border border-blue-200 p-3">
-                  <p className="text-sm text-blue-700">
+                <div className="rounded-md bg-blue-50 border border-blue-200 p-3 dark:bg-blue-950 dark:border-blue-800">
+                  <p className="text-sm text-blue-700 dark:text-blue-300">
                     This DFD will be removed from: <strong>{affectedThreatModels[0].name}</strong>
                   </p>
                 </div>
@@ -111,33 +111,33 @@ export function DeleteDFDDialog({
 
               {/* Orphaned components */}
               {hasOrphanedComponents && (
-                <div className="rounded-md bg-orange-50 border border-orange-200 p-3">
-                  <div className="flex items-center gap-2 text-sm font-medium text-orange-800 mb-2">
+                <div className="rounded-md bg-orange-50 border border-orange-200 p-3 dark:bg-orange-950 dark:border-orange-800">
+                  <div className="flex items-center gap-2 text-sm font-medium text-orange-800 mb-2 dark:text-orange-300">
                     <Box className="h-4 w-4" />
                     Orphaned Components ({orphanedComponents.length})
                   </div>
-                  <p className="text-sm text-orange-700 mb-2">
+                  <p className="text-sm text-orange-700 mb-2 dark:text-orange-300">
                     These components are only used in this DFD and will become orphaned:
                   </p>
                   <ul className="space-y-1 mb-3">
                     {orphanedComponents.slice(0, 5).map((comp) => (
-                      <li key={comp.id} className="text-sm text-orange-700 flex items-center gap-2">
+                      <li key={comp.id} className="text-sm text-orange-700 flex items-center gap-2 dark:text-orange-300">
                         <span className="w-1.5 h-1.5 rounded-full bg-orange-500" />
                         {comp.name}
                         {comp.libraryName && (
-                          <span className="text-xs text-orange-500">({comp.libraryName})</span>
+                          <span className="text-xs text-orange-500 dark:text-orange-400">({comp.libraryName})</span>
                         )}
                       </li>
                     ))}
                     {orphanedComponents.length > 5 && (
-                      <li className="text-sm text-orange-600 italic">
+                      <li className="text-sm text-orange-600 italic dark:text-orange-400">
                         ... and {orphanedComponents.length - 5} more
                       </li>
                     )}
                   </ul>
 
                   {/* Checkbox to delete orphaned components */}
-                  <div className="flex items-center space-x-2 pt-2 border-t border-orange-200">
+                  <div className="flex items-center space-x-2 pt-2 border-t border-orange-200 dark:border-orange-800">
                     <Checkbox
                       id="delete-orphaned"
                       checked={deleteOrphanedComponents}
@@ -145,7 +145,7 @@ export function DeleteDFDDialog({
                     />
                     <Label
                       htmlFor="delete-orphaned"
-                      className="text-sm text-orange-800 cursor-pointer"
+                      className="text-sm text-orange-800 cursor-pointer dark:text-orange-300"
                     >
                       Also delete orphaned components and their threats
                     </Label>
@@ -154,12 +154,12 @@ export function DeleteDFDDialog({
               )}
 
               {/* What will be deleted */}
-              <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800">
+              <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800 dark:bg-red-950 dark:border-red-800 dark:text-red-300">
                 <div className="flex items-center gap-2 font-medium mb-1">
                   <Trash2 className="h-4 w-4" />
                   Will be deleted:
                 </div>
-                <ul className="list-disc list-inside space-y-0.5 text-red-700 text-xs">
+                <ul className="list-disc list-inside space-y-0.5 text-red-700 text-xs dark:text-red-300">
                   <li>The DFD diagram and all its nodes/edges</li>
                   <li>Association with the threat model</li>
                   {deleteOrphanedComponents && hasOrphanedComponents && (

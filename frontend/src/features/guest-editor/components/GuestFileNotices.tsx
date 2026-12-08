@@ -24,9 +24,9 @@ export function GuestFileNotices({ warnings, onDismissWarnings, hiddenBlueprintC
   if (!hasWarnings && hiddenBlueprintCount === 0 && hiddenElementCount === 0) return null
 
   return (
-    <div className="border-b bg-amber-50 text-amber-900 text-sm" data-testid="guest-file-notices">
+    <div className="border-b bg-amber-50 text-amber-900 text-sm dark:bg-amber-950 dark:text-amber-200" data-testid="guest-file-notices">
       {(hiddenBlueprintCount > 0 || hiddenElementCount > 0) && (
-        <div className="flex flex-col gap-1 px-4 py-2 border-b border-amber-200" data-testid="guest-hidden-notice">
+        <div className="flex flex-col gap-1 px-4 py-2 border-b border-amber-200 dark:border-amber-800" data-testid="guest-hidden-notice">
           {hiddenBlueprintCount > 0 && (
             <p className="flex items-center gap-2">
               <Info className="h-4 w-4 shrink-0" />

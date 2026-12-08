@@ -24,16 +24,16 @@ export function approvalStateLabel(state: ApprovalState | undefined | null): str
 export function approvalStateBadgeClass(state: ApprovalState | undefined | null): string {
   switch (state) {
     case 'approved':
-      return 'border-green-300 bg-green-50 text-green-700'
+      return 'border-green-300 bg-green-50 text-green-700 dark:border-green-700 dark:bg-green-950 dark:text-green-300'
     case 'changed':
-      return 'border-amber-300 bg-amber-50 text-amber-700'
+      return 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300'
     default:
-      return 'border-gray-300 bg-gray-50 text-gray-600'
+      return 'border-gray-300 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400'
   }
 }
 
 /** Tailwind classes for the separate "Review due" badge. */
-export const REVIEW_DUE_BADGE_CLASS = 'border-orange-300 bg-orange-50 text-orange-700'
+export const REVIEW_DUE_BADGE_CLASS = 'border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-700 dark:bg-orange-950 dark:text-orange-300'
 
 /** Sentinel values of the review frequency select beside the presets. */
 export const REVIEW_FREQUENCY_NONE = 'none'

@@ -156,7 +156,7 @@ export function OrganizationSettings() {
               Save Changes
             </Button>
             {saveSuccess && (
-              <span className="text-sm text-green-600 flex items-center gap-1">
+              <span className="text-sm text-green-600 flex items-center gap-1 dark:text-green-400">
                 <Check className="h-4 w-4" />
                 Saved
               </span>

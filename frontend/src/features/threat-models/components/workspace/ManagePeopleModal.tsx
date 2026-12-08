@@ -199,7 +199,7 @@ export function ManagePeopleModal({
               <div className="p-3 rounded-md bg-muted text-sm overflow-hidden">
                 {lastInviteResult.status === 'added' ? (
                   <p className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-green-600" />
+                    <Check className="h-4 w-4 text-green-600 dark:text-green-400" />
                     Member added to the team.
                   </p>
                 ) : lastInviteResult.inviteUrl ? (
@@ -210,7 +210,7 @@ export function ManagePeopleModal({
                         {`${window.location.origin}${lastInviteResult.inviteUrl}`}
                       </code>
                       <Button variant="outline" size="sm" onClick={handleCopyNewInviteLink}>
-                        {copiedNewLink ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                        {copiedNewLink ? <Check className="h-4 w-4 text-green-600 dark:text-green-400" /> : <Copy className="h-4 w-4" />}
                       </Button>
                     </div>
                   </div>
@@ -257,7 +257,7 @@ export function ManagePeopleModal({
                               onClick={() => handleCopyInviteLink(invitation)}
                             >
                               {copiedInviteId === invitation.id ? (
-                                <Check className="h-4 w-4 text-green-500" />
+                                <Check className="h-4 w-4 text-green-500 dark:text-green-400" />
                               ) : (
                                 <Copy className="h-4 w-4" />
                               )}

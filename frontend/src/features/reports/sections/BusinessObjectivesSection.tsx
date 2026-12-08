@@ -11,11 +11,11 @@ interface BusinessObjectivesSectionProps {
 }
 
 const CRITICALITY_COLORS: Record<string, string> = {
-  critical: 'bg-red-100 text-red-700',
-  high: 'bg-orange-100 text-orange-700',
-  moderate: 'bg-yellow-100 text-yellow-700',
-  low: 'bg-green-100 text-green-700',
-  minimal: 'bg-slate-100 text-slate-700',
+  critical: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+  high: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+  moderate: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  low: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+  minimal: 'bg-slate-100 text-slate-700 dark:bg-slate-950 dark:text-slate-300',
 }
 
 function criticalityLabel(value: string): string {

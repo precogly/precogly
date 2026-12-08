@@ -177,21 +177,21 @@ function KpiCards({
     {
       title: 'Total cost',
       icon: DollarSign,
-      iconClass: 'text-green-600',
+      iconClass: 'text-green-600 dark:text-green-400',
       value: totals ? formatCost(totals.cost) : '—',
       subtitle: 'managed providers only',
     },
     {
       title: 'Total tokens',
       icon: Coins,
-      iconClass: 'text-blue-600',
+      iconClass: 'text-blue-600 dark:text-blue-400',
       value: totals ? compactTokens.format(totals.tokens) : '0',
       subtitle: windowLabel.toLowerCase(),
     },
     {
       title: 'Avg tokens / call',
       icon: Gauge,
-      iconClass: 'text-purple-600',
+      iconClass: 'text-purple-600 dark:text-purple-400',
       value: totals ? totals.avgTokensPerCall.toLocaleString() : '0',
       subtitle: totals ? `${totals.calls.toLocaleString()} calls` : '0 calls',
     },
@@ -405,7 +405,7 @@ function ModelBreakdown({ data }: { data: AIUsageSummary }) {
               <span className="truncate max-w-[160px]">{row.model}</span>
               {/* No dollar cost is our only signal that a provider is
                   self-hosted; managed adapters ship a price book. */}
-              <Badge className="bg-gray-100 text-gray-800 font-normal">
+              <Badge className="bg-gray-100 text-gray-800 font-normal dark:bg-gray-950 dark:text-gray-300">
                 {row.cost === null ? 'self-hosted' : 'managed'}
               </Badge>
             </div>

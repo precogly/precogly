@@ -12,22 +12,22 @@ interface ExecutiveSummaryProps {
 }
 
 const CRITICALITY_COLORS: Record<string, string> = {
-  critical: 'bg-red-100 text-red-700',
-  high: 'bg-orange-100 text-orange-700',
-  medium: 'bg-yellow-100 text-yellow-700',
-  low: 'bg-green-100 text-green-700',
+  critical: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+  high: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+  medium: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  low: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
 }
 
 const APPROVAL_STATE_COLORS: Record<string, string> = {
-  none: 'bg-gray-100 text-gray-700',
-  approved: 'bg-green-100 text-green-700',
-  changed: 'bg-yellow-100 text-yellow-700',
+  none: 'bg-gray-100 text-gray-700 dark:bg-gray-950 dark:text-gray-300',
+  approved: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+  changed: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
 }
 
-const REVIEW_DUE_COLOR = 'bg-orange-100 text-orange-700'
+const REVIEW_DUE_COLOR = 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300'
 
 function threatStatusClass(status: string): string {
-  return THREAT_STATUS_CONFIG[status as keyof typeof THREAT_STATUS_CONFIG]?.bgColor ?? 'bg-gray-100 text-gray-700'
+  return THREAT_STATUS_CONFIG[status as keyof typeof THREAT_STATUS_CONFIG]?.bgColor ?? 'bg-gray-100 text-gray-700 dark:bg-gray-950 dark:text-gray-300'
 }
 
 export function ExecutiveSummary({ data }: ExecutiveSummaryProps) {
@@ -76,7 +76,7 @@ export function ExecutiveSummary({ data }: ExecutiveSummaryProps) {
           </Card>
           <Card>
             <CardContent className="pt-4">
-              <div className="text-2xl font-bold text-red-600">{summaryMetrics.totalGaps}</div>
+              <div className="text-2xl font-bold text-red-600 dark:text-red-400">{summaryMetrics.totalGaps}</div>
               <div className="text-sm text-muted-foreground">Open Gaps</div>
             </CardContent>
           </Card>

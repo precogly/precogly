@@ -172,7 +172,7 @@ export function ThreatModels() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-start gap-2 p-3 rounded-md bg-green-50 text-green-700 text-sm">
+              <div className="flex items-start gap-2 p-3 rounded-md bg-green-50 text-green-700 text-sm dark:bg-green-950 dark:text-green-300">
                 <CheckCircle2 className="h-4 w-4 mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="font-medium">Import successful</p>
@@ -192,7 +192,7 @@ export function ThreatModels() {
               </div>
 
               {importResult.summary.warnings?.length > 0 && (
-                <div className="p-3 rounded-md bg-yellow-50 text-yellow-700 text-xs space-y-1">
+                <div className="p-3 rounded-md bg-yellow-50 text-yellow-700 text-xs space-y-1 dark:bg-yellow-950 dark:text-yellow-300">
                   <p className="font-medium">Warnings:</p>
                   {importResult.summary.warnings.map((w, i) => (
                     <p key={i}>{w}</p>

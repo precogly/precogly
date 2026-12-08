@@ -113,7 +113,7 @@ export function AnalysisTreeItem({
         }}
         className={cn(
           'group w-full cursor-pointer rounded-md p-1.5 text-left transition-colors',
-          isSelected ? 'border border-slate-300 bg-slate-100' : 'hover:bg-slate-50',
+          isSelected ? 'border border-slate-300 dark:border-border bg-slate-100 dark:bg-muted' : 'hover:bg-slate-50 dark:hover:bg-accent',
           isGroup && 'mt-1'
         )}
         style={{ paddingLeft: `${6 + node.depth * 14}px` }}
@@ -123,7 +123,7 @@ export function AnalysisTreeItem({
             {hasChildren ? (
               <button
                 type="button"
-                className="shrink-0 rounded p-0.5 transition-colors hover:bg-slate-200"
+                className="shrink-0 rounded p-0.5 transition-colors hover:bg-slate-200 dark:hover:bg-accent"
                 onClick={(event) => {
                   event.stopPropagation()
                   onToggleCollapsed(node.key)
@@ -192,11 +192,11 @@ export function AnalysisTreeItem({
               </Tooltip>
             )}
             {counts.exposed > 0 ? (
-              <Badge variant="outline" className="shrink-0 bg-red-100 text-xs text-red-700" title={badgeTitle}>
+              <Badge variant="outline" className="shrink-0 bg-red-100 text-xs text-red-700 dark:bg-red-950 dark:text-red-300" title={badgeTitle}>
                 {counts.exposed} exposed
               </Badge>
             ) : counts.addressable > 0 ? (
-              <Badge variant="outline" className="shrink-0 bg-yellow-100 text-xs text-yellow-700" title={badgeTitle}>
+              <Badge variant="outline" className="shrink-0 bg-yellow-100 text-xs text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300" title={badgeTitle}>
                 {counts.addressable} in progress
               </Badge>
             ) : null}

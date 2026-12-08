@@ -41,13 +41,13 @@ const TOPIC_NONE = 'none'
 function validityBadgeClass(validity: AssumptionValidity): string {
   switch (validity) {
     case 'verified':
-      return 'border-green-300 bg-green-50 text-green-700'
+      return 'border-green-300 bg-green-50 text-green-700 dark:border-green-700 dark:bg-green-950 dark:text-green-300'
     case 'invalid':
-      return 'border-red-300 bg-red-50 text-red-700'
+      return 'border-red-300 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-950 dark:text-red-300'
     case 'unverified':
-      return 'border-amber-300 bg-amber-50 text-amber-700'
+      return 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300'
     default:
-      return 'border-gray-300 bg-gray-50 text-gray-600'
+      return 'border-gray-300 bg-gray-50 text-gray-600 dark:border-gray-700 dark:bg-gray-950 dark:text-gray-400'
   }
 }
 

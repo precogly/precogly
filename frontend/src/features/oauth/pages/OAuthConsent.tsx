@@ -92,7 +92,7 @@ export function OAuthConsent() {
 
           {loopbackRedirect && (
             <div className="flex gap-2 p-3 text-sm bg-amber-500/10 rounded-md">
-              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" />
+              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
                 This client runs on your computer. Allow it only if you started it just now.
               </span>

@@ -12,19 +12,19 @@ interface ThreatAnalysisSectionProps {
 }
 
 const CM_STATUS_COLORS: Record<string, string> = {
-  gap: 'bg-red-100 text-red-700',
-  planned: 'bg-yellow-100 text-yellow-700',
-  in_progress: 'bg-orange-100 text-orange-700',
-  implemented: 'bg-emerald-100 text-emerald-700',
-  verified: 'bg-green-100 text-green-700',
-  platform: 'bg-green-100 text-green-700',
-  waived: 'bg-blue-100 text-blue-700',
+  gap: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+  planned: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  in_progress: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+  implemented: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+  verified: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+  platform: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+  waived: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
 }
 
 const WRAPPING_CELL = 'align-top whitespace-normal break-words'
 
 function threatStatusClass(status: string): string {
-  return THREAT_STATUS_CONFIG[status as keyof typeof THREAT_STATUS_CONFIG]?.bgColor ?? 'bg-gray-100 text-gray-700'
+  return THREAT_STATUS_CONFIG[status as keyof typeof THREAT_STATUS_CONFIG]?.bgColor ?? 'bg-gray-100 text-gray-700 dark:bg-gray-950 dark:text-gray-300'
 }
 
 /**

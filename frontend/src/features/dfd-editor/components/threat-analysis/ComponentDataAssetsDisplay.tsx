@@ -23,7 +23,7 @@ export function ComponentDataAssetsDisplay({
         }}
       >
         <div className="flex items-center gap-1.5">
-          <Database className="h-3 w-3 text-purple-600" />
+          <Database className="h-3 w-3 text-purple-600 dark:text-purple-400" />
           <span className="font-medium text-muted-foreground">Data Assets</span>
           <Badge variant="secondary" className="h-4 px-1 text-[10px]">
             {componentDataAssets.length}
@@ -43,7 +43,7 @@ export function ComponentDataAssetsDisplay({
               className="flex items-center gap-2 py-1 text-xs"
             >
               {cda.encrypted ? (
-                <Lock className="h-3 w-3 text-green-600 flex-shrink-0" />
+                <Lock className="h-3 w-3 text-green-600 flex-shrink-0 dark:text-green-400" />
               ) : (
                 <LockOpen className="h-3 w-3 text-muted-foreground flex-shrink-0" />
               )}

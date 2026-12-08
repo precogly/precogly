@@ -10,9 +10,9 @@ interface DataAssetsSectionProps {
 }
 
 const CIA_COLORS: Record<string, string> = {
-  high: 'bg-red-100 text-red-700',
-  medium: 'bg-yellow-100 text-yellow-700',
-  low: 'bg-green-100 text-green-700',
+  high: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+  medium: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  low: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
 }
 
 export function DataAssetsSection({ dataAssets, depth }: DataAssetsSectionProps) {

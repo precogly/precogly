@@ -162,7 +162,7 @@ function ThreatDetailForm({
           {abuseCases.map((abuseCase, index) => (
             <span key={abuseCase.id}>
               {onOpenAbuseCase ? (
-                <button type="button" className="text-blue-600 hover:underline" onClick={() => onOpenAbuseCase(abuseCase.id)}>
+                <button type="button" className="text-blue-600 hover:underline dark:text-blue-400" onClick={() => onOpenAbuseCase(abuseCase.id)}>
                   {abuseCase.name}
                 </button>
               ) : (
@@ -206,7 +206,7 @@ function ThreatDetailForm({
                   type="button"
                   className={cn(
                     'rounded px-1.5 py-0.5',
-                    ratingMethod === method ? 'bg-slate-200 font-medium' : 'text-muted-foreground hover:text-foreground'
+                    ratingMethod === method ? 'bg-slate-200 dark:bg-accent font-medium' : 'text-muted-foreground hover:text-foreground'
                   )}
                   onClick={() => switchRatingMethod(method)}
                   aria-pressed={ratingMethod === method}

@@ -47,14 +47,14 @@ const nodeTypeConfig: Record<
   DiagramNodeType,
   { label: string; icon: React.ComponentType<{ className?: string }>; color: string }
 > = {
-  process: { label: 'Process', icon: Cog, color: 'text-blue-600' },
-  datastore: { label: 'Data Store', icon: Database, color: 'text-purple-600' },
-  humanActor: { label: 'Human Actor', icon: User, color: 'text-green-600' },
-  systemActor: { label: 'System Actor', icon: Server, color: 'text-slate-600' },
-  trustZone: { label: 'Trust Zone', icon: Shield, color: 'text-orange-600' },
-  systemScope: { label: 'System Scope', icon: Box, color: 'text-gray-600' },
-  stickyNote: { label: 'Sticky Note', icon: Box, color: 'text-amber-700' },
-  table: { label: 'Table', icon: Table, color: 'text-sky-700' },
+  process: { label: 'Process', icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
+  datastore: { label: 'Data Store', icon: Database, color: 'text-purple-600 dark:text-purple-400' },
+  humanActor: { label: 'Human Actor', icon: User, color: 'text-green-600 dark:text-green-400' },
+  systemActor: { label: 'System Actor', icon: Server, color: 'text-slate-600 dark:text-slate-400' },
+  trustZone: { label: 'Trust Zone', icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
+  systemScope: { label: 'System Scope', icon: Box, color: 'text-gray-600 dark:text-gray-400' },
+  stickyNote: { label: 'Sticky Note', icon: Box, color: 'text-amber-700 dark:text-amber-300' },
+  table: { label: 'Table', icon: Table, color: 'text-sky-700 dark:text-sky-300' },
 }
 
 export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
@@ -557,7 +557,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                   <Separator />
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1.5">
-                      <ShieldCheck className="h-3.5 w-3.5 text-orange-600" />
+                      <ShieldCheck className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
                       Trust Boundaries
                     </Label>
                     <div className="space-y-1">
@@ -574,7 +574,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                             className="flex items-center gap-2 p-2 rounded-md bg-muted/50 text-sm"
                           >
                             <ArrowRight
-                              className={`h-3 w-3 text-orange-600 ${isSource ? '' : 'rotate-180'}`}
+                              className={`h-3 w-3 text-orange-600 ${isSource ? '' : 'rotate-180'} dark:text-orange-400`}
                             />
                             <span className="text-muted-foreground">
                               {isSource ? 'To' : 'From'}:
@@ -676,11 +676,11 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
               <Label className="text-muted-foreground">Contained In</Label>
               <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
                 {parentNode.type === 'trustZone' ? (
-                  <Shield className="h-4 w-4 text-orange-600" />
+                  <Shield className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                 ) : parentNode.type === 'process' ? (
-                  <Cog className="h-4 w-4 text-blue-600" />
+                  <Cog className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                 ) : (
-                  <Box className="h-4 w-4 text-gray-600" />
+                  <Box className="h-4 w-4 text-gray-600 dark:text-gray-400" />
                 )}
                 <span className="text-sm font-medium">{parentNode.data.label}</span>
               </div>

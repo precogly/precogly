@@ -437,7 +437,7 @@ function GuestDFDEditorContent() {
       <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle}>
             <ReactFlow
-              className="dfd-selection-emphasis"
+              className="dfd-canvas dfd-selection-emphasis"
               nodes={nodes}
               edges={edges}
               onNodesChange={onNodesChange}

@@ -113,7 +113,7 @@ function KanbanCard({
 }) {
   return (
     <div
-      className={`bg-white border rounded-lg p-3 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${isSelected ? 'ring-2 ring-primary' : ''}`}
+      className={`bg-card border rounded-lg p-3 shadow-sm cursor-pointer hover:shadow-md transition-shadow ${isSelected ? 'ring-2 ring-primary' : ''}`}
       onClick={onSelect}
       data-testid="risk-card"
     >

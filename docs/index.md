@@ -2,8 +2,8 @@
 
 ## The open-source alternative to commercial threat modeling platforms
 
-!!! success "v0.4.0 Released"
-    Precogly v0.4.0 is now available. See the [changelog](changelog.md) for details, or [download the release on GitHub](https://github.com/precogly/precogly/releases/tag/v0.4.0).
+!!! success "v0.5.0 Released"
+    Precogly v0.5.0 is now available. See the [changelog](changelog.md) for details, or [download the release on GitHub](https://github.com/precogly/precogly/releases/tag/v0.5.0).
 
 Open-source threat modeling tools lack enterprise features. Commercial tools come with heavy price tags and vendor lock-in. Precogly bridges this gap and democratizes threat modeling for every organization in the world.
 
@@ -37,7 +37,7 @@ Open-source threat modeling tools lack enterprise features. Commercial tools com
 Requires Docker with the Compose plugin. On macOS and Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Homebrew's `docker` package does not include Compose). Check with `docker compose version`. See [Installation](getting-started/installation.md#prerequisites) for details.
 
 ```bash
-git clone --branch v0.4.0 https://github.com/precogly/precogly.git
+git clone --branch v0.5.0 https://github.com/precogly/precogly.git
 cd precogly
 docker compose up --build
 ```

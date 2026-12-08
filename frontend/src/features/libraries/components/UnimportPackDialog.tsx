@@ -31,8 +31,8 @@ export function UnimportPackDialog({
         </DialogHeader>
 
         <div className="py-4 space-y-3">
-          <div className="p-3 bg-amber-50 border border-amber-200 rounded-md">
-            <p className="text-sm text-amber-800">
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-md dark:bg-amber-950 dark:border-amber-800">
+            <p className="text-sm text-amber-800 dark:text-amber-300">
               <strong>Note:</strong> Existing threats and countermeasures in your diagrams will remain intact
               but will no longer be linked to library definitions.
             </p>
