@@ -54,32 +54,32 @@
 /* Lift the resize box off the node so its handles are grabbable and clear of
  * badges and borders, the way Miro and Lucid draw a selection frame. */
 .react-flow__node .react-flow__resize-control.line.left {
-  left: -8px;
+  left: -12px;
 }
 .react-flow__node .react-flow__resize-control.line.right {
-  left: calc(100% + 8px);
+  left: calc(100% + 12px);
 }
 .react-flow__node .react-flow__resize-control.line.top {
-  top: -8px;
+  top: -12px;
 }
 .react-flow__node .react-flow__resize-control.line.bottom {
-  top: calc(100% + 8px);
+  top: calc(100% + 12px);
 }
 .react-flow__node .react-flow__resize-control.handle.left,
 .react-flow__node .react-flow__resize-control.handle.top.left,
 .react-flow__node .react-flow__resize-control.handle.bottom.left {
-  left: -8px;
+  left: -12px;
 }
 .react-flow__node .react-flow__resize-control.handle.right,
 .react-flow__node .react-flow__resize-control.handle.top.right,
 .react-flow__node .react-flow__resize-control.handle.bottom.right {
-  left: calc(100% + 8px);
+  left: calc(100% + 12px);
 }
 .react-flow__node .react-flow__resize-control.handle.top {
-  top: -8px;
+  top: -12px;
 }
 .react-flow__node .react-flow__resize-control.handle.bottom {
-  top: calc(100% + 8px);
+  top: calc(100% + 12px);
 }
 
 /* Follow React Flow's selection, including keyboard and multi-selection.
