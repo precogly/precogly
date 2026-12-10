@@ -32,6 +32,10 @@ export const DataStoreNode = memo(function DataStoreNode({
   }, [data.lockAnimationKey])
 
   const isYourdon = notationStyle === 'yourdon'
+  // Yourdon's datastore is two parallel lines, so a resize box would double it.
+  // A technology node draws an icon with no border of its own, so it keeps the
+  // box to stay consistent with the other nodes' selection outline.
+  const hideResizeLine = isYourdon && !technologyIcon
 
   return (
     <>
@@ -39,9 +43,9 @@ export const DataStoreNode = memo(function DataStoreNode({
         minWidth={isYourdon ? 80 : 120}
         minHeight={isYourdon ? 30 : 50}
         isVisible={selected}
-        lineClassName={isYourdon ? '!border-none' : '!border-solid'}
+        lineClassName={hideResizeLine ? '!border-none' : '!border-solid'}
         handleClassName="!w-2 !h-2 !rounded-sm"
-        lineStyle={isYourdon ? { borderColor: 'transparent' } : { borderColor: '#a855f7' }}
+        lineStyle={hideResizeLine ? { borderColor: 'transparent' } : { borderColor: '#a855f7' }}
         handleStyle={{ backgroundColor: '#a855f7', borderColor: '#a855f7' }}
       />
       {/* Handles on all 4 sides for flexible edge routing */}
