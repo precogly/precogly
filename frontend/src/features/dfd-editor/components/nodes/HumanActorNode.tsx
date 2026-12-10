@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react'
-import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
+import { Handle, NodeResizer, Position, type Node, type NodeProps } from '@xyflow/react'
 import { cn } from '@/lib/utils'
 import { InlineEditableLabel } from './InlineEditableLabel'
 import type { HumanActorNodeData } from '../../types'
@@ -28,6 +28,15 @@ export const HumanActorNode = memo(function HumanActorNode({
 
   return (
     <>
+      <NodeResizer
+        minWidth={80}
+        minHeight={80}
+        isVisible={selected}
+        lineClassName="!border-solid"
+        handleClassName="!w-2 !h-2 !rounded-sm"
+        lineStyle={{ borderColor: '#22c55e' }}
+        handleStyle={{ backgroundColor: '#22c55e', borderColor: '#22c55e' }}
+      />
       {/* Top */}
       <Handle id="top-target" type="target" position={Position.Top} className="!bg-green-500 !w-2 !h-2 !min-w-0 !min-h-0" />
       <Handle id="top-source" type="source" position={Position.Top} className="!bg-green-500 !w-2 !h-2 !min-w-0 !min-h-0" />
