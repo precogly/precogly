@@ -11,23 +11,23 @@ Browser
   |
   | http://localhost:5173
   v
-precogly-frontend
+frontend
   React + Vite dev server
   |
   | /api and /media requests
   v
-precogly-backend
+backend
   Django + Django REST Framework
   |
   | postgres://db:5432/precogly
   v
-precogly-postgres
+db
   PostgreSQL 16
 ```
 
 The frontend talks to the backend through Vite's development proxy. The browser sends API requests to `/api`, and Vite forwards them to the backend container using the `API_URL` value from `docker-compose.yml`.
 
-The `precogly-lmstudio-proxy` container shares the backend network and forwards `localhost:1234` to an OpenAI-compatible model server on the host. It has no host port of its own and is only part of the development stack.
+The `lmstudio-proxy` service shares the backend network and forwards `localhost:1234` to an OpenAI-compatible model server on the host. It has no host port of its own and is only part of the development stack.
 
 ## Prerequisites
 
@@ -94,10 +94,10 @@ You should see:
 
 | Service | Expected status |
 | --- | --- |
-| `precogly-frontend` | Running on port `5173` |
-| `precogly-backend` | Running on port `8000` |
-| `precogly-postgres` | Healthy on port `5432` |
-| `precogly-lmstudio-proxy` | Running (no host port) |
+| `frontend` | Running on port `5173` |
+| `backend` | Running on port `8000` |
+| `db` | Healthy on port `5432` |
+| `lmstudio-proxy` | Running (no host port) |
 
 ## Daily Development Commands
 

@@ -1,7 +1,6 @@
 services:
   db:
     image: docker.io/library/postgres:16-alpine
-    container_name: precogly-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-precogly}
       POSTGRES_USER: ${POSTGRES_USER:-precogly}
@@ -31,7 +30,6 @@ services:
       context: .
       dockerfile: backend/Dockerfile
       target: dev
-    container_name: precogly-backend
     volumes:
       - ./backend:/app/backend
       # settings.LIBRARIES_PATH defaults here. It holds the three bundled demo packs;
@@ -69,7 +67,6 @@ services:
   # baking in the Docker-only host.docker.internal hostname.
   lmstudio-proxy:
     image: alpine/socat
-    container_name: precogly-lmstudio-proxy
     network_mode: "service:backend"
     command: TCP-LISTEN:1234,fork,reuseaddr TCP:host.docker.internal:1234
     depends_on:
@@ -79,7 +76,6 @@ services:
     build:
       context: ./frontend
       target: dev
-    container_name: precogly-frontend
     volumes:
       - ./frontend/src:/app/src
     ports:
