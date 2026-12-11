@@ -38,12 +38,12 @@ docker compose up --build
 
 This builds and starts four containers:
 
-| Container                    | Host port | Description                                      |
-| ---------------------------- | --------- | ------------------------------------------------ |
-| `precogly-frontend`          | 5173      | React development server                         |
-| `precogly-backend`           | 8000      | Django API server                                |
-| `precogly-postgres`          | 5432      | PostgreSQL 16 database                           |
-| `precogly-lmstudio-proxy`    | None      | Development-only forwarder to a host AI provider |
+| Service          | Host port | Description                                      |
+| ---------------- | --------- | ------------------------------------------------ |
+| `frontend`       | 5173      | React development server                         |
+| `backend`        | 8000      | Django API server                                |
+| `db`             | 5432      | PostgreSQL 16 database                           |
+| `lmstudio-proxy` | None      | Development-only forwarder to a host AI provider |
 
 On first launch, the backend automatically:
 
