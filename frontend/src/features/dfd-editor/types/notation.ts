@@ -42,7 +42,9 @@ export const NOTATION_NODE_SIZES: Record<DFDNotationStyle, Record<string, { widt
 
 export const TECHNOLOGY_NODE_SIZES: Record<string, { width: number; height: number }> = {
   process: { width: 90, height: 80 },
-  datastore: { width: 90, height: 80 },
+  // A datastore without an icon falls back to the bordered panel, so it needs
+  // the same width as the plain datastore instead of the icon-sized square.
+  datastore: { width: 170, height: 90 },
   humanActor: { width: 90, height: 80 },
   systemActor: { width: 90, height: 80 },
 }

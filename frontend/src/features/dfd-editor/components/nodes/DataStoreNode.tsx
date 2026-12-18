@@ -1,6 +1,8 @@
 import { memo, useEffect, useState } from 'react'
-import { Handle, Position, NodeResizer, type Node, type NodeProps } from '@xyflow/react'
+import { NodeResizer, type Node, type NodeProps } from '@xyflow/react'
 import { Database } from 'lucide-react'
+import { NodeConnectionHandles } from './NodeConnectionHandles'
+import { useMeasuredHandleBounds } from '../../hooks/useMeasuredHandleBounds'
 import { cn } from '@/lib/utils'
 import { InlineEditableLabel } from './InlineEditableLabel'
 import type { DataStoreNodeData } from '../../types'
@@ -16,6 +18,7 @@ export const DataStoreNode = memo(function DataStoreNode({
   data,
   selected,
 }: NodeProps<DataStoreNodeType>) {
+  const visibleFrame = useMeasuredHandleBounds(id)
   const isNewlyInserted = data.isNewlyInserted
   const technologySlug = data.technology || (data as Record<string, unknown>).componentRef as string | undefined
   const { displayName: technologyDisplayName, iconSvg: technologyIcon } = useTechnologyInfo(technologySlug)
@@ -32,6 +35,10 @@ export const DataStoreNode = memo(function DataStoreNode({
   }, [data.lockAnimationKey])
 
   const isYourdon = notationStyle === 'yourdon'
+  // Yourdon's datastore is two parallel lines, so a resize box would double it.
+  // A technology node draws an icon with no border of its own, so it keeps the
+  // box to stay consistent with the other nodes' selection outline.
+  const hideResizeLine = isYourdon && !technologyIcon
 
   return (
     <>
@@ -39,28 +46,15 @@ export const DataStoreNode = memo(function DataStoreNode({
         minWidth={isYourdon ? 80 : 120}
         minHeight={isYourdon ? 30 : 50}
         isVisible={selected}
-        lineClassName={isYourdon ? '!border-none' : '!border-solid'}
+        lineClassName={hideResizeLine ? '!border-none' : '!border-solid'}
         handleClassName="!w-2 !h-2 !rounded-sm"
-        lineStyle={isYourdon ? { borderColor: 'transparent' } : { borderColor: '#a855f7' }}
+        lineStyle={hideResizeLine ? { borderColor: 'transparent' } : { borderColor: '#a855f7' }}
         handleStyle={{ backgroundColor: '#a855f7', borderColor: '#a855f7' }}
       />
-      {/* Handles on all 4 sides for flexible edge routing */}
-      {/* Top */}
-      <Handle id="top-target" type="target" position={Position.Top} className="!bg-purple-500 !w-2 !h-2 !min-w-0 !min-h-0" />
-      <Handle id="top-source" type="source" position={Position.Top} className="!bg-purple-500 !w-2 !h-2 !min-w-0 !min-h-0" />
-      {/* Right */}
-      <Handle id="right-target" type="target" position={Position.Right} className="!bg-purple-500 !w-2 !h-2 !min-w-0 !min-h-0" />
-      <Handle id="right-source" type="source" position={Position.Right} className="!bg-purple-500 !w-2 !h-2 !min-w-0 !min-h-0" />
-      {/* Bottom */}
-      <Handle id="bottom-target" type="target" position={Position.Bottom} className="!bg-purple-500 !w-2 !h-2 !min-w-0 !min-h-0" />
-      <Handle id="bottom-source" type="source" position={Position.Bottom} className="!bg-purple-500 !w-2 !h-2 !min-w-0 !min-h-0" />
-      {/* Left */}
-      <Handle id="left-target" type="target" position={Position.Left} className="!bg-purple-500 !w-2 !h-2 !min-w-0 !min-h-0" />
-      <Handle id="left-source" type="source" position={Position.Left} className="!bg-purple-500 !w-2 !h-2 !min-w-0 !min-h-0" />
-
       <div
+        ref={visibleFrame}
         className={cn(
-          'w-full h-full relative transition-all',
+          'w-full min-h-full relative transition-all',
           technologyIcon
             ? cn(
                 'flex flex-col items-center justify-center p-1',
@@ -73,6 +67,7 @@ export const DataStoreNode = memo(function DataStoreNode({
               )
         )}
       >
+        <NodeConnectionHandles className="bg-purple-500!" offset={-5} />
         {technologyIcon ? (
           <>
             <SvgIcon svg={technologyIcon} className="h-10 w-10" />

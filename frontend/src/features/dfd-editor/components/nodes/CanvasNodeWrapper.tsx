@@ -91,6 +91,7 @@ function withEdgeThreatBadge<P extends EdgeProps>(EdgeComponent: ComponentType<P
           <EdgeLabelRenderer>
             <div
               data-id={props.id}
+              data-edge-selected={Boolean(props.selected)}
               className="absolute pointer-events-none nodrag nopan"
               style={{
                 left: (props.sourceX + props.targetX) / 2,

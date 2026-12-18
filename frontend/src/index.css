@@ -44,7 +44,51 @@
 }
 
 .react-flow__node:hover .react-flow__handle,
+.react-flow__node.selected .react-flow__handle,
+.react-flow__node:focus-visible .react-flow__handle,
 .connection-mode .react-flow .react-flow__handle {
   opacity: 1;
   pointer-events: auto;
+}
+
+/* Lift the resize box off the node so its handles are grabbable and clear of
+ * badges and borders, the way Miro and Lucid draw a selection frame. */
+.react-flow__node .react-flow__resize-control.line.left {
+  left: -12px;
+}
+.react-flow__node .react-flow__resize-control.line.right {
+  left: calc(100% + 12px);
+}
+.react-flow__node .react-flow__resize-control.line.top {
+  top: -12px;
+}
+.react-flow__node .react-flow__resize-control.line.bottom {
+  top: calc(100% + 12px);
+}
+.react-flow__node .react-flow__resize-control.handle.left,
+.react-flow__node .react-flow__resize-control.handle.top.left,
+.react-flow__node .react-flow__resize-control.handle.bottom.left {
+  left: -12px;
+}
+.react-flow__node .react-flow__resize-control.handle.right,
+.react-flow__node .react-flow__resize-control.handle.top.right,
+.react-flow__node .react-flow__resize-control.handle.bottom.right {
+  left: calc(100% + 12px);
+}
+.react-flow__node .react-flow__resize-control.handle.top {
+  top: -12px;
+}
+.react-flow__node .react-flow__resize-control.handle.bottom {
+  top: calc(100% + 12px);
+}
+
+/* Follow React Flow's selection, including keyboard and multi-selection.
+ * Edge labels render in a separate layer from their paths. */
+.dfd-selection-emphasis:not([data-dfd-export]):has(.react-flow__node.selected, .react-flow__edge.selected .react-flow__edge-path)
+  :is(
+    .react-flow__node:not(.selected, :focus-visible),
+    .react-flow__edge:not(.selected, :focus-visible),
+    [data-edge-selected="false"]:not(:focus-within)
+  ) {
+  opacity: 0.45;
 }

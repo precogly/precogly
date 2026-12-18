@@ -1,17 +1,12 @@
-"""Responses match the OpenAPI schema, as checked by django-contract-tester.
-
-`OpenAPIClient` validates every response it receives against the schema drf-spectacular
-generates, so a request through it is the assertion: a response the schema does not
-describe raises `DocumentationError`.
-"""
-
 from django.contrib.auth import get_user_model
 from django.test import TestCase
-from openapi_tester.clients import OpenAPIClient
+from drf_spectacular.generators import SchemaGenerator
+from jsonschema import validate
+from rest_framework.test import APIClient
 
 
 class SchemaContractTests(TestCase):
-    client_class = OpenAPIClient
+    client_class = APIClient
 
     @classmethod
     def setUpTestData(cls):
@@ -27,4 +22,16 @@ class SchemaContractTests(TestCase):
         # The API renders camelCase (`firstName`); a schema naming the field
         # `first_name` describes a response nobody receives.
         self.client.force_authenticate(self.user)
-        self.client.get("/api/auth/user/")
+        path = "/api/auth/user/"
+        response = self.client.get(path)
+        self.assertEqual(response.status_code, 200)
+
+        schema = SchemaGenerator().get_schema(public=True)
+        body_schema = schema["paths"][path]["get"]["responses"]["200"]["content"][
+            "application/json"
+        ]["schema"]
+        component_name = body_schema["$ref"].rsplit("/", 1)[-1]
+        component = schema["components"]["schemas"][component_name]
+        body = response.json()
+        validate(body, {**component, "additionalProperties": False})
+        self.assertEqual(body["firstName"], "Ana")
