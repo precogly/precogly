@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0](https://github.com/precogly/precogly/compare/v0.5.0...v0.6.0) (2026-12-19)
+
+
+### Features
+
+* add light, dark, and automatic appearance modes ([27d8ae2](https://github.com/precogly/precogly/commit/27d8ae21f0a76698224724c6074b4affda3e5a81))
+
+
+### Bug Fixes
+
+* **compose:** let compose name the dev containers per project ([bd0c68d](https://github.com/precogly/precogly/commit/bd0c68dcbb254e2fc44cc7a31ee5c1adf5942c8e))
+* **compose:** let compose name the dev containers per project ([e71e1f3](https://github.com/precogly/precogly/commit/e71e1f3ff6aee21822e43a024da299c58beeedc3))
+* **deps:** upgrade Django to 5.2.20 and drop django-contract-tester ([1fff221](https://github.com/precogly/precogly/commit/1fff221e3c7130534bc23a6098e7dea299bd3456))
+* **deps:** upgrade Django to 5.2.20 and drop django-contract-tester ([323fbbe](https://github.com/precogly/precogly/commit/323fbbe2af2614599e74e38c4b27da0fea4fb56a))
+
 ## [0.5.0](https://github.com/precogly/precogly/compare/v0.4.0...v0.5.0) (2026-12-05)
 
 
