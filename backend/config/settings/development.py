@@ -36,11 +36,22 @@ LOGGING = {
             "format": "{levelname} {asctime} {module} {message}",
             "style": "{",
         },
+        # A log shipper parses each audit line as one JSON document, so the
+        # line holds the message and nothing else.
+        "audit": {
+            "format": "{message}",
+            "style": "{",
+        },
     },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
             "formatter": "verbose",
+        },
+        "audit": {
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
+            "formatter": "audit",
         },
     },
     "root": {
@@ -56,6 +67,11 @@ LOGGING = {
         "apps": {
             "handlers": ["console"],
             "level": "DEBUG",
+            "propagate": False,
+        },
+        "audit": {
+            "handlers": ["audit"],
+            "level": "INFO",
             "propagate": False,
         },
     },

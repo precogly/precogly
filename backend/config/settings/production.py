@@ -2,7 +2,7 @@
 Production settings for Precogly backend.
 """
 
-from .base import *  # noqa: F401, F403
+from .base import *  # noqa: F403
 
 DEBUG = False
 
@@ -41,11 +41,22 @@ LOGGING = {
             "format": "{levelname} {asctime} {module} {process:d} {thread:d} {message}",
             "style": "{",
         },
+        # A log shipper parses each audit line as one JSON document, so the
+        # line holds the message and nothing else.
+        "audit": {
+            "format": "{message}",
+            "style": "{",
+        },
     },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
             "formatter": "verbose",
+        },
+        "audit": {
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
+            "formatter": "audit",
         },
     },
     "root": {
@@ -60,6 +71,11 @@ LOGGING = {
         },
         "apps": {
             "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "audit": {
+            "handlers": ["audit"],
             "level": "INFO",
             "propagate": False,
         },

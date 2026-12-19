@@ -14,6 +14,9 @@ from oauth2_provider.models import (
 )
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.audit.events import AuthenticationActivity, Status
+from apps.audit.models import AuditEvent
+
 User = get_user_model()
 Application = get_application_model()
 AccessToken = get_access_token_model()
@@ -196,6 +199,22 @@ class TestDecidingAnAuthorizationRequest(TestCase):
         assert not Grant.objects.exists()
 
         assert self.decide(allow=True, password=PASSWORD).status_code == 200
+
+    def test_each_password_check_is_audited_as_a_logon(self):
+        # `check_password` sends no auth signal, so without the view's own
+        # `emit` a password guessed on this page leaves no audit trail.
+        self.decide(allow=True, password="wrong")
+        self.decide(allow=True, password=PASSWORD)
+
+        records = list(AuditEvent.objects.order_by("pk"))
+        assert [r.status_id for r in records] == [Status.FAILURE, Status.SUCCESS]
+        for record in records:
+            assert record.activity_id == AuthenticationActivity.LOGON
+            assert record.user_id == self.user.pk
+            assert (
+                record.event["metadata"]["event_code"]
+                == "oauth.consent.verify_password"
+            )
 
     def test_an_mcp_access_token_cannot_decide(self):
         token = AccessToken.objects.create(
