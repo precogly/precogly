@@ -30,11 +30,12 @@ interface UseGuestDiagramStateReturn {
   loadFromFile: (data: LoadFromFileData) => void
 }
 
-export function useGuestDiagramState(): UseGuestDiagramStateReturn {
+export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagramStateReturn {
   const [title, setTitleInternal] = useState('Untitled Diagram')
   const [nodes, setNodesInternal] = useState<DiagramNode[]>([])
   const [edges, setEdgesInternal] = useState<DiagramEdge[]>([])
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const [hasUnsavedDiagram, setHasUnsavedDiagram] = useState(false)
+  const hasUnsavedChanges = hasUnsavedDiagram || hasUnsavedAnalysis
 
   const { pushToHistory, undo: undoFromHistory, redo: redoFromHistory, canUndo, canRedo } = useUndoHistory()
   const nodesRef = useRef<DiagramNode[]>(nodes)
@@ -48,13 +49,13 @@ export function useGuestDiagramState(): UseGuestDiagramStateReturn {
 
   const setTitle = useCallback((newTitle: string) => {
     setTitleInternal(newTitle)
-    setHasUnsavedChanges(true)
+    setHasUnsavedDiagram(true)
   }, [])
 
   const setNodes: React.Dispatch<React.SetStateAction<DiagramNode[]>> = useCallback(
     (value) => {
       setNodesInternal(value)
-      setHasUnsavedChanges(true)
+      setHasUnsavedDiagram(true)
     },
     []
   )
@@ -62,7 +63,7 @@ export function useGuestDiagramState(): UseGuestDiagramStateReturn {
   const setEdges: React.Dispatch<React.SetStateAction<DiagramEdge[]>> = useCallback(
     (value) => {
       setEdgesInternal(value)
-      setHasUnsavedChanges(true)
+      setHasUnsavedDiagram(true)
     },
     []
   )
@@ -92,7 +93,7 @@ export function useGuestDiagramState(): UseGuestDiagramStateReturn {
       if (endsDragging) nodeDragHistoryRef.current = false
       setNodesInternal((nds) => applyNodeChanges(changes, nds) as DiagramNode[])
       if (hasRealChanges) {
-        setHasUnsavedChanges(true)
+        setHasUnsavedDiagram(true)
       }
     },
     [pushToHistory]
@@ -106,7 +107,7 @@ export function useGuestDiagramState(): UseGuestDiagramStateReturn {
       }
       setEdgesInternal((eds) => applyEdgeChanges(changes, eds) as DiagramEdge[])
       if (hasRealChanges) {
-        setHasUnsavedChanges(true)
+        setHasUnsavedDiagram(true)
       }
     },
     [pushToHistory]
@@ -129,14 +130,14 @@ export function useGuestDiagramState(): UseGuestDiagramStateReturn {
   }, [redoFromHistory, setNodes, setEdges])
 
   const markSaved = useCallback(() => {
-    setHasUnsavedChanges(false)
+    setHasUnsavedDiagram(false)
   }, [])
 
   const loadFromFile = useCallback((data: LoadFromFileData) => {
     setTitleInternal(data.title)
     setNodesInternal(data.nodes)
     setEdgesInternal(data.edges)
-    setHasUnsavedChanges(false)
+    setHasUnsavedDiagram(false)
   }, [])
 
   // Warn before leaving with unsaved changes
