@@ -13,7 +13,7 @@ dependencies = [
     # Authentication
     "djangorestframework-simplejwt>=5.3,<6.0",
     "dj-rest-auth>=7.0,<8.0",
-    "django-allauth>=65.0,<66.0",
+    "django-allauth>=65.23.0,<66.0",
     "requests>=2.32,<3.0",
     # OAuth 2.1 authorization server, for MCP clients delegating a user's access.
     # 3.4.1 is the first release that refuses a refresh token past
