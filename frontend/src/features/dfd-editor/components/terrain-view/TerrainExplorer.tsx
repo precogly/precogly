@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import type { DiagramEdge, DiagramNode } from '../../types'
 import { THREAT_LEVEL_COLORS, buildTerrainLayout, summarizeThreats, type ThreatLevel } from './terrain-layout'
 import { LazyTerrainView } from './lazy'
+import { useTechnologyIconLookup } from '../../api/component-library'
 import type { TerrainSelection } from './TerrainView'
 
 /**
@@ -76,15 +77,17 @@ export function ViewModeToggle({ mode, onChange }: { mode: ViewMode; onChange: (
 export function TerrainExplorer({ nodes, edges, threats, onEditIn2D }: TerrainExplorerProps) {
   const [selected, setSelected] = useState<TerrainSelection | null>(null)
   const [showLabels, setShowLabels] = useState(true)
+  const iconFor = useTechnologyIconLookup()
 
   const layout = useMemo(
     () =>
       buildTerrainLayout(
         nodes,
         edges,
-        summarizeThreats(threats.map((threat) => ({ level: threat.level, targets: threat.targetIds.map((id) => ({ id })) })))
+        summarizeThreats(threats.map((threat) => ({ level: threat.level, targets: threat.targetIds.map((id) => ({ id })) }))),
+        iconFor
       ),
-    [nodes, edges, threats]
+    [nodes, edges, threats, iconFor]
   )
 
   const selectedName = useMemo(() => {

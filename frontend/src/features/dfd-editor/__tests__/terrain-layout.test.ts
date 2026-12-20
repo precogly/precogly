@@ -66,6 +66,23 @@ describe('buildTerrainLayout', () => {
   })
 })
 
+describe('component icons', () => {
+  it('looks up the icon by technology, then by componentRef, like the 2D nodes', () => {
+    const iconNodes: DiagramNode[] = [
+      node({ id: 'a', type: 'process', data: { label: 'a', technology: 'aws-lambda' } }),
+      node({ id: 'b', type: 'datastore', data: { label: 'b', componentRef: 'dynamodb' } }),
+      node({ id: 'c', type: 'process', data: { label: 'c' } }),
+    ]
+    const icons: Record<string, string> = { 'aws-lambda': '<svg id="lambda"/>', dynamodb: '<svg id="ddb"/>' }
+    const layout = buildTerrainLayout(iconNodes, [], new Map(), (value) => (value ? (icons[value] ?? null) : null))
+    expect(layout.components.map((component) => component.iconSvg)).toEqual([
+      '<svg id="lambda"/>',
+      '<svg id="ddb"/>',
+      null,
+    ])
+  })
+})
+
 describe('summarizeThreats', () => {
   it('counts threats per target and keeps the worst level', () => {
     const summaries = summarizeThreats([

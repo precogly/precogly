@@ -24,6 +24,7 @@ import {
   type TerrainZone,
   type ThreatSummary,
 } from './terrain-layout'
+import { loadIconTexture, svgDataUrl } from './icon-texture'
 
 export interface TerrainSelection {
   id: string
@@ -158,9 +159,12 @@ function Label({
   threat,
   tone = 'default',
   hidden = false,
+  iconSvg,
 }: {
   position: Vec3
   text: string
+  /** An icon shown before the text: the fallback when it cannot be drawn in 3D. */
+  iconSvg?: string
   /** A smaller, muted note after the text, such as a trust level. */
   detail?: string
   threat?: ThreatSummary
@@ -185,18 +189,33 @@ function Label({
 
   useLayoutEffect(() => {
     const element = objectRef.current?.element
-    if (element) fillLabel(element, { text, detail, threat, tone, hidden })
-  }, [text, detail, threat, tone, hidden])
+    if (element) fillLabel(element, { text, detail, threat, tone, hidden, iconSvg })
+  }, [text, detail, threat, tone, hidden, iconSvg])
 
   return <group ref={groupRef} position={position} />
 }
 
 function fillLabel(
   element: HTMLElement,
-  { text, detail, threat, tone, hidden }: { text: string; detail?: string; threat?: ThreatSummary; tone: keyof typeof LABEL_TONES; hidden: boolean }
+  {
+    text,
+    detail,
+    threat,
+    tone,
+    hidden,
+    iconSvg,
+  }: { text: string; detail?: string; threat?: ThreatSummary; tone: keyof typeof LABEL_TONES; hidden: boolean; iconSvg?: string }
 ) {
   element.className = `whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] leading-tight transition-opacity ${LABEL_TONES[tone]}`
-  const parts: Node[] = [document.createTextNode(text)]
+  const parts: Node[] = []
+  if (iconSvg) {
+    const icon = document.createElement('img')
+    icon.className = 'mr-1 inline-block h-3.5 w-3.5 align-text-bottom'
+    icon.alt = ''
+    icon.src = svgDataUrl(iconSvg)
+    parts.push(icon)
+  }
+  parts.push(document.createTextNode(text))
   if (detail) {
     const span = document.createElement('span')
     span.className = 'ml-1 font-normal text-muted-foreground'
@@ -309,6 +328,30 @@ function ZoneMesh({
   )
 }
 
+/** World size of the icon tile floating over a component. */
+const ICON_SIZE = 1
+
+/** The texture for a component's icon once it is drawn, and whether drawing it failed. */
+function useIconTexture(svg: string | null): { texture: THREE.Texture | null; failed: boolean } {
+  const [state, setState] = useState<{ svg: string; texture: THREE.Texture | null; failed: boolean } | null>(null)
+
+  useEffect(() => {
+    if (!svg) return
+    let live = true
+    loadIconTexture(svg).then(
+      (texture) => live && setState({ svg, texture, failed: false }),
+      () => live && setState({ svg, texture: null, failed: true })
+    )
+    return () => {
+      live = false
+    }
+  }, [svg])
+
+  // A result for an icon the component no longer has is stale.
+  if (!svg || state?.svg !== svg) return { texture: null, failed: false }
+  return { texture: state.texture, failed: state.failed }
+}
+
 function componentGeometry(component: TerrainComponent): THREE.BufferGeometry {
   const footprint = Math.min(component.width, component.depth)
   switch (component.shape) {
@@ -336,6 +379,7 @@ function ComponentMesh({
 }) {
   const [hovered, setHovered] = useState(false)
   const geometry = useMemo(() => componentGeometry(component), [component])
+  const icon = useIconTexture(component.iconSvg)
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => setPointer(false), [])
 
@@ -377,11 +421,25 @@ function ComponentMesh({
           radius={footprint / 2 + 0.1}
         />
       )}
+      {icon.texture && (
+        <sprite
+          position={[component.x, component.elevation + component.height + ICON_SIZE / 2 + 0.15, component.z]}
+          scale={[ICON_SIZE, ICON_SIZE, 1]}
+          onClick={onSelect}
+        >
+          <spriteMaterial map={icon.texture} />
+        </sprite>
+      )}
       <Label
-        position={[component.x, component.elevation + component.height + 0.45, component.z]}
+        position={[
+          component.x,
+          component.elevation + component.height + (icon.texture ? ICON_SIZE + 0.4 : 0.45),
+          component.z,
+        ]}
         text={component.label}
         threat={component.threat}
         hidden={!(showLabel || hovered || selected)}
+        iconSvg={icon.failed ? (component.iconSvg ?? undefined) : undefined}
       />
     </group>
   )

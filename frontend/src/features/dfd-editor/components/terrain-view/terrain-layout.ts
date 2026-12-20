@@ -78,6 +78,8 @@ export interface TerrainComponent {
   /** Id of the innermost trust zone holding it, if any. */
   zoneId: string | null
   threat?: ThreatSummary
+  /** The technology's icon from the component library, as SVG markup, if it has one. */
+  iconSvg: string | null
 }
 
 export type Vec3 = [number, number, number]
@@ -178,13 +180,22 @@ function nearestContainer(
   return undefined
 }
 
+/** The technology value the 2D node draws its icon from. */
+function technologyOf(node: DiagramNode): string | undefined {
+  const { technology, componentRef } = node.data as { technology?: unknown; componentRef?: unknown }
+  if (typeof technology === 'string' && technology) return technology
+  return typeof componentRef === 'string' && componentRef ? componentRef : undefined
+}
+
 const CONTAINER_TYPES = new Set(['trustZone', 'systemScope'])
 const TRUST_ZONE_TYPES = new Set(['trustZone'])
 
 export function buildTerrainLayout(
   nodes: DiagramNode[],
   edges: DiagramEdge[],
-  threatSummaries: Map<string, ThreatSummary> = new Map()
+  threatSummaries: Map<string, ThreatSummary> = new Map(),
+  /** Icon for a technology value; the 2D nodes read `technology`, then `componentRef`. */
+  iconFor: (technology: string | undefined) => string | null = () => null
 ): TerrainLayout {
   const byId = new Map(nodes.map((node) => [node.id, node]))
   const positions = absolutePositions(nodes)
@@ -240,6 +251,7 @@ export function buildTerrainLayout(
         height: hasChildren ? 0.15 : COMPONENT_HEIGHT,
         zoneId: zone?.id ?? null,
         threat: threatSummaries.get(node.id),
+        iconSvg: iconFor(technologyOf(node)),
       }
     })
 
