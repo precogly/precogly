@@ -109,10 +109,11 @@ Verify:
 
 ```bash
 podman ps --format 'table {{.Names}}\t{{.Status}}'
-# NAMES              STATUS
-# precogly-postgres  Up X seconds (healthy)
-# precogly-backend   Up X seconds
-# precogly-frontend  Up X seconds
+# NAMES                     STATUS
+# precogly_db_1             Up X seconds (healthy)
+# precogly_backend_1        Up X seconds
+# precogly_lmstudio-proxy_1 Up X seconds
+# precogly_frontend_1       Up X seconds
 
 curl -s http://localhost:8000/api/health/
 # {"status":"healthy"}
