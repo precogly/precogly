@@ -39,6 +39,13 @@ import { targetTypeForNode } from './lib/guest-model'
 import { guestNodeTypes, guestEdgeTypes } from './components/guestNodeTypes'
 import { useGuestEditor } from './context/GuestEditorContext'
 import type { GuestDiagramOutletContext } from './GuestLayout'
+import { GuestTerrainView } from './components/GuestTerrainView'
+import {
+  ViewModeToggle,
+  useFocusInCanvas,
+  type TerrainSelection,
+  type ViewMode,
+} from '@/features/dfd-editor/components/terrain-view'
 
 function GuestDFDEditorContent() {
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
@@ -103,6 +110,7 @@ function GuestDFDEditorContent() {
 
   // ReactFlow instance
   const { screenToFlowPosition, getNodes, getEdges, getViewport, setViewport, getNodesBounds } = useReactFlow()
+  const [viewMode, setViewMode] = useState<ViewMode>('2d')
   const { x: viewportX, y: viewportY, zoom } = useViewport()
   const guestEditor = useGuestEditor()
 
@@ -413,16 +421,29 @@ function GuestDFDEditorContent() {
     onStartEdgeEditing: startEdgeEditing,
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
-    enabled: true,
+    // The 3D view is read only, so editing shortcuts stay off while it is open.
+    enabled: viewMode === '2d',
   })
 
   const fitViewOptions = useMemo(() => ({ maxZoom: 0.75 }), [])
+
+  // Leave the 3D view and open the clicked element in the 2D editor.
+  const focusInCanvas = useFocusInCanvas(nodes, edges)
+  const handleEditIn2D = useCallback(
+    (selection: TerrainSelection) => {
+      setViewMode('2d')
+      const { node, edge } = focusInCanvas(selection)
+      setSelectedNode(node ?? null)
+      setSelectedEdge(edge ?? null)
+    },
+    [focusInCanvas]
+  )
 
   return (
     <>
     <div className="flex flex-1 overflow-hidden">
       {/* Component Panel (sidebar) */}
-      {showComponentPanel && (
+      {showComponentPanel && viewMode === '2d' && (
         <ComponentPanel
           onClose={() => setShowComponentPanel(false)}
           connectionMode={connectionMode}
@@ -434,6 +455,14 @@ function GuestDFDEditorContent() {
         />
       )}
       {/* Canvas */}
+      <div className="relative flex flex-1 overflow-hidden">
+      <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+      {/* The 3D view lies over the 2D canvas, which stays mounted so its viewport and state survive. */}
+      {viewMode === '3d' && (
+        <div className="absolute inset-0 z-10 bg-background">
+          <GuestTerrainView nodes={nodes} edges={edges} onEditIn2D={handleEditIn2D} />
+        </div>
+      )}
       <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle}>
             <ReactFlow
@@ -486,9 +515,10 @@ function GuestDFDEditorContent() {
             </ReactFlow>
           </DFDNotationProvider>
         </div>
+      </div>
 
         {/* Edit Panels */}
-        {currentSelectedNode && (
+        {viewMode === '2d' && currentSelectedNode && (
           <GuestNodeEditPanel
             node={currentSelectedNode}
             onClose={() => setSelectedNode(null)}
@@ -504,13 +534,13 @@ function GuestDFDEditorContent() {
             })()}
           />
         )}
-        {currentSelectedEdge?.type === 'dataFlow' && (
+        {viewMode === '2d' && currentSelectedEdge?.type === 'dataFlow' && (
           <GuestEdgeEditPanel
             edge={currentSelectedEdge as DataFlowEdge}
             onClose={() => setSelectedEdge(null)}
           />
         )}
-        {currentSelectedEdge?.type === 'trustBoundary' && (
+        {viewMode === '2d' && currentSelectedEdge?.type === 'trustBoundary' && (
           <GuestTrustBoundaryEdgeEditPanel
             edge={currentSelectedEdge as TrustBoundaryEdge}
             onClose={() => setSelectedEdge(null)}

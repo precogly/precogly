@@ -86,6 +86,16 @@ import { nodeSupportsComponentThreats } from './types/diagram'
 import { useCreateNode, useHandleDrop } from './hooks/useCreateNode'
 import { type DFDNotationStyle, NOTATION_NODE_SIZES } from './types/notation'
 import { exportDiagramImage, type ExportImageOptions } from './lib/export-diagram-image'
+import { threatLevel, targetCanvasId } from './types/threat-analysis'
+import { isActiveThreat, TRIAGE_STATUS_COLORS } from '@/types/triage'
+import {
+  TerrainExplorer,
+  ViewModeToggle,
+  useFocusInCanvas,
+  type TerrainSelection,
+  type TerrainThreat,
+  type ViewMode,
+} from './components/terrain-view'
 
 function DFDEditorContent() {
   const { diagramId, id: threatModelId } = useParams<{ id: string; diagramId: string }>()
@@ -101,6 +111,7 @@ function DFDEditorContent() {
   const [showComponentPanel, setShowComponentPanel] = useState(true)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [viewMode, setViewMode] = useState<ViewMode>('2d')
 
   // ReactFlow instance for coordinate conversion and edge queries
   const { screenToFlowPosition, getEdges, getViewport, setViewport, getNodesBounds } = useReactFlow()
@@ -526,10 +537,42 @@ function DFDEditorContent() {
     onStartEdgeEditing: startEdgeEditing,
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
-    enabled: true,
+    // The 3D view is read only, so editing shortcuts stay off while it is open.
+    enabled: viewMode === '2d',
   })
 
   const fitViewOptions = useMemo(() => ({ maxZoom: 0.75 }), [])
+
+  // The 3D view shows the active threats, the same ones the canvas badges count.
+  const terrainThreats = useMemo<TerrainThreat[]>(
+    () =>
+      (threatData?.analysisThreats ?? [])
+        .filter((threat) => isActiveThreat(threat.triageStatus))
+        .map((threat) => ({
+          id: threat.id,
+          number: threat.displayNumber,
+          name: threat.threatName || 'Threat',
+          level: threatLevel(threat),
+          status: threat.triageStatus,
+          statusClassName: TRIAGE_STATUS_COLORS[threat.triageStatus],
+          targetIds: threat.targets
+            .map((target) => targetCanvasId(target))
+            .filter((id): id is string => id !== null),
+        })),
+    [threatData?.analysisThreats]
+  )
+
+  // Leave the 3D view and open the clicked element in the 2D editor.
+  const focusInCanvas = useFocusInCanvas(nodes, edges)
+  const handleEditIn2D = useCallback(
+    (selection: TerrainSelection) => {
+      setViewMode('2d')
+      const { node, edge } = focusInCanvas(selection)
+      setSelectedNode(node ?? null)
+      setSelectedEdge(edge ?? null)
+    },
+    [focusInCanvas]
+  )
 
   // Format last saved time
   const formatLastSaved = (date: Date | null) => {
@@ -959,7 +1002,7 @@ function DFDEditorContent() {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Component Panel */}
-        {showComponentPanel && (
+        {showComponentPanel && viewMode === '2d' && (
           <ComponentPanel
             threatModelId={threatModelId}
             onClose={() => setShowComponentPanel(false)}
@@ -972,6 +1015,14 @@ function DFDEditorContent() {
           />
         )}
         {/* Canvas */}
+        <div className="relative flex flex-1 overflow-hidden">
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+        {/* The 3D view lies over the 2D canvas, which stays mounted so its viewport and state survive. */}
+        {viewMode === '3d' && (
+          <div className="absolute inset-0 z-10 bg-background">
+            <TerrainExplorer nodes={nodes} edges={edges} threats={terrainThreats} onEditIn2D={handleEditIn2D} />
+          </div>
+        )}
         <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={visibleFlowTypes}>
             <ReactFlow
@@ -1025,9 +1076,10 @@ function DFDEditorContent() {
             </ReactFlow>
           </DFDNotationProvider>
         </div>
+        </div>
 
         {/* Edit Panel */}
-        {currentSelectedNode && (
+        {viewMode === '2d' && currentSelectedNode && (
           <NodeEditPanel
             node={currentSelectedNode}
             onClose={() => setSelectedNode(null)}
@@ -1056,7 +1108,7 @@ function DFDEditorContent() {
             }
           />
         )}
-        {currentSelectedEdge?.type === 'dataFlow' && (
+        {viewMode === '2d' && currentSelectedEdge?.type === 'dataFlow' && (
           <EdgeEditPanel
             edge={currentSelectedEdge as DataFlowEdge}
             onClose={() => setSelectedEdge(null)}
@@ -1075,7 +1127,7 @@ function DFDEditorContent() {
             }
           />
         )}
-        {currentSelectedEdge?.type === 'trustBoundary' && (
+        {viewMode === '2d' && currentSelectedEdge?.type === 'trustBoundary' && (
           <TrustBoundaryEdgeEditPanel
             edge={currentSelectedEdge as TrustBoundaryEdge}
             onClose={() => setSelectedEdge(null)}

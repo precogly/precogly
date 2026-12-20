@@ -27,6 +27,7 @@
     "@radix-ui/react-slot": "^1.5.0",
     "@radix-ui/react-tabs": "^1.2.1",
     "@radix-ui/react-tooltip": "^1.4.1",
+    "@react-three/fiber": "^9.8.2",
     "@tanstack/react-query": "^5.108.4",
     "@vercel/analytics": "^2.0.1",
     "@xyflow/react": "^12.12.1",
@@ -44,7 +45,8 @@
     "react-resizable-panels": "^4.24.3",
     "react-router-dom": "^7.18.7",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.1"
+    "tailwind-merge": "^3.7.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -53,6 +55,7 @@
     "@types/node": "^24.19.4",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^5.2.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
