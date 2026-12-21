@@ -564,6 +564,13 @@ function FlowArc({
   )
 }
 
+/**
+ * A press that moves farther than this many pixels orbits or pans the view
+ * instead of selecting. Clicks on empty space already work this way: fiber only
+ * calls onPointerMissed for presses that barely moved.
+ */
+const DRAG_DISTANCE = 4
+
 export default function TerrainView({ layout, selected, onSelect, showLabels = true }: TerrainViewProps) {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
@@ -573,6 +580,8 @@ export default function TerrainView({ layout, selected, onSelect, showLabels = t
 
   const select = (selection: TerrainSelection) => (event: ThreeEvent<MouseEvent>) => {
     event.stopPropagation()
+    // Letting go over an element after dragging the view around is not a click.
+    if (event.delta > DRAG_DISTANCE) return
     onSelect(selected?.id === selection.id ? null : selection)
   }
 
