@@ -62,9 +62,11 @@ export function CanvasOverlays({
         </defs>
       </svg>
 
+      {/* Mode hints sit at the bottom center of the canvas: the top center holds
+          the 2D/3D toggle, the zoom controls are bottom left and toasts bottom right. */}
       {/* Connection mode indicator */}
       {connectionMode && (
-        <Panel position="top-center">
+        <Panel position="bottom-center">
           <div className="bg-primary text-primary-foreground px-4 py-2 rounded-full text-sm font-medium shadow-lg">
             {connectionSourceId
               ? 'Click another node to connect, or click empty space to cancel'
@@ -111,7 +113,7 @@ export function CanvasOverlays({
 
       {/* Boundary mode indicator */}
       {boundaryMode && (
-        <Panel position="top-center">
+        <Panel position="bottom-center">
           <div className="bg-orange-500 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg">
             {boundarySourceId
               ? 'Click another trust zone to create boundary'
