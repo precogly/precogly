@@ -8,7 +8,8 @@ interface SvgIconProps {
 
 export function SvgIcon({ svg, className, alt = '' }: SvgIconProps) {
   const dataUri = useMemo(
-    () => `data:image/svg+xml;base64,${btoa(svg)}`,
+    // encodeURIComponent, not btoa: btoa throws on any non-Latin-1 character.
+    () => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
     [svg]
   )
 
