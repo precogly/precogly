@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precogly v0.6.0: requirements and compliance</title>
+<style>
+  :root {
+    --fg: #171717; --muted: #737373; --border: #e5e5e5; --soft: #f5f5f5; --bg: #ffffff;
+    --red: #b91c1c; --red-bg: #fee2e2; --amber: #a16207; --amber-bg: #fef3c7;
+    --green: #15803d; --green-bg: #dcfce7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: #fafafa; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px 80px; background: var(--bg); }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  .byline { color: var(--muted); margin-bottom: 18px; }
+  .part { margin: 56px 0 0; padding: 18px 22px; background: var(--fg); color: #fff; border-radius: 10px; }
+  .part h2 { border: 0; margin: 0; padding: 0; color: #fff; }
+  .part p { margin: 4px 0 0; color: #d4d4d4; }
+  .note { background: var(--soft); border-left: 3px solid var(--fg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  table.doc { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+  table.doc th, table.doc td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.doc th { background: var(--soft); font-weight: 600; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  nav.toc { columns: 2; font-size: 14px; background: var(--soft); padding: 14px 20px; border-radius: 10px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 1px 0; }
+  nav.toc a:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .t-cdx { background: var(--blue-bg); color: var(--blue); }
+  .t-pg { background: var(--violet-bg); color: var(--violet); }
+  .t-plat { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+  .new { background: var(--green-bg); color: var(--green); }
+  .chg { background: var(--amber-bg); color: var(--amber); }
+
+  /* ---------- mockups, styled like today's Precogly ---------- */
+  figure.shot { margin: 18px 0 26px; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
+  figure.shot figcaption b { color: var(--fg); }
+  .app { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 13px; }
+  .topnav { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .logo { font-weight: 700; font-size: 16px; margin-right: 18px; }
+  .navi { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .navi.on { background: var(--soft); color: var(--fg); font-weight: 500; }
+  .user { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .crumbs { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+  .crumbs b { color: var(--fg); font-size: 14px; }
+  .crumbs .right { margin-left: auto; display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; background: #fafafa; border-bottom: 1px solid var(--border); }
+  .tab { padding: 9px 14px; color: var(--fg); border: 1px solid transparent; }
+  .tab.on { background: #fff; border: 1px solid var(--fg); border-bottom-color: #fff; font-weight: 600; }
+  .tab .cnt { background: var(--red-bg); color: var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .body { padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .stat { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pghead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pghead h3 { margin: 0; font-size: 18px; }
+  .btn { display: inline-block; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; white-space: nowrap; }
+  .btn.dark { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn.red { color: var(--red); border-color: #fecaca; }
+  .ml { margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 10px; font-size: 12px; }
+  .seg span.on { background: var(--fg); color: #fff; }
+  .sel { display: inline-block; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; background: #fff; }
+  table.ui { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ui tr.grp td { color: var(--muted); }
+  table.ui.open tr:not(:first-child) td:first-child { color: var(--blue); cursor: pointer; }
+  table.ui.open tr:not(:first-child) td:last-child::after { content: "›"; float: right; padding-left: 8px; color: var(--muted); }
+  .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
+  .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
+  .b.g { background: var(--green-bg); color: var(--green); } .b.bl { background: var(--blue-bg); color: var(--blue); }
+  .b.n { background: var(--soft); color: var(--muted); } .b.v { background: var(--violet-bg); color: var(--violet); }
+  .b.o { border: 1px solid var(--border); background: #fff; color: var(--fg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.r { background: #dc2626; } .dot.a { background: #eab308; } .dot.g { background: #16a34a; } .dot.n { background: #a3a3a3; } .dot.bl { background: #2563eb; }
+  .side { display: flex; }
+  .side .menu { width: 190px; padding: 14px 10px; border-right: 1px solid var(--border); }
+  .side .menu div { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .side .menu div.on { background: var(--fg); color: #fff; }
+  .side .content { flex: 1; padding: 16px; }
+  .panel3 { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; border-top: 1px solid var(--border); }
+  .panel3 > div { padding: 12px; border-right: 1px solid var(--border); }
+  .panel3 > div:last-child { border-right: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .item.sel1 { border-color: var(--fg); background: #fafafa; }
+  .chips span { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-size: 11px; margin: 2px 2px 0 0; }
+  .drawer { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .drawer .dim { background: #fafafa; color: var(--muted); padding: 16px; border-right: 1px solid var(--border); }
+  .drawer .pane { padding: 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .check { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .check.block { border-color: #fecaca; background: #fff7f7; }
+  .bar { height: 6px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .dfd { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; }
+  .dfd .zone { position: absolute; border: 1.5px dashed #a3a3a3; border-radius: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 6px; }
+  .dfd .node { position: absolute; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .dfd .edge { position: absolute; height: 0; border-top: 1.5px solid #737373; }
+  .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--soft); font-size: 12.5px; }
+  .heat { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+  .heat i { width: 26px; height: 20px; border-radius: 3px; font-size: 11px; font-style: normal; text-align: center; line-height: 20px; }
+  .cap { margin: 0 0 8px; }
+  h3.group { font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 44px; }
+  .term { background: #171717; color: #e5e5e5; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px 16px; border-radius: 12px; white-space: pre; overflow-x: auto; }
+  .term .c { color: #a3a3a3; } .term .ok { color: #86efac; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .radio.on { border-color: var(--fg); background: #fafafa; }
+</style>
+</head>
+<body>
+<main>
+<h1>Precogly v0.6.0: requirements and compliance</h1>
+<div class="byline">Dec 21, 2026 · Vikram · draft for discussion</div>
+<p>How a team finds the gaps in a framework, closes them, writes its own requirements, opts out where a requirement does not apply, tests requirements directly, and shows an auditor where it stands. Every screen is a mockup.</p>
+
+<nav class="toc">
+  <a href="#basics"><b>Requirements in one page</b></a>
+  <a href="#story"><b>The story</b></a>
+  <a href="#s1">1. Find the gaps</a>
+  <a href="#s2">2. Close a gap with a control you have</a>
+  <a href="#s3">3. Close a gap with a new control</a>
+  <a href="#s4">4. Write your own requirement</a>
+  <a href="#s5">5. Opt out of an inherited requirement</a>
+  <a href="#s6">6. Test a requirement directly</a>
+  <a href="#s7">7. The auditor's view</a>
+  <a href="#rules">Rules in one place</a>
+</nav>
+
+<h2 id="basics">Requirements in one page</h2>
+<p>A requirement says what must be true. Controls satisfy it, and their proof decides whether it is met. Nobody sets a requirement's status by hand.</p>
+<table class="doc">
+  <tr><th>Source</th><th>Example</th><th>Where it comes from</th></tr>
+  <tr><td><span class="b o">Framework</span></td><td>PCI DSS 8.3.1 Strong authentication for users</td><td>A library pack. An Admin sets the framework on an item, and every item below inherits it.</td></tr>
+  <tr><td><span class="b v">Threat</span></td><td>R1 Mitigate: Plain HTTP accepted</td><td>Saved once, when a threat is first triaged Mitigate (first threat model walkthrough).</td></tr>
+  <tr><td><span class="b bl">Written</span></td><td>R11 Card data stays in the EU</td><td>Written by the team, in its own words. It passes down like a framework requirement.</td></tr>
+</table>
+<table class="doc">
+  <tr><th>Status</th><th>When</th></tr>
+  <tr><td><span class="b g">Met</span></td><td>Every control that satisfies it is Verified, and no test of the requirement itself has failed.</td></tr>
+  <tr><td><span class="b r">Failing</span></td><td>A control that satisfies it is Failing, or the newest test of the requirement failed.</td></tr>
+  <tr><td><span class="b n">Not checked</span></td><td>It has controls, but not all are Verified yet.</td></tr>
+  <tr><td><span class="b o">No control</span></td><td>Nothing satisfies it yet. This is a gap.</td></tr>
+  <tr><td><span class="b o">Not applicable</span></td><td>The item opted out, with approval, or someone closed the requirement. Left out of counts.</td></tr>
+</table>
+
+<h2 id="story">The story</h2>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. Its sponsor bank wants a PCI DSS assessment by an outside assessor in April. PCI DSS v4.0 is set on the product <b>Quillfin Wallet</b>, so Wallet API and Mobile app inherit it. Since the risk assessment, C2 (Cognito authorizer) and C10 (no public database access) have been verified. Mobile app still has no threat model and no controls.</p>
+<table class="doc">
+  <tr><th>Person</th><th>Role here</th><th>Levels on Quillfin Wallet</th></tr>
+  <tr><td>S. Patel</td><td>Compliance lead. Finds the gaps and prepares the assessment.</td><td>GRC preset · Verifications: Read</td></tr>
+  <tr><td>R. Diaz</td><td>Security engineer. Closes gaps, writes requirements, reviews proof.</td><td>Security preset · Verifications: Approve</td></tr>
+  <tr><td>J. Okafor</td><td>Engineer on the Payments team. Runs tests and asks for the opt-out.</td><td>Engineer preset · Verifications: Write</td></tr>
+  <tr><td>D. Weber</td><td>Outside PCI assessor. Reads, never changes.</td><td>Auditor preset · Read on all three</td></tr>
+</table>
+<table class="doc">
+  <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
+  <tr><td>5 Apr</td><td>S. Patel opens PCI DSS on Quillfin Wallet and lists the gaps.</td><td>1</td></tr>
+  <tr><td>6 Apr</td><td>R. Diaz closes two gaps: one with a control Wallet API already has, one with a new control.</td><td>2, 3</td></tr>
+  <tr><td>7 Apr</td><td>R. Diaz writes the sponsor bank's own requirement.</td><td>4</td></tr>
+  <tr><td>8 Apr</td><td>Mobile app opts out of one PCI DSS requirement, with approval.</td><td>5</td></tr>
+  <tr><td>12 Apr</td><td>A direct test of PCI DSS 8.3.1 fails, although its control is Verified.</td><td>6</td></tr>
+  <tr><td>20 Apr</td><td>D. Weber reads the compliance report.</td><td>7</td></tr>
+</table>
+
+<!-- 1 -->
+<h3 class="group">Find and close the gaps</h3>
+<h3 id="s1">1. Quillfin Wallet › Verifications › Requirements: PCI DSS, gaps only</h3>
+<p class="cap">S. Patel opens the product, picks PCI DSS, and ticks "gaps only". The product rolls up its two systems.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="seg"><span>All</span><span>Threats</span><span>Written</span><span class="on">PCI DSS v4.0 (64)</span><span>OWASP ASVS</span></span><span class="sel">☑ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
+    <div class="row" style="margin-bottom:10px">
+      <div class="card"><h4>Wallet API</h4><div class="sub">50 met · 10 not checked · <b>4 no control</b></div></div>
+      <div class="card"><h4>Mobile app</h4><div class="sub"><b>64 no control</b> · no threat model or controls yet</div></div>
+    </div>
+    <div class="card" style="padding:4px 8px"><table class="ui open">
+      <tr><th>Requirement</th><th>Status across items</th><th>Items</th></tr>
+      <tr><td>PCI DSS 3.5.1 PAN unreadable wherever stored</td><td><span class="b g">1 met</span> <span class="b o">1 no control</span></td><td>No control: Mobile app</td></tr>
+      <tr><td>PCI DSS 6.3.3 Security patches installed within a month</td><td><span class="b o">2 no control</span></td><td>Wallet API, Mobile app</td></tr>
+      <tr><td>PCI DSS 8.3.1 Strong authentication for users</td><td><span class="b o">2 no control</span></td><td>Wallet API, Mobile app</td></tr>
+      <tr><td>PCI DSS 10.2.1 Audit logs enabled and active</td><td><span class="b o">2 no control</span></td><td>Wallet API, Mobile app</td></tr>
+      <tr><td>PCI DSS 11.3.1 Internal vulnerability scans every quarter</td><td><span class="b o">2 no control</span></td><td>Wallet API, Mobile app</td></tr>
+    </table>
+    <div class="sub" style="padding:8px">Showing 5 of 64. The other 59 requirements are No control on Mobile app only.</div></div>
+  </div>
+</div>
+<figcaption><b>Gaps first.</b> "Gaps only" hides Met requirements. On a parent, each row counts the items below it, and the product itself is left out because it has no controls of its own. The Admin chose 64 PCI DSS requirements when setting the framework, not the whole standard. Mobile app is a gap on every row because nobody has threat modeled it yet, as the risk assessment recommended. S. Patel has Read on Verifications, so they find the gaps and R. Diaz closes them.</figcaption></figure>
+
+<!-- 2 -->
+<h3 id="s2">2. Close a gap with a control you already have</h3>
+<p class="cap">PCI DSS 8.3.1 shows No control on Wallet API, but C2 already makes every route demand a login.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · Verifications › Requirements…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">PCI DSS 8.3.1 Strong authentication for users</h3><span class="b o">No control</span><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Source</span><span>PCI DSS v4.0 · inherited from Quillfin Wallet</span>
+      <span class="k">Item</span><span>Wallet API</span></div>
+    <div style="margin-top:10px" class="sub">Link controls that satisfy it</div>
+    <table class="ui">
+      <tr><th></th><th>Control</th><th>Implementation</th><th>Verification</th></tr>
+      <tr><td>☑</td><td>C2 Cognito authorizer on every route</td><td>Implemented</td><td><span class="b g">Verified · evidence from 2 Apr 2027</span></td></tr>
+      <tr><td>☐</td><td>C4 Least-privilege execution roles</td><td>In progress</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td>☐</td><td>C1 TLS enforced on the gateway</td><td>Implemented</td><td><span class="b g">Verified · evidence from 3 Mar 2027</span></td></tr>
+    </table>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">8.3.1 becomes <b>Met</b> on Wallet API: its only control is Verified.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Link 1 control</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Most gaps are mapping, not missing work.</b> The library did not link this countermeasure to 8.3.1, so the requirement looked empty. Linking C2 says "C2 satisfies 8.3.1"; nothing new is built, and C2's existing proof counts at once. Linking needs Write on Verifications. Unlinking later is free, except from a requirement whose control is Failing, which needs approval so a failure cannot be hidden.</figcaption></figure>
+
+<!-- 3 -->
+<h3 id="s3">3. Close a gap with a new control</h3>
+<p class="cap">Nothing Wallet API has logs API activity, so PCI DSS 10.2.1 needs a new control.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · Verifications › Controls…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add control</h3><span class="btn ml">×</span></div>
+    <div class="pghead"><span class="seg"><span class="on">From library</span><span>Custom</span></span><span class="sub">for PCI DSS 10.2.1</span></div>
+    <div class="item sel1"><b>CloudTrail logging for all API activity</b> <span class="sub">AWS pack · satisfies PCI DSS 10.2.1</span></div>
+    <div class="item">Centralized log archive with retention <span class="sub">AWS pack · satisfies PCI DSS 10.5.1</span></div>
+    <div class="kv" style="margin-top:10px"><span class="k">Status</span><span><span class="sel">Planned ▾</span></span>
+      <span class="k">Owner</span><span><span class="sel">J. Okafor ▾</span></span>
+      <span class="k">Satisfies</span><span>PCI DSS 10.2.1</span></div>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">Creates <b>C11</b> on Wallet API. 10.2.1 becomes Not checked until C11 is Implemented and its evidence accepted.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Create C11</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Controls do not need a threat.</b> "+ Control" on the Controls view creates a control straight from a requirement; the library offers the countermeasures mapped to it. C11 links to no threat yet, which is fine for a control that exists to meet a rule. A gap with no control is "No control"; with a planned control it is "Not checked"; only accepted evidence makes it Met.</figcaption></figure>
+
+<!-- 4 -->
+<h3 class="group">The team's own requirements</h3>
+<h3 id="s4">4. Write your own requirement</h3>
+<p class="cap">The sponsor bank's contract adds a rule no framework has. R. Diaz writes it on the product, so both systems inherit it.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Quillfin Wallet · Verifications › Requirements…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">New requirement</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Name *</span><span><span class="sel" style="min-width:200px">Card data stays in the EU</span></span>
+      <span class="k">Rationale</span><span class="sub">Sponsor bank agreement, clause 7.2: card data and tokens may be stored and processed only in the EU.</span>
+      <span class="k">Acceptance criteria</span><span class="sub">Every data store and function that handles card data or tokens runs in eu-west-1 or eu-central-1, shown by an AWS Config region report.</span>
+      <span class="k">Priority</span><span><span class="sel">High ▾</span></span>
+      <span class="k">Addresses</span><span class="sub">no threat · optional</span>
+      <span class="k">Applies to</span><span>Quillfin Wallet and the items below it</span></div>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">Saved as <b>R11</b>. No control on Wallet API and Mobile app until a control satisfies it.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Add requirement</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Written requirements work like framework ones.</b> They are numbered with the threat requirements (R11 follows R10), roll up the same way, and pass down to every item below. A rule that belongs to one product is written here. A rule for every product, such as a company policy, is better added once to the organization's library by an Admin, in the framework named after the organization, and then set on the root item.</figcaption></figure>
+
+<!-- 5 -->
+<h3 id="s5">5. Opt out of an inherited requirement</h3>
+<p class="cap">Mobile app never stores card numbers, so PCI DSS 3.5.1 does not apply to it. J. Okafor asks to opt out; R. Diaz approves.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Mobile app · Verifications › Requirements…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">PCI DSS 3.5.1 PAN unreadable wherever stored</h3><span class="b o">No control</span><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Source</span><span>PCI DSS v4.0 · inherited from Quillfin Wallet</span>
+      <span class="k">Opt-out</span><span><span class="b a">Waiting for approval</span></span>
+      <span class="k">Reason</span><span class="sub">The app never stores card numbers. It receives a token from Wallet API and shows only the last four digits.</span>
+      <span class="k">Asked by</span><span>J. Okafor, 8 Apr <span class="sub">(Write on Verifications)</span></span>
+      <span class="k">Approver</span><span>R. Diaz <span class="sub">(Approve on Verifications for Mobile app)</span></span></div>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">Once approved, 3.5.1 is Not applicable on Mobile app and any item added below it. It stays required on Wallet API.</span></div>
+    <div style="margin-top:12px"><span class="btn">Reject</span> <span class="btn dark">Approve</span></div>
+  </div></div></div>
+<figcaption><b>One requirement at a time, with a reason and a second person.</b> An opt-out covers one requirement, never a whole framework: if PCI DSS did not fit Mobile app at all, the Admin would set it on Wallet API instead of on the product. Until R. Diaz approves, nothing changes. The approval, its reason and who gave it appear in the compliance report, which is what an assessor asks about.</figcaption></figure>
+
+<!-- 6 -->
+<h3 class="group">Test and show</h3>
+<h3 id="s6">6. Test a requirement directly</h3>
+<p class="cap">In the plan "PCI DSS 2027 assessment", J. Okafor tests 8.3.1 itself by calling every Wallet API route without logging in. R. Diaz reviews the result.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Quillfin Wallet · Plans › PCI DSS 2027 assessment…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Call every route without a token</h3><span class="b n">awaiting review</span><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Tests</span><span>PCI DSS 8.3.1 on Wallet API <span class="sub">(the requirement itself)</span></span>
+      <span class="k">Evidence</span><span class="sub">J. Okafor, 12 Apr: Called all 23 routes with no token. 22 return 401. <b>/internal/health-export</b> returns 200 with ledger totals. Script and output: ci › auth-sweep run 4812 ↗</span>
+      <span class="k">Reviewer</span><span>R. Diaz <span class="sub">(Approve on Verifications)</span></span></div>
+    <table class="ui" style="margin-top:10px">
+      <tr><th>Covers</th><th>Result</th></tr>
+      <tr><td>PCI DSS 8.3.1 on Wallet API</td><td><span class="b r">◉ Failed</span> <span class="sub">○ Passed</span></td></tr>
+    </table>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">8.3.1 becomes <b>Failing</b> on Wallet API, although C2 is still Verified. Add a threat or a control for the gap.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Record results</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>The control works, but something gets around it.</b> C2 protects every route behind API Gateway; the health route was added straight to the load balancer and skips it. A test of a control can only prove that control. A test of the requirement checks the outcome, so it catches what no control covers. R. Diaz adds T14 "Internal route skips the authorizer" to Wallet API's threat model and triages it Mitigate. 8.3.1 is Met again once a retest passes and its controls are Verified. A failed requirement test counts only on the item it ran on.</figcaption></figure>
+
+<!-- 7 -->
+<h3 id="s7">7. The auditor's view: item report › Compliance</h3>
+<p class="cap">M. Chen gave D. Weber an "External audit" OU with read access to Quillfin Wallet. D. Weber generates the item report on 20 Apr.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span> <span class="sub">Item report · Compliance · generated 20 Apr 2027 by D. Weber</span><span class="right"><span class="btn">CSV</span><span class="btn">Word</span></span></div>
+  <div class="body">
+    <div class="row" style="margin-bottom:10px">
+      <div class="card"><h4>Wallet API · PCI DSS v4.0</h4><div class="sub">50 met · 1 failing · 11 not checked · 2 no control</div></div>
+      <div class="card"><h4>Mobile app · PCI DSS v4.0</h4><div class="sub">63 no control · 1 not applicable</div></div>
+      <div class="card"><h4>Written</h4><div class="sub">R11 Card data stays in the EU: no control on either</div></div>
+    </div>
+    <div class="card" style="padding:4px 8px"><table class="ui open">
+      <tr><th>Requirement</th><th>Wallet API</th><th>Mobile app</th><th>Controls and proof</th></tr>
+      <tr><td>3.5.1 PAN unreadable wherever stored</td><td><span class="b g">Met</span></td><td><span class="b o">Not applicable</span><div class="sub">opted out 8 Apr: "never stores card numbers" · approved by R. Diaz</div></td><td>C6 · evidence from 9 Mar 2027</td></tr>
+      <tr><td>4.2.1 Strong cryptography in transit</td><td><span class="b g">Met</span></td><td><span class="b o">No control</span></td><td>C1 · evidence from 3 Mar 2027</td></tr>
+      <tr><td>8.3.1 Strong authentication for users</td><td><span class="b r">Failing</span></td><td><span class="b o">No control</span></td><td>C2 · evidence from 2 Apr 2027 · requirement test failed 12 Apr</td></tr>
+      <tr><td>10.2.1 Audit logs enabled and active</td><td><span class="b n">Not checked</span></td><td><span class="b o">No control</span></td><td>C11 · Planned, no evidence yet</td></tr>
+      <tr><td>11.3.1 Internal vulnerability scans every quarter</td><td><span class="b o">No control</span></td><td><span class="b o">No control</span></td><td>-</td></tr>
+    </table>
+    <div class="sub" style="padding:8px">Showing 5 of 64. Status as of 20 Apr 2027. Each evidence date opens the evidence and its review.</div></div>
+  </div>
+</div>
+<figcaption><b>What an assessor looks for, in one place.</b> Status per requirement and per item, the controls behind it, the date of their proof, failed tests, and every opt-out with its reason and approver. The report states its date, because statuses are live. D. Weber has Read on all three areas and changes nothing. They see the evidence of controls on items they can reach; for a control inherited from an item they cannot reach, they would see only its status and evidence date, unless the Admin gives their OU access to the owning item too. "Compliance" keeps its name in the report because that is the word auditors use.</figcaption></figure>
+
+<h2 id="rules">Rules in one place</h2>
+<table class="doc">
+  <tr><th>Topic</th><th>Rule</th></tr>
+  <tr><td>Who can do what</td><td>Read on Verifications: see requirements and the compliance report. Write: link controls, add controls, write and close requirements, ask for opt-outs, run tests. Approve: also approve opt-outs and review tests. Setting a framework on an item: Admin.</td></tr>
+  <tr><td>Status</td><td>Failing if the newest test of the requirement failed; otherwise the worst of its controls (Failing, Not checked, Met); No control when nothing satisfies it. Never set by hand.</td></tr>
+  <tr><td>Passing down</td><td>Framework and written requirements set on an item apply to every item below. On a parent, each row counts the items below it.</td></tr>
+  <tr><td>Linking controls</td><td>Any control available to the item can satisfy a requirement. Unlinking a Failing control needs approval.</td></tr>
+  <tr><td>Opt-outs</td><td>One requirement per opt-out, with a reason, approved by someone with Approve on Verifications at that item. Covers the item and the items below it. Never a whole framework.</td></tr>
+  <tr><td>Requirement tests</td><td>A failed test makes the requirement Failing on that item even if its controls are Verified, until a retest passes. A passed test alone never makes it Met.</td></tr>
+  <tr><td>Written or library</td><td>A rule for one product: write it on the product. A rule for every product: an Admin adds it to the organization's library and sets it on the root item.</td></tr>
+</table>
+</main>
+</body>
+</html>

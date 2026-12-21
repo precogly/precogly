@@ -76,6 +76,8 @@
   table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
   table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   table.ui tr.grp td { color: var(--muted); }
+  table.ui.open tr:not(:first-child) td:first-child { color: var(--blue); cursor: pointer; }
+  table.ui.open tr:not(:first-child) td:last-child::after { content: "›"; float: right; padding-left: 8px; color: var(--muted); }
   .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
   .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
   .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
@@ -166,7 +168,7 @@
   <div class="body">
     <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans</span></span></div>
     <div class="pghead"><span class="sel">Verification: all ▾</span><span class="sel">Sort: number ▾</span><span class="btn dark ml">+ Control</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Implementation</th><th>Verification</th><th>Satisfies</th><th>Owner</th></tr>
       <tr style="background:#fafafa"><td>C1 TLS enforced on the gateway</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R1 · PCI 4.2.1 · ASVS 9.1.1</td><td>J. Okafor</td></tr>
       <tr><td>C2 Cognito authorizer on every route</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R2 · ASVS 4.1.1</td><td>J. Okafor</td></tr>
@@ -210,7 +212,7 @@
   <div class="body">
     <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans</span></span></div>
     <div class="pghead"><span class="sel">Verification: awaiting review ▾</span><span class="sel">Sort: oldest first ▾</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Verification</th><th>Evidence awaiting review</th><th>Added by</th></tr>
       <tr style="background:#fafafa"><td>C1 TLS enforced on the gateway</td><td><span class="b n">Not checked</span></td><td>The API Gateway custom domain allows only TLS 1.2…</td><td>J. Okafor, 3 Mar</td></tr>
       <tr><td>C6 Customer-managed key with rotation</td><td><span class="b n">Not checked</span></td><td>Rotation is on for the ledger key…</td><td>J. Okafor, 3 Mar</td></tr>
@@ -248,7 +250,7 @@
     <div class="sub" style="margin-top:6px">Quillfin Wallet and Quillfin count these in their roll-up.</div>
   </div>
   <div class="pane">
-    <div class="pghead"><h3 style="font-size:15px">C1 TLS enforced on the gateway</h3><span class="b g">Verified · evidence from 3 Mar 2027</span><span class="btn ml">×</span></div>
+    <div class="pghead"><h3 style="font-size:15px">C1 TLS enforced on the gateway</h3><span class="b g">Verified · evidence from 3 Mar 2027</span><span class="btn ml">Edit ▾</span><span class="btn">×</span></div>
     <h4 style="margin:10px 0 6px;font-size:13px">Latest evidence <span class="b g">Accepted 4 Mar by R. Diaz</span></h4>
     <div class="card" style="font-size:12.5px">The API Gateway custom domain allows only TLS 1.2 and later with the TLS-1-2 security policy. Plain HTTP is not served. <u>wiki › API Gateway TLS policy, 3 Mar</u> ↗ · <u>scans › api.quillfin.example, 3 Mar</u> ↗ · <u>PAY-214</u> ↗</div>
     <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
@@ -299,7 +301,7 @@
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Controls list…</div>
   <div class="pane">
-    <div class="pghead"><h3 style="font-size:15px">C6 Customer-managed key with rotation</h3><span class="b g">Verified · evidence from 9 Mar 2027</span><span class="btn ml">×</span></div>
+    <div class="pghead"><h3 style="font-size:15px">C6 Customer-managed key with rotation</h3><span class="b g">Verified · evidence from 9 Mar 2027</span><span class="btn ml">Edit ▾</span><span class="btn">×</span></div>
     <h4 style="margin:10px 0 6px;font-size:13px">Latest evidence <span class="b g">Accepted 10 Mar by R. Diaz</span></h4>
     <div class="card" style="font-size:12.5px">Rotation re-enabled on ledger-key-02 on 9 Mar. The export shows automatic rotation on both ledger keys. <u>kms › rotation export, 9 Mar</u> ↗ · <u>PAY-231</u> ↗</div>
     <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
@@ -316,7 +318,7 @@
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
     <div class="pghead"><span class="seg"><span class="on">All</span><span>Threats</span><span>Written</span><span>PCI DSS v4.0</span><span>OWASP ASVS</span></span><span class="sub">☐ gaps only</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
       <tr><td><b>R1</b> Mitigate: Plain HTTP accepted</td><td><span class="b v">Threat</span> T1</td><td>C1</td><td><span class="b g">Met</span></td></tr>
       <tr><td><b>R10</b> Mitigate: Storage not encrypted with a customer key</td><td><span class="b v">Threat</span> T12</td><td>C6</td><td><span class="b g">Met</span></td></tr>

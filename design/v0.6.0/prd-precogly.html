@@ -76,6 +76,8 @@
   table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
   table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   table.ui tr.grp td { color: var(--muted); }
+  table.ui.open tr:not(:first-child) td:first-child { color: var(--blue); cursor: pointer; }
+  table.ui.open tr:not(:first-child) td:last-child::after { content: "›"; float: right; padding-left: 8px; color: var(--muted); }
   .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
   .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
   .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
@@ -504,7 +506,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
       <div class="card"><h4>Waiting for my review</h4><div class="stat">3</div><div class="sub">2 threat models · 1 evidence</div></div>
     </div>
     <div class="card" style="padding:4px 8px">
-    <table class="ui">
+    <table class="ui open">
       <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Criticality</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
       <tr class="grp"><td><b style="color:var(--fg)">Harbour Bank</b> <span class="sub">root</span></td><td>Organization</td><td>Harbour Bank</td><td>-</td><td><span class="b n">No threat model</span></td><td>83 / 112 <span class="sub">incl. children</span></td><td>60 met · <span style="color:var(--red)">4 failing</span></td></tr>
       <tr class="grp"><td><b style="color:var(--fg)">Payments</b></td><td>Product line</td><td>Payments</td><td>-</td><td><span class="b n">No threat model</span></td><td>60 / 81 <span class="sub">incl. children</span></td><td>41 met · <span style="color:var(--red)">4 failing</span></td></tr>
@@ -523,7 +525,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
   <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi on">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">VN</span>vikram@harbour-bank.example ▾</span></div>
   <div class="body">
     <div class="pghead"><h3>Risk Register</h3><span class="sel">Scope: Retail ▾</span><span class="sub">☑ include sub-OUs</span><span class="sel">Owner: anyone ▾</span><span class="sel">Residual: all ▾</span><span class="btn ml">Export CSV</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Risk</th><th>Item</th><th>Last assessment</th><th>Inherent</th><th>Residual</th><th>Response</th><th>Owner</th><th>Next review</th></tr>
       <tr><td>Account takeover through SIM swap</td><td>Mobile Banking<div class="sub">Digital channels</div></td><td>Fraud review Q4</td><td><span class="b r">High</span></td><td><span class="b r">High</span></td><td>Share · insurer</td><td>Fraud lead</td><td>28 Feb</td></tr>
       <tr><td>Card data interception</td><td>Card authorization<div class="sub">Payments › Card Issuing</div></td><td>2026 H2 security</td><td><span class="b r">High</span></td><td><span class="b r">High</span></td><td>Reduce · C3, C9</td><td>A. Osei</td><td>15 Jan</td></tr>
@@ -560,7 +562,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
         <tr><td><span class="b n">Not checked</span></td><td>C5 Admin MFA has no accepted evidence</td><td style="text-align:right"><span class="btn">Open control</span></td></tr>
       </table></div>
     <div class="card" style="padding:4px 8px"><div style="padding:8px 4px 2px"><b>Child items (1)</b></div>
-      <table class="ui">
+      <table class="ui open">
         <tr><th>Item</th><th>Type</th><th>Criticality</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
         <tr><td>Card authorization</td><td>System</td><td><span class="b r">Critical</span></td><td><span class="b bl">In review</span></td><td>17 / 21</td><td>12 met · <span style="color:var(--red)">2 failing</span></td></tr>
       </table></div>
@@ -575,7 +577,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
   <div class="body"><div class="row">
     <div class="card" style="flex:1.6;padding:4px 8px">
       <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (2)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
-      <table class="ui">
+      <table class="ui open">
         <tr><th>Threat model</th><th>Status</th><th>Last approved</th></tr>
         <tr style="background:#fafafa"><td><b>Checkout flow</b> <span class="b n">Main</span></td><td><span class="b bl">In review</span></td><td>v3 · 30 Oct · S. Haddad</td></tr>
         <tr><td>Refunds subsystem</td><td><span class="b g">Approved</span></td><td>v2 · 2 Jun · S. Haddad</td></tr>
@@ -810,7 +812,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Risks (3)</span><span>Assessments (2)</span></span><span class="sel">2026 H2 security assessment · In progress ▾</span><span class="sub">Periodic · assessors K. Brandt · triggered by: C9 failing</span><span class="btn dark ml">+ Risk</span></div>
     <div class="row">
-    <div class="card" style="flex:2.4;padding:4px 8px"><table class="ui">
+    <div class="card" style="flex:2.4;padding:4px 8px"><table class="ui open">
       <tr><th>Risk</th><th>Threats</th><th>Method</th><th>Inherent</th><th>Residual</th><th>Target</th><th>Response</th><th>Owner</th></tr>
       <tr><td>Card data interception</td><td>2 in Checkout flow</td><td>Matrix</td><td><span class="b r">High</span></td><td><span class="b r">High</span></td><td><span class="b g">Low</span></td><td>Reduce · C3, C9</td><td>A. Osei</td></tr>
       <tr><td>Key compromise</td><td>1 in Refunds subsystem</td><td>Matrix</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C9</td><td>L. Park</td></tr>
@@ -836,7 +838,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
     <div class="pghead"><span class="seg"><span class="on">All (17)</span><span>Threats (3)</span><span>Written (1)</span><span>PCI DSS v4.0 (9)</span><span>ASVS L2 (4)</span></span><span class="sel">☐ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
       <tr><td><b>R1</b> Use mutual TLS on all partner links</td><td><span class="b bl">Written</span> A. Osei<div class="sub">addresses T7 · Checkout flow</div></td><td>C3 · C9 · C15</td><td><span class="b r">Failing</span></td></tr>
       <tr><td><b>R5</b> Mitigate: API key leaked in logs</td><td><span class="b v">Threat</span> T9 · Checkout flow</td><td>C11</td><td><span class="b n">Not checked</span></td></tr>
@@ -853,7 +855,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
 
     <div class="card" style="margin-top:14px;padding:4px 8px">
       <div style="padding:8px 4px 2px"><b>On a parent: Payments</b> <span class="b o">Product line</span> <span class="sub">· the same view, rolled up from the items below</span></div>
-      <table class="ui">
+      <table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Status across items</th><th>Items</th></tr>
       <tr><td>PCI DSS 3.6.4 Keys rotated at end of cryptoperiod</td><td><span class="b o">Framework</span></td><td><span class="b g">2 met</span> <span class="b r">1 failing</span></td><td>Failing: Card authorization (C9)</td></tr>
       <tr><td>R1 Use mutual TLS on all partner links</td><td><span class="b bl">Written</span></td><td><span class="b r">1 failing</span></td><td>Card authorization</td></tr>
@@ -871,7 +873,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
   <div class="body">
     <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: all ▾</span><span class="sel">Sort: item ▾</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Control</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Item</th><th>Implementation</th><th>Verification</th><th>Satisfies</th><th>Owner</th></tr>
       <tr><td>C3 TLS enforced on the gateway</td><td>Card authorization</td><td>Implemented</td><td><span class="b g">Verified · evidence from 12 Nov 2026</span></td><td>PCI 4.2.1 · ASVS 9.1.1</td><td>Platform team</td></tr>
       <tr><td>C9 Key rotation enforced</td><td>Card authorization</td><td>Implemented</td><td><span class="b r">Failing</span></td><td>PCI 3.6.4</td><td>L. Park</td></tr>
@@ -889,7 +891,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Controls list…</div>
   <div class="pane">
-    <div class="pghead"><h3 style="font-size:15px">C9 Key rotation enforced</h3><span class="b r">Failing</span><span class="btn ml">Copy link</span><span class="btn">×</span></div>
+    <div class="pghead"><h3 style="font-size:15px">C9 Key rotation enforced</h3><span class="b r">Failing</span><span class="btn ml">Edit ▾</span><span class="btn">Copy link</span><span class="btn">×</span></div>
     <div class="kv"><span class="k">Item</span><span>Card authorization</span>
       <span class="k">Implementation</span><span>Implemented · owner L. Park</span>
       <span class="k">Ticket</span><span><u>SEC-412</u> ↗</span>
@@ -905,7 +907,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
     <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
     <div class="sub">9 Dec: evidence failed (S. Haddad) · 2 Dec: evidence accepted · 18 Nov: implemented (L. Park)</div>
   </div></div></div>
-<figcaption><b>New.</b> A control's evidence, newest first, each with its review. "+ Evidence" opens the evidence form (screen 20). The newest reviewed evidence decides the state: C9 is Failing because the 9 Dec review failed, even though older evidence was accepted. Screens 20 to 23 follow this control through one round of evidence.</figcaption></figure>
+<figcaption><b>New.</b> "Edit ▾" opens the same form used to create a control (screens 10 and 11): name, description, category, implementation status, owner, implemented by, effectiveness and ticket. Its menu also holds Reject and Decommission, which need approval once a control is past Proposed or has reviewed evidence (section 2). It needs Write on Threat Models or Verifications on the item that owns the control; on an item that inherits the control, the drawer is read-only. Which requirements it satisfies is edited from the Requirements view. A control's evidence, newest first, each with its review. "+ Evidence" opens the evidence form (screen 20). The newest reviewed evidence decides the state: C9 is Failing because the 9 Dec review failed, even though older evidence was accepted. Screens 20 to 23 follow this control through one round of evidence.</figcaption></figure>
 
 <!-- 17. Plans list -->
 <h3>17. Verifications › Plans <span class="tag new">new</span></h3>
@@ -915,7 +917,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
   <div class="body">
     <div class="pghead"><span class="seg"><span>Requirements</span><span>Controls</span><span class="on">Plans (2)</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">☑ show closed</span><span class="btn dark ml">+ Plan</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Plan</th><th>Type</th><th>Item</th><th>Progress</th><th>Results</th><th>Owner</th><th>Due</th></tr>
       <tr><td><b>Card pentest 2026</b></td><td>Pentest</td><td>Card Issuing</td><td>2 of 5 reviewed</td><td><span class="b r">1 failed</span> <span class="b o">1 exploratory</span></td><td>S. Haddad</td><td>30 Jan</td></tr>
       <tr><td>PCI DSS yearly assessment</td><td>Compliance assessment</td><td>Card Issuing</td><td><span class="sub">no tests yet</span></td><td>-</td><td>R. Iyer</td><td>31 Mar</td></tr>
@@ -957,10 +959,10 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
 <!-- 19. Plan -->
 <h3>19. Plans › One plan and its tests <span class="tag new">new</span></h3>
 <figure class="shot"><div class="app">
-  <div class="crumbs">‹ Card Issuing / Plans / <b>Card pentest 2026</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Close plan</span><span class="btn dark">+ Test</span></span></div>
+  <div class="crumbs">‹ Card Issuing / Plans / <b>Card pentest 2026</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Edit</span><span class="btn">Close plan</span><span class="btn dark">+ Test</span></span></div>
   <div class="body">
     <div class="sub" style="margin-bottom:10px">Owner S. Haddad · due 30 Jan · 2 of 5 reviewed</div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Test</th><th>Item</th><th>Requirements</th><th>Controls</th><th>Recorded by</th><th>Status</th><th>Result</th></tr>
       <tr><td>Key rotation review</td><td>Card authorization</td><td>-</td><td>C9</td><td>L. Park</td><td>Reviewed</td><td><span class="b r">Failed 9 Dec</span></td></tr>
       <tr><td>KMS rotation policy export <span class="sub">retest</span></td><td>Card authorization</td><td>-</td><td>C9</td><td>-</td><td>No result yet</td><td>-</td></tr>
@@ -969,7 +971,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
       <tr><td>Explore the refund API</td><td>Card authorization</td><td colspan="2"><span class="b o">exploratory</span></td><td>L. Park</td><td>Reviewed</td><td>Added threat T14</td></tr>
     </table></div>
   </div>
-</div><figcaption><b>New.</b> Tests have no assignee. To record a result, open a test and add evidence (screen 20); "Recorded by" shows who did, and the review works as in screen 22. A test can cover several requirements and controls of one item; the reviewer records a result for each. A failed control makes that control Failing. A failed requirement makes that requirement Failing even if its controls are Verified. An exploratory test changes no status: the tester adds a threat, or records a failure on a control, for what they found.</figcaption></figure>
+</div><figcaption><b>New.</b> "Edit" changes the plan's name, type, description, owner and due date (Write on Verifications). Tests have no assignee. To record a result, open a test and add evidence (screen 20); "Recorded by" shows who did, and the review works as in screen 22. A test can cover several requirements and controls of one item; the reviewer records a result for each. A failed control makes that control Failing. A failed requirement makes that requirement Failing even if its controls are Verified. An exploratory test changes no status: the tester adds a threat, or records a failure on a control, for what they found.</figcaption></figure>
 
 <!-- 20. Add evidence -->
 <h3>20. Control drawer › + Evidence <span class="tag new">new</span></h3>
@@ -997,7 +999,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
   <div class="body">
     <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: awaiting review ▾</span><span class="sel">Sort: item ▾</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Item</th><th>Verification</th><th>Evidence awaiting review</th><th>Added by</th></tr>
       <tr style="background:#fafafa"><td>C9 Key rotation enforced</td><td>Card authorization</td><td><span class="b r">Failing</span></td><td>Rotation was off on key k-07. I re-enabled it… · plan: Card pentest 2026</td><td>L. Park, 17 Dec</td></tr>
       <tr><td>C5 Admin MFA</td><td>Card Issuing</td><td><span class="b n">Not checked</span></td><td>MFA is required for every admin account…</td><td>R. Iyer, 16 Dec</td></tr>
@@ -1026,7 +1028,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Controls list…</div>
   <div class="pane">
-    <div class="pghead"><h3 style="font-size:15px">C9 Key rotation enforced</h3><span class="b g">Verified · evidence from 17 Dec 2026</span><span class="btn ml">Copy link</span><span class="btn">×</span></div>
+    <div class="pghead"><h3 style="font-size:15px">C9 Key rotation enforced</h3><span class="b g">Verified · evidence from 17 Dec 2026</span><span class="btn ml">Edit ▾</span><span class="btn">Copy link</span><span class="btn">×</span></div>
     <div class="kv"><span class="k">Item</span><span>Card authorization</span>
       <span class="k">Implementation</span><span>Implemented · owner L. Park</span>
       <span class="k">Ticket</span><span><u>SEC-412</u> ↗</span>
@@ -1132,7 +1134,7 @@ so a branch can skip a level. A type can be marked "can contain the same type" s
 <p><b>Install.</b> The organization and the first Admin are created from install settings (organization name and the first Admin's email), not from an open web page, so nobody who reaches a fresh server first can claim it. The first Admin is also a member of the root OU with the Security preset, so they can see and approve work, not only change settings. Install refuses to run again once an organization exists.</p>
 <p><b>Permission check.</b> One function answers <code>level(user, area, portfolio_item)</code>: take the item and its ancestors; find the OUs with
 access to any of them (the owning OU, plus <code>OrgUnitAccess</code>); take the user's memberships in those OUs or in any OU above them; return
-the highest level for the area. Approving also applies the organization's <code>second_approver</code> setting (off · admin-override · strict), and each approval stores how it was given (second-person · self · admin-override, plus the reason). The organization's <code>threat_model_signoff</code> setting (team-attests · security-approves) decides whether Write on Threat Models attests a version or submits it for approval. Creating a control and setting its implementation status need Write on Threat Models or Write on Verifications; requirements, plans, adding evidence and deletion check Verifications, setting frameworks on an item needs Admin, and accepting evidence needs Approve on Verifications (section 2). It replaces the scattered Security Team and team role checks.</p>
+the highest level for the area. Approving also applies the organization's <code>second_approver</code> setting (off · admin-override · strict), and each approval stores how it was given (second-person · self · admin-override, plus the reason). The organization's <code>threat_model_signoff</code> setting (team-attests · security-approves) decides whether Write on Threat Models attests a version or submits it for approval. Creating and editing a control, including its implementation status, need Write on Threat Models or Write on Verifications; requirements, plans, adding evidence and deletion check Verifications, setting frameworks on an item needs Admin, and accepting evidence needs Approve on Verifications (section 2). It replaces the scattered Security Team and team role checks.</p>
 <p><b>Inherited controls.</b> The evidence, comments and Activity of a control are checked against the item that <b>owns</b> it, not the item it is viewed from: the user needs at least Read on Verifications there. The API leaves them out otherwise. Evidence links point to other systems, which apply their own access. Item reports follow the access of the person who generates them.</p>
 <p><b>File downloads need a new endpoint.</b> Today uploaded files are served from <code>/media/</code> only in debug mode, with no permission check, and production has no route for them. v0.6.0 serves reference images through an API endpoint that checks the user's level first (evidence has no files, section 9.4), and stops using the open <code>/media/</code> route.</p>
 

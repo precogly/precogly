@@ -76,6 +76,8 @@
   table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
   table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   table.ui tr.grp td { color: var(--muted); }
+  table.ui.open tr:not(:first-child) td:first-child { color: var(--blue); cursor: pointer; }
+  table.ui.open tr:not(:first-child) td:last-child::after { content: "›"; float: right; padding-left: 8px; color: var(--muted); }
   .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
   .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
   .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
@@ -276,7 +278,7 @@
   <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b n">Draft</span><span class="right"><span class="btn">+ Note</span><span class="btn">Export</span><span class="btn dark">Attest as v1</span></span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">7</span></span><span class="tab">Reports</span></div>
   <div style="padding:10px 12px"><span class="seg"><span>Component View</span><span>By Use Case</span><span class="on">Table View</span></span></div>
-  <div class="body" style="padding-top:0"><div class="card" style="padding:4px 8px"><table class="ui">
+  <div class="body" style="padding-top:0"><div class="card" style="padding:4px 8px"><table class="ui open">
     <tr><th>Threat</th><th>Where</th><th>Severity</th><th>Triage</th><th>Controls</th><th>Requirement</th><th>Status</th></tr>
     <tr><td>T1 Plain HTTP accepted</td><td>API Gateway</td><td><span class="b r">High</span></td><td>Mitigate</td><td>C1 Implemented</td><td>R1</td><td><span class="b a">being addressed</span></td></tr>
     <tr><td>T2 Unauthenticated API calls</td><td>API Gateway</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C2 Implemented</td><td>R2</td><td><span class="b a">being addressed</span></td></tr>
@@ -380,7 +382,7 @@
   <div class="body"><div class="row">
     <div class="card" style="flex:1.6;padding:4px 8px">
       <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (1)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
-      <table class="ui">
+      <table class="ui open">
         <tr><th>Threat model</th><th>Status</th><th>Last version</th></tr>
         <tr style="background:#fafafa"><td><b>Wallet API</b> <span class="b n">Main</span></td><td><span class="b g">Attested v1</span></td><td>v1 · 14 Jan · J. Okafor<div class="sub">reviewed by R. Diaz</div></td></tr>
       </table>
@@ -403,7 +405,7 @@
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
     <div class="pghead"><span class="seg"><span>All</span><span class="on">Threats (5)</span><span>Written (0)</span><span>PCI DSS v4.0</span><span>OWASP ASVS</span></span><span class="sub">☐ gaps only</span><span class="btn dark ml">+ Requirement</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
       <tr><td><b>R1</b> Mitigate: Plain HTTP accepted</td><td><span class="b v">Threat</span> T1 · Wallet API</td><td>C1</td><td><span class="b n">Not checked</span></td></tr>
       <tr><td><b>R2</b> Mitigate: Unauthenticated API calls</td><td><span class="b v">Threat</span> T2 · Wallet API</td><td>C2</td><td><span class="b n">Not checked</span></td></tr>

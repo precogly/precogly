@@ -76,6 +76,8 @@
   table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
   table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   table.ui tr.grp td { color: var(--muted); }
+  table.ui.open tr:not(:first-child) td:first-child { color: var(--blue); cursor: pointer; }
+  table.ui.open tr:not(:first-child) td:last-child::after { content: "›"; float: right; padding-left: 8px; color: var(--muted); }
   .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
   .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
   .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
@@ -203,7 +205,7 @@
   <div class="tabs"><span class="tab on">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
   <div class="body"><div class="card" style="padding:4px 8px">
     <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Business objectives (3)</h4><span class="btn dark ml">+ Objective</span></div>
-    <table class="ui">
+    <table class="ui open">
       <tr><th>Objective</th><th>Criticality</th><th>Owner</th><th>Traced from</th></tr>
       <tr><td><b>Keep the sponsor bank partnership</b><div class="sub">Quillfin issues cards through one sponsor bank. Losing it stops the product.</div></td><td><span class="b r">Critical</span></td><td>M. Chen</td><td>2 risks · 4 threats in Wallet API</td></tr>
       <tr><td><b>Customers can trust their balance</b><div class="sub">Every top-up and payment shows correctly, at once.</div></td><td><span class="b r">Critical</span></td><td>P. Alvarez</td><td>2 risks · 3 threats in Wallet API</td></tr>
@@ -315,7 +317,7 @@
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Risks (3)</span><span>Assessments (1)</span></span><span class="sel">2027 H1 product risk assessment · In progress ▾</span><span class="btn ml">+ Risk</span><span class="btn dark">Conclude</span></div>
     <div class="row">
-    <div class="card" style="flex:2.6;padding:4px 8px"><table class="ui">
+    <div class="card" style="flex:2.6;padding:4px 8px"><table class="ui open">
       <tr><th>Risk</th><th>Threatens</th><th>Threats</th><th>Inherent</th><th>Residual</th><th>Target</th><th>Response</th><th>Owner</th></tr>
       <tr><td>Ledger data exposed</td><td>Sponsor bank</td><td>2 in Wallet API</td><td><span class="b r">Critical</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C10, C6</td><td>M. Chen</td></tr>
       <tr><td>Account takeover through the API</td><td>Balance · Sponsor bank</td><td>2 in Wallet API</td><td><span class="b r">High</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C2, C5</td><td>R. Diaz</td></tr>
@@ -393,7 +395,7 @@
   <div class="body"><div class="row">
     <div class="card" style="flex:1.6;padding:4px 8px">
       <div class="pghead" style="padding:8px 4px"><span class="seg"><span>Risks (3)</span><span class="on">Assessments (1)</span></span><span class="btn dark ml">+ Assessment</span></div>
-      <table class="ui">
+      <table class="ui open">
         <tr><th>Assessment</th><th>Cadence</th><th>Overall</th><th>Conclusion</th><th>Status</th></tr>
         <tr style="background:#fafafa"><td><b>2027 H1 product risk assessment</b><div class="sub">approved 19 Mar · P. Alvarez · next review 15 Sep</div></td><td>Initial</td><td><span class="b a">Medium</span></td><td><span class="b g">Acceptable</span></td><td><span class="b g">Approved</span><div class="sub">1 risk changed since</div></td></tr>
       </table>
@@ -413,7 +415,7 @@
   <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi on">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">MC</span></span></div>
   <div class="body">
     <div class="pghead"><h3>Risk Register</h3><span class="sel">Scope: everything I can reach ▾</span><span class="sel">Owner: anyone ▾</span><span class="sel">Residual: all ▾</span><span class="sel">☐ above target only</span><span class="btn ml">Export CSV</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Risk</th><th>Item</th><th>Threatens</th><th>Inherent</th><th>Residual</th><th>Target</th><th>Response</th><th>Owner</th><th>Last assessed</th></tr>
       <tr><td>Account takeover through the API</td><td>Quillfin Wallet</td><td>Balance · Sponsor bank</td><td><span class="b r">High</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C2, C5</td><td>R. Diaz</td><td>19 Mar · next 15 Sep</td></tr>
       <tr><td>Balances wrong after a ledger failure</td><td>Quillfin Wallet</td><td>Balance</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td>Accept</td><td>P. Alvarez</td><td>19 Mar · next 15 Sep</td></tr>

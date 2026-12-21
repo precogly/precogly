@@ -76,6 +76,8 @@
   table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
   table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   table.ui tr.grp td { color: var(--muted); }
+  table.ui.open tr:not(:first-child) td:first-child { color: var(--blue); cursor: pointer; }
+  table.ui.open tr:not(:first-child) td:last-child::after { content: "›"; float: right; padding-left: 8px; color: var(--muted); }
   .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
   .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
   .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
@@ -189,7 +191,7 @@ $ docker compose -f docker-compose.prod.yml up -d
       <div class="check"><span class="b n">5</span><span><b>Add people</b> <span class="sub">to OUs, with a preset</span></span><span class="btn ml">Open</span></div>
       <div class="check"><span class="b n">6</span><span><b>Choose who signs off</b> <span class="sub">Threat model sign-off: Team attests · Second approver: On, Admin may override</span></span><span class="btn ml">Open</span></div>
     </div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
       <tr><td><b>Quillfin</b> <span class="b o">root</span></td><td>Organization</td><td>Quillfin</td><td><span class="b n">No threat model</span></td><td>-</td><td>-</td></tr>
     </table></div>
@@ -421,7 +423,7 @@ $ docker compose -f docker-compose.prod.yml up -d
   <div class="body">
     <div class="pghead"><h3>Portfolio</h3><span class="sel ml">🔍 Find an item</span></div>
     <div class="check" style="margin-bottom:12px"><span class="b g">✓</span><span><b>Quillfin is set up.</b> <span class="sub">6 of 6 done. Next: open an item and add its first threat model.</span></span><span class="btn ml">Hide</span></div>
-    <div class="card" style="padding:4px 8px"><table class="ui">
+    <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Criticality</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
       <tr><td><b>Quillfin</b> <span class="b o">root</span></td><td>Organization</td><td>Quillfin</td><td>-</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
       <tr><td class="ind1">Quillfin Wallet</td><td>Product</td><td>Engineering</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>

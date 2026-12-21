@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precogly v0.6.0: verification plans</title>
+<style>
+  :root {
+    --fg: #171717; --muted: #737373; --border: #e5e5e5; --soft: #f5f5f5; --bg: #ffffff;
+    --red: #b91c1c; --red-bg: #fee2e2; --amber: #a16207; --amber-bg: #fef3c7;
+    --green: #15803d; --green-bg: #dcfce7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: #fafafa; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px 80px; background: var(--bg); }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  .byline { color: var(--muted); margin-bottom: 18px; }
+  .part { margin: 56px 0 0; padding: 18px 22px; background: var(--fg); color: #fff; border-radius: 10px; }
+  .part h2 { border: 0; margin: 0; padding: 0; color: #fff; }
+  .part p { margin: 4px 0 0; color: #d4d4d4; }
+  .note { background: var(--soft); border-left: 3px solid var(--fg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  table.doc { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+  table.doc th, table.doc td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.doc th { background: var(--soft); font-weight: 600; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  nav.toc { columns: 2; font-size: 14px; background: var(--soft); padding: 14px 20px; border-radius: 10px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 1px 0; }
+  nav.toc a:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .t-cdx { background: var(--blue-bg); color: var(--blue); }
+  .t-pg { background: var(--violet-bg); color: var(--violet); }
+  .t-plat { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+  .new { background: var(--green-bg); color: var(--green); }
+  .chg { background: var(--amber-bg); color: var(--amber); }
+
+  /* ---------- mockups, styled like today's Precogly ---------- */
+  figure.shot { margin: 18px 0 26px; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
+  figure.shot figcaption b { color: var(--fg); }
+  .app { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 13px; }
+  .topnav { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .logo { font-weight: 700; font-size: 16px; margin-right: 18px; }
+  .navi { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .navi.on { background: var(--soft); color: var(--fg); font-weight: 500; }
+  .user { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .crumbs { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+  .crumbs b { color: var(--fg); font-size: 14px; }
+  .crumbs .right { margin-left: auto; display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; background: #fafafa; border-bottom: 1px solid var(--border); }
+  .tab { padding: 9px 14px; color: var(--fg); border: 1px solid transparent; }
+  .tab.on { background: #fff; border: 1px solid var(--fg); border-bottom-color: #fff; font-weight: 600; }
+  .tab .cnt { background: var(--red-bg); color: var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .body { padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .stat { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pghead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pghead h3 { margin: 0; font-size: 18px; }
+  .btn { display: inline-block; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; white-space: nowrap; }
+  .btn.dark { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn.red { color: var(--red); border-color: #fecaca; }
+  .ml { margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 10px; font-size: 12px; }
+  .seg span.on { background: var(--fg); color: #fff; }
+  .sel { display: inline-block; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; background: #fff; }
+  table.ui { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ui tr.grp td { color: var(--muted); }
+  table.ui.open tr:not(:first-child) td:first-child { color: var(--blue); cursor: pointer; }
+  table.ui.open tr:not(:first-child) td:last-child::after { content: "›"; float: right; padding-left: 8px; color: var(--muted); }
+  .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
+  .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
+  .b.g { background: var(--green-bg); color: var(--green); } .b.bl { background: var(--blue-bg); color: var(--blue); }
+  .b.n { background: var(--soft); color: var(--muted); } .b.v { background: var(--violet-bg); color: var(--violet); }
+  .b.o { border: 1px solid var(--border); background: #fff; color: var(--fg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.r { background: #dc2626; } .dot.a { background: #eab308; } .dot.g { background: #16a34a; } .dot.n { background: #a3a3a3; } .dot.bl { background: #2563eb; }
+  .side { display: flex; }
+  .side .menu { width: 190px; padding: 14px 10px; border-right: 1px solid var(--border); }
+  .side .menu div { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .side .menu div.on { background: var(--fg); color: #fff; }
+  .side .content { flex: 1; padding: 16px; }
+  .panel3 { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; border-top: 1px solid var(--border); }
+  .panel3 > div { padding: 12px; border-right: 1px solid var(--border); }
+  .panel3 > div:last-child { border-right: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .item.sel1 { border-color: var(--fg); background: #fafafa; }
+  .chips span { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-size: 11px; margin: 2px 2px 0 0; }
+  .drawer { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .drawer .dim { background: #fafafa; color: var(--muted); padding: 16px; border-right: 1px solid var(--border); }
+  .drawer .pane { padding: 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .check { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .check.block { border-color: #fecaca; background: #fff7f7; }
+  .bar { height: 6px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .dfd { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; }
+  .dfd .zone { position: absolute; border: 1.5px dashed #a3a3a3; border-radius: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 6px; }
+  .dfd .node { position: absolute; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .dfd .edge { position: absolute; height: 0; border-top: 1.5px solid #737373; }
+  .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--soft); font-size: 12.5px; }
+  .heat { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+  .heat i { width: 26px; height: 20px; border-radius: 3px; font-size: 11px; font-style: normal; text-align: center; line-height: 20px; }
+  .cap { margin: 0 0 8px; }
+  h3.group { font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 44px; }
+  .term { background: #171717; color: #e5e5e5; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px 16px; border-radius: 12px; white-space: pre; overflow-x: auto; }
+  .term .c { color: #a3a3a3; } .term .ok { color: #86efac; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .radio.on { border-color: var(--fg); background: #fafafa; }
+</style>
+</head>
+<body>
+<main>
+<h1>Precogly v0.6.0: verification plans</h1>
+<div class="byline">Dec 21, 2026 · Vikram · draft for discussion</div>
+<p>How a team runs a testing engagement, such as a pentest, from start to finish: plan what to test, let an outside tester record results, review them, turn findings into threats, retest, and close the plan. Every screen is a mockup.</p>
+
+<nav class="toc">
+  <a href="#basics"><b>Plans in one page</b></a>
+  <a href="#story"><b>The story</b></a>
+  <a href="#s1">1. Create the plan</a>
+  <a href="#s2">2. Let the outside tester in</a>
+  <a href="#s3">3. The plan and its tests</a>
+  <a href="#s4">4. The tester records a result</a>
+  <a href="#s5">5. Review: one control fails</a>
+  <a href="#s6">6. A finding becomes a threat</a>
+  <a href="#s7">7. Retest after the fix</a>
+  <a href="#s8">8. Close the plan</a>
+  <a href="#rules">Rules in one place</a>
+</nav>
+
+<h2 id="basics">Plans in one page</h2>
+<p>A plan groups the tests of one engagement, such as a pentest, a compliance assessment or a yearly control check. Each test is evidence like any other: someone records what they did and links the proof, and someone else reviews it. The plan adds a scope, an owner, a due date and a view of progress.</p>
+<table class="doc">
+  <tr><th>A test of</th><th>What a failure does</th></tr>
+  <tr><td>A <b>control</b></td><td>The control becomes Failing, and so do its threats and requirements.</td></tr>
+  <tr><td>A <b>requirement</b></td><td>The requirement becomes Failing on that item, even if its controls are Verified: something gets around them.</td></tr>
+  <tr><td>Nothing in particular: <b>exploratory</b></td><td>Nothing by itself. What the tester finds becomes a threat, or a failure recorded on a control.</td></tr>
+</table>
+
+<h2 id="story">The story</h2>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. In May it hires Northgate Security for a pentest of <b>Wallet API</b>, before card volumes double. Since April, the internal route that failed PCI DSS 8.3.1 has been moved behind API Gateway, and C11 (CloudTrail logging) is Implemented but not yet proven.</p>
+<table class="doc">
+  <tr><th>Person</th><th>Role here</th><th>Levels on Wallet API</th></tr>
+  <tr><td>R. Diaz</td><td>Security engineer. Owns the plan and reviews results.</td><td>Security preset · Verifications: Approve</td></tr>
+  <tr><td>K. Ito</td><td>Pentester at Northgate Security. Records results.</td><td>custom · Threat Models: Read · Verifications: Write</td></tr>
+  <tr><td>J. Okafor</td><td>Engineer on the Payments team. Fixes findings and adds threats.</td><td>Engineer preset · Threat Models: Write</td></tr>
+  <tr><td>M. Chen</td><td>CTO and Admin. Gives Northgate access, and takes it away.</td><td>Admin</td></tr>
+</table>
+<table class="doc">
+  <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
+  <tr><td>3 May</td><td>R. Diaz creates the plan; M. Chen gives Northgate access to Wallet API.</td><td>1, 2</td></tr>
+  <tr><td>10 to 14 May</td><td>K. Ito runs the tests and records results.</td><td>3, 4</td></tr>
+  <tr><td>15 May</td><td>R. Diaz reviews: C11 fails. J. Okafor adds the threat K. Ito found.</td><td>5, 6</td></tr>
+  <tr><td>22 May</td><td>C11 is fixed and retested, and passes.</td><td>7</td></tr>
+  <tr><td>24 May</td><td>R. Diaz closes the plan; M. Chen removes Northgate's access.</td><td>8</td></tr>
+</table>
+
+<!-- 1 -->
+<h3 class="group">Plan and access</h3>
+<h3 id="s1">1. Wallet API › Verifications › Plans › New plan</h3>
+<p class="cap">R. Diaz picks what the pentest should check: one requirement to retest, three controls nobody has proven yet, and room to explore.</p>
+<figure class="shot"><div class="app"><div class="drawer" style="grid-template-columns:1fr 3fr">
+  <div class="dim">Wallet API · Plans</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">New plan</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Name *</span><span><span class="sel">Wallet API pentest 2027</span></span>
+      <span class="k">Type</span><span><span class="sel">Pentest ▾</span></span>
+      <span class="k">Covers</span><span>Wallet API</span>
+      <span class="k">Owner · due</span><span><span class="sel">R. Diaz ▾</span> <span class="sel">31 May</span></span>
+      <span class="k">Description</span><span class="sub">Grey-box test by Northgate Security. Rules of engagement: wiki › Northgate pentest 2027 ↗</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">What to test</h4>
+    <div class="pghead"><span class="sel" style="min-width:240px;color:var(--muted)">🔍 Find a requirement or control</span><span class="sub">☐ Not verified only</span></div>
+    <table class="ui">
+      <tr><th></th><th>Requirement and its controls</th><th>Status</th></tr>
+      <tr><td style="white-space:nowrap">▾ ☑</td><td><b>PCI DSS 8.3.1</b> Strong authentication for users</td><td><span class="b r">Failing</span> <span class="sub">test failed 12 Apr</span></td></tr>
+      <tr><td></td><td style="padding-left:28px">☐ C2 Cognito authorizer on every route</td><td><span class="b g">Verified</span></td></tr>
+      <tr><td style="white-space:nowrap">▾ ☐</td><td><b>PCI DSS 10.2.1</b> Audit logs enabled and active</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td></td><td style="padding-left:28px">☑ C11 CloudTrail logging for all API activity</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td style="white-space:nowrap">▾ ☐</td><td><b>R7</b> Mitigate: Bucket publicly readable</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td></td><td style="padding-left:28px">☑ C8 Block public access on buckets</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td style="white-space:nowrap">▾ ☐</td><td><b>R8</b> Mitigate: Bucket not encrypted with KMS</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td></td><td style="padding-left:28px">☑ C9 Bucket encryption with KMS</td><td><span class="b n">Not checked</span></td></tr>
+      <tr class="grp"><td>▸</td><td colspan="2">Controls with no requirement (1)</td></tr>
+    </table>
+    <div class="check" style="margin-top:10px"><span>☑ Add an exploratory test: <span class="sel">Explore the refund export</span></span></div>
+    <div style="margin-top:12px"><span class="btn dark">Create plan with 5 tests</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Start from what is not proven.</b> Ticking 8.3.1 tests the requirement itself: the retest the April failure asked for. Its control C2 is already Verified, so it is not ticked. Ticking C8, C9 and C11 tests those controls. The exploratory test has no target: it is the tester's time to look for what nobody listed. Each tick becomes one test, and nothing is assigned: whoever runs a test records it. Creating a plan needs Write on Verifications.</figcaption></figure>
+
+<!-- 2 -->
+<h3 id="s2">2. Let the outside tester in</h3>
+<p class="cap">M. Chen adds an OU for Northgate, gives it access to Wallet API only, and adds K. Ito with custom levels.</p>
+<figure class="shot"><div class="app">
+  <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div class="on">People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><h3 style="font-size:15px">Add member</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Email *</span><span><span class="sel" style="min-width:200px">k.ito@northgate.example</span></span>
+      <span class="k">OU</span><span><span class="sel">Northgate pentest ▾</span> <span class="sub">no type · access to Wallet API, given by M. Chen 3 May</span></span>
+      <span class="k">Preset</span><span><span class="sel">custom ▾</span></span>
+      <span class="k">Levels</span><span>Threat Models: <b>Read</b> · Risk Assessments: <b>Invisible</b> · Verifications: <b>Write</b></span></div>
+    <div style="margin-top:12px"><span class="btn dark">Add member</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</div>
+<figcaption><b>Write, not Approve.</b> With Write on Verifications, K. Ito can record results on Wallet API's tests and add evidence, but cannot accept it: a Quillfin person reviews every result. Read on Threat Models lets K. Ito see the threat model to aim the tests, without changing it. Northgate sees only Wallet API, because its OU has access to nothing else. If a firm should not have an account at all, someone at Quillfin records its results instead, with a link to its report; the plan then shows who recorded each one.</figcaption></figure>
+
+<!-- 3 -->
+<h3 class="group">Testing and review</h3>
+<h3 id="s3">3. Plans › Wallet API pentest 2027</h3>
+<p class="cap">Mid-test. K. Ito has recorded three results; nothing is reviewed yet.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / Plans / <b>Wallet API pentest 2027</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Edit</span><span class="btn" style="opacity:.45">Close plan</span><span class="btn dark">+ Test</span></span></div>
+  <div class="body">
+    <div class="sub" style="margin-bottom:10px">Owner R. Diaz · due 31 May · 0 of 5 reviewed · 3 awaiting review</div>
+    <div class="card" style="padding:4px 8px"><table class="ui open">
+      <tr><th>Test</th><th>Requirements</th><th>Controls</th><th>Recorded by</th><th>Status</th><th>Result</th></tr>
+      <tr><td>Strong authentication for users <span class="sub">retest</span></td><td>PCI DSS 8.3.1</td><td>-</td><td>K. Ito</td><td>Awaiting review</td><td>-</td></tr>
+      <tr><td>Block public access on buckets</td><td>-</td><td>C8</td><td>K. Ito</td><td>Awaiting review</td><td>-</td></tr>
+      <tr><td>Bucket encryption with KMS</td><td>-</td><td>C9</td><td>-</td><td>No result yet</td><td>-</td></tr>
+      <tr><td>CloudTrail logging for all API activity</td><td>-</td><td>C11</td><td>K. Ito</td><td>Awaiting review</td><td>-</td></tr>
+      <tr><td>Explore the refund export</td><td colspan="2"><span class="b o">exploratory</span></td><td>-</td><td>No result yet</td><td>-</td></tr>
+    </table></div>
+  </div>
+</div>
+<figcaption><b>Progress at a glance.</b> Each row is one test, named after what it covers. "Recorded by" fills in when someone adds a result; until a reviewer acts, a result changes nothing. The plan cannot be closed while tests are open. "+ Test" adds a test later, such as a retest.</figcaption></figure>
+
+<!-- 4 -->
+<h3 id="s4">4. The tester records a result</h3>
+<p class="cap">K. Ito opens the C11 test and records what they did, with a link to the finding in Northgate's report.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API pentest 2027…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">CloudTrail logging for all API activity</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Tests</span><span>C11 CloudTrail logging for all API activity <span class="sub">· satisfies PCI DSS 10.2.1</span></span>
+      <span class="k">Control</span><span class="sub">Every call to the Wallet API's AWS resources is logged to CloudTrail, including reads and writes on the data buckets.</span></div>
+    <div style="margin-top:10px" class="sub">What this shows</div>
+    <div class="card" style="font-size:12.5px">Management events are logged. Data events are not enabled for the exports bucket: we downloaded three refund files and none of the reads appears in CloudTrail.</div>
+    <div style="margin-top:10px" class="sub">Links</div>
+    <div style="font-size:12.5px">northgate › report NG-2027-114, finding 3 ↗ · cloudtrail › trail settings, 12 May ↗ <span class="btn">+ Link</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Record result</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>A test is filled in like any evidence:</b> a few words and links to where the proof lives. Northgate's report stays in Northgate's system; Precogly keeps the link. K. Ito says what they saw; whether the control passes is the reviewer's call. Until it is reviewed, K. Ito can still edit it.</figcaption></figure>
+
+<!-- 5 -->
+<h3 id="s5">5. Review: one control fails</h3>
+<p class="cap">R. Diaz reviews the results. Three pass; C11 does not log the bucket reads, so it fails.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / Plans / <b>Wallet API pentest 2027</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Edit</span><span class="btn" style="opacity:.45">Close plan</span><span class="btn dark">+ Test</span></span></div>
+  <div class="body">
+    <div class="sub" style="margin-bottom:10px">Owner R. Diaz · due 31 May · 5 of 5 reviewed</div>
+    <div class="card" style="padding:4px 8px"><table class="ui open">
+      <tr><th>Test</th><th>Requirements</th><th>Controls</th><th>Recorded by</th><th>Status</th><th>Result</th></tr>
+      <tr><td>Strong authentication for users <span class="sub">retest</span></td><td>PCI DSS 8.3.1</td><td>-</td><td>K. Ito</td><td>Reviewed</td><td><span class="b g">Passed 15 May</span></td></tr>
+      <tr><td>Block public access on buckets</td><td>-</td><td>C8</td><td>K. Ito</td><td>Reviewed</td><td><span class="b g">Passed 15 May</span></td></tr>
+      <tr><td>Bucket encryption with KMS</td><td>-</td><td>C9</td><td>K. Ito</td><td>Reviewed</td><td><span class="b g">Passed 15 May</span></td></tr>
+      <tr><td>CloudTrail logging for all API activity</td><td>-</td><td>C11</td><td>K. Ito</td><td>Reviewed</td><td><span class="b r">Failed 15 May</span><div class="sub">"No data events on the exports bucket"</div></td></tr>
+      <tr><td>Explore the refund export</td><td colspan="2"><span class="b o">exploratory</span></td><td>K. Ito</td><td>Reviewed</td><td>Added threat T15</td></tr>
+    </table></div>
+    <div class="card" style="margin-top:10px"><h4>What changed</h4>
+      <div class="sub"><span class="b g">Met</span> PCI DSS 8.3.1: the retest passed and C2 is Verified · <span class="b g">Verified</span> C8, C9 · <span class="b r">Failing</span> C11, and with it PCI DSS 10.2.1</div></div>
+  </div>
+</div>
+<figcaption><b>Each result moves the status by itself.</b> The passed retest clears the April failure, so 8.3.1 is Met again. C8 and C9 are Verified from their tests, dated 14 May, when K. Ito added the evidence. C11 is Failing, and 10.2.1 with it, until a new review passes. Reviewing needs Approve on Verifications; R. Diaz is a second person, so the plan records each review that way. A failure stays in the plan and in C11's Activity: it never disappears.</figcaption></figure>
+
+<!-- 6 -->
+<h3 id="s6">6. A finding becomes a threat</h3>
+<p class="cap">K. Ito's exploratory test found something no test covered. K. Ito cannot change the threat model, so J. Okafor adds the threat.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b a">Attested, changed since</span><span class="right"><span class="btn">+ Note</span><span class="btn dark">Attest as v3</span></span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">13</span></span><span class="tab">Reports</span></div>
+  <div class="body"><div class="row">
+    <div class="card"><h4>Exploratory result <span class="sub">· K. Ito, 14 May</span></h4>
+      <div class="sub">Refund files are shared with the payouts partner through pre-signed links that are valid for 7 days, and links in old emails still open files. Report NG-2027-114, finding 5 ↗</div></div>
+    <div class="card" style="flex:1.3"><h4>Add threat <span class="sub">· Custom</span></h4>
+      <div class="kv"><span class="k">Name *</span><span>T15 Refund file links outlive their use</span>
+        <span class="k">Where</span><span>Exports bucket</span>
+        <span class="k">Severity</span><span>likelihood <span class="sel">medium ▾</span> × impact <span class="sel">major ▾</span> = <span class="b a">Medium</span></span>
+        <span class="k">Triage</span><span><span class="sel">Mitigate ▾</span></span></div>
+      <div class="check" style="margin-top:8px">ⓘ <span class="sub">Saves a requirement for T15. J. Okafor adds a note: "Pentest 2027, finding 5".</span></div></div>
+  </div></div>
+</div>
+<figcaption><b>An exploratory test changes no status on its own.</b> What it finds goes where it belongs: a new way to attack the system is a threat in the threat model, with its own triage, controls and requirement. A failure of an existing control would instead be recorded on that control's test. When reviewing, R. Diaz notes the threat on the exploratory test, so the plan shows "Added threat T15". T15 joins the working copy and goes into v3 when the team next attests.</figcaption></figure>
+
+<!-- 7 -->
+<h3 class="group">Retest and close</h3>
+<h3 id="s7">7. Retest after the fix</h3>
+<p class="cap">J. Okafor turns on CloudTrail data events for the exports bucket. R. Diaz adds a retest; K. Ito runs it, and it passes.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API pentest 2027…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">CloudTrail logging for all API activity</h3><span class="b n">retest</span><span class="b n">awaiting review</span><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Tests</span><span>C11 CloudTrail logging for all API activity</span>
+      <span class="k">Evidence</span><span class="sub">K. Ito, 22 May: Data events are now on for the exports bucket. We read two refund files at 10:41 and 10:43; both reads appear in CloudTrail within five minutes. cloudtrail › event history export, 22 May ↗</span>
+      <span class="k">Reviewer</span><span>R. Diaz <span class="sub">(Approve on Verifications)</span></span></div>
+    <table class="ui" style="margin-top:10px">
+      <tr><th>Covers</th><th>Result</th></tr>
+      <tr><td>C11 CloudTrail logging for all API activity</td><td><span class="b g">◉ Passed</span> <span class="sub">○ Failed</span></td></tr>
+    </table>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">C11 becomes <b>Verified · evidence from 22 May 2027</b>. PCI DSS 10.2.1, its only control, becomes Met.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Record results</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>A retest is just another test.</b> "+ Test" on the plan adds it, aimed at C11 again. The newest reviewed evidence decides, so this pass replaces the 15 May failure as C11's state, while the failure stays in the history. C11 is Implemented, so a pass makes it Verified.</figcaption></figure>
+
+<!-- 8 -->
+<h3 id="s8">8. Close the plan</h3>
+<p class="cap">Every test is reviewed, so R. Diaz closes the plan. M. Chen then removes Northgate's access.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / Verifications / <b>Plans</b></div>
+  <div class="body"><div class="row">
+    <div class="card" style="flex:1.6;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><span class="sel">☑ show closed</span><span class="btn dark ml">+ Plan</span></div>
+      <table class="ui open">
+        <tr><th>Plan</th><th>Type</th><th>Progress</th><th>Results</th><th>Owner</th><th>Due</th></tr>
+        <tr class="grp"><td>Wallet API pentest 2027</td><td>Pentest</td><td>6 of 6 reviewed</td><td><span class="b g">4 passed</span> <span class="b r">1 failed</span> <span class="b o">1 exploratory</span></td><td>R. Diaz</td><td>closed 24 May</td></tr>
+      </table>
+    </div>
+    <div class="card"><h4>Close plan</h4>
+      <div class="sub">6 of 6 tests reviewed · 1 failure, retested and passed · 1 threat added (T15)</div>
+      <div style="margin-top:10px" class="sub">After closing, M. Chen removes the Northgate pentest OU's access to Wallet API. K. Ito's results stay, with their name on them.</div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>Closed, not deleted.</b> A plan can close only when every test is reviewed or removed, and a plan with reviewed tests cannot be deleted, so the engagement stays as a record: what was tested, by whom, what failed and how it was fixed. The item report lists it with its results for auditors. Removing Northgate's access is an OU access change, recorded like any other. For next year, R. Diaz creates a new plan; Precogly does not copy plans in v0.6.0.</figcaption></figure>
+
+<h2 id="rules">Rules in one place</h2>
+<table class="doc">
+  <tr><th>Topic</th><th>Rule</th></tr>
+  <tr><td>Who can do what</td><td>Write on Verifications: create a plan, add tests, record results. Approve on Verifications: also review results. Closing a plan: Write on Verifications.</td></tr>
+  <tr><td>Scope</td><td>A plan covers its item and the items below it. A test aims at requirements and controls of one item; an inherited control is tested on the item that owns it.</td></tr>
+  <tr><td>Tests</td><td>One per tick when the plan is made; more with "+ Test". No assignee and no due date per test: whoever runs it records it.</td></tr>
+  <tr><td>Results</td><td>A reviewer records Passed or Failed for each requirement and control a test covers. A failed control is Failing; a failed requirement is Failing even if its controls are Verified. Exploratory tests change no status.</td></tr>
+  <tr><td>Outside testers</td><td>An OU with access to the items in scope, and Write on Verifications: they record, a Quillfin person reviews. Or no account, and someone at Quillfin records their results with a link to the report.</td></tr>
+  <tr><td>Closing</td><td>Only when every test is reviewed or removed. A plan with reviewed tests is closed, never deleted.</td></tr>
+</table>
+</main>
+</body>
+</html>

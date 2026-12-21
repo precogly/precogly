@@ -76,6 +76,8 @@
   table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
   table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   table.ui tr.grp td { color: var(--muted); }
+  table.ui.open tr:not(:first-child) td:first-child { color: var(--blue); cursor: pointer; }
+  table.ui.open tr:not(:first-child) td:last-child::after { content: "›"; float: right; padding-left: 8px; color: var(--muted); }
   .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
   .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
   .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
@@ -319,7 +321,7 @@
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Wallet API · Verifications › Requirements…</div>
   <div class="pane">
-    <div class="pghead"><h3 style="font-size:15px">R5 Mitigate: Ledger not encrypted with a customer key</h3><span class="btn ml">×</span></div>
+    <div class="pghead"><h3 style="font-size:15px">R5 Mitigate: Ledger not encrypted with a customer key</h3><span class="btn ml">Edit</span><span class="btn">×</span></div>
     <div class="kv"><span class="k">Source</span><span>Created from threat T6 · Wallet API <span class="sub">(T6 was deleted on 10 Feb)</span></span>
       <span class="k">Controls</span><span>C6</span>
       <span class="k">Status</span><span><span class="b n">Not checked</span></span></div>
@@ -327,7 +329,7 @@
     <div class="card" style="font-size:12.5px">Replaced by R10 after the ledger moved to Aurora.</div>
     <div style="margin-top:12px"><span class="btn dark">Close</span> <span class="btn">Cancel</span></div>
   </div></div></div>
-<figcaption><b>Closing needs Write on Verifications and a reason.</b> A closed requirement is left out of counts and shows only with "show closed". J. Okafor could instead have kept R5 and pointed it at T12; requirements from threats are ordinary requirements once saved.</figcaption></figure>
+<figcaption><b>Closing needs Write on Verifications and a reason.</b> "Edit", with the same level, changes the requirement's name, text, controls, owner, priority and acceptance criteria. A closed requirement is left out of counts and shows only with "show closed". J. Okafor could instead have kept R5 and pointed it at T12; requirements from threats are ordinary requirements once saved.</figcaption></figure>
 
 <!-- 8 -->
 <h3 class="group">Sign off when it matters</h3>
@@ -410,7 +412,7 @@
   <div class="body"><div class="row">
     <div class="card" style="flex:1.6;padding:4px 8px">
       <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (1)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
-      <table class="ui">
+      <table class="ui open">
         <tr><th>Threat model</th><th>Status</th><th>Last version</th></tr>
         <tr style="background:#fafafa"><td><b>Wallet API</b> <span class="b n">Main</span></td><td><span class="b a">Attested, changed since</span></td><td>v2 · 20 Feb · J. Okafor<div class="sub">reviewed by R. Diaz</div></td></tr>
       </table>
