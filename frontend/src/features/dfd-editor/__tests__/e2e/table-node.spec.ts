@@ -522,15 +522,19 @@ test('merges a selection into one cell that spans its tracks', async ({ page }) 
 })
 
 test('merging keeps the anchor text and discards the rest, undo restores it', async ({ page }) => {
+  await page.clock.install()
   await insertTable(page, 3, 3)
   await cell(page, 0, 0).click()
 
   await cell(page, 0, 0).dblclick()
+  await expect(cell(page, 0, 0).locator('textarea')).toBeFocused()
   await page.keyboard.type('Navigation Apps')
   await page.keyboard.press('Escape')
   await cell(page, 0, 1).dblclick()
+  await expect(cell(page, 0, 1).locator('textarea')).toBeFocused()
   await page.keyboard.type('discard me')
   await page.keyboard.press('Escape')
+  await expect(cell(page, 0, 1)).toContainText('discard me')
 
   await dragSelect(page, [0, 0], [0, 1])
   await cellMenu(page, 0, 0, 'Merge cells')
@@ -539,7 +543,8 @@ test('merging keeps the anchor text and discards the rest, undo restores it', as
   await expect(cell(page, 0, 0)).toContainText('Navigation Apps')
   await expect(page.locator('[data-table-cell]')).toHaveCount(8)
 
-  // Unlike Excel and Sheets, where the discarded text is gone for good.
+  // Expiring the two-second insertion highlight must not consume an undo step.
+  await page.clock.fastForward(2_100)
   await page.keyboard.press('Control+z')
   await expect(page.locator('[data-table-cell]')).toHaveCount(9)
   await expect(cell(page, 0, 1)).toContainText('discard me')

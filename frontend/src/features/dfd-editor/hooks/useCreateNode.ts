@@ -44,12 +44,14 @@ export function useCreateNode(notationStyle: DFDNotationStyle) {
 
       const id = `${type}-${Date.now()}`
 
-      const data: Record<string, unknown> = { ...defaultData[type], isNewlyInserted: true }
+      const data: Record<string, unknown> = { ...defaultData[type] }
       if (type === 'table') {
         Object.assign(
           data,
           createDefaultTableData(options?.tableSize?.columns, options?.tableSize?.rows)
         )
+      } else {
+        data.isNewlyInserted = true
       }
       if (options?.label) data.label = options.label
       if (options?.technology && 'technology' in data) data.technology = options.technology
@@ -64,6 +66,9 @@ export function useCreateNode(notationStyle: DFDNotationStyle) {
         data,
         ...(type === 'table' ? {} : { style: { width: nodeSize.width, height: nodeSize.height } }),
       })
+
+      // Tables have no insertion highlight. Clearing one would add a spurious undo step.
+      if (!data.isNewlyInserted) return id
 
       setTimeout(() => {
         setNodes((currentNodes) =>
