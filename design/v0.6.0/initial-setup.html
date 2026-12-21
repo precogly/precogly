@@ -140,7 +140,7 @@
   <a href="#f1-s8">8. Portfolio tree</a>
   <a href="#f1-s9">9. OU access</a>
   <a href="#f1-s10">10. People and access</a>
-  <a href="#f1-s11">11. Sign-off and Second approver</a>
+  <a href="#f1-s11">11. Organization settings</a>
   <a href="#f1-s12">12. Setup done</a>
   <a href="#f1-notes">Open questions</a>
 </nav>
@@ -155,7 +155,7 @@
   <tr><td>4</td><td>Build the portfolio tree: name its levels, then add the items, with an owning OU and frameworks for each.</td><td>6 to 8</td></tr>
   <tr><td>5</td><td>Give other OUs access to items they work on but do not own.</td><td>9</td></tr>
   <tr><td>6</td><td>Add people to OUs, with a preset for their levels.</td><td>10</td></tr>
-  <tr><td>7</td><td>Keep Threat model sign-off on "Team attests", and set Second approver to Off.</td><td>11</td></tr>
+  <tr><td>7</td><td>Keep Threat model sign-off on "Team attests" and Risk Assessments on, and set Second approver to Off.</td><td>11</td></tr>
 </table>
 <p>Every step is optional. The root item can hold threat models from the first sign-in, so a team can start modeling and build the trees later.</p>
 
@@ -189,7 +189,7 @@ $ docker compose -f docker-compose.prod.yml up -d
       <div class="check"><span class="b n">3</span><span><b>Build the portfolio tree</b> <span class="sub">your products and systems, each with an owner</span></span><span class="btn ml">Open</span></div>
       <div class="check"><span class="b n">4</span><span><b>Give OUs access</b> <span class="sub">only for teams that work on items they do not own</span></span><span class="btn ml">Open</span></div>
       <div class="check"><span class="b n">5</span><span><b>Add people</b> <span class="sub">to OUs, with a preset</span></span><span class="btn ml">Open</span></div>
-      <div class="check"><span class="b n">6</span><span><b>Choose who signs off</b> <span class="sub">Threat model sign-off: Team attests · Second approver: On, Admin may override</span></span><span class="btn ml">Open</span></div>
+      <div class="check"><span class="b n">6</span><span><b>Choose organization settings</b> <span class="sub">Threat model sign-off: Team attests · Second approver: On, Admin may override · Risk Assessments: on</span></span><span class="btn ml">Open</span></div>
     </div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
@@ -391,9 +391,9 @@ $ docker compose -f docker-compose.prod.yml up -d
 <figcaption><b>People and access.</b> One row per membership, with a Status column for invitations. R. Diaz is in the root OU, so their levels apply to every item. Changing any level cell makes the preset "custom". The Admin setting is a separate tick on the person, shown as a badge; install gave it to M. Chen. People who sign up on their own see nothing until an Admin adds them.</figcaption></figure>
 
 <!-- ===================== STEP 7 ===================== -->
-<h3 class="group">Step 7: Choose who signs off</h3>
+<h3 class="group">Step 7: Organization settings</h3>
 
-<h3 id="f1-s11">11. Settings › Organization: sign-off and Second approver</h3>
+<h3 id="f1-s11">11. Settings › Organization</h3>
 <p class="cap">Teams sign off their own threat models. Quillfin has one security engineer, so the Admin also lets people approve their own evidence and other decisions.</p>
 <figure class="shot"><div class="app">
   <div class="side"><div class="menu"><div>Profile</div><div class="on">Organization</div><div>OU tree</div><div>Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
@@ -408,10 +408,12 @@ $ docker compose -f docker-compose.prod.yml up -d
     <div class="radio">○ <b>On, Admin may override</b> <span class="sub">· A second person approves; an Admin can approve their own with a written reason. Most teams.</span></div>
     <div class="radio">○ <b>Strict</b> <span class="sub">· Always a second person. Banks and other regulated companies.</span></div>
     <div class="check" style="margin-top:10px">ⓘ <span class="sub">Every approval still records how it was given. With Off, R. Diaz accepting evidence they added themselves shows as "self-approved", so an auditor can see it.</span></div>
+    <h4 style="margin:14px 0 4px;font-size:13px">Risk Assessments</h4>
+    <div class="radio on">☑ <b>On</b> <span class="sub">· Risk assessments, risks and the Risk Register. Turn off if Quillfin assesses risk elsewhere: the Risk Assessments tab and the Risk Register menu disappear, and nothing is deleted.</span></div>
     <div style="margin-top:10px"><span class="btn dark">Save</span> <span class="sub">&nbsp;Last change: M. Chen, 19 Dec</span></div>
   </div></div></div>
 </div>
-<figcaption><b>Two settings.</b> Threat model sign-off defaults to "Team attests": the team that builds a system owns its model, so security is not blamed for slow approvals or for models it did not write. Second approver defaults to "On, Admin may override"; a team of one changes it here, and turns it on later, when a second security person joins.</figcaption></figure>
+<figcaption><b>Three settings.</b> Threat model sign-off defaults to "Team attests": the team that builds a system owns its model, so security is not blamed for slow approvals or for models it did not write. Second approver defaults to "On, Admin may override"; a team of one changes it here, and turns it on later, when a second security person joins. Risk Assessments is on by default; Quillfin keeps it, because it assesses its products in Precogly.</figcaption></figure>
 
 <!-- ===================== DONE ===================== -->
 <h3 class="group">Done</h3>
