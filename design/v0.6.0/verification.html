@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precogly v0.6.0: verifying controls</title>
+<style>
+  :root {
+    --fg: #171717; --muted: #737373; --border: #e5e5e5; --soft: #f5f5f5; --bg: #ffffff;
+    --red: #b91c1c; --red-bg: #fee2e2; --amber: #a16207; --amber-bg: #fef3c7;
+    --green: #15803d; --green-bg: #dcfce7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: #fafafa; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px 80px; background: var(--bg); }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  .byline { color: var(--muted); margin-bottom: 18px; }
+  .part { margin: 56px 0 0; padding: 18px 22px; background: var(--fg); color: #fff; border-radius: 10px; }
+  .part h2 { border: 0; margin: 0; padding: 0; color: #fff; }
+  .part p { margin: 4px 0 0; color: #d4d4d4; }
+  .note { background: var(--soft); border-left: 3px solid var(--fg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  table.doc { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+  table.doc th, table.doc td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.doc th { background: var(--soft); font-weight: 600; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  nav.toc { columns: 2; font-size: 14px; background: var(--soft); padding: 14px 20px; border-radius: 10px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 1px 0; }
+  nav.toc a:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .t-cdx { background: var(--blue-bg); color: var(--blue); }
+  .t-pg { background: var(--violet-bg); color: var(--violet); }
+  .t-plat { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+  .new { background: var(--green-bg); color: var(--green); }
+  .chg { background: var(--amber-bg); color: var(--amber); }
+
+  /* ---------- mockups, styled like today's Precogly ---------- */
+  figure.shot { margin: 18px 0 26px; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
+  figure.shot figcaption b { color: var(--fg); }
+  .app { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 13px; }
+  .topnav { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .logo { font-weight: 700; font-size: 16px; margin-right: 18px; }
+  .navi { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .navi.on { background: var(--soft); color: var(--fg); font-weight: 500; }
+  .user { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .crumbs { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+  .crumbs b { color: var(--fg); font-size: 14px; }
+  .crumbs .right { margin-left: auto; display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; background: #fafafa; border-bottom: 1px solid var(--border); }
+  .tab { padding: 9px 14px; color: var(--fg); border: 1px solid transparent; }
+  .tab.on { background: #fff; border: 1px solid var(--fg); border-bottom-color: #fff; font-weight: 600; }
+  .tab .cnt { background: var(--red-bg); color: var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .body { padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .stat { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pghead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pghead h3 { margin: 0; font-size: 18px; }
+  .btn { display: inline-block; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; white-space: nowrap; }
+  .btn.dark { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn.red { color: var(--red); border-color: #fecaca; }
+  .ml { margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 10px; font-size: 12px; }
+  .seg span.on { background: var(--fg); color: #fff; }
+  .sel { display: inline-block; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; background: #fff; }
+  table.ui { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ui tr.grp td { color: var(--muted); }
+  .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
+  .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
+  .b.g { background: var(--green-bg); color: var(--green); } .b.bl { background: var(--blue-bg); color: var(--blue); }
+  .b.n { background: var(--soft); color: var(--muted); } .b.v { background: var(--violet-bg); color: var(--violet); }
+  .b.o { border: 1px solid var(--border); background: #fff; color: var(--fg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.r { background: #dc2626; } .dot.a { background: #eab308; } .dot.g { background: #16a34a; } .dot.n { background: #a3a3a3; } .dot.bl { background: #2563eb; }
+  .side { display: flex; }
+  .side .menu { width: 190px; padding: 14px 10px; border-right: 1px solid var(--border); }
+  .side .menu div { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .side .menu div.on { background: var(--fg); color: #fff; }
+  .side .content { flex: 1; padding: 16px; }
+  .panel3 { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; border-top: 1px solid var(--border); }
+  .panel3 > div { padding: 12px; border-right: 1px solid var(--border); }
+  .panel3 > div:last-child { border-right: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .item.sel1 { border-color: var(--fg); background: #fafafa; }
+  .chips span { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-size: 11px; margin: 2px 2px 0 0; }
+  .drawer { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .drawer .dim { background: #fafafa; color: var(--muted); padding: 16px; border-right: 1px solid var(--border); }
+  .drawer .pane { padding: 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .check { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .check.block { border-color: #fecaca; background: #fff7f7; }
+  .bar { height: 6px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .dfd { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; }
+  .dfd .zone { position: absolute; border: 1.5px dashed #a3a3a3; border-radius: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 6px; }
+  .dfd .node { position: absolute; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .dfd .edge { position: absolute; height: 0; border-top: 1.5px solid #737373; }
+  .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--soft); font-size: 12.5px; }
+  .heat { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+  .heat i { width: 26px; height: 20px; border-radius: 3px; font-size: 11px; font-style: normal; text-align: center; line-height: 20px; }
+  .cap { margin: 0 0 8px; }
+  h3.group { font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 44px; }
+  .term { background: #171717; color: #e5e5e5; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px 16px; border-radius: 12px; white-space: pre; overflow-x: auto; }
+  .term .c { color: #a3a3a3; } .term .ok { color: #86efac; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .radio.on { border-color: var(--fg); background: #fafafa; }
+</style>
+</head>
+<body>
+<main>
+<h1>Precogly v0.6.0: verifying controls</h1>
+<div class="byline">Dec 19, 2026 · Vikram · draft for discussion</div>
+<p>How a team proves its controls work: evidence added by whoever has it, reviewed by someone else, with a date that shows how fresh the proof is. Every screen is a mockup.</p>
+
+<nav class="toc">
+  <a href="#story"><b>The story</b></a>
+  <a href="#s1">1. The item's controls</a>
+  <a href="#s2">2. Add evidence</a>
+  <a href="#s3">3. Find what to review</a>
+  <a href="#s4">4. Review and accept</a>
+  <a href="#s5">5. Verified, and what it changes</a>
+  <a href="#s6">6. Record a failure</a>
+  <a href="#s7">7. What a failure changes</a>
+  <a href="#s8">8. Fix and prove again</a>
+  <a href="#s9">9. Requirements, met and not</a>
+  <a href="#rules">Rules in one place</a>
+</nav>
+
+<h2 id="story">The story</h2>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. Its system <b>Wallet API</b>, owned by the Payments team, has nine controls, chosen in its threat model. Each control belongs to Wallet API itself, not to the threat model. Several are already Implemented, but none is proven yet, so all show <b>Not checked</b>.</p>
+<table class="doc">
+  <tr><th>Person</th><th>Role here</th><th>Levels on Wallet API</th></tr>
+  <tr><td>J. Okafor</td><td>Engineer on the Payments team. Has the proof and adds it.</td><td>Verifications: Write</td></tr>
+  <tr><td>R. Diaz</td><td>Quillfin's only security engineer. Reviews the proof.</td><td>Verifications: Approve</td></tr>
+</table>
+<p>Evidence is <b>text plus links</b>: a few words on what it shows, and links to where the proof already lives, such as a wiki page, a storage bucket, a scan report or a ticket. Precogly stores no files. Nobody assigns evidence or sets due dates in Precogly: teams ask for proof in the tools they already use, and whoever has it adds it.</p>
+<table class="doc">
+  <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
+  <tr><td>3 Mar</td><td>J. Okafor adds evidence for C1 (TLS) and C6 (key rotation).</td><td>1, 2</td></tr>
+  <tr><td>4 Mar</td><td>R. Diaz accepts C1's evidence. C1 is Verified.</td><td>3 to 5</td></tr>
+  <tr><td>5 Mar</td><td>R. Diaz finds one key not rotating and records a failure on C6.</td><td>6, 7</td></tr>
+  <tr><td>9 to 10 Mar</td><td>J. Okafor fixes the key and adds new evidence. R. Diaz accepts it.</td><td>8, 9</td></tr>
+</table>
+
+<!-- 1 -->
+<h3 class="group">Before any proof</h3>
+<h3 id="s1">1. Wallet API › Verifications › Controls</h3>
+<p class="cap">Every control on the item, with two badges: where the work is, and whether it is proven.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="sel">Verification: all ▾</span><span class="sel">Sort: number ▾</span><span class="btn dark ml">+ Control</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Control</th><th>Implementation</th><th>Verification</th><th>Satisfies</th><th>Owner</th></tr>
+      <tr style="background:#fafafa"><td>C1 TLS enforced on the gateway</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R1 · PCI 4.2.1 · ASVS 9.1.1</td><td>J. Okafor</td></tr>
+      <tr><td>C2 Cognito authorizer on every route</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R2 · ASVS 4.1.1</td><td>J. Okafor</td></tr>
+      <tr><td>C3 Usage plan throttling</td><td>Recommended</td><td><span class="b n">Not checked</span></td><td>-</td><td>-</td></tr>
+      <tr><td>C4 Least-privilege execution roles</td><td>In progress</td><td><span class="b n">Not checked</span></td><td>R3 · R6</td><td>A. Kim</td></tr>
+      <tr><td>C5 Secrets in Secrets Manager</td><td>Planned</td><td><span class="b n">Not checked</span></td><td>R4</td><td>J. Okafor</td></tr>
+      <tr style="background:#fafafa"><td>C6 Customer-managed key with rotation</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R10 · PCI 3.6.4</td><td>J. Okafor</td></tr>
+      <tr><td>C8 Block public access on buckets</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R7</td><td>J. Okafor</td></tr>
+      <tr><td>C9 Bucket encryption with KMS</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R8</td><td>J. Okafor</td></tr>
+      <tr><td>C10 No public access to the database</td><td>Proposed</td><td><span class="b n">Not checked</span></td><td>R9</td><td>-</td></tr>
+    </table></div>
+  </div>
+</div>
+<figcaption><b>Implemented is not proof.</b> The implementation status says where the work is; anyone writing the threat model can set it. Verification comes only from accepted evidence, so every control starts as Not checked. The two controls in this story are shaded.</figcaption></figure>
+
+<!-- 2 -->
+<h3 class="group">Proof and review</h3>
+<h3 id="s2">2. + Evidence</h3>
+<p class="cap">J. Okafor has the proof, so J. Okafor adds it: a few words and some links. Nobody had to assign it.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">C1 TLS enforced on the gateway · Not checked</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add evidence</h3><span class="btn ml">×</span></div>
+    <div class="sub" style="margin-bottom:10px">For C1 TLS enforced on the gateway · Wallet API</div>
+    <div class="kv"><span class="k">Plan</span><span><span class="sel">none ▾</span> <span class="sub">optional</span></span>
+      <span class="k">Must show</span><span>R1 Mitigate: Plain HTTP accepted · PCI DSS 4.2.1 Strong cryptography in transit</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">What this shows</h4>
+    <div class="card" style="font-size:12.5px">The API Gateway custom domain allows only TLS 1.2 and later with the TLS-1-2 security policy. Plain HTTP is not served. The scan from 3 Mar shows grade A and no HTTP listener.</div>
+    <h4 style="margin:12px 0 6px;font-size:13px">Links</h4>
+    <div class="check" style="justify-content:space-between"><span><u>wiki › API Gateway TLS policy, 3 Mar</u> ↗ · <u>scans › api.quillfin.example, 3 Mar</u> ↗ · <u>PAY-214</u> ↗</span><span class="btn">+ Link</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Add evidence</span> <span class="btn">Cancel</span> <span class="sub">&nbsp;Write something, add a link, or both</span></div>
+  </div></div></div>
+<figcaption><b>Evidence lives where it already is.</b> The links point to the wiki, the scanner and the ticket; Precogly keeps the text and the links, not copies of the files. A ticket is just another link. Proof of several kinds, such as a config export and a scan, goes in one entry as several links. Adding evidence needs Write on Verifications. The same day, J. Okafor adds evidence for C6 too: "Rotation is on for the ledger key", with a link to the KMS console export.</figcaption></figure>
+
+<!-- 3 -->
+<h3 id="s3">3. Verifications › Controls: awaiting review</h3>
+<p class="cap">R. Diaz finds what to review by filtering the same list. There is no separate queue.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="sel">Verification: awaiting review ▾</span><span class="sel">Sort: oldest first ▾</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Control</th><th>Verification</th><th>Evidence awaiting review</th><th>Added by</th></tr>
+      <tr style="background:#fafafa"><td>C1 TLS enforced on the gateway</td><td><span class="b n">Not checked</span></td><td>The API Gateway custom domain allows only TLS 1.2…</td><td>J. Okafor, 3 Mar</td></tr>
+      <tr><td>C6 Customer-managed key with rotation</td><td><span class="b n">Not checked</span></td><td>Rotation is on for the ledger key…</td><td>J. Okafor, 3 Mar</td></tr>
+    </table></div>
+  </div>
+</div>
+<figcaption><b>Where reviewers look.</b> "Waiting for my review" on the Portfolio page opens this list across every item R. Diaz can reach. Until it is reviewed, J. Okafor can still edit the evidence.</figcaption></figure>
+
+<!-- 4 -->
+<h3 id="s4">4. Control drawer: review and accept</h3>
+<p class="cap">R. Diaz reads the text, opens the links, and accepts.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Controls list…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">C1 TLS enforced on the gateway</h3><span class="b n">Not checked</span><span class="b n">evidence awaiting review</span><span class="btn ml">×</span></div>
+    <h4 style="margin:10px 0 6px;font-size:13px">Evidence from J. Okafor · 3 Mar</h4>
+    <div class="card" style="font-size:12.5px;margin-bottom:10px">The API Gateway custom domain allows only TLS 1.2 and later with the TLS-1-2 security policy. Plain HTTP is not served. The scan from 3 Mar shows grade A and no HTTP listener.</div>
+    <div class="kv"><span class="k">Links</span><span><u>wiki › API Gateway TLS policy, 3 Mar</u> ↗ · <u>scans › api.quillfin.example, 3 Mar</u> ↗ · <u>PAY-214</u> ↗</span>
+      <span class="k">Reviewer</span><span>R. Diaz (Approve on Verifications)</span></div>
+    <div class="card" style="font-size:12.5px;margin-top:10px;color:#888">Comment (optional)</div>
+    <div style="margin-top:10px"><span class="btn dark">Accept</span> <span class="btn red">Record failure…</span> <span class="btn">Comment</span></div>
+  </div></div></div>
+<figcaption><b>Three choices.</b> Accept verifies the control. Record failure says the control does not work. Comment asks for a fix without deciding; there is no "send back". The links open in the systems that hold the proof, which apply their own access. With Second approver set to Off, R. Diaz could also accept evidence they added themselves; that would be recorded as self-approved.</figcaption></figure>
+
+<!-- 5 -->
+<h3 id="s5">5. C1 is Verified, and what it changes</h3>
+<p class="cap">C1's evidence is accepted, so C1 is Verified, with the date of that evidence.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">
+    <b style="color:var(--fg)">What changed</b>
+    <div class="check" style="background:#fff"><span class="b g">Mitigated</span> T1 Plain HTTP accepted <span class="sub">(its only control is Verified)</span></div>
+    <div class="check" style="background:#fff"><span class="b g">Met</span> R1 Mitigate: Plain HTTP accepted</div>
+    <div class="check" style="background:#fff"><span class="b g">Met</span> PCI DSS 4.2.1 on Wallet API</div>
+    <div class="check" style="background:#fff"><span class="b g">Met</span> ASVS 9.1.1 on Wallet API</div>
+    <div class="sub" style="margin-top:6px">Quillfin Wallet and Quillfin count these in their roll-up.</div>
+  </div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">C1 TLS enforced on the gateway</h3><span class="b g">Verified · evidence from 3 Mar 2027</span><span class="btn ml">×</span></div>
+    <h4 style="margin:10px 0 6px;font-size:13px">Latest evidence <span class="b g">Accepted 4 Mar by R. Diaz</span></h4>
+    <div class="card" style="font-size:12.5px">The API Gateway custom domain allows only TLS 1.2 and later with the TLS-1-2 security policy. Plain HTTP is not served. <u>wiki › API Gateway TLS policy, 3 Mar</u> ↗ · <u>scans › api.quillfin.example, 3 Mar</u> ↗ · <u>PAY-214</u> ↗</div>
+    <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
+    <div class="sub">4 Mar: evidence accepted (R. Diaz) · 3 Mar: evidence added (J. Okafor)</div>
+  </div></div></div>
+<figcaption><b>Status flows back along the chain:</b> evidence verifies a control, a requirement is Met when its controls are Verified, and a threat is Mitigated when all its controls are. Nobody sets these by hand. The date on the badge is when the evidence was added, not when it was accepted. Age never changes the status: it is up to the team to add newer proof.</figcaption></figure>
+
+<!-- 6 -->
+<h3 class="group">When a control does not work</h3>
+<h3 id="s6">6. Record a failure</h3>
+<p class="cap">In C6's evidence, R. Diaz notices that one of the two ledger keys has rotation turned off.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">C6 Customer-managed key with rotation · evidence from J. Okafor, 3 Mar</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Record failure</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Control</span><span>C6 Customer-managed key with rotation</span>
+      <span class="k">Evidence</span><span>J. Okafor, 3 Mar: "Rotation is on for the ledger key"</span></div>
+    <h4 style="margin:12px 0 6px;font-size:13px">What does not work</h4>
+    <div class="card" style="font-size:12.5px">Rotation is off on ledger-key-02, the key for the Aurora cluster. Only ledger-key-01 rotates.</div>
+    <div class="check" style="margin-top:10px;border-color:#fecaca;background:#fff7f7"><span class="b r">Failing</span> <span class="sub">C6 becomes Failing, whatever its implementation status says, until a new review passes.</span></div>
+    <div style="margin-top:12px"><span class="btn red">Record failure</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>A failure is a result, not a rejection of the evidence.</b> The evidence did its job: it showed the control does not fully work. Recording a failure needs Approve on Verifications.</figcaption></figure>
+
+<!-- 7 -->
+<h3 id="s7">7. Wallet API › Overview: what a failure changes</h3>
+<p class="cap">The failure shows up everywhere C6 matters, without anyone changing anything by hand.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span><span class="right"><span class="btn">Details</span><span class="btn">Report ▾</span></span></div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body">
+    <div class="row" style="margin-bottom:12px">
+      <div class="card"><h4>Controls verified</h4><div class="stat">1 / 9</div><div class="sub">1 failing · 7 not checked</div></div>
+      <div class="card"><h4>Threats</h4><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="b r">2 exposed</span><span class="b a">7 being addressed</span><span class="b g">1 mitigated</span></div></div>
+    </div>
+    <div class="card"><h4>Needs attention (2)</h4>
+      <table class="ui">
+        <tr><td><span class="b r">Failing</span></td><td>C6 Customer-managed key with rotation · failure recorded 5 Mar by R. Diaz</td><td style="text-align:right"><span class="btn">Open control</span></td></tr>
+        <tr><td><span class="b r">Failing</span></td><td>R10 and PCI DSS 3.6.4, through C6</td><td style="text-align:right"><span class="btn">Open requirements</span></td></tr>
+      </table></div>
+  </div>
+</div>
+<figcaption><b>One failure, several effects:</b> C6 is Failing; T12, which C6 protects, is Exposed again; R10 and PCI DSS 3.6.4 are Failing. Quillfin Wallet and Quillfin show the failure in their roll-up too. The other exposed threat is T11, whose control is still only Proposed.</figcaption></figure>
+
+<!-- 8 -->
+<h3 id="s8">8. Fix and prove again</h3>
+<p class="cap">J. Okafor turns rotation on for ledger-key-02 and adds new evidence. R. Diaz accepts it, and C6 is Verified.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Controls list…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">C6 Customer-managed key with rotation</h3><span class="b g">Verified · evidence from 9 Mar 2027</span><span class="btn ml">×</span></div>
+    <h4 style="margin:10px 0 6px;font-size:13px">Latest evidence <span class="b g">Accepted 10 Mar by R. Diaz</span></h4>
+    <div class="card" style="font-size:12.5px">Rotation re-enabled on ledger-key-02 on 9 Mar. The export shows automatic rotation on both ledger keys. <u>kms › rotation export, 9 Mar</u> ↗ · <u>PAY-231</u> ↗</div>
+    <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
+    <div class="sub">10 Mar: evidence accepted (R. Diaz) · 9 Mar: evidence added (J. Okafor) · 5 Mar: failure recorded (R. Diaz) · 3 Mar: evidence added (J. Okafor)</div>
+  </div></div></div>
+<figcaption><b>The failure counts until a new review passes.</b> Once it does, C6 is Verified again, T12 is Mitigated, and R10 and PCI DSS 3.6.4 are Met. The Activity list keeps the whole story, including the failure, so nothing disappears. A control with reviewed evidence cannot be deleted, only decommissioned.</figcaption></figure>
+
+<!-- 9 -->
+<h3 id="s9">9. Wallet API › Verifications › Requirements</h3>
+<p class="cap">Where Wallet API stands against its requirements after the first round of proof.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="seg"><span class="on">All</span><span>Threats</span><span>Written</span><span>PCI DSS v4.0</span><span>OWASP ASVS</span></span><span class="sub">☐ gaps only</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
+      <tr><td><b>R1</b> Mitigate: Plain HTTP accepted</td><td><span class="b v">Threat</span> T1</td><td>C1</td><td><span class="b g">Met</span></td></tr>
+      <tr><td><b>R10</b> Mitigate: Storage not encrypted with a customer key</td><td><span class="b v">Threat</span> T12</td><td>C6</td><td><span class="b g">Met</span></td></tr>
+      <tr><td><b>R3</b> Mitigate: Over-privileged execution role</td><td><span class="b v">Threat</span> T4</td><td>C4</td><td><span class="b n">Not checked</span> <span class="sub">C4 is In progress</span></td></tr>
+      <tr><td><b>R9</b> Mitigate: Database publicly accessible</td><td><span class="b v">Threat</span> T11</td><td>C10</td><td><span class="b n">Not checked</span> <span class="sub">C10 is Proposed</span></td></tr>
+      <tr><td>PCI DSS 4.2.1 Strong cryptography in transit</td><td><span class="b o">Framework</span> <span class="sub">inherited from Quillfin Wallet</span></td><td>C1</td><td><span class="b g">Met</span></td></tr>
+      <tr><td>PCI DSS 3.6.4 Keys rotated at end of cryptoperiod</td><td><span class="b o">Framework</span> <span class="sub">inherited from Quillfin Wallet</span></td><td>C6</td><td><span class="b g">Met</span></td></tr>
+      <tr><td>PCI DSS 8.3.1 Strong authentication for users</td><td><span class="b o">Framework</span> <span class="sub">inherited from Quillfin Wallet</span></td><td>-</td><td><span class="b o">No control</span></td></tr>
+      <tr><td>ASVS 9.1.1 TLS for all client connections</td><td><span class="b o">Framework</span> <span class="sub">inherited from Quillfin</span></td><td>C1</td><td><span class="b g">Met</span></td></tr>
+    </table>
+    <div class="sub" style="padding:8px">Showing 8 rows. "Gaps only" shows just the requirements that are not Met.</div></div>
+  </div>
+</div>
+<figcaption><b>A requirement's status comes from its controls</b>, worst first: Failing, then Not checked, then Met. "No control" means nothing satisfies it yet, which is how a team finds the gaps in a framework. Nobody sets these statuses by hand.</figcaption></figure>
+
+<h2 id="rules">Rules in one place</h2>
+<table class="doc">
+  <tr><th>Topic</th><th>Rule</th></tr>
+  <tr><td>Who does what</td><td>Write on Verifications: add evidence. Approve on Verifications: accept evidence or record a failure. With Second approver Off, someone may accept their own evidence; it is recorded as self-approved.</td></tr>
+  <tr><td>What evidence is</td><td>Text, links, or both. No files. A ticket is a link. Several kinds of proof go in one entry as several links. Editable until reviewed, locked after.</td></tr>
+  <tr><td>When a control is Verified</td><td>It is Implemented, and its latest reviewed evidence was accepted.</td></tr>
+  <tr><td>How long Verified lasts</td><td>Until a later review fails or the control stops being Implemented. Age alone never changes it.</td></tr>
+  <tr><td>The date on the badge</td><td>When the accepted evidence was added, not when it was accepted.</td></tr>
+  <tr><td>A failure</td><td>Makes the control Failing, whatever its implementation status, until a new review passes.</td></tr>
+</table>
+</main>
+</body>
+</html>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precogly v0.6.0: first threat model</title>
+<style>
+  :root {
+    --fg: #171717; --muted: #737373; --border: #e5e5e5; --soft: #f5f5f5; --bg: #ffffff;
+    --red: #b91c1c; --red-bg: #fee2e2; --amber: #a16207; --amber-bg: #fef3c7;
+    --green: #15803d; --green-bg: #dcfce7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: #fafafa; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px 80px; background: var(--bg); }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  .byline { color: var(--muted); margin-bottom: 18px; }
+  .part { margin: 56px 0 0; padding: 18px 22px; background: var(--fg); color: #fff; border-radius: 10px; }
+  .part h2 { border: 0; margin: 0; padding: 0; color: #fff; }
+  .part p { margin: 4px 0 0; color: #d4d4d4; }
+  .note { background: var(--soft); border-left: 3px solid var(--fg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  table.doc { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+  table.doc th, table.doc td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.doc th { background: var(--soft); font-weight: 600; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  nav.toc { columns: 2; font-size: 14px; background: var(--soft); padding: 14px 20px; border-radius: 10px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 1px 0; }
+  nav.toc a:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .t-cdx { background: var(--blue-bg); color: var(--blue); }
+  .t-pg { background: var(--violet-bg); color: var(--violet); }
+  .t-plat { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+  .new { background: var(--green-bg); color: var(--green); }
+  .chg { background: var(--amber-bg); color: var(--amber); }
+
+  /* ---------- mockups, styled like today's Precogly ---------- */
+  figure.shot { margin: 18px 0 26px; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
+  figure.shot figcaption b { color: var(--fg); }
+  .app { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 13px; }
+  .topnav { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .logo { font-weight: 700; font-size: 16px; margin-right: 18px; }
+  .navi { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .navi.on { background: var(--soft); color: var(--fg); font-weight: 500; }
+  .user { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .crumbs { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+  .crumbs b { color: var(--fg); font-size: 14px; }
+  .crumbs .right { margin-left: auto; display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; background: #fafafa; border-bottom: 1px solid var(--border); }
+  .tab { padding: 9px 14px; color: var(--fg); border: 1px solid transparent; }
+  .tab.on { background: #fff; border: 1px solid var(--fg); border-bottom-color: #fff; font-weight: 600; }
+  .tab .cnt { background: var(--red-bg); color: var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .body { padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .stat { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pghead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pghead h3 { margin: 0; font-size: 18px; }
+  .btn { display: inline-block; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; white-space: nowrap; }
+  .btn.dark { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn.red { color: var(--red); border-color: #fecaca; }
+  .ml { margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 10px; font-size: 12px; }
+  .seg span.on { background: var(--fg); color: #fff; }
+  .sel { display: inline-block; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; background: #fff; }
+  table.ui { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ui tr.grp td { color: var(--muted); }
+  .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
+  .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
+  .b.g { background: var(--green-bg); color: var(--green); } .b.bl { background: var(--blue-bg); color: var(--blue); }
+  .b.n { background: var(--soft); color: var(--muted); } .b.v { background: var(--violet-bg); color: var(--violet); }
+  .b.o { border: 1px solid var(--border); background: #fff; color: var(--fg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.r { background: #dc2626; } .dot.a { background: #eab308; } .dot.g { background: #16a34a; } .dot.n { background: #a3a3a3; } .dot.bl { background: #2563eb; }
+  .side { display: flex; }
+  .side .menu { width: 190px; padding: 14px 10px; border-right: 1px solid var(--border); }
+  .side .menu div { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .side .menu div.on { background: var(--fg); color: #fff; }
+  .side .content { flex: 1; padding: 16px; }
+  .panel3 { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; border-top: 1px solid var(--border); }
+  .panel3 > div { padding: 12px; border-right: 1px solid var(--border); }
+  .panel3 > div:last-child { border-right: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .item.sel1 { border-color: var(--fg); background: #fafafa; }
+  .chips span { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-size: 11px; margin: 2px 2px 0 0; }
+  .drawer { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .drawer .dim { background: #fafafa; color: var(--muted); padding: 16px; border-right: 1px solid var(--border); }
+  .drawer .pane { padding: 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .check { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .check.block { border-color: #fecaca; background: #fff7f7; }
+  .bar { height: 6px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .dfd { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; }
+  .dfd .zone { position: absolute; border: 1.5px dashed #a3a3a3; border-radius: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 6px; }
+  .dfd .node { position: absolute; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .dfd .edge { position: absolute; height: 0; border-top: 1.5px solid #737373; }
+  .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--soft); font-size: 12.5px; }
+  .heat { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+  .heat i { width: 26px; height: 20px; border-radius: 3px; font-size: 11px; font-style: normal; text-align: center; line-height: 20px; }
+  .cap { margin: 0 0 8px; }
+  h3.group { font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 44px; }
+  .term { background: #171717; color: #e5e5e5; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px 16px; border-radius: 12px; white-space: pre; overflow-x: auto; }
+  .term .c { color: #a3a3a3; } .term .ok { color: #86efac; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .radio.on { border-color: var(--fg); background: #fafafa; }
+</style>
+</head>
+<body>
+<main>
+<h1>Precogly v0.6.0: first threat model</h1>
+<div class="byline">Dec 19, 2026 · Vikram · draft for discussion</div>
+<p>How a team builds its first threat model, signs it off as a version, and ends up with requirements it can verify. Every screen is a mockup.</p>
+
+<nav class="toc">
+  <a href="#story"><b>The story</b></a>
+  <a href="#s1">1. Create the threat model</a>
+  <a href="#s2">2. Draw the diagram</a>
+  <a href="#s3">3. Threats arrive from the library</a>
+  <a href="#s4">4. Rate and triage a threat</a>
+  <a href="#s5">5. Triage the rest</a>
+  <a href="#s6">6. Overview before sign-off</a>
+  <a href="#s7">7. Attest: one thing blocks</a>
+  <a href="#s8">8. Fix and attest as v1</a>
+  <a href="#s9">9. Security review: optional</a>
+  <a href="#s10">10. Attested as v1</a>
+  <a href="#s11">11. Requirements from the threats</a>
+  <a href="#rules">Rules in one place</a>
+</nav>
+
+<h2 id="story">The story</h2>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. Its product <b>Quillfin Wallet</b> includes the system <b>Wallet API</b>, owned by the Payments team. Wallet API inherits two frameworks: PCI DSS v4.0 from Quillfin Wallet, and OWASP ASVS from Quillfin itself.</p>
+<table class="doc">
+  <tr><th>Person</th><th>Role here</th><th>Levels on Wallet API</th></tr>
+  <tr><td>J. Okafor</td><td>Engineer on the Payments team. Writes the threat model and attests it.</td><td>Threat Models: Write · Verifications: Write</td></tr>
+  <tr><td>R. Diaz</td><td>Quillfin's only security engineer. Reviews it when they choose to.</td><td>Threat Models: Approve · Verifications: Approve</td></tr>
+</table>
+<p>Quillfin keeps the default Threat model sign-off, "Team attests": the team that builds a system signs off its own threat model. Security reviews a version when it chooses to, and a review never holds anything up. The team owns the model; it does not wait on security, and security does not answer for a model it did not write.</p>
+<table class="doc">
+  <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
+  <tr><td>5 Jan</td><td>J. Okafor creates the model and draws the diagram. Precogly adds the threats and controls that apply from the AWS library.</td><td>1 to 3</td></tr>
+  <tr><td>6 to 9 Jan</td><td>J. Okafor rates and triages each threat and sets where each control stands. Threats triaged Mitigate become requirements.</td><td>4 to 6</td></tr>
+  <tr><td>14 Jan</td><td>J. Okafor attests the model. An accepted threat has no reason, which blocks; J. Okafor adds one and attests. The model is frozen as v1.</td><td>7, 8</td></tr>
+  <tr><td>15 Jan</td><td>R. Diaz reviews v1 and leaves a comment.</td><td>9 to 11</td></tr>
+</table>
+
+<!-- 1 -->
+<h3 class="group">Create and draw</h3>
+<h3 id="s1">1. Wallet API › Threat Models › + New threat model</h3>
+<p class="cap">The item has no threat model yet. J. Okafor creates one; the first model of an item is its Main model.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body"><div class="row">
+    <div class="card" style="flex:1.2;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (0)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
+      <div class="sub" style="padding:18px 4px">Wallet API has no threat model yet.</div>
+    </div>
+    <div class="card">
+      <div class="pghead"><h4 style="margin:0">New threat model</h4><span class="btn ml">×</span></div>
+      <div class="kv"><span class="k">Name *</span><span><span class="sel" style="min-width:160px">Wallet API</span></span>
+        <span class="k">Description</span><span class="sub">Card wallet backend: balances, top-ups and card payments for the mobile app.</span>
+        <span class="k">Main</span><span><span class="b n">Main</span> <span class="sub">the first model of an item is its Main model</span></span></div>
+      <div style="margin-top:12px"><span class="btn dark">Create</span> <span class="btn">Cancel</span></div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>One model per system, kept up to date.</b> Most items need only this one model. A team splits off a second only when a part has its own team or release cycle. Controls and requirements live on the item, so every model of the item shares them.</figcaption></figure>
+
+<!-- 2 -->
+<h3 id="s2">2. Threat model › diagram</h3>
+<p class="cap">J. Okafor draws the data flow diagram, picking each component from the library.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="b n">Main</span> <span class="sel">Working copy ▾</span><span class="b n">Draft</span><span class="right"><span class="btn">Details</span></span></div>
+  <div class="body"><div class="row">
+    <div style="flex:2.2"><div class="dfd" style="height:200px">
+      <div class="zone" style="left:10px;top:10px;width:130px;height:175px">Internet</div>
+      <div class="zone" style="left:155px;top:10px;width:360px;height:175px">AWS account (trusted)</div>
+      <div class="node" style="left:26px;top:80px">Mobile app</div>
+      <div class="node" style="left:172px;top:80px">API Gateway</div>
+      <div class="node" style="left:300px;top:80px">Wallet Lambda</div>
+      <div class="node" style="left:420px;top:40px">Ledger table</div>
+      <div class="node" style="left:420px;top:130px">Card network</div>
+      <div class="edge" style="left:104px;top:92px;width:66px"></div>
+      <div class="edge" style="left:258px;top:92px;width:40px"></div>
+      <div class="edge" style="left:388px;top:78px;width:34px;transform:rotate(-30deg)"></div>
+      <div class="edge" style="left:388px;top:108px;width:34px;transform:rotate(30deg)"></div>
+    </div></div>
+    <div class="card"><h4>Component</h4>
+      <div class="kv"><span class="k">Name</span><span>Ledger table</span>
+        <span class="k">Type</span><span><span class="sel">Amazon DynamoDB ▾</span> <span class="sub">AWS pack</span></span>
+        <span class="k">Data assets</span><span>Card tokens, balances</span></div>
+      <div class="check" style="margin-top:10px">✓ <span class="sub">Added 7 library threats and 7 controls for API Gateway, Wallet Lambda and Ledger table</span></div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>Today's diagram editor.</b> Each component type comes from a library pack (AWS here). Picking a type is what lets Precogly add the threats that apply. The Mobile app and the Card network are drawn too, but the AWS pack has no threats for them; the team adds its own if it needs them.</figcaption></figure>
+
+<!-- 3 -->
+<h3 id="s3">3. Threat Analysis: threats arrive from the library</h3>
+<p class="cap">Each threat arrives with its target, a suggested severity and its controls. Nothing is rated or decided yet.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b n">Draft</span><span class="right"><span class="btn">+ Note</span><span class="btn">Export</span><span class="btn dark">Attest as v1</span></span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">7</span></span><span class="tab">Reports</span></div>
+  <div style="padding:10px 12px"><span class="seg"><span class="on">Component View</span><span>By Use Case</span><span>Table View</span></span></div>
+  <div class="panel3">
+    <div><b>Components &amp; Zones</b><div class="sub">5 components · 2 zones · 4 flows</div>
+      <div class="item sel1">API Gateway <span class="b n" style="float:right">3 open</span><div class="sub">Amazon API Gateway</div></div>
+      <div class="item">Wallet Lambda <span class="b n" style="float:right">2 open</span><div class="sub">AWS Lambda</div></div>
+      <div class="item">Ledger table <span class="b n" style="float:right">2 open</span><div class="sub">Amazon DynamoDB</div></div>
+    </div>
+    <div><b>Threats</b> <span class="sub">API Gateway</span>
+      <div class="item sel1"><b>T1 Plain HTTP accepted</b> <span class="b n" style="float:right">Open</span>
+        <div class="chips"><span>Information disclosure</span><span>CWE-319</span></div>
+        <div class="kv" style="grid-template-columns:70px 1fr;margin-top:8px"><span class="k">Where</span><span>API Gateway</span>
+          <span class="k">Severity</span><span><span class="b o">suggested: High</span> <span class="sub">not rated yet</span></span></div></div>
+      <div class="item">T2 Unauthenticated API calls <span class="b o" style="float:right">suggested: High</span></div>
+      <div class="item">T3 No rate limiting <span class="b o" style="float:right">suggested: Medium</span></div>
+      <div style="margin-top:6px"><span class="btn">+ Threat</span></div>
+    </div>
+    <div><b>Controls</b> <span class="sub">for T1</span>
+      <div class="item"><b>C1 TLS enforced on the gateway</b>
+        <div style="margin-top:4px"><span class="sub">Implementation</span> <span class="b bl">Recommended</span> &nbsp; <span class="sub">Verification</span> <span class="b n">Not checked</span></div>
+        <div class="sub" style="margin-top:4px">From the AWS pack · satisfies PCI DSS 4.2.1, ASVS 9.1.1</div></div>
+      <div style="margin-top:6px"><span class="btn">+ Control</span></div>
+    </div>
+  </div>
+</div>
+<figcaption><b>Recommended</b> means Precogly added the control from the library and nobody has looked at it yet. It changes to Proposed, or to whatever someone picks, the first time a person edits it. Each control is created on Wallet API, not inside this model, so any other model of the item could link to it. "Suggested: High" comes from the library and only orders the list until someone sets likelihood and impact.</figcaption></figure>
+
+<!-- 4 -->
+<h3 class="group">Rate, triage and decide</h3>
+<h3 id="s4">4. Rate and triage a threat</h3>
+<p class="cap">J. Okafor rates T1, triages it Mitigate, and records that its control is already in place.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b n">Draft</span><span class="right"><span class="btn">+ Note</span><span class="btn">Export</span><span class="btn dark">Attest as v1</span></span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">7</span></span><span class="tab">Reports</span></div>
+  <div class="body"><div class="row">
+    <div class="card" style="flex:1.3"><h4>T1 Plain HTTP accepted <span class="b a" style="float:right">being addressed</span></h4>
+      <div class="sub">An attacker on the same network downgrades the mobile app to HTTP and reads card tokens.</div>
+      <div class="kv" style="margin-top:10px"><span class="k">Where</span><span>API Gateway</span>
+        <span class="k">Likelihood</span><span><span class="sel">high ▾</span></span>
+        <span class="k">Impact</span><span><span class="sel">major ▾</span></span>
+        <span class="k">Severity</span><span><span class="b r">High</span> <span class="sub">4 × 4 = 16</span></span>
+        <span class="k">Triage</span><span><span class="sel">Mitigate ▾</span></span></div>
+      <div class="check" style="margin-top:10px;border-color:#bfdbfe;background:#eff6ff">ⓘ <span>Saved requirement <b>R1</b> "Mitigate: Plain HTTP accepted", with C1. It shows under Verifications › Requirements.</span></div>
+    </div>
+    <div class="card"><h4>Controls for T1</h4>
+      <div class="item"><b>C1 TLS enforced on the gateway</b>
+        <div class="kv" style="grid-template-columns:100px 1fr;margin-top:6px"><span class="k">Implementation</span><span><span class="sel">Implemented ▾</span> <span class="sub">was Recommended</span></span>
+          <span class="k">Owner</span><span><span class="sel">J. Okafor ▾</span></span>
+          <span class="k">Verification</span><span><span class="b n">Not checked</span> <span class="sub">only accepted evidence verifies it</span></span></div></div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>Rating, triage and the requirement.</b> Severity is computed from likelihood and impact. Triaging a threat Mitigate saves a requirement for it once, with the threat's controls copied in, so the work shows under Verifications. After that the requirement is an ordinary one: people can edit it, and nothing changes it automatically. Implemented is not proof: C1 stays Not checked until someone adds evidence and it is accepted.</figcaption></figure>
+
+<!-- 5 -->
+<h3 id="s5">5. Threat Analysis › Table View: everything triaged</h3>
+<p class="cap">J. Okafor works through the other six threats. Two are set aside instead of mitigated.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b n">Draft</span><span class="right"><span class="btn">+ Note</span><span class="btn">Export</span><span class="btn dark">Attest as v1</span></span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">7</span></span><span class="tab">Reports</span></div>
+  <div style="padding:10px 12px"><span class="seg"><span>Component View</span><span>By Use Case</span><span class="on">Table View</span></span></div>
+  <div class="body" style="padding-top:0"><div class="card" style="padding:4px 8px"><table class="ui">
+    <tr><th>Threat</th><th>Where</th><th>Severity</th><th>Triage</th><th>Controls</th><th>Requirement</th><th>Status</th></tr>
+    <tr><td>T1 Plain HTTP accepted</td><td>API Gateway</td><td><span class="b r">High</span></td><td>Mitigate</td><td>C1 Implemented</td><td>R1</td><td><span class="b a">being addressed</span></td></tr>
+    <tr><td>T2 Unauthenticated API calls</td><td>API Gateway</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C2 Implemented</td><td>R2</td><td><span class="b a">being addressed</span></td></tr>
+    <tr><td>T3 No rate limiting</td><td>API Gateway</td><td><span class="b a">Medium</span></td><td>Delegate<div class="sub">"Platform team rate-limits at CloudFront, PLAT-88"</div></td><td>C3 Recommended</td><td>-</td><td><span class="b n">triaged out</span></td></tr>
+    <tr><td>T4 Over-privileged execution role</td><td>Wallet Lambda</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C4 In progress</td><td>R3</td><td><span class="b a">being addressed</span></td></tr>
+    <tr><td>T5 Secrets in environment variables</td><td>Wallet Lambda</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C5 Planned</td><td>R4</td><td><span class="b a">being addressed</span></td></tr>
+    <tr><td>T6 Ledger not encrypted with a customer key</td><td>Ledger table</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C6 Implemented</td><td>R5</td><td><span class="b a">being addressed</span></td></tr>
+    <tr style="background:#fff7f7"><td>T7 Point-in-time recovery disabled</td><td>Ledger table</td><td><span class="b g">Low</span></td><td>Accept<div class="sub" style="color:var(--red)">no reason given</div></td><td>C7 Recommended</td><td>-</td><td><span class="b n">triaged out</span></td></tr>
+  </table></div></div>
+</div>
+<figcaption><b>Triage decides what happens next.</b> Mitigate creates a requirement (R1 to R5). Accept, Delegate and Eliminate create none, and the threat is left out of status and counts, so each needs a reason. T3 has one; T7 does not yet, which will block attesting. "Being addressed" means controls have been chosen but none is verified yet. A threat would be Exposed if its only controls were still Recommended or Proposed.</figcaption></figure>
+
+<!-- 6 -->
+<h3 id="s6">6. Threat model › Overview, before sign-off</h3>
+<p class="cap">J. Okafor checks where the model stands before attesting it.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="right"><span class="btn">Details</span><span class="btn">Export</span><span class="btn dark">Attest as v1</span></span></div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Threat Analysis <span class="cnt">7</span></span><span class="tab">Reports</span></div>
+  <div class="body">
+    <div class="row" style="margin-bottom:12px">
+      <div class="card"><h4>Completion Status</h4><div class="sub" style="margin-top:-4px">Did We Do a Good Job?</div>
+        <div style="display:flex;justify-content:space-between;margin:8px 0 3px;font-size:12.5px"><span class="sub">Threats linked to components and flows</span><b>7/7</b></div><div class="bar"><i style="width:100%;background:#16a34a"></i></div>
+        <div style="display:flex;justify-content:space-between;margin:6px 0 3px;font-size:12.5px"><span class="sub">Controls assigned</span><b>7/7</b></div><div class="bar"><i style="width:100%;background:#16a34a"></i></div>
+        <div style="display:flex;justify-content:space-between;margin:6px 0 3px;font-size:12.5px"><span class="sub">Owners assigned</span><b>5/7</b></div><div class="bar"><i style="width:71%;background:#eab308"></i></div>
+        <div style="display:flex;justify-content:space-between;margin:6px 0 3px;font-size:12.5px"><span class="sub">Controls verified</span><b>0/7</b></div><div class="bar"><i style="width:2%;background:#dc2626"></i></div>
+      </div>
+      <div style="flex:1;display:flex;flex-direction:column;gap:12px">
+        <div class="card"><h4>Status</h4><div class="kv"><span class="k">Status</span><span><span class="b n">Draft</span> · never attested</span><span class="k">Changes</span><span>31, logged since 5 Jan</span></div></div>
+        <div class="card"><h4>Threats (7)</h4><div style="display:flex;gap:8px;margin:6px 0"><span class="b r">0 exposed</span><span class="b a">5 being addressed</span><span class="b g">0 mitigated</span><span class="b n">2 triaged out</span></div></div>
+      </div>
+    </div>
+    <div class="card"><h4>Needs attention (1)</h4>
+      <table class="ui"><tr><td><span class="b r">Blocks attesting</span></td><td>T7 is triaged Accept with no reason</td><td style="text-align:right"><span class="btn">Open threat</span></td></tr></table></div>
+  </div>
+</div>
+<figcaption><b>The Overview shows status and what to do next.</b> J. Okafor could fix T7 now, but tries to attest anyway to show what happens. "Controls verified 0/7" is normal for a new model: proof comes later, under Verifications.</figcaption></figure>
+
+<!-- 7 -->
+<h3 class="group">Sign-off and review</h3>
+<h3 id="s7">7. Attest as v1: one thing blocks</h3>
+<p class="cap">J. Okafor signs the model off as its first version. Precogly checks it first, and one thing blocks.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · Overview…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Attest as v1</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Version</span><span><b>v1</b> <span class="sub">the first version</span></span>
+      <span class="k">Can attest</span><span>anyone with Write on Threat Models for Wallet API</span>
+      <span class="k">Note</span><span><span class="sel" style="min-width:200px">First model of Wallet API</span> <span class="sub">optional</span></span></div>
+    <div class="check block" style="margin-top:10px"><span class="b r">Blocks</span> T7 "Point-in-time recovery disabled" is triaged Accept with no reason <span class="btn ml">Open threat</span></div>
+    <div class="check"><span class="b n">Info</span> 7 controls Not checked · 2 controls still Recommended (C3, C7)</div>
+    <div class="check">☐ <span>I confirm this threat model describes Wallet API as it is today, to the best of my knowledge.</span></div>
+    <div style="margin-top:12px"><span class="btn dark" style="opacity:.45">Attest</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>The team signs off its own model.</b> Attesting needs Write on Threat Models; nobody else has to act. Only one thing blocks: a threat set aside (Accept, Delegate or Eliminate) with no reason. Everything else, such as unrated threats, Exposed threats or unverified controls, is listed, so the person attesting decides knowingly. J. Okafor opens T7 and adds the reason: "The ledger is rebuilt nightly from the card network's settlement files".</figcaption></figure>
+
+<!-- 8 -->
+<h3 id="s8">8. Fix and attest as v1</h3>
+<p class="cap">With the reason added, nothing blocks. J. Okafor confirms and attests.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · Overview…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Attest as v1</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Version</span><span><b>v1</b> <span class="sub">the first version</span></span>
+      <span class="k">Contents</span><span>5 components · 4 flows · 7 threats · 7 controls · 5 requirements from threats</span>
+      <span class="k">Note</span><span><span class="sel" style="min-width:200px">First model of Wallet API</span> <span class="sub">optional</span></span></div>
+    <div class="check" style="margin-top:10px"><span class="b g">✓</span> Nothing blocks</div>
+    <div class="check"><span class="b n">Info</span> 7 controls Not checked · 2 controls still Recommended (C3, C7)</div>
+    <div class="check">☑ <span>I confirm this threat model describes Wallet API as it is today, to the best of my knowledge.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Attest</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Attest freezes the working copy as v1,</b> exactly as it is now, and records who attested it and when. It never changes after that. The team keeps editing the working copy; those edits go into v2. There is no queue and no waiting: the model is signed off the moment the team is ready.</figcaption></figure>
+
+<!-- 9 -->
+<h3 id="s9">9. Security review: optional</h3>
+<p class="cap">The next day R. Diaz looks at v1. A review adds an opinion; it holds nothing up.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>v1</b> <span class="sub">attested 14 Jan by J. Okafor</span><span class="right"><span class="btn">Comment</span><span class="btn dark">Mark reviewed</span></span></div>
+  <div class="body"><div class="row">
+    <div style="flex:1.4">
+      <div class="card" style="margin-bottom:10px"><h4>First version</h4>
+        <div class="sub">5 components · 4 flows · 7 threats · 7 controls · 5 requirements from threats</div>
+        <div style="margin-top:6px"><span class="btn">Show everything</span></div></div>
+      <div class="check"><span class="b a">Listed</span> 2 controls still Recommended (C3, C7)</div>
+      <div class="check"><span class="b n">Info</span> 7 controls Not checked</div>
+    </div>
+    <div class="card"><h4>Review</h4>
+      <div class="kv"><span class="k">Attested by</span><span>J. Okafor, 14 Jan</span>
+      <span class="k">Reviewer</span><span>R. Diaz (Approve on Threat Models)</span></div>
+      <div style="margin-top:10px" class="sub">Comment</div><div class="card" style="font-size:12.5px">Looks right. C3 and C7 are still Recommended: reject them in the next version if we won't build them.</div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>The team owns the model; security adds a view.</b> Anyone with Approve on Threat Models can review any version, whenever they choose. "Mark reviewed" adds their name, the date and their comment to v1, and the history and the item report show it. It does not change v1. If the reviewer disagrees, they say so in the comment, and the team changes the working copy and attests v2. A version that nobody reviews is still signed off. Companies that need security to approve every version, such as banks, set Threat model sign-off to "Security approves" (see the full PRD).</figcaption></figure>
+
+<!-- 10 -->
+<h3 id="s10">10. Wallet API › Threat Models: attested as v1</h3>
+<p class="cap">The model is signed off, and its history shows who attested and who reviewed.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body"><div class="row">
+    <div class="card" style="flex:1.6;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (1)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
+      <table class="ui">
+        <tr><th>Threat model</th><th>Status</th><th>Last version</th></tr>
+        <tr style="background:#fafafa"><td><b>Wallet API</b> <span class="b n">Main</span></td><td><span class="b g">Attested v1</span></td><td>v1 · 14 Jan · J. Okafor<div class="sub">reviewed by R. Diaz</div></td></tr>
+      </table>
+    </div>
+    <div class="card"><h4>History: Wallet API</h4>
+      <div class="item">Reviewed 15 Jan · R. Diaz<div class="sub">"Looks right. C3 and C7 are still Recommended…"</div></div>
+      <div class="item"><span class="b g">v1</span> attested 14 Jan · J. Okafor<div class="sub">Note: "First model of Wallet API" · 31 changes</div></div>
+      <div style="margin-top:8px"><span class="btn">Export v1</span></div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>Statuses a model can have:</b> Draft (never attested), Attested (no changes since the last version), and Attested, changed since (edited after it). Versions are numbered 1, 2, 3 in order, and nothing else is numbered. The Portfolio page now shows "Attested v1" for Wallet API.</figcaption></figure>
+
+<!-- 11 -->
+<h3 id="s11">11. Wallet API › Verifications › Requirements</h3>
+<p class="cap">The five threats triaged Mitigate are now requirements, next to the framework requirements Wallet API inherits.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="seg"><span>All</span><span class="on">Threats (5)</span><span>Written (0)</span><span>PCI DSS v4.0</span><span>OWASP ASVS</span></span><span class="sub">☐ gaps only</span><span class="btn dark ml">+ Requirement</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
+      <tr><td><b>R1</b> Mitigate: Plain HTTP accepted</td><td><span class="b v">Threat</span> T1 · Wallet API</td><td>C1</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td><b>R2</b> Mitigate: Unauthenticated API calls</td><td><span class="b v">Threat</span> T2 · Wallet API</td><td>C2</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td><b>R3</b> Mitigate: Over-privileged execution role</td><td><span class="b v">Threat</span> T4 · Wallet API</td><td>C4</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td><b>R4</b> Mitigate: Secrets in environment variables</td><td><span class="b v">Threat</span> T5 · Wallet API</td><td>C5</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td><b>R5</b> Mitigate: Ledger not encrypted with a customer key</td><td><span class="b v">Threat</span> T6 · Wallet API</td><td>C6</td><td><span class="b n">Not checked</span></td></tr>
+    </table>
+    <div class="sub" style="padding:8px">No requirement: T3 (triaged Delegate) · T7 (triaged Accept)</div></div>
+  </div>
+</div>
+<figcaption><b>Requirements come from three places:</b> frameworks set on the item or above it (PCI DSS from Quillfin Wallet, OWASP ASVS from Quillfin), threats triaged Mitigate (R1 to R5), and requirements the team writes itself. Requirements from threats and written ones are numbered R1, R2… across the organization, like controls. All five are Not checked: their controls have been chosen, but none has accepted evidence yet. The framework tabs work the same way: PCI DSS 4.2.1 is satisfied by C1, so it is also Not checked, and requirements no control satisfies show "No control".</figcaption></figure>
+
+<h2 id="rules">Rules in one place</h2>
+<table class="doc">
+  <tr><th>Topic</th><th>Rule</th></tr>
+  <tr><td>Who can do what</td><td>Write on Threat Models: edit the model, triage threats, add controls and set their implementation status, attest a version. Approve on Threat Models: also review versions.</td></tr>
+  <tr><td>Sign-off</td><td>Threat model sign-off "Team attests" (the default): the team attests each version itself, and a security review is optional and never blocks. "Security approves": the team submits, and someone with Approve on Threat Models approves, following the Second approver setting.</td></tr>
+  <tr><td>What blocks attesting</td><td>Only a threat triaged Accept, Delegate or Eliminate with no reason.</td></tr>
+  <tr><td>What is listed, not blocking</td><td>Unrated threats, threats not triaged, Exposed threats, Failing or Not checked controls, assumptions not validated.</td></tr>
+  <tr><td>Requirements from threats</td><td>Saved once, the first time a threat is triaged Mitigate, with the threat's controls copied in. After that, people edit and close it by hand; nothing changes it automatically.</td></tr>
+  <tr><td>Versions</td><td>One working copy, always editable, every change logged. Attesting freezes the working copy as the next numbered version, with who attested it and who reviewed it.</td></tr>
+</table>
+</main>
+</body>
+</html>

@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precogly v0.6.0: product risk assessment</title>
+<style>
+  :root {
+    --fg: #171717; --muted: #737373; --border: #e5e5e5; --soft: #f5f5f5; --bg: #ffffff;
+    --red: #b91c1c; --red-bg: #fee2e2; --amber: #a16207; --amber-bg: #fef3c7;
+    --green: #15803d; --green-bg: #dcfce7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: #fafafa; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px 80px; background: var(--bg); }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  .byline { color: var(--muted); margin-bottom: 18px; }
+  .part { margin: 56px 0 0; padding: 18px 22px; background: var(--fg); color: #fff; border-radius: 10px; }
+  .part h2 { border: 0; margin: 0; padding: 0; color: #fff; }
+  .part p { margin: 4px 0 0; color: #d4d4d4; }
+  .note { background: var(--soft); border-left: 3px solid var(--fg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  table.doc { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+  table.doc th, table.doc td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.doc th { background: var(--soft); font-weight: 600; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  nav.toc { columns: 2; font-size: 14px; background: var(--soft); padding: 14px 20px; border-radius: 10px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 1px 0; }
+  nav.toc a:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .t-cdx { background: var(--blue-bg); color: var(--blue); }
+  .t-pg { background: var(--violet-bg); color: var(--violet); }
+  .t-plat { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+  .new { background: var(--green-bg); color: var(--green); }
+  .chg { background: var(--amber-bg); color: var(--amber); }
+
+  /* ---------- mockups, styled like today's Precogly ---------- */
+  figure.shot { margin: 18px 0 26px; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
+  figure.shot figcaption b { color: var(--fg); }
+  .app { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 13px; }
+  .topnav { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .logo { font-weight: 700; font-size: 16px; margin-right: 18px; }
+  .navi { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .navi.on { background: var(--soft); color: var(--fg); font-weight: 500; }
+  .user { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .crumbs { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+  .crumbs b { color: var(--fg); font-size: 14px; }
+  .crumbs .right { margin-left: auto; display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; background: #fafafa; border-bottom: 1px solid var(--border); }
+  .tab { padding: 9px 14px; color: var(--fg); border: 1px solid transparent; }
+  .tab.on { background: #fff; border: 1px solid var(--fg); border-bottom-color: #fff; font-weight: 600; }
+  .tab .cnt { background: var(--red-bg); color: var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .body { padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .stat { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pghead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pghead h3 { margin: 0; font-size: 18px; }
+  .btn { display: inline-block; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; white-space: nowrap; }
+  .btn.dark { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn.red { color: var(--red); border-color: #fecaca; }
+  .ml { margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 10px; font-size: 12px; }
+  .seg span.on { background: var(--fg); color: #fff; }
+  .sel { display: inline-block; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; background: #fff; }
+  table.ui { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ui tr.grp td { color: var(--muted); }
+  .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
+  .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
+  .b.g { background: var(--green-bg); color: var(--green); } .b.bl { background: var(--blue-bg); color: var(--blue); }
+  .b.n { background: var(--soft); color: var(--muted); } .b.v { background: var(--violet-bg); color: var(--violet); }
+  .b.o { border: 1px solid var(--border); background: #fff; color: var(--fg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.r { background: #dc2626; } .dot.a { background: #eab308; } .dot.g { background: #16a34a; } .dot.n { background: #a3a3a3; } .dot.bl { background: #2563eb; }
+  .side { display: flex; }
+  .side .menu { width: 190px; padding: 14px 10px; border-right: 1px solid var(--border); }
+  .side .menu div { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .side .menu div.on { background: var(--fg); color: #fff; }
+  .side .content { flex: 1; padding: 16px; }
+  .panel3 { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; border-top: 1px solid var(--border); }
+  .panel3 > div { padding: 12px; border-right: 1px solid var(--border); }
+  .panel3 > div:last-child { border-right: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .item.sel1 { border-color: var(--fg); background: #fafafa; }
+  .chips span { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-size: 11px; margin: 2px 2px 0 0; }
+  .drawer { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .drawer .dim { background: #fafafa; color: var(--muted); padding: 16px; border-right: 1px solid var(--border); }
+  .drawer .pane { padding: 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .check { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .check.block { border-color: #fecaca; background: #fff7f7; }
+  .bar { height: 6px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .dfd { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; }
+  .dfd .zone { position: absolute; border: 1.5px dashed #a3a3a3; border-radius: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 6px; }
+  .dfd .node { position: absolute; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .dfd .edge { position: absolute; height: 0; border-top: 1.5px solid #737373; }
+  .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--soft); font-size: 12.5px; }
+  .heat { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+  .heat i { width: 26px; height: 20px; border-radius: 3px; font-size: 11px; font-style: normal; text-align: center; line-height: 20px; }
+  .cap { margin: 0 0 8px; }
+  h3.group { font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 44px; }
+  .term { background: #171717; color: #e5e5e5; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px 16px; border-radius: 12px; white-space: pre; overflow-x: auto; }
+  .term .c { color: #a3a3a3; } .term .ok { color: #86efac; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .radio.on { border-color: var(--fg); background: #fafafa; }
+</style>
+</head>
+<body>
+<main>
+<h1>Precogly v0.6.0: product risk assessment</h1>
+<div class="byline">Dec 21, 2026 · Vikram · draft for discussion</div>
+<p>How a product's risks are written, rated against what the business is trying to achieve, and accepted by the person who answers for them. Every screen is a mockup.</p>
+
+<nav class="toc">
+  <a href="#diff"><b>Threat model or risk assessment?</b></a>
+  <a href="#story"><b>The story</b></a>
+  <a href="#s1">1. Business objectives</a>
+  <a href="#s2">2. Start an assessment</a>
+  <a href="#s3">3. A risk from threats</a>
+  <a href="#s4">4. Respond: reduce</a>
+  <a href="#s5">5. A risk with no threat: accept</a>
+  <a href="#s6">6. The assessment, rated</a>
+  <a href="#s7">7. Conclude and submit</a>
+  <a href="#s8">8. The business owner approves</a>
+  <a href="#s9">9. Risks keep moving</a>
+  <a href="#s10">10. Risk Register</a>
+  <a href="#cdx">In CycloneDX</a>
+  <a href="#rules">Rules in one place</a>
+</nav>
+
+<h2 id="diff">Threat model or risk assessment?</h2>
+<p>Both look at what can go wrong, but they answer different questions for different people. A threat model is the engineers' view of one system. A product risk assessment is the business view of a whole product.</p>
+<table class="doc">
+  <tr><th></th><th>Threat model</th><th>Product risk assessment</th></tr>
+  <tr><td>Question</td><td>What can go wrong in this design, and what stops it?</td><td>What could hurt the business through this product, and is what is left acceptable?</td></tr>
+  <tr><td>One entry</td><td>A <b>threat</b> to a component or flow: "T11 Database publicly accessible"</td><td>A <b>risk</b> to the business: "Ledger data exposed". It usually gathers several threats, and sometimes has none, such as a supplier outage.</td></tr>
+  <tr><td>Measured against</td><td>The system: likelihood and impact on a component</td><td>The business objectives it threatens, before controls (inherent), after them (residual), and the level the business aims for (target)</td></tr>
+  <tr><td>Decides</td><td>Which controls to build</td><td>Reduce, accept, share or avoid each risk, and whether the product is acceptable as it stands</td></tr>
+  <tr><td>Written by</td><td>The engineers who build the system</td><td>Security or compliance, with the product owner</td></tr>
+  <tr><td>Signed by</td><td>The team, which attests each version</td><td>The business owner, who approves and so accepts the residual risk</td></tr>
+  <tr><td>Rhythm</td><td>Changes with every design change; a version when it matters</td><td>Dated: a first assessment, then periodic, or when something triggers one</td></tr>
+  <tr><td>Usually lives on</td><td>A system (Wallet API)</td><td>A product (Quillfin Wallet), covering the systems below it</td></tr>
+</table>
+<p>The two meet in the middle. Threats feed risks, and the controls that stop threats lower residual risk. Their verification counts too: a control with accepted evidence lowers a risk more than one that is only said to be done.</p>
+<div class="card" style="margin:12px 0">
+  <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px 8px;align-items:center;text-align:center;font-size:13px">
+    <div style="border:1px solid var(--border);border-radius:8px;padding:8px 6px;background:#fff"><b>Business objective</b><div class="sub">what the business is trying to achieve</div></div>
+    <div class="sub">◀ threatens</div>
+    <div style="border:1.5px solid var(--fg);border-radius:8px;padding:8px 6px;background:#fafafa"><b>Risk</b><div class="sub">on the product · inherent, residual, target</div></div>
+    <div class="sub">◀ informs</div>
+    <div style="border:1px solid var(--border);border-radius:8px;padding:8px 6px;background:#fff"><b>Threats</b><div class="sub">from the threat models below</div></div>
+    <div></div><div></div>
+    <div class="sub">▼ response<br>reduce, accept, share, avoid</div>
+    <div></div>
+    <div class="sub">▼ mitigated by</div>
+    <div></div><div></div>
+    <div style="grid-column:3 / 6;border:1px solid var(--border);border-radius:8px;padding:8px 6px;background:#fff"><b>Controls</b><div class="sub">on the items, with their verification: proof lowers residual risk</div></div>
+  </div>
+  <div class="sub" style="text-align:center;margin-top:10px">An <b>assessment</b> is a dated review of the product's risks. It ends with a conclusion, and approval freezes it. The risks themselves stay live, like a threat model's working copy.</div>
+</div>
+
+<h2 id="story">The story</h2>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. Its sponsor bank asks for a risk assessment of the product <b>Quillfin Wallet</b>, which includes the systems Wallet API and Mobile app. Wallet API has a threat model, attested as v2, and its controls went through a first round of proof in early March: C1 and C6 are Verified. R. Diaz started work on C10, the database's public access, on 12 Mar, so it is In progress.</p>
+<table class="doc">
+  <tr><th>Person</th><th>Role here</th><th>Levels on Quillfin Wallet</th></tr>
+  <tr><td>S. Patel</td><td>Compliance lead, in the root OU. Runs the assessment.</td><td>GRC preset · Risk Assessments: Approve</td></tr>
+  <tr><td>P. Alvarez</td><td>Head of product for Quillfin Wallet, in Engineering. Answers for the product's risks and approves the assessment.</td><td>GRC preset · Risk Assessments: Approve</td></tr>
+  <tr><td>R. Diaz</td><td>Quillfin's only security engineer. Helps rate the risks and owns the technical responses.</td><td>Security preset · Risk Assessments: Read</td></tr>
+  <tr><td>M. Chen</td><td>CTO and Admin. Owns the sponsor bank relationship.</td><td>Security preset · Risk Assessments: Read</td></tr>
+</table>
+<p>M. Chen added S. Patel and P. Alvarez on 1 Mar, after the setup in the initial setup walkthrough. Engineers have Risk Assessments: Invisible, so this work does not appear for J. Okafor.</p>
+<table class="doc">
+  <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
+  <tr><td>1 Mar</td><td>P. Alvarez writes Quillfin Wallet's business objectives.</td><td>1</td></tr>
+  <tr><td>15 Mar</td><td>S. Patel starts the assessment.</td><td>2</td></tr>
+  <tr><td>15 to 17 Mar</td><td>S. Patel writes three risks, rates them with R. Diaz's help, and chooses a response for each.</td><td>3 to 6</td></tr>
+  <tr><td>18 Mar</td><td>S. Patel concludes "acceptable" and submits it.</td><td>7</td></tr>
+  <tr><td>19 Mar</td><td>P. Alvarez approves, which accepts the residual risk until the next review.</td><td>8</td></tr>
+  <tr><td>30 Mar</td><td>C10 is verified. The live risk drops; the approved assessment does not change.</td><td>9, 10</td></tr>
+</table>
+
+<!-- 1 -->
+<h3 class="group">What the business is trying to achieve</h3>
+<h3 id="s1">1. Quillfin Wallet › Details › Business objectives</h3>
+<p class="cap">Risks are measured against these. P. Alvarez writes three, each with an owner and how critical it is.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span><span class="right"><span class="btn dark">Details</span></span></div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body"><div class="card" style="padding:4px 8px">
+    <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Business objectives (3)</h4><span class="btn dark ml">+ Objective</span></div>
+    <table class="ui">
+      <tr><th>Objective</th><th>Criticality</th><th>Owner</th><th>Traced from</th></tr>
+      <tr><td><b>Keep the sponsor bank partnership</b><div class="sub">Quillfin issues cards through one sponsor bank. Losing it stops the product.</div></td><td><span class="b r">Critical</span></td><td>M. Chen</td><td>2 risks · 4 threats in Wallet API</td></tr>
+      <tr><td><b>Customers can trust their balance</b><div class="sub">Every top-up and payment shows correctly, at once.</div></td><td><span class="b r">Critical</span></td><td>P. Alvarez</td><td>2 risks · 3 threats in Wallet API</td></tr>
+      <tr><td><b>Pay 2,000 merchants on time this year</b><div class="sub">Merchant payouts launched in February.</div></td><td><span class="b a">High</span></td><td>P. Alvarez</td><td><span style="color:var(--amber)">nothing yet</span></td></tr>
+    </table>
+  </div></div>
+</div>
+<figcaption><b>Objectives belong to the product,</b> and the systems below it use the same list: Wallet API's threats link to them, and so do the product's risks. "Traced from" shows what points at each one. An objective with nothing traced to it, like merchant payouts here, is a question for the next assessment. Each objective has a name, a description, a criticality and an owner, which is all CycloneDX holds for one.</figcaption></figure>
+
+<!-- 2 -->
+<h3 class="group">The assessment</h3>
+<h3 id="s2">2. Quillfin Wallet › Risk Assessments › + Assessment</h3>
+<p class="cap">S. Patel starts the first assessment of the product: what it covers, who does it, and how risks are rated.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab on">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body"><div class="row">
+    <div class="card" style="flex:1;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><span class="seg"><span>Risks (0)</span><span class="on">Assessments (0)</span></span></div>
+      <div class="sub" style="padding:18px 4px">Quillfin Wallet has no risk assessment yet. Risks can be written at any time; an assessment reviews them on a date and ends with a conclusion.</div>
+    </div>
+    <div class="card" style="flex:1.4">
+      <div class="pghead"><h4 style="margin:0">New assessment</h4><span class="btn ml">×</span></div>
+      <div class="kv"><span class="k">Name *</span><span><span class="sel" style="min-width:200px">2027 H1 product risk assessment</span></span>
+        <span class="k">Type *</span><span><span class="b o">Business impact</span> <span class="b o">Security</span> <span class="sub">+ add</span></span>
+        <span class="k">Cadence *</span><span><span class="sel">Initial ▾</span> <span class="sub">the first one; later ones are periodic or triggered</span></span>
+        <span class="k">Scope</span><span class="sub">Quillfin Wallet and the systems below it: Wallet API, Mobile app. Requested by the sponsor bank.</span>
+        <span class="k">Assessors</span><span>S. Patel, R. Diaz</span></div>
+      <div style="margin-top:12px"><span class="btn dark">Start</span> <span class="btn">Cancel</span></div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>Two lists on the tab.</b> Risks are the product's risks, always current. Assessments are the dated reviews of them. Type, cadence and date are required, because CycloneDX requires them. A periodic assessment lists itself as such; a triggered one names what triggered it, such as a failing control or a new threat model version.</figcaption></figure>
+
+<!-- 3 -->
+<h3 id="s3">3. + Risk: from threats</h3>
+<p class="cap">S. Patel writes the first risk in business terms and links the threats behind it.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Quillfin Wallet · Risk Assessments…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">New risk</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Name *</span><span><span class="sel" style="min-width:200px">Ledger data exposed</span></span>
+      <span class="k">Statement *</span><span class="sub">An outside attacker reaches the ledger database and copies balances and card tokens, leading to card fraud, a PCI DSS breach report and a review by the sponsor bank.</span>
+      <span class="k">Domains</span><span><span class="b o">Security</span> <span class="b o">Regulatory</span></span>
+      <span class="k">Threatens</span><span><span class="b o">Keep the sponsor bank partnership</span></span>
+      <span class="k">Owner</span><span>M. Chen</span></div>
+    <div style="margin-top:10px" class="sub">Threats <span class="sub">from the threat models of Quillfin Wallet and the items below it</span></div>
+    <table class="ui">
+      <tr><th></th><th>Threat</th><th>Model</th><th>Severity</th><th>Status</th></tr>
+      <tr><td>☑</td><td>T11 Database publicly accessible</td><td>Wallet API</td><td><span class="b r">Critical</span></td><td><span class="b a">being addressed</span></td></tr>
+      <tr><td>☑</td><td>T12 Storage not encrypted with a customer key</td><td>Wallet API</td><td><span class="b a">Medium</span></td><td><span class="b g">mitigated</span></td></tr>
+      <tr><td>☐</td><td>T1 Plain HTTP accepted</td><td>Wallet API</td><td><span class="b r">High</span></td><td><span class="b g">mitigated</span></td></tr>
+    </table>
+    <div class="kv" style="margin-top:10px"><span class="k">Method</span><span><span class="sel">Matrix ▾</span> <span class="sub">Matrix · OWASP Risk Rating · Manual</span></span>
+      <span class="k">Inherent</span><span>likelihood <span class="sel">high ▾</span> × impact <span class="sel">catastrophic ▾</span> = <span class="b r">Critical</span> <span class="sub">20 · started from T11, the worst linked threat</span></span>
+      <span class="k">Target</span><span><span class="sel">Low ▾</span> <span class="sub">optional</span></span></div>
+    <div style="margin-top:12px"><span class="btn dark">Add risk</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>A risk speaks the business's language.</b> The statement says what happens to the business, not to a component: the source, the event and the impact. Two threats on Wallet API inform it. A product's risk can link threats from the threat models of every item below it, and the Mobile app has no threat model yet, so none come from there. <b>Inherent</b> is the risk before any control. The form starts it from the worst linked threat, and the assessor can change it. <b>Target</b> is where the business wants this risk to be. <b>Method</b> is Matrix unless someone picks OWASP Risk Rating, or Manual for a rating made another way, such as FAIR in a spreadsheet; Manual needs a written reason and is never recomputed.</figcaption></figure>
+
+<!-- 4 -->
+<h3 id="s4">4. Respond: reduce, and what is left</h3>
+<p class="cap">The answer to this risk is controls. Residual risk is worked out from them, and their proof counts.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Quillfin Wallet · Risk Assessments…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Ledger data exposed</h3><span class="b o">Treated</span><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Response</span><span><span class="sel">Reduce ▾</span></span>
+      <span class="k">What we do</span><span class="sub">Move the Aurora cluster to a private subnet and remove its public endpoint.</span>
+      <span class="k">Controls</span><span>C10 No public access to the database · C6 Customer-managed key with rotation <span class="sub">(from the linked threats)</span></span>
+      <span class="k">Owner · by</span><span>R. Diaz · 31 Mar</span></div>
+    <div class="card" style="margin-top:10px">
+      <h4>Residual: worked out, not typed</h4>
+      <table class="ui">
+        <tr><td>C6 Customer-managed key with rotation</td><td><span class="b g">Verified · evidence from 9 Mar 2027</span></td><td style="text-align:right">100%</td></tr>
+        <tr><td>C10 No public access to the database</td><td><span class="b o">In progress</span> <span class="b n">Not checked</span></td><td style="text-align:right">50%</td></tr>
+        <tr><td colspan="2"><b>The weakest counts</b></td><td style="text-align:right"><b>50%</b></td></tr>
+      </table>
+      <div class="sub" style="margin-top:8px">Likelihood high (4) drops by half to low (2). Impact stays catastrophic (5). Residual 2 × 5 = 10: <span class="b a">Medium</span>. Target: <span class="b g">Low</span>.</div>
+    </div>
+  </div></div></div>
+<figcaption><b>Proof lowers risk; a promise does not.</b> Each control counts by where it stands: Verified 100%, Implemented but not verified 70%, In progress 50%, Planned 30%, Proposed 0%, and Failing 0% whatever its status. The weakest one lowers the likelihood; the impact does not change. Why the weakest: the ledger is only as safe as its most open door. An average would count a verified key as making up for a public database, and a threat is only Mitigated when all its controls are Verified, so the risk follows the same logic. When C10 is built and its evidence accepted, this residual falls without anyone editing the risk. "Treated" is the risk's status once a response is chosen.</figcaption></figure>
+
+<!-- 5 -->
+<h3 id="s5">5. A risk with no threat: accept</h3>
+<p class="cap">Not every risk comes from a threat model. This one comes from how the ledger is run.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Quillfin Wallet · Risk Assessments…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Balances wrong after a ledger failure</h3><span class="b o">Treated</span><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Statement</span><span class="sub">If the ledger database fails and is restored, top-ups since the last backup are missing until they are replayed, so customers see wrong balances for up to a day.</span>
+      <span class="k">Domains</span><span><span class="b o">Operational</span> <span class="b o">Financial</span></span>
+      <span class="k">Threatens</span><span><span class="b o">Customers can trust their balance</span></span>
+      <span class="k">Threats</span><span class="sub">none</span>
+      <span class="k">Inherent</span><span>low × major = <span class="b a">Medium</span> <span class="sub">8</span></span>
+      <span class="k">Response</span><span><span class="sel">Accept ▾</span></span>
+      <span class="k">Why</span><span class="sub">The ledger is rebuilt nightly from the card network's settlement files, so at most one day of top-ups is replayed. Point-in-time recovery would cost more than it saves at our size.</span>
+      <span class="k">Residual</span><span><span class="b a">Medium</span> <span class="sub">8 · no controls, so the same as inherent</span></span>
+      <span class="k">Owner</span><span>P. Alvarez</span></div>
+  </div></div></div>
+<figcaption><b>Accepting is a decision, written down.</b> The reason echoes the one the team gave when it accepted threat T7 in its first threat model; here the business takes it on. An accepted risk stays on the list, with its owner and the next review, and approval of the assessment is what accepts it. A third risk, "Account takeover through the API", links T2 and T5, and is reduced by C2 (Implemented, 70%) and C5 (Planned, 30%). The weakest, C5, counts: likelihood high (4) falls by 30% to medium (3), so High (16) before controls and Medium (12) after.</figcaption></figure>
+
+<!-- 6 -->
+<h3 id="s6">6. The assessment, rated</h3>
+<p class="cap">Three risks, each with where it started, where it is, and where the business wants it.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab on">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span class="on">Risks (3)</span><span>Assessments (1)</span></span><span class="sel">2027 H1 product risk assessment · In progress ▾</span><span class="btn ml">+ Risk</span><span class="btn dark">Conclude</span></div>
+    <div class="row">
+    <div class="card" style="flex:2.6;padding:4px 8px"><table class="ui">
+      <tr><th>Risk</th><th>Threatens</th><th>Threats</th><th>Inherent</th><th>Residual</th><th>Target</th><th>Response</th><th>Owner</th></tr>
+      <tr><td>Ledger data exposed</td><td>Sponsor bank</td><td>2 in Wallet API</td><td><span class="b r">Critical</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C10, C6</td><td>M. Chen</td></tr>
+      <tr><td>Account takeover through the API</td><td>Balance · Sponsor bank</td><td>2 in Wallet API</td><td><span class="b r">High</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C2, C5</td><td>R. Diaz</td></tr>
+      <tr><td>Balances wrong after a ledger failure</td><td>Balance</td><td>none</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td>Accept</td><td>P. Alvarez</td></tr>
+    </table></div>
+    <div class="card"><h4>Before → after controls</h4>
+      <div style="display:flex;gap:14px">
+        <div><div class="sub">Inherent</div><div class="heat">
+<i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#f87171"></i><i style="background:#f87171"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca">1</i><i style="background:#f87171">1</i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a">1</i><i style="background:#fde68a"></i><i style="background:#dcfce7"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i>
+        </div></div>
+        <div><div class="sub">Residual</div><div class="heat">
+<i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#f87171"></i><i style="background:#f87171"></i>
+      <i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#f87171"></i>
+      <i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a">1</i><i style="background:#fecaca"></i>
+      <i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a">1</i><i style="background:#fde68a">1</i>
+      <i style="background:#dcfce7"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i>
+        </div></div>
+      </div>
+      <div class="sub" style="margin-top:4px">likelihood ↑ · impact →</div></div>
+    </div>
+  </div>
+</div>
+<figcaption><b>The gap between inherent and residual shows what the controls achieve; the gap between residual and target shows what is still to do.</b> Two risks are above their target. The tab shows the product's live risks; the picker says which assessment is reviewing them. An assessment covers all of the product's open risks; the assessor can leave one out with a reason.</figcaption></figure>
+
+<!-- 7 -->
+<h3 class="group">Conclusion and sign-off</h3>
+<h3 id="s7">7. Conclude and submit</h3>
+<p class="cap">S. Patel sums up: how risky the product is overall, whether that is acceptable, and what must happen next.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Quillfin Wallet · 2027 H1 product risk assessment…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Conclude</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Overall risk</span><span><span class="b a">Medium</span> <span class="sub">the highest residual of the 3 risks</span></span>
+      <span class="k">Conclusion</span><span><span class="b g">◉ Acceptable</span> <span class="sub">○ Unacceptable ○ Inconclusive</span></span>
+      <span class="k">Summary</span><span class="sub">Quillfin Wallet's risks are within what the business can carry. Two risks stay above target until C10 and C5 are in place. One operational risk is accepted.</span>
+      <span class="k">Recommendations</span><span class="sub">1. Finish removing the ledger database's public endpoint (C10) by 31 Mar. · 2. Move secrets to Secrets Manager (C5) this quarter. · 3. Threat model the Mobile app.</span>
+      <span class="k">Assumptions</span><span class="sub">The card network's settlement files stay available for 30 days.</span>
+      <span class="k">Next review</span><span><span class="sel">15 Sep 2027</span> <span class="sub">periodic</span></span>
+      <span class="k">Approver</span><span>P. Alvarez <span class="sub">(Approve on Risk Assessments)</span></span></div>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">Submitting freezes a copy of the assessment and its 3 risks as they are now. The risks stay editable.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Submit for approval</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>One answer for the business.</b> The conclusion is what the sponsor bank asked for: is the product acceptable as it stands? "Acceptable" with recommendations is normal; "Unacceptable" says the product should not go ahead until something changes. The overall risk is the highest residual, so one bad risk is never averaged away. Recommendations and assumptions are plain lists, and the assumptions are what the next assessment checks first.</figcaption></figure>
+
+<!-- 8 -->
+<h3 id="s8">8. The business owner approves</h3>
+<p class="cap">P. Alvarez reads the assessment and accepts what is left.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>2027 H1 product risk assessment</b> <span class="b bl">Completed</span><span class="right"><span class="btn">Request changes</span><span class="btn dark">Approve</span></span></div>
+  <div class="body"><div class="row">
+    <div style="flex:1.4">
+      <div class="card" style="margin-bottom:10px"><h4>Overall: <span class="b a">Medium</span> · Conclusion: <span class="b g">Acceptable</span></h4>
+        <div class="sub">Quillfin Wallet's risks are within what the business can carry. Two risks stay above target until C10 and C5 are in place. One operational risk is accepted.</div></div>
+      <div class="check"><span class="b a">Above target</span> Ledger data exposed (Medium, target Low) · Account takeover through the API (Medium, target Low)</div>
+      <div class="check"><span class="b n">Accepted</span> Balances wrong after a ledger failure (Medium)</div>
+      <div class="check"><span class="b n">Info</span> Mobile app has no threat model, so no threats from it were considered</div>
+      <div class="check">☑ <span>I accept the residual risk above for Quillfin Wallet until the next review on 15 Sep 2027.</span></div>
+    </div>
+    <div class="card"><h4>Sign-off</h4>
+      <div class="kv"><span class="k">Submitted by</span><span>S. Patel, 18 Mar</span>
+      <span class="k">Approver</span><span>P. Alvarez (Approve on Risk Assessments)</span>
+      <span class="k">How</span><span>Second person</span></div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>The person who answers for the product signs, not security.</b> Accepting risk is a business decision, so a risk assessment is approved, unlike a threat model, which the team attests. S. Patel and R. Diaz prepared it; P. Alvarez carries it. Approval freezes the assessment as it was submitted, records how it was given, and moves any earlier approved assessment of the product to Superseded. The Second approver setting applies as for any approval.</figcaption></figure>
+
+<!-- 9 -->
+<h3 class="group">After approval</h3>
+<h3 id="s9">9. Quillfin Wallet › Risk Assessments: risks keep moving</h3>
+<p class="cap">On 30 Mar C10 is built and its evidence accepted. The live risk drops; the approved assessment keeps what P. Alvarez signed.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab on">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body"><div class="row">
+    <div class="card" style="flex:1.6;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><span class="seg"><span>Risks (3)</span><span class="on">Assessments (1)</span></span><span class="btn dark ml">+ Assessment</span></div>
+      <table class="ui">
+        <tr><th>Assessment</th><th>Cadence</th><th>Overall</th><th>Conclusion</th><th>Status</th></tr>
+        <tr style="background:#fafafa"><td><b>2027 H1 product risk assessment</b><div class="sub">approved 19 Mar · P. Alvarez · next review 15 Sep</div></td><td>Initial</td><td><span class="b a">Medium</span></td><td><span class="b g">Acceptable</span></td><td><span class="b g">Approved</span><div class="sub">1 risk changed since</div></td></tr>
+      </table>
+    </div>
+    <div class="card"><h4>Changed since 19 Mar</h4>
+      <div class="item"><b>Ledger data exposed</b><div class="sub">residual Medium → <span class="b g">Low</span> · C10 Verified 30 Mar · now at target</div></div>
+      <div class="sub" style="margin-top:8px">The next assessment starts from the current risks.</div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>The same pattern as threat models.</b> The risks are the working copy: always current, with residual worked out live from the controls. An assessment is like a version: frozen when approved, so the sponsor bank sees exactly what was signed. "Changed since" shows how far the live risks have moved, and tells S. Patel when a new assessment is worth doing before the planned date. With C10 and C6 both at 100%, likelihood falls to its lowest level, very low, and the residual to Low (1 × 5 = 5).</figcaption></figure>
+
+<!-- 10 -->
+<h3 id="s10">10. Risk Register</h3>
+<p class="cap">Every risk on every item M. Chen can reach, highest residual first.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi on">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">MC</span></span></div>
+  <div class="body">
+    <div class="pghead"><h3>Risk Register</h3><span class="sel">Scope: everything I can reach ▾</span><span class="sel">Owner: anyone ▾</span><span class="sel">Residual: all ▾</span><span class="sel">☐ above target only</span><span class="btn ml">Export CSV</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Risk</th><th>Item</th><th>Threatens</th><th>Inherent</th><th>Residual</th><th>Target</th><th>Response</th><th>Owner</th><th>Last assessed</th></tr>
+      <tr><td>Account takeover through the API</td><td>Quillfin Wallet</td><td>Balance · Sponsor bank</td><td><span class="b r">High</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C2, C5</td><td>R. Diaz</td><td>19 Mar · next 15 Sep</td></tr>
+      <tr><td>Balances wrong after a ledger failure</td><td>Quillfin Wallet</td><td>Balance</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td>Accept</td><td>P. Alvarez</td><td>19 Mar · next 15 Sep</td></tr>
+      <tr><td>Ledger data exposed</td><td>Quillfin Wallet</td><td>Sponsor bank</td><td><span class="b r">Critical</span></td><td><span class="b g">Low</span> <span class="sub">was Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C10, C6</td><td>M. Chen</td><td>19 Mar · next 15 Sep</td></tr>
+    </table></div>
+  </div>
+</div>
+<figcaption><b>One list across the organization.</b> The Register shows each risk as it is now, with the date it was last assessed and approved. "Above target only" is the short list a leadership meeting needs. It shows only items where the person has at least Read on Risk Assessments, and nothing here is a document of its own: it is the risks of every item in scope.</figcaption></figure>
+
+<h2 id="cdx">In CycloneDX</h2>
+<p>Everything above maps to the CycloneDX 2.0 risk and business objective modules. Precogly uses the parts a product risk assessment needs and leaves the rest out.</p>
+<table class="doc">
+  <tr><th>In Precogly</th><th>CycloneDX 2.0</th></tr>
+  <tr><td>Business objective</td><td><code>definitions.businessObjectives[]</code>: <code>name</code>, <code>description</code>, <code>criticality</code>, <code>owner</code>. Threats and risks point to it with <code>relatedBusinessObjectives</code>.</td></tr>
+  <tr><td>Risk</td><td><code>risks.risks[]</code>: <code>name</code>, <code>statement</code>, <code>domains</code>, <code>owner</code>, <code>status</code> (identified · assessed · treated · monitored · retired)</td></tr>
+  <tr><td>Linked threats</td><td><code>relatedThreats</code>, with the threats embedded in the risk document</td></tr>
+  <tr><td>Inherent, residual, target</td><td><code>inherentRisk</code>, <code>residualRisk</code>, <code>targetRisk</code>: <code>likelihood.level</code>, <code>impacts[].level</code>, <code>score.level</code></td></tr>
+  <tr><td>Method</td><td><code>score.methodology</code>: <code>qualitative-matrix</code>, or <code>owasp-risk-rating</code> with its <code>vector</code>, or a custom methodology named Manual, with the reason in <code>rationale</code>. CycloneDX records how a rating was reached, not a formula, so any other tool can read it.</td></tr>
+  <tr><td>Response</td><td><code>responses[]</code>: <code>strategy</code> (reduce · accept · share · avoid), <code>description</code>, <code>controls</code>, <code>status</code>, <code>owner</code>, <code>targetDate</code></td></tr>
+  <tr><td>Assessment</td><td><code>risks.assessments[]</code>: <code>name</code>, <code>type</code>, <code>cadence</code>, <code>timestamp</code>, <code>scope</code>, <code>status</code>, <code>assessors</code>, <code>risks</code>, <code>summary</code>, <code>overallRisk</code> (method <code>maximum</code>), <code>conclusion</code>, <code>assumptions</code>, <code>recommendations</code>, <code>nextReview</code>, <code>triggeredBy</code></td></tr>
+  <tr><td>Left out on purpose</td><td><code>riskAppetites</code> (the per-risk target covers it for now), <code>damageScenarios</code> on risks (the threat model export already writes them), likelihood and impact factors, FAIR ranges and money figures, detectability and controllability, and the exploit and enhance strategies for opportunities</td></tr>
+</table>
+
+<h2 id="rules">Rules in one place</h2>
+<table class="doc">
+  <tr><th>Topic</th><th>Rule</th></tr>
+  <tr><td>Who can do what</td><td>Write on Risk Assessments: write risks and responses, start and conclude assessments, submit. Approve on Risk Assessments: also approve, which accepts the residual risk. Business objectives: Write on Threat Models or Risk Assessments.</td></tr>
+  <tr><td>Where risks live</td><td>On a portfolio item, always current. A risk on a product can link threats from the threat models of the item and every item below it, and pick their controls.</td></tr>
+  <tr><td>Business objectives</td><td>Set on an item, used by that item and every item below it.</td></tr>
+  <tr><td>Ratings</td><td>Each risk has a method: Matrix (the default), OWASP Risk Rating, or Manual with a reason. Inherent and target are set by a person. For Matrix and OWASP, residual is worked out from the weakest control that counts, and only lowers likelihood, never below its lowest level. Manual ratings are never recomputed.</td></tr>
+  <tr><td>Assessments</td><td>A dated review of the item's risks with a conclusion. Submitting freezes a copy; approval keeps it frozen and supersedes the earlier approved one.</td></tr>
+  <tr><td>Overall risk</td><td>The highest residual among the assessed risks.</td></tr>
+  <tr><td>Sign-off</td><td>Approved by someone with Approve on Risk Assessments, following the Second approver setting. Not affected by Threat model sign-off.</td></tr>
+</table>
+
+</main>
+</body>
+</html>

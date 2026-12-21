@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precogly v0.6.0: initial setup</title>
+<style>
+  :root {
+    --fg: #171717; --muted: #737373; --border: #e5e5e5; --soft: #f5f5f5; --bg: #ffffff;
+    --red: #b91c1c; --red-bg: #fee2e2; --amber: #a16207; --amber-bg: #fef3c7;
+    --green: #15803d; --green-bg: #dcfce7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: #fafafa; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px 80px; background: var(--bg); }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  .byline { color: var(--muted); margin-bottom: 18px; }
+  .part { margin: 56px 0 0; padding: 18px 22px; background: var(--fg); color: #fff; border-radius: 10px; }
+  .part h2 { border: 0; margin: 0; padding: 0; color: #fff; }
+  .part p { margin: 4px 0 0; color: #d4d4d4; }
+  .note { background: var(--soft); border-left: 3px solid var(--fg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  table.doc { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+  table.doc th, table.doc td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.doc th { background: var(--soft); font-weight: 600; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  nav.toc { columns: 2; font-size: 14px; background: var(--soft); padding: 14px 20px; border-radius: 10px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 1px 0; }
+  nav.toc a:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .t-cdx { background: var(--blue-bg); color: var(--blue); }
+  .t-pg { background: var(--violet-bg); color: var(--violet); }
+  .t-plat { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+  .new { background: var(--green-bg); color: var(--green); }
+  .chg { background: var(--amber-bg); color: var(--amber); }
+
+  /* ---------- mockups, styled like today's Precogly ---------- */
+  figure.shot { margin: 18px 0 26px; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
+  figure.shot figcaption b { color: var(--fg); }
+  .app { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 13px; }
+  .topnav { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .logo { font-weight: 700; font-size: 16px; margin-right: 18px; }
+  .navi { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .navi.on { background: var(--soft); color: var(--fg); font-weight: 500; }
+  .user { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .crumbs { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+  .crumbs b { color: var(--fg); font-size: 14px; }
+  .crumbs .right { margin-left: auto; display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; background: #fafafa; border-bottom: 1px solid var(--border); }
+  .tab { padding: 9px 14px; color: var(--fg); border: 1px solid transparent; }
+  .tab.on { background: #fff; border: 1px solid var(--fg); border-bottom-color: #fff; font-weight: 600; }
+  .tab .cnt { background: var(--red-bg); color: var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .body { padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .stat { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pghead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pghead h3 { margin: 0; font-size: 18px; }
+  .btn { display: inline-block; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; white-space: nowrap; }
+  .btn.dark { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn.red { color: var(--red); border-color: #fecaca; }
+  .ml { margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 10px; font-size: 12px; }
+  .seg span.on { background: var(--fg); color: #fff; }
+  .sel { display: inline-block; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; background: #fff; }
+  table.ui { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ui tr.grp td { color: var(--muted); }
+  .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
+  .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
+  .b.g { background: var(--green-bg); color: var(--green); } .b.bl { background: var(--blue-bg); color: var(--blue); }
+  .b.n { background: var(--soft); color: var(--muted); } .b.v { background: var(--violet-bg); color: var(--violet); }
+  .b.o { border: 1px solid var(--border); background: #fff; color: var(--fg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.r { background: #dc2626; } .dot.a { background: #eab308; } .dot.g { background: #16a34a; } .dot.n { background: #a3a3a3; } .dot.bl { background: #2563eb; }
+  .side { display: flex; }
+  .side .menu { width: 190px; padding: 14px 10px; border-right: 1px solid var(--border); }
+  .side .menu div { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .side .menu div.on { background: var(--fg); color: #fff; }
+  .side .content { flex: 1; padding: 16px; }
+  .panel3 { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; border-top: 1px solid var(--border); }
+  .panel3 > div { padding: 12px; border-right: 1px solid var(--border); }
+  .panel3 > div:last-child { border-right: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .item.sel1 { border-color: var(--fg); background: #fafafa; }
+  .chips span { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-size: 11px; margin: 2px 2px 0 0; }
+  .drawer { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .drawer .dim { background: #fafafa; color: var(--muted); padding: 16px; border-right: 1px solid var(--border); }
+  .drawer .pane { padding: 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .check { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .check.block { border-color: #fecaca; background: #fff7f7; }
+  .bar { height: 6px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .dfd { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; }
+  .dfd .zone { position: absolute; border: 1.5px dashed #a3a3a3; border-radius: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 6px; }
+  .dfd .node { position: absolute; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .dfd .edge { position: absolute; height: 0; border-top: 1.5px solid #737373; }
+  .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--soft); font-size: 12.5px; }
+  .heat { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+  .heat i { width: 26px; height: 20px; border-radius: 3px; font-size: 11px; font-style: normal; text-align: center; line-height: 20px; }
+  .cap { margin: 0 0 8px; }
+  h3.group { font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 44px; }
+  .term { background: #171717; color: #e5e5e5; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px 16px; border-radius: 12px; white-space: pre; overflow-x: auto; }
+  .term .c { color: #a3a3a3; } .term .ok { color: #86efac; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .radio.on { border-color: var(--fg); background: #fafafa; }
+</style>
+</head>
+<body>
+<main>
+<h1>Precogly v0.6.0: initial setup</h1>
+<div class="byline">Dec 19, 2026 · Vikram · draft for discussion</div>
+<p>How an Admin sets up Precogly for the first time, step by step. Every screen is a mockup.</p>
+
+<nav class="toc">
+  <a href="#flow1"><b>Setup for a small organization</b></a>
+  <a href="#f1-s1">1. Install</a>
+  <a href="#f1-s2">2. First sign-in and setup checklist</a>
+  <a href="#f1-s3">3. Import library packs</a>
+  <a href="#f1-s4">4. OU types</a>
+  <a href="#f1-s5">5. OU tree</a>
+  <a href="#f1-s6">6. Portfolio types</a>
+  <a href="#f1-s7">7. Add a portfolio item</a>
+  <a href="#f1-s8">8. Portfolio tree</a>
+  <a href="#f1-s9">9. OU access</a>
+  <a href="#f1-s10">10. People and access</a>
+  <a href="#f1-s11">11. Sign-off and Second approver</a>
+  <a href="#f1-s12">12. Setup done</a>
+  <a href="#f1-notes">Open questions</a>
+</nav>
+
+<h2 id="flow1">Setup for a small organization</h2>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. M. Chen, the CTO, installs Precogly and is its only Admin. R. Diaz is the only security engineer. Each team signs off its own threat models (the default, "Team attests"), and Second approver is set to Off, so R. Diaz can accept evidence they added themselves.</p>
+<table class="doc">
+  <tr><th>Step</th><th>What the Admin does</th><th>Screens</th></tr>
+  <tr><td>1</td><td>Install Precogly. Install creates the organization, its root OU, the root portfolio item and the first Admin.</td><td>1, 2</td></tr>
+  <tr><td>2</td><td>Import library packs, so frameworks exist before they are set on items.</td><td>3</td></tr>
+  <tr><td>3</td><td>Build the OU tree: name its levels, then add the OUs.</td><td>4, 5</td></tr>
+  <tr><td>4</td><td>Build the portfolio tree: name its levels, then add the items, with an owning OU and frameworks for each.</td><td>6 to 8</td></tr>
+  <tr><td>5</td><td>Give other OUs access to items they work on but do not own.</td><td>9</td></tr>
+  <tr><td>6</td><td>Add people to OUs, with a preset for their levels.</td><td>10</td></tr>
+  <tr><td>7</td><td>Keep Threat model sign-off on "Team attests", and set Second approver to Off.</td><td>11</td></tr>
+</table>
+<p>Every step is optional. The root item can hold threat models from the first sign-in, so a team can start modeling and build the trees later.</p>
+
+<!-- ===================== STEP 1 ===================== -->
+<h3 class="group">Step 1: Install</h3>
+
+<h3 id="f1-s1">1. Install</h3>
+<p class="cap">The Admin sets two install settings, starts Precogly, and gets a one-time sign-in link. Nobody can claim the server from a web page.</p>
+<figure class="shot"><div class="term"><span class="c"># .env: the production settings from the install guide, plus two new ones</span>
+PRECOGLY_ORG_NAME="Quillfin"
+PRECOGLY_FIRST_ADMIN_EMAIL=maya.chen@quillfin.example
+
+$ docker compose -f docker-compose.prod.yml up -d
+<span class="ok">✓</span> Created organization "Quillfin", with root OU "Quillfin" and root portfolio item "Quillfin"
+<span class="ok">✓</span> First Admin: maya.chen@quillfin.example (member of the root OU, Security preset)
+<span class="ok">✓</span> One-time sign-in link, valid for 24 hours:
+  https://precogly.quillfin.example/setup/7f3c9a…
+</div>
+<figcaption><b>Install.</b> The organization and the first Admin come from install settings, not from a web page. Install refuses to run again once an organization exists. The link lets M. Chen set a password; after that it stops working. The setting names are suggestions.</figcaption></figure>
+
+<h3 id="f1-s2">2. First sign-in: Portfolio with the setup checklist</h3>
+<p class="cap">M. Chen lands on an empty Portfolio. The checklist lists the remaining steps in order, and each one opens the right page.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi on">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">MC</span> maya.chen@quillfin.example ▾</span></div>
+  <div class="body">
+    <div class="pghead"><h3>Portfolio</h3></div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="pghead" style="margin-bottom:6px"><h4 style="margin:0">Set up Quillfin</h4><span class="sub">0 of 6 done · every step is optional</span><span class="btn ml">Hide</span></div>
+      <div class="check"><span class="b n">1</span><span><b>Import library packs</b> <span class="sub">threats, controls and frameworks such as PCI DSS</span></span><span class="btn dark ml">Open Libraries</span></div>
+      <div class="check"><span class="b n">2</span><span><b>Build the OU tree</b> <span class="sub">your departments and teams</span></span><span class="btn ml">Open</span></div>
+      <div class="check"><span class="b n">3</span><span><b>Build the portfolio tree</b> <span class="sub">your products and systems, each with an owner</span></span><span class="btn ml">Open</span></div>
+      <div class="check"><span class="b n">4</span><span><b>Give OUs access</b> <span class="sub">only for teams that work on items they do not own</span></span><span class="btn ml">Open</span></div>
+      <div class="check"><span class="b n">5</span><span><b>Add people</b> <span class="sub">to OUs, with a preset</span></span><span class="btn ml">Open</span></div>
+      <div class="check"><span class="b n">6</span><span><b>Choose who signs off</b> <span class="sub">Threat model sign-off: Team attests · Second approver: On, Admin may override</span></span><span class="btn ml">Open</span></div>
+    </div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
+      <tr><td><b>Quillfin</b> <span class="b o">root</span></td><td>Organization</td><td>Quillfin</td><td><span class="b n">No threat model</span></td><td>-</td><td>-</td></tr>
+    </table></div>
+    <div class="sub" style="margin-top:8px">To start modeling now, open Quillfin and add a threat model on its Threat Models tab.</div>
+  </div>
+</div>
+<figcaption><b>Setup checklist.</b> Shown to Admins until every step is done or someone clicks Hide. A step is ticked when its page has content; the sign-off step is ticked once someone has looked at it. The scope selector is hidden, because M. Chen can reach only one OU.</figcaption></figure>
+
+<!-- ===================== STEP 2 ===================== -->
+<h3 class="group">Step 2: Import library packs</h3>
+
+<h3 id="f1-s3">3. Libraries › Catalog</h3>
+<p class="cap">The Admin imports the packs Quillfin needs: the AWS threats it builds on, and the frameworks it must meet.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi">Risk Register</span><span class="navi on">Libraries</span><span class="user"><span class="av">MC</span></span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span class="on">Catalog</span><span>Imported (4)</span></span><span class="sel">All kinds ▾</span><span class="sel">🔍 Search packs</span><span class="btn ml">+ Add</span></div>
+    <div class="row" style="margin-bottom:12px">
+      <div class="card"><h4>AWS threat library</h4><div class="sub">Threat library · components, threats and countermeasures for AWS services</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
+      <div class="card"><h4>PCI DSS v4.0</h4><div class="sub">Standard · card data security requirements</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
+      <div class="card"><h4>OWASP ASVS</h4><div class="sub">Standard · application security verification</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
+    </div>
+    <div class="row">
+      <div class="card"><h4>STRIDE</h4><div class="sub">Taxonomy · threat categories</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
+      <div class="card"><h4>SOC 2</h4><div class="sub">Standard · trust services criteria</div><div style="margin-top:8px"><span class="btn dark">Import</span> <span class="btn">Preview</span></div></div>
+      <div class="card"><h4>GDPR</h4><div class="sub">Standard · EU data protection</div><div style="margin-top:8px"><span class="btn dark">Import</span> <span class="btn">Preview</span></div></div>
+    </div>
+  </div>
+</div>
+<figcaption><b>Today's Libraries page, unchanged except for who can use it.</b> Importing a pack needs the Admin setting. Packs belong to the installation. A framework has to be imported here before it can be set on a portfolio item in step 4. "+ Add" is for library entries an Admin adds by hand; setup does not need it.</figcaption></figure>
+
+<!-- ===================== STEP 3 ===================== -->
+<h3 class="group">Step 3: Build the OU tree</h3>
+
+<h3 id="f1-s4">4. Settings › OU tree › Edit types</h3>
+<p class="cap">The Admin names the levels of the OU tree. Quillfin needs two.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Settings › OU tree…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">OU types</h3><span class="btn ml">×</span></div>
+    <div class="sub" style="margin-bottom:10px">In order, from the top. A child's type comes later in the list than its parent's.</div>
+    <table class="ui">
+      <tr><th>Order</th><th>Type</th><th>Can contain the same type</th><th></th></tr>
+      <tr><td>1</td><td>Department</td><td>☐</td><td>✎ ⋮</td></tr>
+      <tr><td>2</td><td>Team</td><td>☐</td><td>✎ ⋮</td></tr>
+    </table>
+    <div style="margin-top:10px"><span class="btn">+ Type</span></div>
+    <div style="margin-top:14px"><span class="btn dark">Save</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>OU types.</b> No level is built in. A large bank might use four levels; a startup often needs one or two. The root OU, Quillfin, has no type: it is the organization itself.</figcaption></figure>
+
+<h3 id="f1-s5">5. Settings › OU tree › + Add OU</h3>
+<p class="cap">The Admin adds the OUs. People are added in step 6, so every OU has no members yet.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">MC</span></span></div>
+  <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div class="on">OU tree</div><div>Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="row">
+    <div class="card" style="flex:2">
+      <div class="pghead"><div><h3 style="font-size:15px">OU tree</h3><div class="sub">Types in order: Department · Team <u>Edit types</u></div></div><span class="btn dark ml">+ Add OU</span></div>
+      <table class="ui">
+        <tr><th>OU</th><th>Type</th><th>Members</th><th>Has access to</th><th>Actions</th></tr>
+        <tr><td><b>Quillfin</b></td><td>Root</td><td>1</td><td>-</td><td>✎</td></tr>
+        <tr><td class="ind1">└ Engineering</td><td>Department</td><td>0</td><td>-</td><td>✎ ⇄</td></tr>
+        <tr><td class="ind2">└ Payments team</td><td>Team</td><td>0</td><td>-</td><td>✎ ⇄</td></tr>
+        <tr style="background:#fafafa"><td class="ind2">└ Platform team</td><td>Team</td><td>0</td><td>-</td><td>✎ ⇄</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h4>Add OU</h4>
+      <div class="kv" style="margin-top:8px"><span class="k">Name *</span><span><span class="sel" style="min-width:150px">Platform team</span></span>
+        <span class="k">Type</span><span><span class="sel">Team ▾</span></span>
+        <span class="k">Parent</span><span><span class="sel">Engineering ▾</span></span>
+        <span class="k">Code</span><span><span class="sel">PLAT</span> <span class="sub">optional</span></span></div>
+      <div style="margin-top:12px"><span class="btn dark">Add OU</span> <span class="btn">Cancel</span></div>
+    </div>
+  </div></div></div>
+</div>
+<figcaption><b>OU tree.</b> "Has access to" stays empty until step 4 gives each item an owner. The root OU's one member is M. Chen, added by install. The Type list offers only types allowed under the chosen parent.</figcaption></figure>
+
+<!-- ===================== STEP 4 ===================== -->
+<h3 class="group">Step 4: Build the portfolio tree</h3>
+
+<h3 id="f1-s6">6. Settings › Portfolio tree › Edit types</h3>
+<p class="cap">The Admin names the levels of the portfolio tree, the same way as the OU tree. Quillfin needs two.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Settings › Portfolio tree…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Portfolio types</h3><span class="btn ml">×</span></div>
+    <div class="sub" style="margin-bottom:10px">In order, from the top. A child's type comes later in the list than its parent's.</div>
+    <table class="ui">
+      <tr><th>Order</th><th>Type</th><th>Can contain the same type</th><th></th></tr>
+      <tr style="opacity:.45"><td>-</td><td><s>Product line</s> <span class="sub">removed</span></td><td>☐</td><td>↺</td></tr>
+      <tr><td>1</td><td>Product</td><td>☐</td><td>✎ ⋮</td></tr>
+      <tr><td>2</td><td>System</td><td>☑</td><td>✎ ⋮</td></tr>
+    </table>
+    <div style="margin-top:10px"><span class="btn">+ Type</span></div>
+    <div style="margin-top:14px"><span class="btn dark">Save</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Portfolio types.</b> Precogly starts with Product line, Product and System. Quillfin has no product lines, so the Admin removes that one. "Can contain the same type" on System lets a system hold subsystems later. Types only name the levels: any item, at any level, can hold threat models, risks, controls and plans. The root item, Quillfin, has no type: it is the organization itself.</figcaption></figure>
+
+<h3 id="f1-s7">7. Settings › Portfolio tree › + Add item</h3>
+<p class="cap">The Admin adds each product and system, with its owning OU and frameworks. The types were named first, in screen 6.</p>
+<figure class="shot"><div class="app">
+  <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div class="on">Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><h3 style="font-size:15px">Add portfolio item</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Name *</span><span><span class="sel" style="min-width:180px">Wallet API</span></span>
+      <span class="k">Type</span><span><span class="sel">System ▾</span></span>
+      <span class="k">Parent</span><span><span class="sel">Quillfin Wallet ▾</span></span>
+      <span class="k">Owning OU *</span><span><span class="sel">Payments team ▾</span> <span class="sub">filled in with the parent's owner (Engineering), then changed</span></span>
+      <span class="k">Criticality</span><span><span class="sel">High ▾</span></span>
+      <span class="k">Lifecycle</span><span><span class="sel">Production ▾</span></span>
+      <span class="k">Frameworks</span><span><span class="b o">PCI DSS v4.0</span> <span class="sub">inherited from Quillfin Wallet</span> · <span class="b o">OWASP ASVS</span> <span class="sub">inherited from Quillfin</span> <span class="btn">+ Framework</span></span></div>
+    <div style="margin-top:14px"><span class="btn dark">Add item</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</div>
+<figcaption><b>Add item.</b> The only place items are created. The owning OU is required and starts as the parent's owner, so nothing is ever left without one. Frameworks set higher up show as inherited; "+ Framework" offers only imported frameworks (step 2). Description, data handled and links can wait: they are edited later with ✎.</figcaption></figure>
+
+<h3 id="f1-s8">8. Settings › Portfolio tree</h3>
+<p class="cap">Quillfin's portfolio after step 4: two products, three systems, an owner on each, and frameworks set where they apply.</p>
+<figure class="shot"><div class="app">
+  <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div class="on">Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><div><h3 style="font-size:15px">Portfolio tree</h3><div class="sub">Types in order: Product · System <u>Edit types</u></div></div><span class="btn dark ml">+ Add item</span></div>
+    <table class="ui">
+      <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Frameworks</th><th>Actions</th></tr>
+      <tr><td><b>Quillfin</b></td><td>Root</td><td>Quillfin</td><td>OWASP ASVS</td><td>✎</td></tr>
+      <tr><td class="ind1">└ Quillfin Wallet</td><td>Product</td><td>Engineering</td><td>PCI DSS v4.0</td><td>✎ ⇄</td></tr>
+      <tr style="background:#fafafa"><td class="ind2">└ Wallet API</td><td>System</td><td>Payments team</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind2">└ Mobile app</td><td>System</td><td>Payments team</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind1">└ Merchant Portal</td><td>Product</td><td>Platform team</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind2">└ Payouts service</td><td>System</td><td>Platform team</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
+    </table>
+  </div></div></div>
+</div>
+<figcaption><b>Portfolio tree.</b> OWASP ASVS is set once on the root item, so every item inherits it; PCI DSS is set on Quillfin Wallet only. ✎ edits an item and its frameworks; ⇄ moves it. Every top-level item sits under the root item, Quillfin.</figcaption></figure>
+
+<!-- ===================== STEP 5 ===================== -->
+<h3 class="group">Step 5: Give OUs access</h3>
+
+<h3 id="f1-s9">9. Settings › OU access › + Give access</h3>
+<p class="cap">Owners already have access. The Admin adds access only where a team works on something it does not own.</p>
+<figure class="shot"><div class="app">
+  <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div>People and access</div><div class="on">OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="row">
+    <div class="card" style="flex:2.2">
+      <div class="pghead"><div><h3 style="font-size:15px">OU access</h3><div class="sub">Access to an item includes every item below it.</div></div><span class="btn dark ml">+ Give access</span></div>
+      <table class="ui">
+        <tr><th>Portfolio item</th><th>Owning OU</th><th>Other OUs with access</th><th>Given by</th></tr>
+        <tr><td><b>Quillfin</b></td><td>Quillfin</td><td>-</td><td>-</td></tr>
+        <tr><td class="ind1">└ Quillfin Wallet</td><td>Engineering</td><td>-</td><td>-</td></tr>
+        <tr><td class="ind2">└ Wallet API</td><td>Payments team</td><td>-</td><td>-</td></tr>
+        <tr><td class="ind2">└ Mobile app</td><td>Payments team</td><td>-</td><td>-</td></tr>
+        <tr><td class="ind1">└ Merchant Portal</td><td>Platform team</td><td>-</td><td>-</td></tr>
+        <tr style="background:#fafafa"><td class="ind2">└ Payouts service</td><td>Platform team</td><td><b>Payments team</b></td><td>M. Chen, 19 Dec</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h4>Give access</h4>
+      <div class="kv" style="margin-top:8px"><span class="k">Portfolio item</span><span><span class="sel">Payouts service ▾</span></span>
+        <span class="k">OU</span><span><span class="sel">Payments team ▾</span></span></div>
+      <div class="sub" style="margin-top:8px">Payments team members get their own levels on Payouts service and anything below it.</div>
+      <div style="margin-top:12px"><span class="btn dark">Give access</span> <span class="btn">Cancel</span></div>
+    </div>
+  </div></div></div>
+</div>
+<figcaption><b>OU access.</b> One item, one owner, any number of other OUs with access: the relationship is many to many. The Payments team builds part of Payouts service, so it gets access; Platform team stays the owner. The Admin and the security engineer sit in the root OU, which owns the root item, so they reach everything without a row here. Every change is recorded with who made it.</figcaption></figure>
+
+<!-- ===================== STEP 6 ===================== -->
+<h3 class="group">Step 6: Add people</h3>
+
+<h3 id="f1-s10">10. Settings › People and access › + Add member</h3>
+<p class="cap">The Admin adds each person to an OU and picks a preset, which fills in their three levels.</p>
+<figure class="shot"><div class="app">
+  <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div class="on">People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content">
+    <div class="card" style="margin-bottom:12px">
+      <div class="pghead"><h4 style="margin:0">Add member</h4><span class="btn ml">×</span></div>
+      <div class="kv"><span class="k">Email *</span><span><span class="sel" style="min-width:220px">tom.nguyen@quillfin.example</span></span>
+        <span class="k">OU</span><span><span class="sel">Platform team ▾</span></span>
+        <span class="k">Preset</span><span><span class="sel">Engineer ▾</span> <span class="sub">Threat Models: Write · Risk Assessments: Invisible · Verifications: Write</span></span></div>
+      <div style="margin-top:10px"><span class="btn dark">Add member</span> <span class="btn">Cancel</span> <span class="sub">&nbsp;No account yet? Precogly creates an invitation, with a link to copy.</span></div>
+    </div>
+    <div class="card">
+      <div class="pghead"><div><h3 style="font-size:15px">People and access</h3><div class="sub">One row per membership. A person can be in several OUs.</div></div><span class="btn dark ml">+ Add member</span></div>
+      <table class="ui">
+        <tr><th>Person</th><th>OU</th><th>Threat Models</th><th>Risk Assessments</th><th>Verifications</th><th>Preset</th><th>Status</th></tr>
+        <tr><td>M. Chen <span class="b o">Admin</span></td><td>Quillfin</td><td><b>Approve</b></td><td>Read</td><td><b>Approve</b></td><td><span class="b o">Security</span></td><td>Active</td></tr>
+        <tr><td>R. Diaz</td><td>Quillfin</td><td><b>Approve</b></td><td>Read</td><td><b>Approve</b></td><td><span class="b o">Security</span></td><td>Active</td></tr>
+        <tr><td>J. Okafor</td><td>Payments team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td>Active</td></tr>
+        <tr><td>A. Kim</td><td>Payments team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td><span class="b n">Invited</span> <u class="sub">Copy link</u></td></tr>
+        <tr style="background:#fafafa"><td>T. Nguyen</td><td>Platform team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td><span class="b n">Invited</span> <u class="sub">Copy link</u></td></tr>
+      </table>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>People and access.</b> One row per membership, with a Status column for invitations. R. Diaz is in the root OU, so their levels apply to every item. Changing any level cell makes the preset "custom". The Admin setting is a separate tick on the person, shown as a badge; install gave it to M. Chen. People who sign up on their own see nothing until an Admin adds them.</figcaption></figure>
+
+<!-- ===================== STEP 7 ===================== -->
+<h3 class="group">Step 7: Choose who signs off</h3>
+
+<h3 id="f1-s11">11. Settings › Organization: sign-off and Second approver</h3>
+<p class="cap">Teams sign off their own threat models. Quillfin has one security engineer, so the Admin also lets people approve their own evidence and other decisions.</p>
+<figure class="shot"><div class="app">
+  <div class="side"><div class="menu"><div>Profile</div><div class="on">Organization</div><div>OU tree</div><div>Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><div><h3 style="font-size:15px">Organization</h3><div class="sub">Quillfin · one organization per installation</div></div></div>
+    <h4 style="margin:6px 0 4px;font-size:13px">Threat model sign-off</h4>
+    <div class="radio on">◉ <b>Team attests</b> <span class="sub">· Anyone with Write on Threat Models attests a version. Security can review any version; a review never holds it up. Most organizations.</span></div>
+    <div class="radio">○ <b>Security approves</b> <span class="sub">· The team submits a version, and someone with Approve on Threat Models approves it. Banks and others that need a security gate.</span></div>
+    <h4 style="margin:14px 0 4px;font-size:13px">Second approver</h4>
+    <div class="sub" style="margin-bottom:6px">Covers evidence, risk assessments, opt-outs and control changes, and threat model versions with "Security approves".</div>
+    <div class="radio on">◉ <b>Off</b> <span class="sub">· Anyone with Approve can approve their own submission. Suits a security team of one.</span></div>
+    <div class="radio">○ <b>On, Admin may override</b> <span class="sub">· A second person approves; an Admin can approve their own with a written reason. Most teams.</span></div>
+    <div class="radio">○ <b>Strict</b> <span class="sub">· Always a second person. Banks and other regulated companies.</span></div>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">Every approval still records how it was given. With Off, R. Diaz accepting evidence they added themselves shows as "self-approved", so an auditor can see it.</span></div>
+    <div style="margin-top:10px"><span class="btn dark">Save</span> <span class="sub">&nbsp;Last change: M. Chen, 19 Dec</span></div>
+  </div></div></div>
+</div>
+<figcaption><b>Two settings.</b> Threat model sign-off defaults to "Team attests": the team that builds a system owns its model, so security is not blamed for slow approvals or for models it did not write. Second approver defaults to "On, Admin may override"; a team of one changes it here, and turns it on later, when a second security person joins.</figcaption></figure>
+
+<!-- ===================== DONE ===================== -->
+<h3 class="group">Done</h3>
+
+<h3 id="f1-s12">12. Portfolio after setup</h3>
+<p class="cap">The checklist is complete, and the Portfolio shows Quillfin's tree, ready for its first threat model.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi on">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">MC</span> maya.chen@quillfin.example ▾</span></div>
+  <div class="body">
+    <div class="pghead"><h3>Portfolio</h3><span class="sel ml">🔍 Find an item</span></div>
+    <div class="check" style="margin-bottom:12px"><span class="b g">✓</span><span><b>Quillfin is set up.</b> <span class="sub">6 of 6 done. Next: open an item and add its first threat model.</span></span><span class="btn ml">Hide</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Criticality</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
+      <tr><td><b>Quillfin</b> <span class="b o">root</span></td><td>Organization</td><td>Quillfin</td><td>-</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
+      <tr><td class="ind1">Quillfin Wallet</td><td>Product</td><td>Engineering</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
+      <tr><td class="ind2">└ Wallet API</td><td>System</td><td>Payments team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
+      <tr><td class="ind2">└ Mobile app</td><td>System</td><td>Payments team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
+      <tr><td class="ind1">Merchant Portal</td><td>Product</td><td>Platform team</td><td>Medium</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
+      <tr><td class="ind2">└ Payouts service</td><td>System</td><td>Platform team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
+    </table></div>
+  </div>
+</div>
+<figcaption><b>Ready.</b> Framework requirements already apply to every item (OWASP ASVS from the root item, PCI DSS on Quillfin Wallet and below), but nothing satisfies them yet, so they count as "No control" and none is met. Controls verified shows "-" because there are no controls yet. J. Okafor, signing in now, sees Wallet API, Mobile app and Payouts service, the items the Payments team reaches.</figcaption></figure>
+
+<h2 id="f1-notes">Open questions</h2>
+<p>Details these screens assume, still to be confirmed:</p>
+<ol>
+  <li><b>How the first Admin signs in.</b> Screen 1 proposes a one-time sign-in link, printed by install, that lets the Admin set a password.</li>
+  <li><b>Invitations.</b> Screen 10 assumes an invitation is still emailed, as today, and also offers a link to copy. v0.6.0 otherwise sends no email notifications.</li>
+  <li><b>Security people in the root OU.</b> In a small organization the simplest way to let the security engineer reach every item is membership in the root OU, as screens 9 and 10 show.</li>
+</ol>
+</main>
+</body>
+</html>

@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precogly v0.6.0: the short version</title>
+<style>
+  :root {
+    --fg: #171717; --muted: #737373; --border: #e5e5e5; --soft: #f5f5f5; --bg: #ffffff;
+    --red: #b91c1c; --red-bg: #fee2e2; --amber: #a16207; --amber-bg: #fef3c7;
+    --green: #15803d; --green-bg: #dcfce7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: #fafafa; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px 80px; background: var(--bg); }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  .byline { color: var(--muted); margin-bottom: 18px; }
+  .part { margin: 56px 0 0; padding: 18px 22px; background: var(--fg); color: #fff; border-radius: 10px; }
+  .part h2 { border: 0; margin: 0; padding: 0; color: #fff; }
+  .part p { margin: 4px 0 0; color: #d4d4d4; }
+  .note { background: var(--soft); border-left: 3px solid var(--fg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  table.doc { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+  table.doc th, table.doc td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.doc th { background: var(--soft); font-weight: 600; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  nav.toc { columns: 2; font-size: 14px; background: var(--soft); padding: 14px 20px; border-radius: 10px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 1px 0; }
+  nav.toc a:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .t-cdx { background: var(--blue-bg); color: var(--blue); }
+  .t-pg { background: var(--violet-bg); color: var(--violet); }
+  .t-plat { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+  .new { background: var(--green-bg); color: var(--green); }
+  .chg { background: var(--amber-bg); color: var(--amber); }
+
+  /* ---------- mockups, styled like today's Precogly ---------- */
+  figure.shot { margin: 18px 0 26px; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
+  figure.shot figcaption b { color: var(--fg); }
+  .app { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 13px; }
+  .topnav { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .logo { font-weight: 700; font-size: 16px; margin-right: 18px; }
+  .navi { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .navi.on { background: var(--soft); color: var(--fg); font-weight: 500; }
+  .user { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .crumbs { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+  .crumbs b { color: var(--fg); font-size: 14px; }
+  .crumbs .right { margin-left: auto; display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; background: #fafafa; border-bottom: 1px solid var(--border); }
+  .tab { padding: 9px 14px; color: var(--fg); border: 1px solid transparent; }
+  .tab.on { background: #fff; border: 1px solid var(--fg); border-bottom-color: #fff; font-weight: 600; }
+  .tab .cnt { background: var(--red-bg); color: var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .body { padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .stat { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pghead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pghead h3 { margin: 0; font-size: 18px; }
+  .btn { display: inline-block; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; white-space: nowrap; }
+  .btn.dark { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn.red { color: var(--red); border-color: #fecaca; }
+  .ml { margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 10px; font-size: 12px; }
+  .seg span.on { background: var(--fg); color: #fff; }
+  .sel { display: inline-block; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; background: #fff; }
+  table.ui { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ui tr.grp td { color: var(--muted); }
+  .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
+  .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
+  .b.g { background: var(--green-bg); color: var(--green); } .b.bl { background: var(--blue-bg); color: var(--blue); }
+  .b.n { background: var(--soft); color: var(--muted); } .b.v { background: var(--violet-bg); color: var(--violet); }
+  .b.o { border: 1px solid var(--border); background: #fff; color: var(--fg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.r { background: #dc2626; } .dot.a { background: #eab308; } .dot.g { background: #16a34a; } .dot.n { background: #a3a3a3; } .dot.bl { background: #2563eb; }
+  .side { display: flex; }
+  .side .menu { width: 190px; padding: 14px 10px; border-right: 1px solid var(--border); }
+  .side .menu div { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .side .menu div.on { background: var(--fg); color: #fff; }
+  .side .content { flex: 1; padding: 16px; }
+  .panel3 { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; border-top: 1px solid var(--border); }
+  .panel3 > div { padding: 12px; border-right: 1px solid var(--border); }
+  .panel3 > div:last-child { border-right: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .item.sel1 { border-color: var(--fg); background: #fafafa; }
+  .chips span { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-size: 11px; margin: 2px 2px 0 0; }
+  .drawer { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .drawer .dim { background: #fafafa; color: var(--muted); padding: 16px; border-right: 1px solid var(--border); }
+  .drawer .pane { padding: 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .check { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .check.block { border-color: #fecaca; background: #fff7f7; }
+  .bar { height: 6px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .dfd { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; }
+  .dfd .zone { position: absolute; border: 1.5px dashed #a3a3a3; border-radius: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 6px; }
+  .dfd .node { position: absolute; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .dfd .edge { position: absolute; height: 0; border-top: 1.5px solid #737373; }
+  .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--soft); font-size: 12.5px; }
+  .heat { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+  .heat i { width: 26px; height: 20px; border-radius: 3px; font-size: 11px; font-style: normal; text-align: center; line-height: 20px; }
+  .cap { margin: 0 0 8px; }
+  h3.group { font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 44px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Precogly v0.6.0: the short version</h1>
+<div class="byline">Dec 15, 2026 · updated Dec 21, 2026 · Vikram · draft for discussion</div>
+
+<p>Precogly v0.6.0 moves from one threat model at a time to a whole organization. Teams and products each get a tree, threat models and
+risk assessments sit under the products, and a control counts as proven only when someone has reviewed the evidence.</p>
+
+<p class="note">This is the version to read first. The <a href="prd-precogly.html">full PRD</a> has the exact rules, the data model and the CycloneDX mapping.
+If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious bank, and every screen is a mockup.</p>
+
+<nav class="toc">
+  <a href="#deliver">1. What we deliver</a>
+  <a href="#chain">2. From threat to proof</a>
+  <a href="#trees">3. Two trees</a>
+  <a href="#access">4. Who can do what</a>
+  <a href="#statuses">5. What the statuses mean</a>
+  <a href="#screens">6. Screens</a>
+  <a href="#goes-away">7. What goes away</a>
+  <a href="#not-included">8. Not in v0.6.0</a>
+</nav>
+
+<h2 id="deliver">1. What we deliver</h2>
+<ol>
+  <li><b>An organization and a portfolio.</b> One tree for units and people, one for products and systems.</li>
+  <li><b>Flexible access.</b> Each person can be given no access, or read, write or approve, separately for threat models, risk assessments and verifications.</li>
+  <li><b>Shared controls and requirements.</b> Both belong to a product or system. All its threat models share them, and they pass down to everything below it.</li>
+  <li><b>Proof, not claims.</b> A control is Verified only by reviewed evidence, and you can always see the date of that evidence. Plans group the tests of a pentest or an assessment.</li>
+  <li><b>Versions the team signs off.</b> Each threat model is one working copy, always editable, with every change logged. The team attests a numbered version (v3) when it matters; security can review it, but never holds it up. Each product or system marks one model as Main.</li>
+  <li><b>Requirements and risks in one place.</b> Requirements come from frameworks, threats or the team. Risks live on each product, and a dated risk assessment, approved by the business owner, says whether what is left is acceptable. A Risk Register lists the risks of every product you can reach.</li>
+  <li><b>Links to share.</b> Threats, controls, plans, risks and more each have their own link to paste into a ticket or chat. A link never gives access.</li>
+</ol>
+<p>Files follow the latest CycloneDX 2.0 draft. Each installation holds one organization.</p>
+
+<h2 id="chain">2. From threat to proof</h2>
+<p>One chain runs through the product. Status flows back along it from the evidence, and nobody sets "Verified", "Mitigated" or "Met" by hand.</p>
+<div class="card" style="margin:12px 0">
+  <div style="display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:6px 8px;align-items:center;text-align:center;font-size:13px">
+    <div style="border:1px solid var(--border);border-radius:8px;padding:8px 6px;background:#fff"><b>Threat</b><div class="sub">what can go wrong, and how bad it is</div></div>
+    <div class="sub">mitigated by ▶</div>
+    <div style="border:1px solid var(--border);border-radius:8px;padding:8px 6px;background:#fff"><b>Control</b><div class="sub">on the portfolio item</div></div>
+    <div class="sub">proven by ▶</div>
+    <div style="border:1px solid var(--border);border-radius:8px;padding:8px 6px;background:#fff"><b>Evidence</b><div class="sub">reviewed, with a date</div></div>
+
+    <div class="sub">▼ triaged Mitigate<br>creates</div>
+    <div></div>
+    <div class="sub">▲ satisfied by</div>
+    <div></div><div></div>
+
+    <div style="grid-column:1 / 4;border:1.5px solid var(--fg);border-radius:8px;padding:8px 10px;background:#fafafa"><b>Requirement</b><div class="sub">what must be true · stored, with an ID</div>
+      <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px">
+        <span class="b v">From a threat · R4 "Mitigate: Plain HTTP accepted"</span>
+        <span class="b bl">Written · R1 "Mutual TLS on partner links"</span>
+        <span class="b o">Framework · PCI DSS 4.2.1</span></div></div>
+    <div></div><div></div>
+  </div>
+</div>
+<h3>One example</h3>
+<table class="doc">
+  <tr><th>Step</th><th>At Harbour Bank</th></tr>
+  <tr><td>Portfolio item</td><td>Card authorization, a system under the product Card Issuing, in the product line Payments.</td></tr>
+  <tr><td>Threat</td><td>T7 "Plain HTTP accepted": an attacker on public Wi-Fi downgrades a customer to HTTP. Likelihood high, impact major, so severity is High.</td></tr>
+  <tr><td>Requirement</td><td>At triage, where the team decides what to do about each threat, it marks T7 Mitigate. Precogly then saves a requirement for it, R4, so it shows under Verifications › Requirements. The team later writes its own, wider R1 "Use mutual TLS on all partner links" and closes R4 by hand.</td></tr>
+  <tr><td>Controls</td><td>C3 "TLS enforced on the gateway" and C9 "Key rotation enforced".</td></tr>
+  <tr><td>Proof</td><td>C3's evidence is accepted. C9's is not: rotation was off on one key. C9 is Failing, so T7 is Exposed.</td></tr>
+  <tr><td>Result</td><td>L. Park fixes the key and sends new evidence, and S. Haddad accepts it. Both controls are Verified, so T7 is Mitigated.</td></tr>
+</table>
+
+<h3>How a control gets verified</h3>
+<ol>
+  <li>Whoever has the proof adds evidence to the control: a few words on what it shows, and links to where it lives, such as a wiki page or a ticket. Precogly stores no files.</li>
+  <li>Until it is reviewed, they can still edit it.</li>
+  <li>Someone else with Approve on Verifications accepts it or records a failure.</li>
+</ol>
+<p>The newest reviewed evidence decides: accepted means Verified, a failure means Failing. The badge shows the date that evidence was added. Age never changes the status, so it is up to the team to add newer proof.</p>
+
+<h3>How a threat model gets signed off</h3>
+<ol>
+  <li>The team edits the threat model whenever it likes. Every change is logged, and the team can add notes, such as "PR 482: refund export".</li>
+  <li>When it matters, such as before a big release, someone on the team attests it: "this describes the system as it is today". Precogly freezes it as the next version (v4), and the team keeps working. Nobody else has to act.</li>
+  <li>Security can review any version when it chooses, and leave a comment. A review never changes the version or holds it up.</li>
+</ol>
+<p>Versions are numbered 1, 2, 3. Nothing else is numbered.</p>
+<p>Why the team signs off: it knows the system best. If security had to approve every version, a slow approval would be blamed for delaying the project, and a quick one would be blamed when something went wrong. Companies that need a security gate, such as banks, can switch to "Security approves": the team submits, and security approves or requests changes. Harbour Bank does, so its screens below show that.</p>
+<p>One thing blocks a version: a threat we accept, delegate or eliminate with no reason given. Everything else, such as Exposed threats or threats with no likelihood and impact set, is listed, so whoever signs off decides knowingly.</p>
+
+<h3>How a threat model stays up to date</h3>
+<p>Keep one main threat model per system, marked Main, and update it as the system changes. Split off a smaller one only when a part has its own team or release cycle.</p>
+<table class="doc">
+  <tr><th>When this happens</th><th>Do this</th></tr>
+  <tr><td>A pull request changes the design</td><td>Update the threat model and add a note, such as "PR 482: refund export". It doesn't need a new version each time.</td></tr>
+  <tr><td>The yearly review is due, or a big release is coming</td><td>Attest the threat model. That makes the next version.</td></tr>
+  <tr><td>There is a new way to attack a component</td><td>Add the threat to the threat model.</td></tr>
+  <tr><td>A control turns out not to work</td><td>Record a failure. The control and its threats change status by themselves.</td></tr>
+  <tr><td>A component is replaced</td><td>Change it in the diagram. Precogly adds the library threats that now apply. Request new evidence for its controls, because they keep their old proof.</td></tr>
+</table>
+<p>In v0.6.0, people make these updates by hand.</p>
+
+<h3>Threat models and risk assessments</h3>
+<p>A threat model is the engineers' view of one system: what can go wrong in the design, and what stops it. A risk assessment is the business view of a product: what could hurt the business through it, measured against its business objectives, and whether what is left is acceptable.</p>
+<ul>
+  <li>A risk usually gathers several threats, and sometimes has none, such as a supplier outage.</li>
+  <li>Each risk is rated before controls, after them, and against a target. "After" is worked out from the controls and their proof, and the weakest control counts, so a verified control cannot hide a missing one. Risks rated another way, such as FAIR, are entered by hand with a reason.</li>
+  <li>Each risk is reduced, accepted, shared or avoided.</li>
+  <li>The team attests its threat model; the business owner approves the risk assessment, because accepting risk is a business decision.</li>
+</ul>
+
+<h2 id="trees">3. Two trees</h2>
+<table class="doc">
+  <tr><th>Tree</th><th>What it holds</th><th>Example</th></tr>
+  <tr><td>Organizational units (OUs)</td><td>People and where they sit</td><td>Harbour Bank › Retail › Payments › Cards › Acquiring</td></tr>
+  <tr><td>Portfolio</td><td>What the organization builds and runs</td><td>Harbour Bank › Payments › Card Issuing › Card authorization</td></tr>
+</table>
+<p>The Admin names the levels in each tree. Every portfolio item has an owning OU. Five rules cover most of it:</p>
+<ol>
+  <li><b>Access goes down.</b> If your OU can reach a product, it can reach everything under it.</li>
+  <li><b>Requirements and controls go down.</b> Set one on a product line and every item below inherits it. A control is verified once, where it lives.</li>
+  <li><b>An item can opt out.</b> It gives a reason, and the opt-out needs approval.</li>
+  <li><b>Figures go up.</b> A parent adds up everything below it, and counts each control once.</li>
+  <li><b>The top item is the organization itself.</b> Controls shared by everyone, such as a company-wide firewall, live there.</li>
+</ol>
+
+<h2 id="access">4. Who can do what</h2>
+<div class="card" style="margin:12px 0">
+  <div class="row" style="text-align:center; align-items:center; font-size:13px">
+    <div><b>Person</b><div class="sub">member of an OU, with a level per area</div></div><div class="sub">member of ▶</div>
+    <div><b>OU</b><div class="sub">and the OUs below it</div></div><div class="sub">has access to ▶</div>
+    <div><b>Portfolio item</b><div class="sub">and every item below it</div></div>
+  </div>
+</div>
+<p>Each person has one level per area: <b>Invisible</b>, <b>Read</b>, <b>Write</b> or <b>Approve</b>. Each level includes the ones before it. Presets fill in all three:</p>
+<table class="doc">
+  <tr><th>Preset</th><th>Threat Models</th><th>Risk Assessments</th><th>Verifications</th></tr>
+  <tr><td>Engineer</td><td>Write</td><td>Invisible</td><td>Write</td></tr>
+  <tr><td>Security</td><td>Approve</td><td>Read</td><td>Approve</td></tr>
+  <tr><td>GRC</td><td>Read</td><td>Approve</td><td>Read</td></tr>
+  <tr><td>Auditor</td><td>Read</td><td>Read</td><td>Read</td></tr>
+</table>
+<p><b>Modeling is never blocked.</b> Anyone who can write a threat model can also add controls and update their progress. Proving that a control works is a separate job, under Verifications.</p>
+<p><b>Admins</b> manage the trees, people, access and the library.</p>
+<h3>Second approver</h3>
+<p>Risk assessments, evidence and opt-outs need approval, and so do threat model versions when an organization chooses "Security approves". So does anything that could hide a failure, such as retiring a control that is in use. One setting decides who may approve:</p>
+<table class="doc">
+  <tr><th>Setting</th><th>Meaning</th><th>Suits</th></tr>
+  <tr><td>Off</td><td>You can approve your own work.</td><td>A security team of one</td></tr>
+  <tr><td>On, Admin may override <i>(default)</i></td><td>A second person approves. An Admin can approve their own work with a written reason.</td><td>Most teams</td></tr>
+  <tr><td>Strict</td><td>Always a second person.</td><td>Banks and other regulated companies</td></tr>
+</table>
+<p>Every approval records how it was given, so an auditor can see when no second person was involved.</p>
+
+<h2 id="statuses">5. What the statuses mean</h2>
+<table class="doc">
+  <tr><th>Thing</th><th>Status</th><th>Meaning</th></tr>
+  <tr><td rowspan="2">Control: progress</td><td>Recommended · Proposed · Approved · Planned · In progress · Implemented</td><td>Where the work is. Set by the team. Recommended means Precogly added it from the library and nobody has looked at it yet.</td></tr>
+  <tr><td>Rejected · Decommissioned</td><td>Not used, or no longer used. Needs a reason.</td></tr>
+  <tr><td rowspan="3">Control: proof</td><td><span class="b g">Verified</span></td><td>Implemented, with accepted evidence.</td></tr>
+  <tr><td><span class="b r">Failing</span></td><td>The latest review found that it does not work.</td></tr>
+  <tr><td><span class="b n">Not checked</span></td><td>No accepted evidence yet, or not implemented yet.</td></tr>
+  <tr><td rowspan="3">Threat</td><td><span class="b r">Exposed</span></td><td>No control has been decided on, or one is Failing.</td></tr>
+  <tr><td><span class="b a">Being addressed</span></td><td>Controls are chosen, but not all are Verified.</td></tr>
+  <tr><td><span class="b g">Mitigated</span></td><td>Every control is Verified.</td></tr>
+  <tr><td rowspan="4">Requirement</td><td><span class="b g">Met</span></td><td>Every control is Verified and no test has failed.</td></tr>
+  <tr><td><span class="b r">Failing</span></td><td>A control or a test has failed.</td></tr>
+  <tr><td><span class="b n">Not checked</span></td><td>It has controls, but not all are Verified.</td></tr>
+  <tr><td><span class="b o">No control</span></td><td>Nothing satisfies it yet.</td></tr>
+  <tr><td rowspan="3">Threat model</td><td><span class="b n">Draft</span></td><td>Never signed off.</td></tr>
+  <tr><td><span class="b g">Attested</span></td><td>No changes since the last version.</td></tr>
+  <tr><td><span class="b a">Attested, changed since</span></td><td>Edited since the last version.</td></tr>
+  <tr><td colspan="3" class="sub">With "Security approves", these read Approved and Approved, changed since, and a submitted model is In review until it is approved.</td></tr>
+</table>
+<p>Controls and requirements can also be <b>Not applicable</b>, for example after an opt-out. Those are left out of the figures.</p>
+
+<h2 id="screens">6. Screens</h2>
+<p>The top menu is <b>Portfolio</b>, <b>Risk Register</b> and <b>Libraries</b>. A portfolio item has four tabs: Overview, Threat Models, Risk Assessments and Verifications. A threat model has three: Overview, Threat Analysis and Reports.</p>
+<p>The screens follow one story. Harbour Bank is a bank, so it uses "Security approves". In 5 to 11 the team is still editing Checkout flow. In 3, 4 and 12 it has been submitted for review. With the default, the team would click "Attest" instead, and nothing would wait.</p>
+
+<h3 class="group">Across the organization</h3>
+<h3 id="screen-1">1. Portfolio</h3>
+<p class="cap">The home page: every product and system you can reach, with its figures and everything below it added up.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi on">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">VN</span>vikram@harbour-bank.example ▾</span></div>
+  <div class="body">
+    <div class="pghead"><h3>Portfolio</h3><span class="sel">Scope: Retail ▾</span><span class="sub">☑ include sub-OUs · 7 OUs · 6 items</span><span class="sel ml">🔍 Find an item</span></div>
+    <div class="row" style="margin-bottom:12px">
+      <div class="card"><h4>Threats mitigated</h4><div class="stat">214 / 287</div></div>
+      <div class="card"><h4>Controls verified</h4><div class="stat">74%</div><div class="sub">83 / 112 · 4 failing · 25 not checked</div></div>
+      <div class="card"><h4>Requirements met</h4><div class="stat">82%</div><div class="sub">across 4 frameworks</div></div>
+      <div class="card"><h4>Waiting for my review</h4><div class="stat">3</div><div class="sub">2 threat models · 1 evidence</div></div>
+    </div>
+    <div class="card" style="padding:4px 8px">
+    <table class="ui">
+      <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Criticality</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
+      <tr class="grp"><td><b style="color:var(--fg)">Harbour Bank</b> <span class="sub">root</span></td><td>Organization</td><td>Harbour Bank</td><td>-</td><td><span class="b n">No threat model</span></td><td>83 / 112 <span class="sub">incl. children</span></td><td>60 met · <span style="color:var(--red)">4 failing</span></td></tr>
+      <tr class="grp"><td><b style="color:var(--fg)">Payments</b></td><td>Product line</td><td>Payments</td><td>-</td><td><span class="b n">No threat model</span></td><td>60 / 81 <span class="sub">incl. children</span></td><td>41 met · <span style="color:var(--red)">4 failing</span></td></tr>
+      <tr><td class="ind1">└ Card Issuing</td><td>Product</td><td>Cards</td><td><span class="b a">High</span></td><td><span class="b a">Approved, changed since</span></td><td>40 / 55 <span class="sub">incl. 1 child</span></td><td>27 met · <span style="color:var(--red)">3 failing</span></td></tr>
+      <tr><td class="ind2">└ Card authorization</td><td>System</td><td>Acquiring</td><td><span class="b r">Critical</span></td><td><span class="b bl">In review</span></td><td>17 / 21</td><td>12 met · <span style="color:var(--red)">2 failing</span></td></tr>
+      <tr><td class="ind1">└ Payments API</td><td>Product</td><td>Checkout</td><td><span class="b r">Critical</span></td><td><span class="b g">Approved v4</span></td><td>18 / 24</td><td>14 met · <span style="color:var(--red)">1 failing</span></td></tr>
+      <tr class="grp"><td><b style="color:var(--fg)">Digital channels</b></td><td>Product line</td><td>Digital</td><td>-</td><td><span class="b n">No threat model</span></td><td>22 / 30 <span class="sub">roll-up</span></td><td>19 met</td></tr>
+      <tr><td class="ind1">└ Mobile Banking</td><td>Product</td><td>Mobile</td><td><span class="b a">High</span></td><td><span class="b n">No threat model</span></td><td>22 / 30</td><td>19 met</td></tr>
+    </table></div>
+  </div>
+</div></figure>
+
+<h3 id="screen-2">2. Risk Register</h3>
+<p class="cap">Every risk on the items you can reach, highest residual risk (what is left after controls) first.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi on">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">VN</span>vikram@harbour-bank.example ▾</span></div>
+  <div class="body">
+    <div class="pghead"><h3>Risk Register</h3><span class="sel">Scope: Retail ▾</span><span class="sub">☑ include sub-OUs</span><span class="sel">Owner: anyone ▾</span><span class="sel">Residual: all ▾</span><span class="btn ml">Export CSV</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Risk</th><th>Item</th><th>Last assessment</th><th>Inherent</th><th>Residual</th><th>Response</th><th>Owner</th><th>Next review</th></tr>
+      <tr><td>Account takeover through SIM swap</td><td>Mobile Banking<div class="sub">Digital channels</div></td><td>Fraud review Q4</td><td><span class="b r">High</span></td><td><span class="b r">High</span></td><td>Share · insurer</td><td>Fraud lead</td><td>28 Feb</td></tr>
+      <tr><td>Card data interception</td><td>Card authorization<div class="sub">Payments › Card Issuing</div></td><td>2026 H2 security</td><td><span class="b r">High</span></td><td><span class="b r">High</span></td><td>Reduce · C3, C9</td><td>A. Osei</td><td>15 Jan</td></tr>
+      <tr><td>Key compromise</td><td>Card authorization<div class="sub">Payments › Card Issuing</div></td><td>2026 H2 security</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td>Reduce · C9</td><td>L. Park</td><td>15 Jan</td></tr>
+      <tr><td>Card network outage</td><td>Card authorization<div class="sub">Payments › Card Issuing</div></td><td>2026 H2 security</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td>Accept</td><td>COO</td><td>30 Jun</td></tr>
+      <tr><td>Payment replay</td><td>Payments API<div class="sub">Payments</div></td><td>2026 H2 security</td><td><span class="b r">High</span></td><td><span class="b g">Low</span></td><td>Reduce · C7, C8</td><td>Checkout lead</td><td>30 Jun</td></tr>
+    </table></div>
+  </div>
+</div></figure>
+
+<h3 class="group">A portfolio item and its threat models</h3>
+<h3 id="screen-3">3. Portfolio item › Overview</h3>
+<p class="cap">One product at a glance: how it is doing, what needs attention, and the systems under it.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi on">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">VN</span></span></div>
+  <div class="crumbs">‹ Payments / <b>Card Issuing</b><span class="right"><span class="btn">Details</span><span class="btn">Report ▾</span><span class="btn">Export ▾</span></span></div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body">
+    <div style="display:flex;gap:18px;align-items:center;margin-bottom:12px;font-size:13px">
+      <span><span class="sub">Type</span> Product</span>
+      <span><span class="sub">Criticality</span> <span class="b a">High</span></span>
+      <span><span class="sub">Lifecycle</span> Production</span>
+      <span><span class="sub">Owner</span> M. Ruiz (Cards)</span>
+      <span><span class="sub">Data handled</span> Card data, PII · <span class="b r">restricted</span></span>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <div class="card"><h4>Threats mitigated</h4><div class="stat">58 / 71</div><div class="sub">incl. Card authorization</div></div>
+      <div class="card"><h4>Controls verified</h4><div class="stat">40 / 55</div><div class="bar"><i style="width:73%;background:#16a34a"></i><i style="width:4%;background:#dc2626"></i></div></div>
+      <div class="card"><h4>Requirements met</h4><div class="stat">27 / 34</div><div class="sub">3 failing · 2 no control · 2 not checked</div></div>
+    </div>
+    <div class="card" style="margin-bottom:12px"><h4>Needs attention (3)</h4>
+      <table class="ui">
+        <tr><td><span class="b r">Failing</span></td><td>C9 Key rotation enforced <span class="sub">· Card authorization</span></td><td style="text-align:right"><span class="btn">Open control</span></td></tr>
+        <tr><td><span class="b bl">Review</span></td><td>Checkout flow is waiting for your approval <span class="sub">· Card authorization</span></td><td style="text-align:right"><span class="btn">Review</span></td></tr>
+        <tr><td><span class="b n">Not checked</span></td><td>C5 Admin MFA has no accepted evidence</td><td style="text-align:right"><span class="btn">Open control</span></td></tr>
+      </table></div>
+    <div class="card" style="padding:4px 8px"><div style="padding:8px 4px 2px"><b>Child items (1)</b></div>
+      <table class="ui">
+        <tr><th>Item</th><th>Type</th><th>Criticality</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
+        <tr><td>Card authorization</td><td>System</td><td><span class="b r">Critical</span></td><td><span class="b bl">In review</span></td><td>17 / 21</td><td>12 met · <span style="color:var(--red)">2 failing</span></td></tr>
+      </table></div>
+  </div>
+</div></figure>
+
+<h3 id="screen-4">4. Portfolio item › Threat Models</h3>
+<p class="cap">An item's threat models, with the main one marked, and the approved versions and notes of each.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Payments / Card Issuing / <b>Card authorization</b></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body"><div class="row">
+    <div class="card" style="flex:1.6;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (2)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
+      <table class="ui">
+        <tr><th>Threat model</th><th>Status</th><th>Last approved</th></tr>
+        <tr style="background:#fafafa"><td><b>Checkout flow</b> <span class="b n">Main</span></td><td><span class="b bl">In review</span></td><td>v3 · 30 Oct · S. Haddad</td></tr>
+        <tr><td>Refunds subsystem</td><td><span class="b g">Approved</span></td><td>v2 · 2 Jun · S. Haddad</td></tr>
+      </table>
+    </div>
+    <div class="card"><h4>History: Checkout flow</h4>
+      <div class="item"><span class="b bl">In review</span> submitted 11 Dec · A. Osei</div>
+      <div class="item">Note: "refund export" · 11 Dec · A. Osei<div class="sub">2 changes</div></div>
+      <div class="item">Note: "saved cards" · 4 Dec · L. Park<div class="sub">4 changes</div></div>
+      <div class="item"><span class="b g">v3</span> approved 30 Oct · S. Haddad</div>
+      <div class="item"><span class="b g">v2</span> approved 2 May · S. Haddad</div>
+      <div style="margin-top:8px"><span class="btn">Compare with v3</span> <span class="btn">Export v3</span></div>
+    </div>
+  </div></div>
+</div></figure>
+
+<h3 id="screen-5">5. Threat model › Overview</h3>
+<p class="cap">Where one threat model stands: what is complete, what is exposed, and what to do next.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Card authorization / <b>Checkout flow</b> <span class="sel">Working copy ▾</span><span class="right"><span class="btn">Details</span><span class="btn">Export</span><span class="btn dark">Submit for review</span></span></div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Threat Analysis <span class="cnt">23</span></span><span class="tab">Reports</span></div>
+  <div class="body">
+    <div class="row" style="margin-bottom:12px">
+      <div class="card" style="flex:1.5"><h4>Primary diagram <span class="sub">· Checkout DFD</span> <span class="btn" style="float:right">Open</span></h4>
+        <div class="dfd">
+          <div class="zone" style="left:8px;top:8px;width:120px;height:130px">Internet</div>
+          <div class="zone" style="left:140px;top:8px;width:300px;height:130px">Payments VNet (trusted)</div>
+          <div class="node" style="left:22px;top:58px">Customer app</div>
+          <div class="node" style="left:156px;top:58px">API Gateway</div>
+          <div class="node" style="left:262px;top:30px">Lambda</div>
+          <div class="node" style="left:262px;top:92px">Payments DB</div>
+          <div class="edge" style="left:106px;top:70px;width:48px"></div>
+          <div class="edge" style="left:236px;top:58px;width:24px;transform:rotate(-30deg)"></div>
+          <div class="edge" style="left:236px;top:86px;width:24px;transform:rotate(30deg)"></div>
+        </div></div>
+      <div class="card" style="flex:1.5"><h4>Completion Status</h4><div class="sub" style="margin-top:-4px">Did We Do a Good Job?</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px">
+          <div><div class="sub" style="font-weight:600;letter-spacing:.04em">SYSTEM DEFINITION</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:5px 0;font-size:12.5px"><span style="display:flex;gap:6px"><span style="color:#16a34a">✓</span><span>Data assets defined</span></span><span style="background:var(--soft);border-radius:999px;padding:1px 9px;font-size:11.5px;white-space:nowrap">2 Assets</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:5px 0;font-size:12.5px"><span style="display:flex;gap:6px"><span style="color:#16a34a">✓</span><span>Components identified</span></span><span style="background:var(--soft);border-radius:999px;padding:1px 9px;font-size:11.5px;white-space:nowrap">5 Components</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:5px 0;font-size:12.5px"><span style="display:flex;gap:6px"><span style="color:#16a34a">✓</span><span>Zones and boundaries identified</span></span><span style="background:var(--soft);border-radius:999px;padding:1px 9px;font-size:11.5px;white-space:nowrap">2 Zones</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin:5px 0;font-size:12.5px"><span style="display:flex;gap:6px"><span style="color:#16a34a">✓</span><span>Flows defined</span></span><span style="background:var(--soft);border-radius:999px;padding:1px 9px;font-size:11.5px;white-space:nowrap">8 Flows</span></div>
+          </div>
+          <div><div class="sub" style="font-weight:600;letter-spacing:.04em">COVERAGE</div>
+          <div style="display:flex;justify-content:space-between;margin:6px 0 3px;font-size:12.5px"><span class="sub">Threats linked to components and flows</span><b style="font-size:12px">21/23</b></div>
+          <div class="bar"><i style="width:91%;background:#16a34a"></i></div>
+          <div style="display:flex;justify-content:space-between;margin:6px 0 3px;font-size:12.5px"><span class="sub">Controls assigned</span><b style="font-size:12px">20/23</b></div>
+          <div class="bar"><i style="width:87%;background:#16a34a"></i></div>
+          <div style="display:flex;justify-content:space-between;margin:6px 0 3px;font-size:12.5px"><span class="sub">Owners assigned</span><b style="font-size:12px">4/18</b></div>
+          <div class="bar"><i style="width:22%;background:#dc2626"></i></div>
+          <div style="display:flex;justify-content:space-between;margin:6px 0 3px;font-size:12.5px"><span class="sub">Controls verified</span><b style="font-size:12px">12/18</b></div>
+          <div class="bar"><i style="width:67%;background:#eab308"></i></div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:12px;padding-top:8px;font-size:12.5px"><span style="color:#b45309">⚠ 1 item flagged</span><b>View Details</b></div>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:12px">
+      <div class="card"><h4>Status</h4>
+        <div class="kv"><span class="k">Status</span><span>Approved, changed since · 6 changes</span><span class="k">Last approved</span><span>v3 · 30 Oct · S. Haddad</span></div></div>
+      <div class="card"><h4>Threats (23)</h4>
+        <div style="display:flex;gap:8px;margin:6px 0"><span class="b r">2 exposed</span><span class="b a">5 being addressed</span><span class="b g">16 mitigated</span></div>
+        <div class="bar"><i style="width:9%;background:#dc2626"></i><i style="width:22%;background:#eab308"></i><i style="width:69%;background:#16a34a"></i></div></div>
+    </div>
+    <div class="card"><h4>Needs attention (3)</h4>
+      <table class="ui">
+        <tr><td><span class="b o">Not rated</span></td><td>T14, T15 have no likelihood and impact</td><td style="text-align:right"><span class="btn">Rate</span></td></tr>
+        <tr><td><span class="b n">Triage</span></td><td>3 threats are not triaged yet</td><td style="text-align:right"><span class="btn">Triage</span></td></tr>
+        <tr><td><span class="b r">Failing</span></td><td>C9 Key rotation enforced, linked to T7 and T11</td><td style="text-align:right"><span class="btn">Open control</span></td></tr>
+      </table></div>
+  </div>
+</div></figure>
+
+<h3 id="screen-6">6. Threat model › Threat Analysis</h3>
+<p class="cap">The main workspace. Pick a component, see its threats and how bad each one is, and choose the controls that stop them. You can also work from use cases and abuse cases, or in a table.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Card authorization / <b>Checkout flow</b> <span class="sel">Working copy ▾</span><span class="right"><span class="btn">Compare with v3</span><span class="btn">+ Note</span><span class="btn">Export</span><span class="btn dark">Submit for review</span></span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">23</span></span><span class="tab">Reports</span></div>
+  <div style="padding:10px 12px"><span class="seg"><span class="on">Component View</span><span>By Use Case</span><span>Table View</span></span></div>
+  <div class="panel3">
+    <div><b>Components &amp; Zones</b><div class="sub">5 components · 2 zones · 8 flows</div>
+      <div class="item sel1">API Gateway <span class="b r" style="float:right">2 exposed</span><div class="sub">Amazon API Gateway</div></div>
+      <div class="item">Lambda <span class="b a" style="float:right">1 being addressed</span><div class="sub">AWS Lambda</div></div>
+      <div class="item">Payments DB <span class="b g" style="float:right">mitigated</span></div>
+    </div>
+    <div><b>Threats</b> <span class="sub">API Gateway</span>
+      <div class="item sel1"><span class="dot r"></span><b>T7 Plain HTTP accepted</b> <span class="b r" style="float:right">exposed</span>
+        <div class="chips"><span>Information disclosure</span><span>CWE-319</span></div>
+        <div style="margin-top:8px">An attacker on public Wi-Fi downgrades a customer to HTTP.</div>
+        <div class="kv" style="grid-template-columns:70px 1fr;margin-top:8px"><span class="k">Where</span><span>API Gateway, mobile flow</span>
+          <span class="k">Severity</span><span><span class="b r">High</span> <span class="sub">likelihood high × impact major</span></span></div>
+        <div style="margin-top:8px"><span class="btn">More details</span></div>
+      </div>
+      <div class="item"><span class="dot a"></span>T9 API key leaked in logs <span class="b a" style="float:right">being addressed</span></div>
+      <div style="margin-top:6px"><span class="btn">+ Threat</span></div>
+    </div>
+    <div><b>Controls</b>
+      <div class="item"><span class="dot g"></span><b>C3 TLS enforced on the gateway</b>
+        <div style="margin-top:4px"><span class="sub">Implementation</span> <span class="b o">Implemented</span> &nbsp; <span class="sub">Verification</span> <span class="b g">Verified · evidence from 12 Nov 2026</span></div>
+        <div class="sub" style="margin-top:4px">Shared with "Refunds subsystem" · satisfies PCI 4.2.1</div></div>
+      <div class="item"><span class="dot r"></span><b>C9 Key rotation enforced</b>
+        <div style="margin-top:4px"><span class="sub">Implementation</span> <span class="b o">Implemented</span> &nbsp; <span class="sub">Verification</span> <span class="b r">Failing</span></div>
+        <div class="sub" style="margin-top:4px">Failure recorded 9 Dec by S. Haddad</div></div>
+      <div style="margin-top:6px"><span class="btn">+ Control</span></div>
+    </div>
+  </div>
+</div></figure>
+
+<h3 class="group">Adding threats and controls</h3>
+<h3 id="screen-7">7. Threat Analysis › + Threat: from library</h3>
+<p class="cap">Add a threat from the library. Set likelihood and impact now or later; until then, the library suggests a severity.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Checkout flow · Threat Analysis<div style="margin-top:6px">Selected: <b>API Gateway</b></div></div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add threat</h3><span class="btn ml">×</span></div>
+    <div class="seg"><span class="on">From library</span><span>Custom</span></div>
+    <div style="margin-top:10px"><span class="sel">🔍 webhook</span> <span class="sub">&nbsp;ranked for API Gateway</span></div>
+    <div class="item sel1"><b>Unauthenticated webhook calls</b> <span class="sub" style="float:right">AWS pack</span>
+      <div class="chips"><span>Spoofing</span><span>CWE-306</span></div></div>
+    <div class="item">Webhook replay <span class="sub" style="float:right">AWS pack</span>
+      <div class="chips"><span>Tampering</span><span>CWE-294</span></div></div>
+    <div class="item" style="color:var(--muted)">Plain HTTP accepted <span class="sub" style="float:right">already T7 · <u>Add again</u></span></div>
+    <div class="kv" style="margin-top:8px"><span class="k">Where</span><span>☑ API Gateway &nbsp; ☑ flow Partner → API Gateway</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">How bad is it here? <span class="sub">optional</span></h4>
+    <div><span class="sel">Likelihood ▾</span> <span class="sel">Impact ▾</span> &nbsp;<span class="b o">Suggested: High</span></div>
+    <div class="sub" style="margin-top:6px">The library suggests High. Set likelihood and impact to use your own.</div>
+    <div style="margin-top:12px"><span class="btn dark">Add threat T24</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</figure>
+
+<h3 id="screen-8">8. Threat Analysis › + Threat: custom</h3>
+<p class="cap">Add a threat in your own words when the library has none that fits.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Checkout flow · Threat Analysis<div style="margin-top:6px">Selected: <b>API Gateway</b></div></div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add threat</h3><span class="btn ml">×</span></div>
+    <div class="seg"><span>From library</span><span class="on">Custom</span></div>
+    <div class="kv" style="margin-top:10px"><span class="k">Name *</span><span><span class="sel">Partner floods the refund webhook</span></span>
+      <span class="k">Description</span><span><span class="sel" style="display:block">A partner bug retries failed refund calls every second and exhausts Lambda concurrency.</span></span>
+      <span class="k">Categories</span><span class="chips"><span>Denial of service</span><span>CWE-770</span> <span class="sub">+ add</span></span>
+      <span class="k">Triage</span><span><span class="sel">Open ▾</span></span>
+      <span class="k">Where</span><span>☑ API Gateway &nbsp; ☑ Lambda &nbsp; ☐ Payments DB</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">How bad is it here? <span class="sub">optional</span></h4>
+    <div><span class="sel">Likelihood: high ▾</span> <span class="sel">Impact: moderate ▾</span> &nbsp;<span class="b a">Medium</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Add threat T25</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</figure>
+
+<h3 id="screen-9">9. Threat Analysis › + Control: link existing</h3>
+<p class="cap">Reuse a control the item already has, or one it inherits from above.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Checkout flow · Threat Analysis<div style="margin-top:6px">Selected: <b>T24 Unauthenticated webhook calls</b></div></div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add control to T24</h3><span class="btn ml">×</span></div>
+    <div class="seg"><span class="on">Link existing</span><span>From library</span><span>Custom</span></div>
+    <div style="margin-top:10px"><span class="sel">🔍 Search Card authorization's controls</span></div>
+    <table class="ui" style="margin-top:6px">
+      <tr><th></th><th>Control</th><th>Item</th><th>Implementation</th><th>Verification</th></tr>
+      <tr><td>☑</td><td><b>C15 Mutual TLS on partner links</b> <span class="b bl">suggested</span></td><td>Card authorization</td><td>In progress</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td>☐</td><td>C3 TLS enforced on the gateway</td><td>Card authorization</td><td>Implemented</td><td><span class="b g">Verified · evidence from 12 Nov 2026</span></td></tr>
+      <tr><td>☐</td><td>C9 Key rotation enforced</td><td>Card authorization</td><td>Implemented</td><td><span class="b r">Failing</span></td></tr>
+      <tr><td>☐</td><td>C4 HSM key custody</td><td>Payments <span class="b v">inherited</span></td><td>Implemented</td><td><span class="b g">Verified · evidence from 3 Sep 2026</span></td></tr>
+    </table>
+    <div class="kv" style="margin-top:8px"><span class="k">Applies to</span><span>☑ API Gateway &nbsp; ☑ flow Partner → API Gateway</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Link 1 control</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</figure>
+
+<h3 id="screen-10">10. Threat Analysis › + Control: from library</h3>
+<p class="cap">Create a control from a library countermeasure. If the item already has it, you link to it instead.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Checkout flow · Threat Analysis<div style="margin-top:6px">Selected: <b>T24 Unauthenticated webhook calls</b></div></div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add control to T24</h3><span class="btn ml">×</span></div>
+    <div class="seg"><span>Link existing</span><span class="on">From library</span><span>Custom</span></div>
+    <div style="margin-top:10px"><span class="sel">🔍 partner webhook</span></div>
+    <div class="item sel1"><b>Verify webhook signatures (HMAC)</b> <span class="sub" style="float:right">AWS pack · satisfies ASVS 13.2.1</span></div>
+    <div class="item">Allow-list partner source IPs <span class="sub" style="float:right">AWS pack</span></div>
+    <div class="item" style="color:var(--muted);display:flex;align-items:center;gap:8px">Mutual TLS on partner links <span class="sub ml">already C15</span> <span class="btn">Link C15</span></div>
+    <div class="kv" style="margin-top:8px"><span class="k">Name</span><span><span class="sel">Verify webhook signatures (HMAC)</span></span>
+      <span class="k">Status</span><span><span class="sel">Proposed ▾</span> <span class="sub">Verified comes only from accepted evidence</span></span>
+      <span class="k">Applies to</span><span>☑ API Gateway</span></div>
+    <div class="check" style="margin-top:10px"><span>ⓘ Creates <b>C16</b> on Card authorization, shared by all its threat models and the items below it. It counts as Verified only once evidence is accepted.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Create C16 and link</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</figure>
+
+<h3 id="screen-11">11. Threat Analysis › + Control: custom</h3>
+<p class="cap">Create a control in your own words.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Checkout flow · Threat Analysis<div style="margin-top:6px">Selected: <b>T25 Partner floods the refund webhook</b></div></div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add control to T25</h3><span class="btn ml">×</span></div>
+    <div class="seg"><span>Link existing</span><span>From library</span><span class="on">Custom</span></div>
+    <div class="kv" style="margin-top:10px"><span class="k">Name *</span><span><span class="sel">Rate limit partner calls at the gateway</span></span>
+      <span class="k">Description</span><span><span class="sel" style="display:block">Usage plan of 20 requests per second per partner key, with a burst of 40.</span></span>
+      <span class="k">Category</span><span><span class="sel">Preventive ▾</span></span>
+      <span class="k">Status</span><span><span class="sel">In progress ▾</span> <span class="sub">Verified comes only from accepted evidence</span></span>
+      <span class="k">Applies to</span><span>☑ API Gateway</span></div>
+    <div class="check" style="margin-top:10px"><span>ⓘ Creates <b>C17</b> on Card authorization, shared by all its threat models and the items below it. It counts as Verified only once evidence is accepted.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Create C17 and link</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</figure>
+
+<h3 class="group">Review and risk</h3>
+<h3 id="screen-12">12. Submit for review</h3>
+<p class="cap">With "Security approves": the approver sees what changed and what is still open, then approves or requests changes. With the default, the team sees the same checks when it attests, and a reviewer sees them later.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Checkout flow / <b>Review</b> <span class="sub">(approves as v4)</span><span class="right"><span class="btn">Request changes</span><span class="btn dark">Approve &amp; freeze</span></span></div>
+  <div class="body"><div class="row">
+    <div style="flex:1.4">
+      <div class="card" style="margin-bottom:10px"><h4>Changes since v3 (6)</h4>
+        <div class="sub">+ component Refunds function · + 3 threats · ~ C3 applies to · − flow legacy webhook</div>
+        <div style="margin-top:6px"><span class="btn">Show diff</span></div></div>
+      <div class="check"><span class="b a">Listed</span> 2 threats have no likelihood and impact: T14 "Refund amount tampering", T15 · 2 threats not triaged yet</div>
+      <div class="check"><span class="b a">Listed</span> 2 threats are Exposed · 1 control is Failing</div>
+      <div class="check"><span class="b a">Listed</span> 1 assumption not validated in 220 days</div>
+      <div class="check"><span class="b n">Info</span> 3 controls Not checked</div>
+    </div>
+    <div class="card"><h4>Reviewers</h4>
+      <div class="kv"><span class="k">Submitted by</span><span>A. Osei (Write on Threat Models, via Acquiring)</span>
+      <span class="k">Approver</span><span>S. Haddad (Approve on Threat Models, via Retail) · pending</span>
+      <span class="k">Not allowed</span><span class="sub">A. Osei (submitter)</span></div>
+      <div style="margin-top:10px" class="sub">Comment</div><div class="card" style="height:54px"></div>
+    </div>
+  </div></div>
+</div></figure>
+
+<h3 id="screen-13">13. Portfolio item › Risk Assessments</h3>
+<p class="cap">An item's business risks, each with its response, owner, and rating before and after controls. An assessment reviews them on a date.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Card Issuing / <b>Card authorization</b></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab on">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span class="on">Risks (3)</span><span>Assessments (2)</span></span><span class="sel">2026 H2 security assessment · In progress ▾</span><span class="sub">Periodic · assessors K. Brandt · triggered by: C9 failing</span><span class="btn dark ml">+ Risk</span></div>
+    <div class="row">
+    <div class="card" style="flex:2.4;padding:4px 8px"><table class="ui">
+      <tr><th>Risk</th><th>Threats</th><th>Method</th><th>Inherent</th><th>Residual</th><th>Target</th><th>Response</th><th>Owner</th></tr>
+      <tr><td>Card data interception</td><td>2 in Checkout flow</td><td>Matrix</td><td><span class="b r">High</span></td><td><span class="b r">High</span></td><td><span class="b g">Low</span></td><td>Reduce · C3, C9</td><td>A. Osei</td></tr>
+      <tr><td>Key compromise</td><td>1 in Refunds subsystem</td><td>Matrix</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C9</td><td>L. Park</td></tr>
+      <tr><td>Card network outage</td><td>none</td><td>Manual</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td>Accept</td><td>COO</td></tr>
+    </table></div>
+    <div class="card"><h4>Residual</h4><div class="heat">
+      <i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#f87171"></i><i style="background:#f87171"></i>
+      <i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca">1</i><i style="background:#f87171"></i>
+      <i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a">1</i><i style="background:#fde68a"></i><i style="background:#fecaca"></i>
+      <i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i>
+      <i style="background:#dcfce7"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i>
+    </div>
+      <div class="sub" style="margin-top:4px">likelihood ↑ · impact →</div></div>
+    </div>
+  </div>
+</div></figure>
+
+<h3 class="group">Verifications: requirements, controls, plans and evidence</h3>
+<h3 id="screen-14">14. Verifications › Requirements</h3>
+<p class="cap">Everything that must be true for this item, whether from a framework, a threat or the team, and whether it is met. The lower table shows the same view on a parent.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Payments / Card Issuing / <b>Card authorization</b> <span class="b o">System</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="seg"><span class="on">All (17)</span><span>Threats (3)</span><span>Written (1)</span><span>PCI DSS v4.0 (9)</span><span>ASVS L2 (4)</span></span><span class="sel">☐ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
+      <tr><td><b>R1</b> Use mutual TLS on all partner links</td><td><span class="b bl">Written</span> A. Osei<div class="sub">addresses T7 · Checkout flow</div></td><td>C3 · C9 · C15</td><td><span class="b r">Failing</span></td></tr>
+      <tr><td><b>R5</b> Mitigate: API key leaked in logs</td><td><span class="b v">Threat</span> T9 · Checkout flow</td><td>C11</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td><b>R6</b> Mitigate: Refund amount tampering</td><td><span class="b v">Threat</span> T14 · Checkout flow</td><td>-</td><td><span class="b o">No control</span></td></tr>
+      <tr><td><b>R7</b> Mitigate: Card data in browser cache</td><td><span class="b v">Threat</span> T2 · Checkout flow</td><td>C12</td><td><span class="b g">Met</span></td></tr>
+      <tr><td>PCI DSS 4.2.1 Strong cryptography in transit</td><td><span class="b o">Framework</span> <span class="sub">inherited from Payments</span></td><td>C3</td><td><span class="b g">Met</span></td></tr>
+      <tr><td>PCI DSS 3.6.4 Keys rotated at end of cryptoperiod</td><td><span class="b o">Framework</span> <span class="sub">inherited from Payments</span></td><td>C9</td><td><span class="b r">Failing</span></td></tr>
+      <tr><td>PCI DSS 3.5.1 PAN unreadable wherever stored</td><td><span class="b o">Framework</span> <span class="sub">inherited from Payments</span></td><td>C2 <span class="sub">(inherited)</span></td><td><span class="b g">Met</span></td></tr>
+      <tr><td>PCI DSS 11.4.5 Segmentation tested</td><td><span class="b o">Framework</span> <span class="sub">inherited from Payments</span></td><td>C6</td><td><span class="b o">Not applicable</span><div class="sub">opted out on Card Issuing</div></td></tr>
+      <tr><td>ASVS 9.1.1 TLS for all client connections</td><td><span class="b o">Framework</span></td><td>C3</td><td><span class="b g">Met</span></td></tr>
+    </table>
+    <div class="sub" style="padding:8px 8px 0">Showing 9 of 17. The other 8 are framework requirements, all Met.</div>
+    <div class="sub" style="padding:8px">No requirement: T4 "Insider reads settings" (triaged Accept) · T12 (triaged Delegate) · 2 threats not triaged yet</div></div>
+
+    <div class="card" style="margin-top:14px;padding:4px 8px">
+      <div style="padding:8px 4px 2px"><b>On a parent: Payments</b> <span class="b o">Product line</span> <span class="sub">· the same view, rolled up from the items below</span></div>
+      <table class="ui">
+      <tr><th>Requirement</th><th>Source</th><th>Status across items</th><th>Items</th></tr>
+      <tr><td>PCI DSS 3.6.4 Keys rotated at end of cryptoperiod</td><td><span class="b o">Framework</span></td><td><span class="b g">2 met</span> <span class="b r">1 failing</span></td><td>Failing: Card authorization (C9)</td></tr>
+      <tr><td>R1 Use mutual TLS on all partner links</td><td><span class="b bl">Written</span></td><td><span class="b r">1 failing</span></td><td>Card authorization</td></tr>
+      <tr><td>R6 Mitigate: Refund amount tampering</td><td><span class="b v">Threat</span></td><td><span class="b o">1 no control</span></td><td>Card authorization</td></tr>
+      <tr><td>R3 Mitigate: Refund amount tampering</td><td><span class="b v">Threat</span></td><td><span class="b o">1 no control</span></td><td>Payments API</td></tr>
+    </table></div>
+  </div>
+</div></figure>
+
+<h3 id="screen-15">15. Verifications › Controls</h3>
+<p class="cap">Every control on the item, the items below it and those it inherits, with proof status and evidence date. Sort by date to find the oldest proof.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
+    <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: all ▾</span><span class="sel">Sort: item ▾</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Control</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Control</th><th>Item</th><th>Implementation</th><th>Verification</th><th>Satisfies</th><th>Owner</th></tr>
+      <tr><td>C3 TLS enforced on the gateway</td><td>Card authorization</td><td>Implemented</td><td><span class="b g">Verified · evidence from 12 Nov 2026</span></td><td>PCI 4.2.1 · ASVS 9.1.1</td><td>Platform team</td></tr>
+      <tr><td>C9 Key rotation enforced</td><td>Card authorization</td><td>Implemented</td><td><span class="b r">Failing</span></td><td>PCI 3.6.4</td><td>L. Park</td></tr>
+      <tr><td>C2 Tokenize card numbers</td><td>Card Issuing</td><td>Implemented</td><td><span class="b g">Verified · evidence from 16 Dec 2025</span></td><td>PCI 3.5.1</td><td>R. Iyer</td></tr>
+      <tr><td>C5 Admin MFA</td><td>Card Issuing</td><td>In progress</td><td><span class="b n">Not checked</span></td><td>ASVS 2.2.1</td><td>R. Iyer</td></tr>
+      <tr><td>C1 WAF in front of APIs</td><td>Harbour Bank <span class="b v">inherited</span></td><td>Implemented</td><td><span class="b g">Verified · evidence from 22 Oct 2026</span></td><td>PCI 6.4.2</td><td>Security Team</td></tr>
+      <tr><td>C4 HSM key custody</td><td>Payments <span class="b v">inherited</span></td><td>Implemented</td><td><span class="b g">Verified · evidence from 3 Sep 2026</span></td><td>PCI 3.6.1</td><td>Payments platform</td></tr>
+      <tr><td>C6 Quarterly segmentation test</td><td>Payments <span class="b v">inherited</span></td><td>Implemented</td><td><span class="b o">Not applicable here</span><div class="sub">opted out: own segment, tested by C14</div></td><td>PCI 11.4.5</td><td>Payments platform</td></tr>
+    </table></div>
+  </div>
+</div></figure>
+
+<h3 id="screen-16">16. Control drawer: verification</h3>
+<p class="cap">One control, its evidence, and why it is Failing: the newest review failed.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Controls list…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">C9 Key rotation enforced</h3><span class="b r">Failing</span><span class="btn ml">Copy link</span><span class="btn">×</span></div>
+    <div class="kv"><span class="k">Item</span><span>Card authorization</span>
+      <span class="k">Implementation</span><span>Implemented · owner L. Park</span>
+      <span class="k">Ticket</span><span><u>SEC-412</u> ↗</span>
+      <span class="k">Mitigates</span><span>T7, T11 in Checkout flow · T6 in Refunds subsystem</span>
+      <span class="k">Satisfies</span><span>PCI DSS 3.6.4</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">Evidence</h4>
+    <table class="ui">
+      <tr><th>Evidence</th><th>Added</th><th>Review</th></tr>
+      <tr><td>KMS rotation policy export</td><td>L. Park, 8 Dec</td><td><span class="b r">Failed 9 Dec</span><div class="sub">"Rotation disabled on 1 key" · S. Haddad</div></td></tr>
+      <tr><td>Rotation log sample</td><td>L. Park, 1 Dec</td><td><span class="b g">Accepted 2 Dec</span><div class="sub">S. Haddad</div></td></tr>
+    </table>
+    <div style="margin-top:10px"><span class="btn dark">+ Evidence</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
+    <div class="sub">9 Dec: evidence failed (S. Haddad) · 2 Dec: evidence accepted · 18 Nov: implemented (L. Park)</div>
+  </div></div></div>
+</figure>
+
+<h3 id="screen-17">17. Verifications › Plans</h3>
+<p class="cap">Each testing engagement, such as a pentest or a yearly assessment, and its progress.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span>Requirements</span><span>Controls</span><span class="on">Plans (2)</span></span></div>
+    <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">☑ show closed</span><span class="btn dark ml">+ Plan</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Plan</th><th>Type</th><th>Item</th><th>Progress</th><th>Results</th><th>Owner</th><th>Due</th></tr>
+      <tr><td><b>Card pentest 2026</b></td><td>Pentest</td><td>Card Issuing</td><td>2 of 5 reviewed</td><td><span class="b r">1 failed</span> <span class="b o">1 exploratory</span></td><td>S. Haddad</td><td>30 Jan</td></tr>
+      <tr><td>PCI DSS yearly assessment</td><td>Compliance assessment</td><td>Card Issuing</td><td><span class="sub">no tests yet</span></td><td>-</td><td>R. Iyer</td><td>31 Mar</td></tr>
+      <tr class="grp"><td>Access control check</td><td>Control check</td><td>Card authorization</td><td>6 of 6 reviewed</td><td><span class="b g">6 passed</span></td><td>S. Haddad</td><td>closed 28 Aug</td></tr>
+    </table></div>
+  </div>
+</div></figure>
+
+<h3 id="screen-18">18. Plans › New plan</h3>
+<p class="cap">Start a plan by ticking the requirements and controls to test.</p>
+<figure class="shot"><div class="app"><div class="drawer" style="grid-template-columns:1fr 3fr">
+  <div class="dim">Card Issuing · Plans</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">New plan</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Name *</span><span><span class="sel">Card pentest 2026</span></span>
+      <span class="k">Type</span><span><span class="sel">Pentest ▾</span></span>
+      <span class="k">Covers</span><span>Card Issuing and the items below it</span>
+      <span class="k">Owner · due</span><span><span class="sel">S. Haddad ▾</span> <span class="sel">30 Jan</span></span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">What to test</h4>
+    <div class="pghead"><span class="sel" style="min-width:240px;color:var(--muted)">🔍 Find a requirement or control</span><span class="sub">☐ Not verified only</span></div>
+    <table class="ui">
+      <tr><th></th><th>Requirement and its controls</th><th>Item</th><th>Status</th></tr>
+      <tr><td style="white-space:nowrap">▾ ☑</td><td><b>ASVS 9.1.1</b> TLS for all client connections</td><td>Card authorization</td><td><span class="b g">Met</span></td></tr>
+      <tr><td></td><td style="padding-left:28px">☐ C3 TLS enforced on the gateway</td><td>Card authorization</td><td><span class="b g">Verified</span></td></tr>
+      <tr><td style="white-space:nowrap">▾ ☐</td><td><b>PCI DSS 3.6.4</b> Keys rotated at end of cryptoperiod</td><td>Card authorization</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td></td><td style="padding-left:28px">☑ C9 Key rotation enforced</td><td>Card authorization</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td style="white-space:nowrap">▾ ☐</td><td><b>ASVS 2.2.1</b> Protection against automated login attacks</td><td>Card Issuing</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td></td><td style="padding-left:28px">☑ C5 Admin MFA</td><td>Card Issuing</td><td><span class="b n">Not checked</span></td></tr>
+      <tr><td style="white-space:nowrap">▾ ☐</td><td><b>PCI DSS 3.6.1</b> Keys protected against disclosure and misuse</td><td>Card Issuing</td><td><span class="b g">Met</span></td></tr>
+      <tr style="color:var(--muted)"><td></td><td style="padding-left:28px">- C4 HSM key custody</td><td>Payments <span class="b v">inherited</span></td><td>tested on Payments</td></tr>
+      <tr><td style="white-space:nowrap">▸ ☐</td><td><b>PCI DSS 3.5.1</b> PAN unreadable wherever stored</td><td>Card Issuing</td><td><span class="b g">Met</span></td></tr>
+      <tr class="grp"><td>▸</td><td colspan="3">Controls with no requirement (1)</td></tr>
+    </table>
+    <div class="check" style="margin-top:10px"><span>☑ Add an exploratory test: <span class="sel">Explore the refund API</span></span></div>
+    <div style="margin-top:12px"><span class="btn dark">Create plan with 4 tests</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</figure>
+
+<h3 id="screen-19">19. Plans › One plan and its tests</h3>
+<p class="cap">All the tests in one plan, with who recorded each result and how it went.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Card Issuing / Plans / <b>Card pentest 2026</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Close plan</span><span class="btn dark">+ Test</span></span></div>
+  <div class="body">
+    <div class="sub" style="margin-bottom:10px">Owner S. Haddad · due 30 Jan · 2 of 5 reviewed</div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Test</th><th>Item</th><th>Requirements</th><th>Controls</th><th>Recorded by</th><th>Status</th><th>Result</th></tr>
+      <tr><td>Key rotation review</td><td>Card authorization</td><td>-</td><td>C9</td><td>L. Park</td><td>Reviewed</td><td><span class="b r">Failed 9 Dec</span></td></tr>
+      <tr><td>KMS rotation policy export <span class="sub">retest</span></td><td>Card authorization</td><td>-</td><td>C9</td><td>-</td><td>No result yet</td><td>-</td></tr>
+      <tr><td>TLS downgrade test</td><td>Card authorization</td><td>ASVS 9.1.1</td><td>-</td><td>-</td><td>No result yet</td><td>-</td></tr>
+      <tr><td>Admin MFA screenshot</td><td>Card Issuing</td><td>-</td><td>C5</td><td>-</td><td>No result yet</td><td>-</td></tr>
+      <tr><td>Explore the refund API</td><td>Card authorization</td><td colspan="2"><span class="b o">exploratory</span></td><td>L. Park</td><td>Reviewed</td><td>Added threat T14</td></tr>
+    </table></div>
+  </div>
+</div></figure>
+
+<h3 id="screen-20">20. Control drawer › + Evidence</h3>
+<p class="cap">Add proof to a control: a few words on what it shows, and links to where it lives. No files, no assignee, no due date.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">C9 Key rotation enforced · Failing</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add evidence</h3><span class="btn ml">×</span></div>
+    <div class="sub" style="margin-bottom:10px">For C9 Key rotation enforced · Card authorization</div>
+    <div class="kv"><span class="k">Plan</span><span><span class="sel">Card pentest 2026 › KMS rotation policy export retest ▾</span> <span class="sub">optional</span></span>
+      <span class="k">Must show</span><span><b>PCI DSS 3.6.4</b> Keys rotated at end of cryptoperiod</span>
+      <span class="k">Control</span><span class="sub">Every KMS key that protects card data rotates automatically at least once a year.</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">What this shows</h4>
+    <div class="card" style="font-size:12.5px">Rotation was off on key k-07. I re-enabled it on 12 Dec. The policy export shows that every key now rotates automatically, and the log shows the first rotation of k-07.</div>
+    <h4 style="margin:12px 0 6px;font-size:13px">Links</h4>
+    <div class="check" style="justify-content:space-between"><span><u>wiki › KMS rotation policy export, 17 Dec</u> ↗ · <u>logs › k-07 rotation log</u> ↗ · <u>SEC-412</u> ↗</span><span class="btn">+ Link</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Add evidence</span> <span class="btn">Cancel</span> <span class="sub">&nbsp;Write something, add a link, or both</span></div>
+  </div></div></div>
+</figure>
+
+<h3 id="screen-21">21. Verifications › Controls: awaiting review</h3>
+<p class="cap">How a reviewer finds work: the Controls view filtered to evidence awaiting review. No separate queue.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
+  <div class="body">
+    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
+    <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: awaiting review ▾</span><span class="sel">Sort: item ▾</span></div>
+    <div class="card" style="padding:4px 8px"><table class="ui">
+      <tr><th>Control</th><th>Item</th><th>Verification</th><th>Evidence awaiting review</th><th>Added by</th></tr>
+      <tr style="background:#fafafa"><td>C9 Key rotation enforced</td><td>Card authorization</td><td><span class="b r">Failing</span></td><td>Rotation was off on key k-07. I re-enabled it… · plan: Card pentest 2026</td><td>L. Park, 17 Dec</td></tr>
+      <tr><td>C5 Admin MFA</td><td>Card Issuing</td><td><span class="b n">Not checked</span></td><td>MFA is required for every admin account…</td><td>R. Iyer, 16 Dec</td></tr>
+    </table></div>
+  </div>
+</div></figure>
+
+<h3 id="screen-22">22. Control drawer: review evidence</h3>
+<p class="cap">What the reviewer sees: accept, record a failure, or leave a comment so the evidence can be fixed.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Controls list…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">C9 Key rotation enforced</h3><span class="b r">Failing</span><span class="b n">evidence awaiting review</span><span class="btn ml">×</span></div>
+    <h4 style="margin:10px 0 6px;font-size:13px">Evidence from L. Park · 17 Dec</h4>
+    <div class="kv" style="margin-bottom:8px"><span class="k">Must show</span><span><b>PCI DSS 3.6.4</b> Keys rotated at end of cryptoperiod</span></div>
+    <div class="card" style="font-size:12.5px;margin-bottom:10px">Rotation was off on key k-07. I re-enabled it on 12 Dec. The policy export shows that every key now rotates automatically, and the log shows the first rotation of k-07.</div>
+    <div class="kv"><span class="k">Links</span><span><u>wiki › KMS rotation policy export, 17 Dec</u> ↗ · <u>logs › k-07 rotation log</u> ↗ · <u>SEC-412</u> ↗</span>
+      <span class="k">Reviewer</span><span>S. Haddad (Approve on Verifications). L. Park added it, so cannot accept it.</span></div>
+    <div class="card" style="font-size:12.5px;margin-top:10px;color:#888">Comment (optional)</div>
+    <div style="margin-top:10px"><span class="btn dark">Accept</span> <span class="btn red">Record failure…</span> <span class="btn">Comment</span></div>
+  </div></div></div>
+</figure>
+
+<h3 id="screen-23">23. Control drawer: after acceptance</h3>
+<p class="cap">The control from screen 16 after its new evidence is accepted: Verified, with the date that evidence was added.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Controls list…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">C9 Key rotation enforced</h3><span class="b g">Verified · evidence from 17 Dec 2026</span><span class="btn ml">Copy link</span><span class="btn">×</span></div>
+    <div class="kv"><span class="k">Item</span><span>Card authorization</span>
+      <span class="k">Implementation</span><span>Implemented · owner L. Park</span>
+      <span class="k">Ticket</span><span><u>SEC-412</u> ↗</span>
+      <span class="k">Mitigates</span><span>T7, T11 in Checkout flow · T6 in Refunds subsystem</span>
+      <span class="k">Satisfies</span><span>PCI DSS 3.6.4</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">Evidence</h4>
+    <table class="ui">
+      <tr><th>Evidence</th><th>Added</th><th>Review</th></tr>
+      <tr><td>KMS rotation fixed: policy export and k-07 log</td><td>L. Park, 17 Dec</td><td><span class="b g">Accepted 18 Dec</span><div class="sub">S. Haddad</div></td></tr>
+      <tr><td>KMS rotation policy export</td><td>L. Park, 8 Dec</td><td><span class="b r">Failed 9 Dec</span><div class="sub">"Rotation disabled on 1 key" · S. Haddad</div></td></tr>
+      <tr><td>Rotation log sample</td><td>L. Park, 1 Dec</td><td><span class="b g">Accepted 2 Dec</span><div class="sub">S. Haddad</div></td></tr>
+    </table>
+    <div style="margin-top:10px"><span class="btn dark">+ Evidence</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
+    <div class="sub">18 Dec: evidence accepted (S. Haddad) · 17 Dec: evidence added (L. Park) · 9 Dec: evidence failed (S. Haddad) · 2 Dec: evidence accepted · 18 Nov: implemented (L. Park)</div>
+  </div></div></div>
+</figure>
+
+<h3 class="group">Settings</h3>
+<h3 id="screen-24">24. Settings › OU tree</h3>
+<p class="cap">An Admin builds the tree of organizational units and names its levels. Settings › Portfolio tree works the same way for products and systems, and is the only place to add one.</p>
+<figure class="shot"><div class="app">
+  <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">NA</span></span></div>
+  <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div class="on">OU tree</div><div>Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><div><h3 style="font-size:15px">OU tree</h3><div class="sub">Types in order: Domain · Tribe · Area (can nest) · Squad <u>Edit types</u></div></div><span class="btn dark ml">+ Add OU</span></div>
+    <table class="ui">
+      <tr><th>OU</th><th>Type</th><th>Members</th><th>Has access to</th><th>Actions</th></tr>
+      <tr><td><b>Harbour Bank</b></td><td>Root</td><td>5</td><td>-</td><td>✎</td></tr>
+      <tr><td class="ind1">└ Retail</td><td>Domain</td><td>12</td><td>-</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind2">└ Payments</td><td>Tribe</td><td>9</td><td>Payments</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind3">└ Cards</td><td>Area</td><td>5</td><td>Card Issuing</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind3" style="padding-left:76px!important">└ Acquiring</td><td>Squad</td><td>6</td><td>Card authorization</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind3" style="padding-left:76px!important">└ Issuing</td><td>Squad</td><td>7</td><td>Card authorization</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind3">└ Checkout</td><td>Squad</td><td>8</td><td>Payments API</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind1">└ External audit</td><td>-</td><td>1</td><td>Card authorization</td><td>✎ ⇄</td></tr>
+    </table></div></div></div>
+</div></figure>
+
+<h3 id="screen-25">25. Settings › People and access</h3>
+<p class="cap">Each person's access level in each of the three areas.</p>
+<figure class="shot"><div class="app"><div class="side">
+  <div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div class="on">People and access</div><div>OU access</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><div><h3 style="font-size:15px">People and access</h3><div class="sub">One row per membership. A person can be in several OUs.</div></div><span class="btn dark ml">+ Add member</span></div>
+    <table class="ui">
+      <tr><th>Person</th><th>OU</th><th>Threat Models</th><th>Risk Assessments</th><th>Verifications</th><th>Preset</th></tr>
+      <tr><td>S. Haddad</td><td>Retail</td><td><b>Approve</b></td><td>Read</td><td><b>Approve</b></td><td><span class="b o">Security</span></td></tr>
+      <tr><td>A. Osei</td><td>Acquiring</td><td>Write</td><td>Read</td><td>Write</td><td><span class="b n">custom</span></td></tr>
+      <tr><td>L. Park</td><td>Acquiring</td><td>Write</td><td>Read</td><td><b>Approve</b></td><td><span class="b n">custom</span></td></tr>
+      <tr><td>K. Brandt</td><td>Retail</td><td>Read</td><td><b>Approve</b></td><td>Read</td><td><span class="b o">GRC</span></td></tr>
+      <tr><td>J. Meyer</td><td>External audit</td><td>Read</td><td>Read</td><td>Read</td><td><span class="b o">Auditor</span></td></tr>
+    </table>
+    <div class="sub" style="margin-top:8px">Organization settings: N. Adeyemi (Admin)</div>
+  </div></div></div></div>
+</figure>
+
+<h3 id="screen-26">26. Settings › OU access</h3>
+<p class="cap">Which units can reach which products and systems.</p>
+<figure class="shot"><div class="app"><div class="side">
+  <div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div>People and access</div><div class="on">OU access</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><div><h3 style="font-size:15px">OU access</h3><div class="sub">Which OUs can reach which portfolio items. Access to an item includes every item below it.</div></div><span class="btn dark ml">+ Give access</span></div>
+    <table class="ui">
+      <tr><th>Portfolio item</th><th>Owning OU</th><th>Other OUs with access</th><th>Given by</th></tr>
+      <tr><td>Payments</td><td>Payments</td><td>-</td><td>-</td></tr>
+      <tr><td class="ind1">└ Card Issuing</td><td>Cards</td><td>-</td><td>-</td></tr>
+      <tr><td class="ind2">└ Card authorization</td><td>Acquiring</td><td>Issuing · External audit</td><td>N. Adeyemi, 3 Dec · N. Adeyemi, 10 Dec</td></tr>
+      <tr><td class="ind1">└ Payments API</td><td>Checkout</td><td>-</td><td>-</td></tr>
+    </table>
+    <div class="sub" style="margin-top:8px">🔒 Threat model sign-off: Security approves · Second approver: On, Admin may override · set in Settings › Organization · Last change: N. Adeyemi, 10 Dec</div>
+  </div></div></div></div>
+</figure>
+
+<h2 id="goes-away">7. What goes away</h2>
+<ul>
+  <li><b>Existing data does not carry over.</b> v0.6.0 starts with a fresh database, and threat model files exported from v0.5 cannot be imported.</li>
+  <li><b>Magic links and "Shared with me".</b> Every reader needs an account. An outside auditor gets read access to just the items they need.</li>
+  <li><b>The Dashboard and the Threat Models page.</b> Portfolio replaces both, and has a search box.</li>
+  <li><b>The Pentests tab.</b> Pentests run as verification plans, and the scope becomes a report.</li>
+  <li><b>The "Verified" button and the "Platform" status.</b> Reviewed evidence replaces the button. Shared controls live on a parent item instead.</li>
+  <li><b>Security approval of every threat model.</b> The team signs off its own versions; security reviews when it chooses. Companies that need the gate can turn it back on.</li>
+</ul>
+
+<h2 id="not-included">8. Not in v0.6.0</h2>
+<ul>
+  <li>Scanner imports and vulnerabilities</li>
+  <li>Cloud and other inventory sources</li>
+  <li>Single sign-on</li>
+  <li>A central audit log</li>
+  <li>A task inbox and email notifications</li>
+  <li>Jira links and Git sync</li>
+  <li>Importing pentest findings</li>
+  <li>Evidence expiry and reminders</li>
+  <li>Evidence and test results in CycloneDX exports</li>
+  <li>Other ways to calculate risk, such as FAIR (rate those risks Manual, with a reason)</li>
+  <li>Evidence file uploads and evidence requests</li>
+  <li>Several required kinds of proof per control (verification methods)</li>
+  <li>Several organizations in one installation (decided again at 0.9.0)</li>
+</ul>
+<p>The <a href="prd-precogly.html#s13">full list</a> is in the full PRD.</p>
+
+</main>
+</body>
+</html>

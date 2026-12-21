@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precogly v0.6.0: updating a threat model</title>
+<style>
+  :root {
+    --fg: #171717; --muted: #737373; --border: #e5e5e5; --soft: #f5f5f5; --bg: #ffffff;
+    --red: #b91c1c; --red-bg: #fee2e2; --amber: #a16207; --amber-bg: #fef3c7;
+    --green: #15803d; --green-bg: #dcfce7; --blue: #1d4ed8; --blue-bg: #dbeafe;
+    --violet: #6d28d9; --violet-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Inter, sans-serif; color: var(--fg); background: #fafafa; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 32px 80px; background: var(--bg); }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 17px; margin: 28px 0 8px; }
+  p, li { max-width: 78ch; }
+  .byline { color: var(--muted); margin-bottom: 18px; }
+  .part { margin: 56px 0 0; padding: 18px 22px; background: var(--fg); color: #fff; border-radius: 10px; }
+  .part h2 { border: 0; margin: 0; padding: 0; color: #fff; }
+  .part p { margin: 4px 0 0; color: #d4d4d4; }
+  .note { background: var(--soft); border-left: 3px solid var(--fg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  table.doc { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: 14px; }
+  table.doc th, table.doc td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  table.doc th { background: var(--soft); font-weight: 600; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  nav.toc { columns: 2; font-size: 14px; background: var(--soft); padding: 14px 20px; border-radius: 10px; }
+  nav.toc a { color: var(--fg); text-decoration: none; display: block; padding: 1px 0; }
+  nav.toc a:hover { text-decoration: underline; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; vertical-align: 1px; }
+  .t-cdx { background: var(--blue-bg); color: var(--blue); }
+  .t-pg { background: var(--violet-bg); color: var(--violet); }
+  .t-plat { background: var(--soft); color: var(--muted); border: 1px solid var(--border); }
+  .new { background: var(--green-bg); color: var(--green); }
+  .chg { background: var(--amber-bg); color: var(--amber); }
+
+  /* ---------- mockups, styled like today's Precogly ---------- */
+  figure.shot { margin: 18px 0 26px; }
+  figure.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; max-width: 90ch; }
+  figure.shot figcaption b { color: var(--fg); }
+  .app { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.06); font-size: 13px; }
+  .topnav { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .logo { font-weight: 700; font-size: 16px; margin-right: 18px; }
+  .navi { padding: 5px 11px; border-radius: 8px; color: var(--muted); }
+  .navi.on { background: var(--soft); color: var(--fg); font-weight: 500; }
+  .user { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--fg); }
+  .av { width: 26px; height: 26px; border-radius: 50%; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+  .crumbs { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); }
+  .crumbs b { color: var(--fg); font-size: 14px; }
+  .crumbs .right { margin-left: auto; display: flex; gap: 6px; }
+  .tabs { display: flex; gap: 2px; padding: 0 12px; background: #fafafa; border-bottom: 1px solid var(--border); }
+  .tab { padding: 9px 14px; color: var(--fg); border: 1px solid transparent; }
+  .tab.on { background: #fff; border: 1px solid var(--fg); border-bottom-color: #fff; font-weight: 600; }
+  .tab .cnt { background: var(--red-bg); color: var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+  .body { padding: 16px; }
+  .row { display: flex; gap: 12px; align-items: stretch; }
+  .row > * { flex: 1; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .stat { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pghead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .pghead h3 { margin: 0; font-size: 18px; }
+  .btn { display: inline-block; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-size: 12px; white-space: nowrap; }
+  .btn.dark { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .btn.red { color: var(--red); border-color: #fecaca; }
+  .ml { margin-left: auto; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg span { padding: 4px 10px; font-size: 12px; }
+  .seg span.on { background: var(--fg); color: #fff; }
+  .sel { display: inline-block; border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px; background: #fff; }
+  table.ui { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.ui th { text-align: left; font-weight: 600; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  table.ui td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.ui tr.grp td { color: var(--muted); }
+  .ind1 { padding-left: 22px !important; } .ind2 { padding-left: 40px !important; } .ind3 { padding-left: 58px !important; }
+  .b { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+  .b.r { background: var(--red-bg); color: var(--red); } .b.a { background: var(--amber-bg); color: var(--amber); }
+  .b.g { background: var(--green-bg); color: var(--green); } .b.bl { background: var(--blue-bg); color: var(--blue); }
+  .b.n { background: var(--soft); color: var(--muted); } .b.v { background: var(--violet-bg); color: var(--violet); }
+  .b.o { border: 1px solid var(--border); background: #fff; color: var(--fg); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .dot.r { background: #dc2626; } .dot.a { background: #eab308; } .dot.g { background: #16a34a; } .dot.n { background: #a3a3a3; } .dot.bl { background: #2563eb; }
+  .side { display: flex; }
+  .side .menu { width: 190px; padding: 14px 10px; border-right: 1px solid var(--border); }
+  .side .menu div { padding: 6px 10px; border-radius: 8px; color: var(--muted); }
+  .side .menu div.on { background: var(--fg); color: #fff; }
+  .side .content { flex: 1; padding: 16px; }
+  .panel3 { display: grid; grid-template-columns: 1fr 1.25fr 1.25fr; border-top: 1px solid var(--border); }
+  .panel3 > div { padding: 12px; border-right: 1px solid var(--border); }
+  .panel3 > div:last-child { border-right: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .item.sel1 { border-color: var(--fg); background: #fafafa; }
+  .chips span { display: inline-block; border: 1px solid var(--border); border-radius: 999px; padding: 0 7px; font-size: 11px; margin: 2px 2px 0 0; }
+  .drawer { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .drawer .dim { background: #fafafa; color: var(--muted); padding: 16px; border-right: 1px solid var(--border); }
+  .drawer .pane { padding: 16px; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .check { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; display: flex; gap: 8px; align-items: center; }
+  .check.block { border-color: #fecaca; background: #fff7f7; }
+  .bar { height: 6px; background: var(--soft); border-radius: 4px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .dfd { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 8px; background: #fafafa; }
+  .dfd .zone { position: absolute; border: 1.5px dashed #a3a3a3; border-radius: 8px; font-size: 10.5px; color: var(--muted); padding: 2px 6px; }
+  .dfd .node { position: absolute; background: #fff; border: 1px solid #d4d4d4; border-radius: 6px; font-size: 11px; padding: 4px 7px; }
+  .dfd .edge { position: absolute; height: 0; border-top: 1.5px solid #737373; }
+  .cl { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--soft); font-size: 12.5px; }
+  .heat { display: grid; grid-template-columns: repeat(5, 26px); gap: 3px; }
+  .heat i { width: 26px; height: 20px; border-radius: 3px; font-size: 11px; font-style: normal; text-align: center; line-height: 20px; }
+  .cap { margin: 0 0 8px; }
+  h3.group { font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 44px; }
+  .term { background: #171717; color: #e5e5e5; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px 16px; border-radius: 12px; white-space: pre; overflow-x: auto; }
+  .term .c { color: #a3a3a3; } .term .ok { color: #86efac; }
+  .steps { counter-reset: step; list-style: none; padding: 0; }
+  .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+  .radio.on { border-color: var(--fg); background: #fafafa; }
+</style>
+</head>
+<body>
+<main>
+<h1>Precogly v0.6.0: updating a threat model</h1>
+<div class="byline">Dec 19, 2026 · Vikram · draft for discussion</div>
+<p>How a threat model keeps up with the system it describes: small changes logged as they happen, and a signed-off version when it matters. Every screen is a mockup.</p>
+
+<nav class="toc">
+  <a href="#story"><b>The story</b></a>
+  <a href="#s1">1. A pull request adds components</a>
+  <a href="#s2">2. New threats, existing control</a>
+  <a href="#s3">3. Add a note to the change log</a>
+  <a href="#s4">4. The same update from the IDE</a>
+  <a href="#s5">5. Change a component's type</a>
+  <a href="#s6">6. Overview: attested, changed since</a>
+  <a href="#s7">7. Close a requirement by hand</a>
+  <a href="#s8">8. Attest as v2</a>
+  <a href="#s9">9. Keep working after attesting</a>
+  <a href="#s10">10. Security reviews v2</a>
+  <a href="#s11">11. Compare with v1</a>
+  <a href="#s12">12. History and export</a>
+  <a href="#rules">Rules in one place</a>
+</nav>
+
+<h2 id="story">The story</h2>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. Its system <b>Wallet API</b>, owned by the Payments team, has one threat model, also called Wallet API. J. Okafor attested it as <b>v1</b> on 14 Jan with seven threats (T1 to T7), seven controls (C1 to C7) and five requirements from threats (R1 to R5).</p>
+<table class="doc">
+  <tr><th>Person</th><th>Role here</th></tr>
+  <tr><td>J. Okafor</td><td>Engineer on the Payments team, with Write on Threat Models. Keeps the model up to date and attests it.</td></tr>
+  <tr><td>R. Diaz</td><td>Quillfin's only security engineer, with Approve on Threat Models. Reviews versions when they choose to.</td></tr>
+</table>
+<p>The team keeps one model and updates it as the system changes. It does not sign off every change:</p>
+<table class="doc">
+  <tr><th>When this happens</th><th>Do this</th></tr>
+  <tr><td>A pull request changes the design</td><td>Update the threat model and add a note, such as "PR 482: refund export". It doesn't need a new version each time.</td></tr>
+  <tr><td>A big release is coming, or the yearly review is due</td><td>Attest the threat model. That makes the next version.</td></tr>
+  <tr><td>There is a new way to attack a component</td><td>Add the threat to the threat model.</td></tr>
+  <tr><td>A component is replaced</td><td>Change its type in the diagram. Precogly adds the library threats that now apply and flags the ones that no longer match.</td></tr>
+</table>
+<table class="doc">
+  <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
+  <tr><td>3 Feb</td><td>PR 482 adds a refund export. J. Okafor adds two components and notes the change, in Precogly or from the IDE.</td><td>1 to 4</td></tr>
+  <tr><td>10 Feb</td><td>The ledger moves from DynamoDB to Aurora PostgreSQL. J. Okafor changes the component's type and cleans up.</td><td>5 to 7</td></tr>
+  <tr><td>20 to 21 Feb</td><td>Before the merchant payouts launch, J. Okafor attests the model as v2, then keeps working.</td><td>8, 9</td></tr>
+  <tr><td>23 Feb</td><td>R. Diaz reviews v2 and leaves a comment.</td><td>10 to 12</td></tr>
+</table>
+
+<!-- 1 -->
+<h3 class="group">Small changes, logged as they happen</h3>
+<h3 id="s1">1. Diagram: a pull request adds two components</h3>
+<p class="cap">J. Okafor adds the refund export from PR 482: a Lambda function and an S3 bucket.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="b n">Main</span> <span class="sel">Working copy ▾</span><span class="b a">Attested, changed since</span><span class="right"><span class="btn">+ Note</span><span class="btn dark">Attest as v2</span></span></div>
+  <div class="body"><div class="row">
+    <div style="flex:2.2"><div class="dfd" style="height:210px">
+      <div class="zone" style="left:10px;top:10px;width:120px;height:185px">Internet</div>
+      <div class="zone" style="left:145px;top:10px;width:390px;height:185px">AWS account (trusted)</div>
+      <div class="node" style="left:22px;top:60px">Mobile app</div>
+      <div class="node" style="left:160px;top:60px">API Gateway</div>
+      <div class="node" style="left:280px;top:60px">Wallet Lambda</div>
+      <div class="node" style="left:420px;top:30px">Ledger table</div>
+      <div class="node" style="left:420px;top:90px">Card network</div>
+      <div class="node" style="left:280px;top:145px;border-color:var(--green);background:var(--green-bg)">Refund export</div>
+      <div class="node" style="left:420px;top:145px;border-color:var(--green);background:var(--green-bg)">Exports bucket</div>
+      <div class="edge" style="left:98px;top:72px;width:60px"></div>
+      <div class="edge" style="left:246px;top:72px;width:32px"></div>
+      <div class="edge" style="left:378px;top:157px;width:40px;border-color:var(--green)"></div>
+    </div></div>
+    <div class="card"><h4>Added</h4>
+      <div class="kv"><span class="k">Refund export</span><span>AWS Lambda</span>
+        <span class="k">Exports bucket</span><span>Amazon S3</span></div>
+      <div class="check" style="margin-top:10px">✓ <span class="sub">Added 3 library threats. T8 links to C4, which Wallet API already has.</span></div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>The working copy is always editable.</b> There is no "new version" to start and nothing to save: each change is logged with who made it and when. The model's status changes from Attested to "Attested, changed since", because it now differs from v1.</figcaption></figure>
+
+<!-- 2 -->
+<h3 id="s2">2. Threat Analysis: new threats, an existing control</h3>
+<p class="cap">The new Lambda function gets the same library threat as the old one. It is a separate threat, but it reuses the control Wallet API already has.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b a">Attested, changed since</span><span class="right"><span class="btn">Compare with v1</span><span class="btn">+ Note</span><span class="btn dark">Attest as v2</span></span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">10</span></span><span class="tab">Reports</span></div>
+  <div class="panel3">
+    <div><b>Components &amp; Zones</b><div class="sub">7 components · 2 zones · 6 flows</div>
+      <div class="item sel1">Refund export <span class="b a" style="float:right">1 being addressed</span><div class="sub">AWS Lambda</div></div>
+      <div class="item">Exports bucket <span class="b a" style="float:right">2 being addressed</span><div class="sub">Amazon S3</div></div>
+      <div class="item">Wallet Lambda <span class="b a" style="float:right">2 being addressed</span><div class="sub">AWS Lambda</div></div>
+    </div>
+    <div><b>Threats</b> <span class="sub">Refund export</span>
+      <div class="item sel1"><b>T8 Over-privileged execution role</b> <span class="b a" style="float:right">being addressed</span>
+        <div class="kv" style="grid-template-columns:70px 1fr;margin-top:8px"><span class="k">Where</span><span>Refund export</span>
+          <span class="k">Severity</span><span><span class="b a">Medium</span> <span class="sub">medium × major</span></span>
+          <span class="k">Triage</span><span>Mitigate · requirement R6</span></div></div>
+      <div style="margin-top:6px"><span class="btn">+ Threat</span></div>
+    </div>
+    <div><b>Controls</b> <span class="sub">for T8</span>
+      <div class="item"><b>C4 Least-privilege execution roles</b>
+        <div style="margin-top:4px"><span class="sub">Implementation</span> <span class="b o">In progress</span> &nbsp; <span class="sub">Verification</span> <span class="b n">Not checked</span></div>
+        <div class="sub" style="margin-top:4px">Also linked to T4 on Wallet Lambda · applies here to Refund export</div></div>
+      <div style="margin-top:6px"><span class="btn">+ Control</span></div>
+    </div>
+  </div>
+</div>
+<figcaption><b>No duplicate controls.</b> T8 comes from the same library threat as T4, so it would bring the same countermeasure. Wallet API already has that control (C4), so Precogly links T8 to it instead of creating a second one. T8 is still its own threat, with its own severity, and triaging it Mitigate saves its own requirement, R6. The bucket's two threats, T9 and T10, get new controls C8 and C9.</figcaption></figure>
+
+<!-- 3 -->
+<h3 id="s3">3. + Note</h3>
+<p class="cap">J. Okafor labels the changes so a reviewer later knows why they were made.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · Threat Analysis…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add a note</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Note</span><span><span class="sel" style="min-width:220px">PR 482: refund export</span></span>
+      <span class="k">Covers</span><span>9 changes since 14 Jan</span></div>
+    <div class="card" style="margin-top:10px;font-size:12px">
+      + component Refund export · + component Exports bucket · + flow Wallet Lambda → Refund export · + flow Refund export → Exports bucket · + threats T8, T9, T10 · + controls C8, C9 · ~ T8, T9, T10 triaged Mitigate</div>
+    <div style="margin-top:12px"><span class="btn dark">Add note</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Notes are optional labels in the change log</b>, such as a pull request, a story or a release. They need no approval. API and MCP calls can add them too, so a pipeline could note "PR 482" automatically.</figcaption></figure>
+
+<!-- 4 -->
+<h3 id="s4">4. The same update from the IDE</h3>
+<p class="cap">J. Okafor could have done screens 1 to 3 without leaving the editor: Claude Code reads the pull request and updates the threat model through Precogly's MCP server.</p>
+<figure class="shot"><div class="term"><span class="c">~/wallet-api (refund-export) $</span> claude
+<span class="c">&gt;</span> PR 482 adds the refund export. Update the Wallet API threat model.
+
+⏺ <b>precogly · whoami</b>
+  <span class="c">J. Okafor · Wallet API: Threat Models Write, Verifications Write</span>
+
+⏺ Read the diff: 6 files. New Lambda <b>refund_export</b>, new S3 bucket <b>wallet-exports</b>,
+  Wallet Lambda now invokes refund_export.
+
+⏺ <b>precogly · execute</b>  Wallet API › Main model, working copy
+  <span class="ok">+ component</span> Refund export (AWS Lambda)
+  <span class="ok">+ component</span> Exports bucket (Amazon S3)
+  <span class="ok">+ flow</span> Wallet Lambda → Refund export
+  <span class="ok">+ flow</span> Refund export → Exports bucket
+  <span class="c">Precogly added 3 library threats: T8 (links to the existing C4), T9, T10 (new controls C8, C9)</span>
+
+⏺ Suggested triage. The bucket holds card refund files, so all three look like Mitigate:
+  T8  Over-privileged execution role     medium × major   Mitigate
+  T9  Bucket publicly readable           medium × major   Mitigate
+  T10 Bucket not encrypted with KMS      low × major      Mitigate
+  Apply?
+
+<span class="c">&gt;</span> yes
+
+⏺ <b>precogly · execute</b>
+  <span class="ok">~ triaged</span> T8, T9, T10 Mitigate · requirements R6, R7, R8 saved
+  <span class="ok">+ note</span> "PR 482: refund export" · 9 changes
+
+⏺ Done. The working copy now reads "Attested, changed since v1".
+  Attesting v2 is a click in Precogly, by you:
+  <span class="c">https://precogly.quillfin.example/threat-models/7</span></div>
+<figcaption><b>The IDE edits; a person attests.</b> Claude Code signs in to Precogly's MCP server with OAuth and acts as J. Okafor, with J. Okafor's levels: it can change only what J. Okafor could change in the browser, and it needs the write scope to change anything. The diagram, threats, triage and note land in the working copy exactly as in screens 1 to 3, and the change log records them as "J. Okafor via Claude Code". Precogly still adds the library threats and reuses C4 on its own. What the MCP server cannot do is attest: a version is a person's statement that the model is accurate, so "Attest as v2" is only a click in Precogly. The same goes for any other API client.</figcaption></figure>
+
+<!-- 5 -->
+<h3 class="group">A component is replaced</h3>
+<h3 id="s5">5. Change a component's type</h3>
+<p class="cap">The ledger moves from DynamoDB to Aurora PostgreSQL. J. Okafor changes the component's type instead of deleting it.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · diagram…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Change type: Ledger table</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Name</span><span><span class="sel">Ledger database</span></span>
+      <span class="k">Type</span><span><span class="sel">Amazon Aurora PostgreSQL ▾</span> <span class="sub">was Amazon DynamoDB</span></span></div>
+    <h4 style="margin:12px 0 6px;font-size:13px">What happens</h4>
+    <div class="check"><span class="b g">Adds</span> T11 Database publicly accessible · T12 Storage not encrypted with a customer key <span class="sub">(links to C6, which Wallet API already has)</span></div>
+    <div class="check"><span class="b a">Flags</span> T6 and T7: they were added for DynamoDB and someone edited them, so they stay until a person decides</div>
+    <div class="check"><span class="b n">Keeps</span> the controls and their status. If they have evidence, check that it still holds and add new evidence.</div>
+    <div style="margin-top:12px"><span class="btn dark">Change type</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Change the type, don't delete.</b> A threat goes when its last target is deleted, so deleting the component would take T6 and T7 with it, decisions and all. Changing the type keeps the history. Library threats nobody edited would be removed; edited ones are only flagged. J. Okafor reviews the flags, deletes T6 and T7, and triages T11 and T12 Mitigate (R9 and R10). C7, which only T7 used and nobody had edited, goes with it.</figcaption></figure>
+
+<!-- 6 -->
+<h3 id="s6">6. Overview: attested, changed since</h3>
+<p class="cap">The Overview shows how far the working copy has moved from v1, and what still needs a decision.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="right"><span class="btn">Details</span><span class="btn">Export</span><span class="btn dark">Attest as v2</span></span></div>
+  <div class="tabs"><span class="tab on">Overview</span><span class="tab">Threat Analysis <span class="cnt">10</span></span><span class="tab">Reports</span></div>
+  <div class="body">
+    <div class="row" style="margin-bottom:12px">
+      <div class="card"><h4>Status</h4><div class="kv"><span class="k">Status</span><span><span class="b a">Attested, changed since</span> · 17 changes</span><span class="k">Last version</span><span>v1 · 14 Jan · J. Okafor · reviewed by R. Diaz</span><span class="k">Notes since</span><span>"PR 482: refund export" · "Ledger moved to Aurora"</span></div></div>
+      <div class="card"><h4>Threats (10)</h4><div style="display:flex;gap:8px;margin:6px 0"><span class="b r">1 exposed</span><span class="b a">8 being addressed</span><span class="b g">0 mitigated</span><span class="b n">1 triaged out</span></div></div>
+    </div>
+    <div class="card"><h4>Needs attention (1)</h4>
+      <table class="ui">
+        <tr><td><span class="b r">Exposed</span></td><td>T11 Database publicly accessible: its only control, C10, is still Proposed</td><td style="text-align:right"><span class="btn">Open threat</span></td></tr>
+      </table></div>
+  </div>
+</div>
+<figcaption><b>"Attested, changed since"</b> means the working copy has changes that are not in the last version. Nothing is wrong with that: the team keeps working and attests when it matters. T11 is Exposed because no control past Proposed protects it yet. Deleting T6 did not touch its requirement, R5: requirements are never changed automatically.</figcaption></figure>
+
+<!-- 7 -->
+<h3 id="s7">7. Verifications › Requirements: close a requirement by hand</h3>
+<p class="cap">T12 replaced T6, and its requirement R10 covers the same need, so J. Okafor closes R5.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · Verifications › Requirements…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">R5 Mitigate: Ledger not encrypted with a customer key</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Source</span><span>Created from threat T6 · Wallet API <span class="sub">(T6 was deleted on 10 Feb)</span></span>
+      <span class="k">Controls</span><span>C6</span>
+      <span class="k">Status</span><span><span class="b n">Not checked</span></span></div>
+    <h4 style="margin:12px 0 6px;font-size:13px">Close requirement</h4>
+    <div class="card" style="font-size:12.5px">Replaced by R10 after the ledger moved to Aurora.</div>
+    <div style="margin-top:12px"><span class="btn dark">Close</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Closing needs Write on Verifications and a reason.</b> A closed requirement is left out of counts and shows only with "show closed". J. Okafor could instead have kept R5 and pointed it at T12; requirements from threats are ordinary requirements once saved.</figcaption></figure>
+
+<!-- 8 -->
+<h3 class="group">Sign off when it matters</h3>
+<h3 id="s8">8. Attest as v2 before the launch</h3>
+<p class="cap">The merchant payouts launch is next week. J. Okafor signs off the model as it stands.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · Overview…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Attest as v2</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Version</span><span><b>v2</b> <span class="sub">last version v1 · 14 Jan · J. Okafor</span></span>
+      <span class="k">Changes since v1</span><span>17 · + 2 components · ~ Ledger table → Ledger database · + T8 to T12 · − T6, T7 · + C8, C9, C10 · − C7 · + R6 to R10 · R5 closed <span class="btn">Show diff</span></span>
+      <span class="k">Note</span><span><span class="sel" style="min-width:200px">Before merchant payouts launch</span> <span class="sub">optional</span></span></div>
+    <div class="check" style="margin-top:10px"><span class="b g">✓</span> Nothing blocks</div>
+    <div class="check"><span class="b a">Listed</span> 1 threat is Exposed: T11, its control C10 is Proposed</div>
+    <div class="check"><span class="b n">Info</span> 9 controls Not checked</div>
+    <div class="check">☑ <span>I confirm this threat model describes Wallet API as it is today, to the best of my knowledge.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Attest</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Sign off when it matters:</b> before a big release, for a yearly sign-off, or when a customer or auditor asks. A model that changes every week and one signed off once a year work the same way. Exposed threats do not block: T11 is listed, so J. Okafor attests knowingly. The working copy becomes v2, frozen, on 20 Feb.</figcaption></figure>
+
+<!-- 9 -->
+<h3 id="s9">9. Keep working after attesting</h3>
+<p class="cap">The next day J. Okafor finds a new threat and adds it. It goes into the next version, not v2.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b a">Attested, changed since</span><span class="right"><span class="btn">+ Note</span><span class="btn dark">Attest as v3</span></span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">11</span></span><span class="tab">Reports</span></div>
+  <div class="body"><div class="card"><h4>Add threat <span class="sub">· Custom</span></h4>
+    <div class="kv"><span class="k">Name *</span><span>T13 Refund file includes card tokens</span>
+      <span class="k">Description</span><span class="sub">The nightly refund export writes card tokens that the payouts partner does not need.</span>
+      <span class="k">Where</span><span>Refund export · Exports bucket</span>
+      <span class="k">Triage</span><span><span class="sel">Open ▾</span></span></div>
+  </div></div>
+</div>
+<figcaption><b>Signing off never stops the work.</b> v2 is frozen; the team edits the working copy. Nobody waits for anyone, so there is no "in review" state to work around.</figcaption></figure>
+
+<!-- 10 -->
+<h3 id="s10">10. Security reviews v2</h3>
+<p class="cap">R. Diaz looks at v2 before the launch, sees what changed since v1, and leaves a comment.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>v2</b> <span class="sub">attested 20 Feb by J. Okafor</span><span class="right"><span class="btn">Comment</span><span class="btn dark">Mark reviewed</span></span></div>
+  <div class="body"><div class="row">
+    <div style="flex:1.4">
+      <div class="card" style="margin-bottom:10px"><h4>Changes since v1 (17)</h4>
+        <div class="sub">+ 2 components · ~ Ledger table → Ledger database (Aurora PostgreSQL) · + 2 flows · + T8 to T12 · − T6, T7 · + C8, C9, C10 · − C7 · + R6 to R10 · R5 closed</div>
+        <div style="margin-top:6px"><span class="btn">Show diff</span></div></div>
+      <div class="check"><span class="b a">Listed</span> 1 threat is Exposed: T11, its control C10 is Proposed</div>
+      <div class="check"><span class="b n">Info</span> 9 controls Not checked</div>
+    </div>
+    <div class="card"><h4>Review</h4>
+      <div class="kv"><span class="k">Attested by</span><span>J. Okafor, 20 Feb</span>
+      <span class="k">Reviewer</span><span>R. Diaz (Approve on Threat Models)</span></div>
+      <div style="margin-top:10px" class="sub">Comment</div><div class="card" style="font-size:12.5px">OK for launch. C10 must be in place before payouts go live.</div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>A review adds a view; it does not sign for the model.</b> R. Diaz marks v2 reviewed, with a comment. v2 itself does not change, and T13, added after it was attested, is not in it. Had R. Diaz disagreed, the comment would say so, and the team would change the working copy and attest v3.</figcaption></figure>
+
+<!-- 11 -->
+<h3 id="s11">11. Compare with v1</h3>
+<p class="cap">Anyone who can read the model can compare any two versions, or a version with the working copy.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Wallet API / <b>Compare</b> <span class="sel">v1 ▾</span> → <span class="sel">v2 ▾</span><span class="right"><span class="btn">Export diff</span></span></div>
+  <div class="body"><div class="card" style="padding:4px 8px"><table class="ui">
+    <tr><th>Type</th><th>Added</th><th>Changed</th><th>Removed</th></tr>
+    <tr><td>Components</td><td>Refund export · Exports bucket</td><td>Ledger table → Ledger database, type DynamoDB → Aurora PostgreSQL</td><td>-</td></tr>
+    <tr><td>Flows</td><td>Wallet Lambda → Refund export · Refund export → Exports bucket</td><td>-</td><td>-</td></tr>
+    <tr><td>Threats</td><td>T8 · T9 · T10 · T11 · T12</td><td>-</td><td>T6 · T7</td></tr>
+    <tr><td>Controls</td><td>C8 · C9 · C10</td><td>C4 applies to: + Refund export · C6 applies to: Ledger database</td><td>C7 (added by Precogly, never edited, no threat left)</td></tr>
+    <tr><td>Requirements</td><td>R6 to R10</td><td>-</td><td>R5 (closed)</td></tr>
+  </table></div></div>
+</div>
+<figcaption><b>The diff is grouped by type of thing</b>, so a reviewer reads it in a minute. Verification state is never part of a version: whether a control is proven is live, and shows on the item, not in old versions.</figcaption></figure>
+
+<!-- 12 -->
+<h3 id="s12">12. History and export</h3>
+<p class="cap">v2 is signed off and reviewed. The working copy already has one change since: the threat added after attesting.</p>
+<figure class="shot"><div class="app">
+  <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
+  <div class="body"><div class="row">
+    <div class="card" style="flex:1.6;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (1)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
+      <table class="ui">
+        <tr><th>Threat model</th><th>Status</th><th>Last version</th></tr>
+        <tr style="background:#fafafa"><td><b>Wallet API</b> <span class="b n">Main</span></td><td><span class="b a">Attested, changed since</span></td><td>v2 · 20 Feb · J. Okafor<div class="sub">reviewed by R. Diaz</div></td></tr>
+      </table>
+    </div>
+    <div class="card"><h4>History: Wallet API</h4>
+      <div class="item">Reviewed v2 23 Feb · R. Diaz<div class="sub">"OK for launch. C10 must be in place before payouts go live."</div></div>
+      <div class="item">1 change since v2 · 21 Feb · J. Okafor<div class="sub">+ threat T13</div></div>
+      <div class="item"><span class="b g">v2</span> attested 20 Feb · J. Okafor<div class="sub">"Before merchant payouts launch"</div></div>
+      <div class="item">Note: "Ledger moved to Aurora" · 10 Feb<div class="sub">8 changes</div></div>
+      <div class="item">Note: "PR 482: refund export" · 3 Feb<div class="sub">9 changes</div></div>
+      <div class="item">Reviewed v1 15 Jan · R. Diaz</div>
+      <div class="item"><span class="b g">v1</span> attested 14 Jan · J. Okafor</div>
+      <div style="margin-top:8px"><span class="btn">Compare with v2</span> <span class="btn">Export v2</span></div>
+    </div>
+  </div></div>
+</div>
+<figcaption><b>Export v2</b> writes the version as a CycloneDX file, exactly as it was attested. Older versions stay in the history and can still be opened, compared and exported. T13 waits for v3.</figcaption></figure>
+
+<h2 id="rules">Rules in one place</h2>
+<table class="doc">
+  <tr><th>Topic</th><th>Rule</th></tr>
+  <tr><td>Working copy</td><td>Always editable by anyone with Write on Threat Models. Every change is logged; there is no "save version".</td></tr>
+  <tr><td>Notes</td><td>Optional labels in the change log. No sign-off.</td></tr>
+  <tr><td>From the IDE</td><td>The MCP server and the API edit the working copy and add notes, as the person signed in, and the change log names the app. Attesting is never offered through them: it is a click in Precogly.</td></tr>
+  <tr><td>Statuses</td><td>Draft · Attested · Attested, changed since. With Threat model sign-off set to "Security approves", also In review, and Approved in place of Attested.</td></tr>
+  <tr><td>Sign-off</td><td>Anyone with Write on Threat Models attests the working copy as the next version. Only a triaged-out threat with no reason blocks.</td></tr>
+  <tr><td>Review</td><td>Optional. Anyone with Approve on Threat Models can mark a version reviewed, with a comment. A review never changes the version or holds anything up.</td></tr>
+  <tr><td>Versions</td><td>Numbered 1, 2, 3 when attested, frozen, and never changed.</td></tr>
+  <tr><td>Component replaced</td><td>Change its type. Unedited library threats that no longer apply are removed; edited ones are flagged. Controls keep their status and evidence.</td></tr>
+  <tr><td>Requirements from threats</td><td>Never changed automatically. Deleting or re-triaging a threat leaves its requirement; someone edits or closes it by hand.</td></tr>
+</table>
+</main>
+</body>
+</html>
