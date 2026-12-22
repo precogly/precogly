@@ -14,6 +14,11 @@
   }
 }
 
+/* Fade-in for the castle loading screen */
+@keyframes castle-loading-in {
+  to { opacity: 1; }
+}
+
 /* Lock animation for when nodes snap into boundaries */
 @keyframes lock-pulse {
   0% {

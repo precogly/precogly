@@ -110,6 +110,7 @@ export function GuestEditorHeader({
   const isOnThreatsView = location.pathname === '/guest/threats'
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleValue, setTitleValue] = useState('')
+  const documentGeneration = useRef(0)
   const titleInputRef = useRef<HTMLInputElement>(null)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
@@ -190,72 +191,51 @@ export function GuestEditorHeader({
     [guestEditor, onMarkSaved]
   )
 
-  // --- Save handler ---
-  const handleSave = useCallback(async () => {
-    if (!guestEditor) return
+  const saveDocument = useCallback(async (saveAs: boolean) => {
     const result = buildContent()
     if (!result) return
-    const content = result.json
 
-    if (supportsFileSystemAccess()) {
-      if (fileHandle) {
-        // Silent save to existing handle
+    if (!supportsFileSystemAccess()) {
+      setSaveFilename(titleToFilename(title))
+      setShowSaveDialog(true)
+      setTimeout(() => filenameInputRef.current?.select(), 0)
+      return
+    }
+
+    const generation = documentGeneration.current
+    const isCurrentDocument = () => documentGeneration.current === generation
+    let handle = saveAs ? null : fileHandle
+
+    try {
+      if (handle) {
         try {
-          await writeToHandle(fileHandle, content)
-          recordSaved(result)
+          await writeToHandle(handle, result.json)
         } catch {
-          // The handle might be stale (file deleted externally): clear and prompt again
+          if (!isCurrentDocument()) return
+          // The handle may be stale. Prompt for a new destination.
           onFileHandleClear()
-          try {
-            const newHandle = await pickFileToSave(`${titleToFilename(title)}.cdx.json`)
-            await writeToHandle(newHandle, content)
-            onFileHandleChange(newHandle)
-            recordSaved(result)
-          } catch (innerError) {
-            // User cancelled: ignore the AbortError
-            if (innerError instanceof DOMException && innerError.name === 'AbortError') return
-          }
-        }
-      } else {
-        // No handle yet: prompt for a location
-        try {
-          const newHandle = await pickFileToSave(`${titleToFilename(title)}.cdx.json`)
-          await writeToHandle(newHandle, content)
-          onFileHandleChange(newHandle)
-          recordSaved(result)
-        } catch (error) {
-          if (error instanceof DOMException && error.name === 'AbortError') return
+          handle = null
         }
       }
-    } else {
-      // Fallback: show the filename dialog
-      setSaveFilename(titleToFilename(title))
-      setShowSaveDialog(true)
-      setTimeout(() => filenameInputRef.current?.select(), 0)
-    }
-  }, [guestEditor, buildContent, recordSaved, fileHandle, title, onFileHandleChange, onFileHandleClear])
 
-  // --- Save As handler (always prompts for new location) ---
-  const handleSaveAs = useCallback(async () => {
-    if (!guestEditor) return
-    const result = buildContent()
-    if (!result) return
-
-    if (supportsFileSystemAccess()) {
-      try {
-        const newHandle = await pickFileToSave(`${titleToFilename(title)}.cdx.json`)
-        await writeToHandle(newHandle, result.json)
-        onFileHandleChange(newHandle)
-        recordSaved(result)
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return
+      const needsDestination = !handle
+      if (!handle) {
+        handle = await pickFileToSave(`${titleToFilename(title)}.cdx.json`)
+        if (!isCurrentDocument()) return
+        await writeToHandle(handle, result.json)
       }
-    } else {
-      setSaveFilename(titleToFilename(title))
-      setShowSaveDialog(true)
-      setTimeout(() => filenameInputRef.current?.select(), 0)
+
+      if (!isCurrentDocument()) return
+      if (needsDestination && handle) onFileHandleChange(handle)
+      recordSaved(result)
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      toast.error('Could not save the diagram')
     }
-  }, [guestEditor, buildContent, recordSaved, title, onFileHandleChange])
+  }, [buildContent, recordSaved, fileHandle, title, onFileHandleChange, onFileHandleClear])
+
+  const handleSave = useCallback(() => saveDocument(false), [saveDocument])
+  const handleSaveAs = useCallback(() => saveDocument(true), [saveDocument])
 
   // --- Fallback save dialog confirm ---
   const handleConfirmSave = useCallback(() => {
@@ -282,6 +262,8 @@ export function GuestEditorHeader({
       }
 
       const loaded = deserializeCycloneDxToGuest(content)
+      // An in-flight save belongs to the document that was open when it started.
+      documentGeneration.current += 1
       onLoadFromFile(loaded)
 
       if (handle) {

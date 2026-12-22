@@ -86,6 +86,17 @@ import { nodeSupportsComponentThreats } from './types/diagram'
 import { useCreateNode, useHandleDrop } from './hooks/useCreateNode'
 import { type DFDNotationStyle, NOTATION_NODE_SIZES } from './types/notation'
 import { exportDiagramImage, type ExportImageOptions } from './lib/export-diagram-image'
+import { threatLevel, targetCanvasId } from './types/threat-analysis'
+import { isActiveThreat } from '@/types/triage'
+import {
+  EditPanelSlot,
+  TerrainExplorer,
+  ViewModeToggle,
+  useTerrainSelection,
+  useViewMode,
+  type TerrainSelection,
+  type TerrainThreat,
+} from './components/terrain-view'
 
 function DFDEditorContent() {
   const { diagramId, id: threatModelId } = useParams<{ id: string; diagramId: string }>()
@@ -101,6 +112,7 @@ function DFDEditorContent() {
   const [showComponentPanel, setShowComponentPanel] = useState(true)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const { viewMode, setViewMode, castleShown } = useViewMode()
 
   // ReactFlow instance for coordinate conversion and edge queries
   const { screenToFlowPosition, getEdges, getViewport, setViewport, getNodesBounds } = useReactFlow()
@@ -526,10 +538,40 @@ function DFDEditorContent() {
     onStartEdgeEditing: startEdgeEditing,
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
-    enabled: true,
+    canvasVisible: viewMode === '2d',
   })
 
   const fitViewOptions = useMemo(() => ({ maxZoom: 0.75 }), [])
+
+  // The 3D view shows the active threats, the same ones the canvas badges count.
+  const terrainThreats = useMemo<TerrainThreat[]>(
+    () =>
+      (threatData?.analysisThreats ?? [])
+        .filter((threat) => isActiveThreat(threat.triageStatus))
+        .map((threat) => ({
+          level: threatLevel(threat),
+          status: threat.triageStatus,
+          targetIds: threat.targets
+            .map((target) => targetCanvasId(target))
+            .filter((id): id is string => id !== null),
+        })),
+    [threatData?.analysisThreats]
+  )
+
+  // The 3D view shares the selection, so the same edit panels open beside it.
+  const {
+    selection: terrainSelection,
+    select: selectInTerrain,
+    focusInCanvas,
+  } = useTerrainSelection({ nodes, edges, selectedNode, selectedEdge, setSelectedNode, setSelectedEdge })
+
+  const handleEditIn2D = useCallback(
+    (selection: TerrainSelection) => {
+      setViewMode('2d')
+      focusInCanvas(selection)
+    },
+    [focusInCanvas, setViewMode]
+  )
 
   // Format last saved time
   const formatLastSaved = (date: Date | null) => {
@@ -957,9 +999,9 @@ function DFDEditorContent() {
         </div>
       )}
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="relative flex flex-1 overflow-hidden">
         {/* Component Panel */}
-        {showComponentPanel && (
+        {showComponentPanel && viewMode === '2d' && (
           <ComponentPanel
             threatModelId={threatModelId}
             onClose={() => setShowComponentPanel(false)}
@@ -972,6 +1014,14 @@ function DFDEditorContent() {
           />
         )}
         {/* Canvas */}
+        <div className="relative flex flex-1 overflow-hidden">
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} showCastle={castleShown} />
+        {/* The 3D view lies over the 2D canvas, which stays mounted so its viewport and state survive. */}
+        {viewMode !== '2d' && (
+          <div className="absolute inset-0 z-10 bg-background">
+            <TerrainExplorer view={viewMode} nodes={nodes} edges={edges} threats={terrainThreats} selected={terrainSelection} onSelect={selectInTerrain} onEditIn2D={handleEditIn2D} />
+          </div>
+        )}
         <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={visibleFlowTypes}>
             <ReactFlow
@@ -1025,71 +1075,74 @@ function DFDEditorContent() {
             </ReactFlow>
           </DFDNotationProvider>
         </div>
+        </div>
 
         {/* Edit Panel */}
-        {currentSelectedNode && (
-          <NodeEditPanel
-            node={currentSelectedNode}
-            onClose={() => setSelectedNode(null)}
-            threatModelId={threatModelId}
-            renderExtra={
-              currentSelectedNode.type === 'trustZone' ? (
+        <EditPanelSlot mode={viewMode}>
+          {currentSelectedNode && (
+            <NodeEditPanel
+              node={currentSelectedNode}
+              onClose={() => setSelectedNode(null)}
+              threatModelId={threatModelId}
+              renderExtra={
+                currentSelectedNode.type === 'trustZone' ? (
+                  <CanvasThreatSection
+                    threatModelId={threatModelId}
+                    canvasId={currentSelectedNode.id}
+                    targetType="zone"
+                    targetName={currentSelectedNode.data.label || 'Zone'}
+                    backendId={(currentSelectedNode.data as { trustZoneId?: number }).trustZoneId}
+                  />
+                ) : nodeSupportsComponentThreats(currentSelectedNode.type) ? (
+                  <CanvasThreatSection
+                    threatModelId={threatModelId}
+                    canvasId={currentSelectedNode.id}
+                    targetType="component"
+                    targetName={currentSelectedNode.data.label || currentSelectedNode.type || 'Node'}
+                    backendId={
+                      (currentSelectedNode.data as { componentId?: number }).componentId ??
+                      threatData?.nodeComponentMap[currentSelectedNode.id]?.componentId
+                    }
+                  />
+                ) : undefined
+              }
+            />
+          )}
+          {currentSelectedEdge?.type === 'dataFlow' && (
+            <EdgeEditPanel
+              edge={currentSelectedEdge as DataFlowEdge}
+              onClose={() => setSelectedEdge(null)}
+              threatModelId={threatModelId}
+              renderExtra={
                 <CanvasThreatSection
                   threatModelId={threatModelId}
-                  canvasId={currentSelectedNode.id}
-                  targetType="zone"
-                  targetName={currentSelectedNode.data.label || 'Zone'}
-                  backendId={(currentSelectedNode.data as { trustZoneId?: number }).trustZoneId}
-                />
-              ) : nodeSupportsComponentThreats(currentSelectedNode.type) ? (
-                <CanvasThreatSection
-                  threatModelId={threatModelId}
-                  canvasId={currentSelectedNode.id}
-                  targetType="component"
-                  targetName={currentSelectedNode.data.label || currentSelectedNode.type || 'Node'}
+                  canvasId={currentSelectedEdge.id}
+                  targetType="flow"
+                  targetName={(currentSelectedEdge as DataFlowEdge).data?.label || 'Flow'}
                   backendId={
-                    (currentSelectedNode.data as { componentId?: number }).componentId ??
-                    threatData?.nodeComponentMap[currentSelectedNode.id]?.componentId
+                    (currentSelectedEdge as DataFlowEdge).data?.dataflowId ??
+                    threatData?.edgeFlowMap[currentSelectedEdge.id]?.flowId
                   }
                 />
-              ) : undefined
-            }
-          />
-        )}
-        {currentSelectedEdge?.type === 'dataFlow' && (
-          <EdgeEditPanel
-            edge={currentSelectedEdge as DataFlowEdge}
-            onClose={() => setSelectedEdge(null)}
-            threatModelId={threatModelId}
-            renderExtra={
-              <CanvasThreatSection
-                threatModelId={threatModelId}
-                canvasId={currentSelectedEdge.id}
-                targetType="flow"
-                targetName={(currentSelectedEdge as DataFlowEdge).data?.label || 'Flow'}
-                backendId={
-                  (currentSelectedEdge as DataFlowEdge).data?.dataflowId ??
-                  threatData?.edgeFlowMap[currentSelectedEdge.id]?.flowId
-                }
-              />
-            }
-          />
-        )}
-        {currentSelectedEdge?.type === 'trustBoundary' && (
-          <TrustBoundaryEdgeEditPanel
-            edge={currentSelectedEdge as TrustBoundaryEdge}
-            onClose={() => setSelectedEdge(null)}
-            renderExtra={
-              <CanvasThreatSection
-                threatModelId={threatModelId}
-                canvasId={currentSelectedEdge.id}
-                targetType="boundary"
-                targetName={(currentSelectedEdge as TrustBoundaryEdge).data?.label || 'Boundary'}
-                backendId={(currentSelectedEdge as TrustBoundaryEdge).data?.trustBoundaryId}
-              />
-            }
-          />
-        )}
+              }
+            />
+          )}
+          {currentSelectedEdge?.type === 'trustBoundary' && (
+            <TrustBoundaryEdgeEditPanel
+              edge={currentSelectedEdge as TrustBoundaryEdge}
+              onClose={() => setSelectedEdge(null)}
+              renderExtra={
+                <CanvasThreatSection
+                  threatModelId={threatModelId}
+                  canvasId={currentSelectedEdge.id}
+                  targetType="boundary"
+                  targetName={(currentSelectedEdge as TrustBoundaryEdge).data?.label || 'Boundary'}
+                  backendId={(currentSelectedEdge as TrustBoundaryEdge).data?.trustBoundaryId}
+                />
+              }
+            />
+          )}
+        </EditPanelSlot>
       </div>
 
       {/* Template Browser Dialog */}

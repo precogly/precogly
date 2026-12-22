@@ -160,6 +160,35 @@ export function useTechnologyInfo(slug: string | undefined): { displayName: stri
   }
 }
 
+/**
+ * A lookup from technology value (slug or legacy display name) to its icon SVG,
+ * for drawing many nodes at once outside React Flow (the 3D view). Resolves
+ * the same way as `useTechnologyInfo`.
+ */
+export function useTechnologyIconLookup(): (value: string | undefined) => string | null {
+  const catalog = useTechnologyCatalog()
+  const hasAuth = !!getAccessToken()
+  const { technologies: fetched } = useTechnologies(undefined, { enabled: hasAuth && catalog === null })
+  // useTechnologies hands back a fresh [] on every render while it has no
+  // data; a shared empty list keeps the lookup stable until data arrives.
+  const technologies = fetched.length > 0 ? fetched : NO_TECHNOLOGIES
+
+  return useMemo(
+    () => (value: string | undefined) => {
+      if (!value) return null
+      const fromCatalog = findTechnology(catalog, value)
+      if (fromCatalog) return fromCatalog.iconSvg
+      const match = technologies.find(
+        (t) => t.id === value || t.name.toLowerCase() === value.toLowerCase()
+      )
+      return match?.icon ?? null
+    },
+    [catalog, technologies]
+  )
+}
+
+const NO_TECHNOLOGIES: Technology[] = []
+
 const categoryToNodeTypeMap: Record<ComponentLibraryItem['category'], DiagramNodeType> = {
   process: 'process',
   datastore: 'datastore',

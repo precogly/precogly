@@ -16,6 +16,11 @@ interface UseKeyboardShortcutsOptions {
   onStartNodeEditing?: (initialText: string) => void
   onDuplicate?: () => void
   enabled?: boolean
+  /**
+   * False while the 2D canvas is out of sight: only save, undo, redo and
+   * deselect work, so no key can change elements nobody sees.
+   */
+  canvasVisible?: boolean
 }
 
 interface ClipboardData {
@@ -40,6 +45,7 @@ export function useKeyboardShortcuts({
   onStartNodeEditing,
   onDuplicate,
   enabled = true,
+  canvasVisible = true,
 }: UseKeyboardShortcutsOptions = {}) {
   const { getNodes, getEdges, setNodes, setEdges } = useReactFlow()
 
@@ -220,18 +226,20 @@ export function useKeyboardShortcuts({
         return
       }
 
-      // Select All: Cmd/Ctrl + A
-      if (isMod && key === 'a') {
-        event.preventDefault()
-        ;(onSelectAll || handleSelectAll)()
-        return
-      }
-
       // Deselect: Escape
       if (key === 'escape') {
         event.preventDefault()
         handleDeselect()
         onDeselect?.()
+        return
+      }
+
+      if (!canvasVisible) return
+
+      // Select All: Cmd/Ctrl + A
+      if (isMod && key === 'a') {
+        event.preventDefault()
+        ;(onSelectAll || handleSelectAll)()
         return
       }
 
@@ -301,7 +309,7 @@ export function useKeyboardShortcuts({
     }
 
     const handlePasteEvent = (event: ClipboardEvent) => {
-      if (isEditingTarget(event.target)) return
+      if (!canvasVisible || isEditingTarget(event.target)) return
 
       const selectedNodes = (getNodes() as DiagramNode[]).filter((n) => n.selected)
       const selectedEdges = (getEdges() as DiagramEdge[]).filter((e) => e.selected)
@@ -322,6 +330,7 @@ export function useKeyboardShortcuts({
     }
   }, [
     enabled,
+    canvasVisible,
     onSave,
     onUndo,
     onRedo,

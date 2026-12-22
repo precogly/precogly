@@ -545,7 +545,8 @@ test('merging keeps the anchor text and discards the rest, undo restores it', as
 
   // Expiring the two-second insertion highlight must not consume an undo step.
   await page.clock.fastForward(2_100)
-  await page.keyboard.press('Control+z')
+  // Use the toolbar so undo is independent of context menu focus.
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(page.locator('[data-table-cell]')).toHaveCount(9)
   await expect(cell(page, 0, 1)).toContainText('discard me')
 })

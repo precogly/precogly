@@ -39,6 +39,14 @@ import { targetTypeForNode } from './lib/guest-model'
 import { guestNodeTypes, guestEdgeTypes } from './components/guestNodeTypes'
 import { useGuestEditor } from './context/GuestEditorContext'
 import type { GuestDiagramOutletContext } from './GuestLayout'
+import { GuestTerrainView } from './components/GuestTerrainView'
+import {
+  EditPanelSlot,
+  ViewModeToggle,
+  useTerrainSelection,
+  useViewMode,
+  type TerrainSelection,
+} from '@/features/dfd-editor/components/terrain-view'
 
 function GuestDFDEditorContent() {
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
@@ -103,6 +111,7 @@ function GuestDFDEditorContent() {
 
   // ReactFlow instance
   const { screenToFlowPosition, getNodes, getEdges, getViewport, setViewport, getNodesBounds } = useReactFlow()
+  const { viewMode, setViewMode, castleShown } = useViewMode()
   const { x: viewportX, y: viewportY, zoom } = useViewport()
   const guestEditor = useGuestEditor()
 
@@ -413,16 +422,31 @@ function GuestDFDEditorContent() {
     onStartEdgeEditing: startEdgeEditing,
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
-    enabled: true,
+    canvasVisible: viewMode === '2d',
   })
 
   const fitViewOptions = useMemo(() => ({ maxZoom: 0.75 }), [])
 
+  // The 3D view shares the selection, so the same edit panels open beside it.
+  const {
+    selection: terrainSelection,
+    select: selectInTerrain,
+    focusInCanvas,
+  } = useTerrainSelection({ nodes, edges, selectedNode, selectedEdge, setSelectedNode, setSelectedEdge })
+
+  const handleEditIn2D = useCallback(
+    (selection: TerrainSelection) => {
+      setViewMode('2d')
+      focusInCanvas(selection)
+    },
+    [focusInCanvas, setViewMode]
+  )
+
   return (
     <>
-    <div className="flex flex-1 overflow-hidden">
+    <div className="relative flex flex-1 overflow-hidden">
       {/* Component Panel (sidebar) */}
-      {showComponentPanel && (
+      {showComponentPanel && viewMode === '2d' && (
         <ComponentPanel
           onClose={() => setShowComponentPanel(false)}
           connectionMode={connectionMode}
@@ -434,6 +458,14 @@ function GuestDFDEditorContent() {
         />
       )}
       {/* Canvas */}
+      <div className="relative flex flex-1 overflow-hidden">
+      <ViewModeToggle mode={viewMode} onChange={setViewMode} showCastle={castleShown} />
+      {/* The 3D view lies over the 2D canvas, which stays mounted so its viewport and state survive. */}
+      {viewMode !== '2d' && (
+        <div className="absolute inset-0 z-10 bg-background">
+          <GuestTerrainView view={viewMode} nodes={nodes} edges={edges} selected={terrainSelection} onSelect={selectInTerrain} onEditIn2D={handleEditIn2D} />
+        </div>
+      )}
       <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle}>
             <ReactFlow
@@ -486,36 +518,39 @@ function GuestDFDEditorContent() {
             </ReactFlow>
           </DFDNotationProvider>
         </div>
+      </div>
 
         {/* Edit Panels */}
-        {currentSelectedNode && (
-          <GuestNodeEditPanel
-            node={currentSelectedNode}
-            onClose={() => setSelectedNode(null)}
-            renderExtra={(() => {
-              // Zones take threats too (plan 11.9); notes and tables do not.
-              const targetType = targetTypeForNode(currentSelectedNode)
-              return targetType ? (
-                <GuestThreatSection
-                  target={{ id: currentSelectedNode.id, type: targetType }}
-                  targetName={currentSelectedNode.data.label || currentSelectedNode.type || 'Node'}
-                />
-              ) : undefined
-            })()}
-          />
-        )}
-        {currentSelectedEdge?.type === 'dataFlow' && (
-          <GuestEdgeEditPanel
-            edge={currentSelectedEdge as DataFlowEdge}
-            onClose={() => setSelectedEdge(null)}
-          />
-        )}
-        {currentSelectedEdge?.type === 'trustBoundary' && (
-          <GuestTrustBoundaryEdgeEditPanel
-            edge={currentSelectedEdge as TrustBoundaryEdge}
-            onClose={() => setSelectedEdge(null)}
-          />
-        )}
+        <EditPanelSlot mode={viewMode}>
+          {currentSelectedNode && (
+            <GuestNodeEditPanel
+              node={currentSelectedNode}
+              onClose={() => setSelectedNode(null)}
+              renderExtra={(() => {
+                // Zones take threats too (plan 11.9); notes and tables do not.
+                const targetType = targetTypeForNode(currentSelectedNode)
+                return targetType ? (
+                  <GuestThreatSection
+                    target={{ id: currentSelectedNode.id, type: targetType }}
+                    targetName={currentSelectedNode.data.label || currentSelectedNode.type || 'Node'}
+                  />
+                ) : undefined
+              })()}
+            />
+          )}
+          {currentSelectedEdge?.type === 'dataFlow' && (
+            <GuestEdgeEditPanel
+              edge={currentSelectedEdge as DataFlowEdge}
+              onClose={() => setSelectedEdge(null)}
+            />
+          )}
+          {currentSelectedEdge?.type === 'trustBoundary' && (
+            <GuestTrustBoundaryEdgeEditPanel
+              edge={currentSelectedEdge as TrustBoundaryEdge}
+              onClose={() => setSelectedEdge(null)}
+            />
+          )}
+        </EditPanelSlot>
       </div>
       <ExportImageDialog
         open={exportDialogOpen}
