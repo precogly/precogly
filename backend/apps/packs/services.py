@@ -3226,6 +3226,53 @@ def activate_pending_taxonomy_overlays(taxonomy_slug: str) -> dict:
     return results
 
 
+MAX_ICON_BYTES = 256 * 1024
+
+
+def _read_pack_icon(
+    pack_dir: Path, icon_path: str, comp_id: str, import_warnings: list[str]
+) -> str:
+    """Read a component's SVG icon, or return "" with a warning.
+
+    The icon path comes from the pack's YAML, so it is untrusted: it must
+    stay inside the pack folder, name an .svg file and be at most
+    MAX_ICON_BYTES. Otherwise a pack could make the import read any file
+    on the server (../../.env, /proc/self/environ) into icon_svg, which
+    every user can read through the API.
+    """
+    if not icon_path:
+        return ""
+
+    def refuse(reason: str) -> str:
+        msg = f"Skipped icon '{icon_path}' for '{comp_id}': {reason}"
+        logger.warning(msg)
+        import_warnings.append(msg)
+        return ""
+
+    if not isinstance(icon_path, str):
+        return refuse("the icon path is not a string")
+
+    try:
+        resolved_pack_dir = pack_dir.resolve()
+        icon_file = (pack_dir / icon_path).resolve()
+    except (OSError, ValueError) as e:
+        return refuse(f"the path could not be resolved ({e})")
+
+    if not icon_file.is_relative_to(resolved_pack_dir):
+        return refuse("the path points outside the pack folder")
+    if icon_file.suffix.lower() != ".svg":
+        return refuse("only .svg files are allowed")
+    if not icon_file.is_file():
+        return ""
+
+    try:
+        if icon_file.stat().st_size > MAX_ICON_BYTES:
+            return refuse(f"the file is larger than {MAX_ICON_BYTES} bytes")
+        return icon_file.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        return refuse(f"the file could not be read ({e})")
+
+
 def _load_components(
     library_pack: LibraryPack, file_path: Path, import_warnings: list[str] | None = None
 ) -> int:
@@ -3262,17 +3309,9 @@ def _load_components(
 
         qualified_slug = f"{library_pack.slug}/{comp_id}"
 
-        icon_svg = ""
-        icon_path = comp.get("icon", "")
-        if icon_path:
-            icon_file = file_path.parent / icon_path
-            if icon_file.exists():
-                try:
-                    icon_svg = icon_file.read_text(encoding="utf-8")
-                except Exception as e:
-                    msg = f"Could not read icon '{icon_path}' for '{comp_id}': {e}"
-                    logger.warning(msg)
-                    import_warnings.append(msg)
+        icon_svg = _read_pack_icon(
+            file_path.parent, comp.get("icon", ""), comp_id, import_warnings
+        )
 
         instance, _ = ComponentLibrary.objects.update_or_create(
             qualified_slug=qualified_slug,
