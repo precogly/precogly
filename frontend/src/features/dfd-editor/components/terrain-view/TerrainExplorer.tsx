@@ -47,7 +47,7 @@ interface ViewModeToggleProps {
   showCastle: boolean
 }
 
-/** The "2D edit / 3D explore" switch floating over the top of the canvas. */
+/** The "2D / 3D" switch floating over the top of the canvas. */
 export function ViewModeToggle({ mode, onChange, showCastle }: ViewModeToggleProps) {
   // The edit panel lies over the 3D views, so there the switch keeps out of its way when space is short.
   const beside3DPanel = mode !== '2d'
@@ -59,7 +59,7 @@ export function ViewModeToggle({ mode, onChange, showCastle }: ViewModeTogglePro
       title={label}
       className={cn(
         'flex w-9 items-center justify-center gap-1.5 whitespace-nowrap rounded py-1 text-xs font-medium transition-colors',
-        beside3DPanel ? '@3xl:w-28' : '@sm:w-28',
+        beside3DPanel ? '@3xl:w-20' : '@sm:w-20',
         mode === value ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
       )}
     >
@@ -77,8 +77,8 @@ export function ViewModeToggle({ mode, onChange, showCastle }: ViewModeTogglePro
         )}
         data-testid="view-mode-toggle"
       >
-        {option('2d', '2D edit', Square)}
-        {option('3d', '3D explore', Box)}
+        {option('2d', '2D', Square)}
+        {option('3d', '3D', Box)}
         {showCastle && option('castle', 'Castle', Castle)}
       </div>
     </div>
