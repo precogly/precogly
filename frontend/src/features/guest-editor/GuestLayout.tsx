@@ -42,8 +42,8 @@ export interface GuestDiagramOutletContext {
 
 export function GuestLayout() {
   const navigate = useNavigate()
-  const diagramState = useGuestDiagramState()
   const model = useGuestModel()
+  const diagramState = useGuestDiagramState(model.hasUnsavedAnalysis)
   const systemContextOps = useGuestSystemContext()
   // Undefined means the file did not record a notation; the canvas draws the default.
   const [notationStyle, setNotationStyle] = useState<DFDNotationStyle | undefined>(undefined)

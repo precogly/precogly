@@ -539,8 +539,9 @@ test('merging keeps the anchor text and discards the rest, undo restores it', as
   await expect(cell(page, 0, 0)).toContainText('Navigation Apps')
   await expect(page.locator('[data-table-cell]')).toHaveCount(8)
 
-  // Unlike Excel and Sheets, where the discarded text is gone for good.
-  await page.keyboard.press('Control+z')
+  // This test verifies the merge's undo history. Use the toolbar so undo
+  // does not depend on where the context menu restores keyboard focus.
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(page.locator('[data-table-cell]')).toHaveCount(9)
   await expect(cell(page, 0, 1)).toContainText('discard me')
 })
