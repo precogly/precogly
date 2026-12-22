@@ -82,6 +82,8 @@ package = false
 # this process and ships on Precogly's release train.
 [tool.uv.sources]
 precogly-mcp = { workspace = true }
+# CVE-2026-137940 is fixed upstream. Return to PyPI wheels once 13.1.0 ships.
+pillow = { url = "https://github.com/python-pillow/Pillow/archive/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08.tar.gz" }
 
 # Ruff replaces black (formatting), isort (import ordering), and flake8
 # (linting) with one binary, and adds the flake8-bandit rules
