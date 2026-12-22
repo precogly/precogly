@@ -41,8 +41,9 @@ import { useGuestEditor } from './context/GuestEditorContext'
 import type { GuestDiagramOutletContext } from './GuestLayout'
 import { GuestTerrainView } from './components/GuestTerrainView'
 import {
+  EditPanelSlot,
   ViewModeToggle,
-  useFocusInCanvas,
+  useTerrainSelection,
   type TerrainSelection,
   type ViewMode,
 } from '@/features/dfd-editor/components/terrain-view'
@@ -421,27 +422,29 @@ function GuestDFDEditorContent() {
     onStartEdgeEditing: startEdgeEditing,
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
-    // The 3D view is read only, so editing shortcuts stay off while it is open.
-    enabled: viewMode === '2d',
+    canvasVisible: viewMode === '2d',
   })
 
   const fitViewOptions = useMemo(() => ({ maxZoom: 0.75 }), [])
 
-  // Leave the 3D view and open the clicked element in the 2D editor.
-  const focusInCanvas = useFocusInCanvas(nodes, edges)
+  // The 3D view shares the selection, so the same edit panels open beside it.
+  const {
+    selection: terrainSelection,
+    select: selectInTerrain,
+    focusInCanvas,
+  } = useTerrainSelection({ nodes, edges, selectedNode, selectedEdge, setSelectedNode, setSelectedEdge })
+
   const handleEditIn2D = useCallback(
     (selection: TerrainSelection) => {
       setViewMode('2d')
-      const { node, edge } = focusInCanvas(selection)
-      setSelectedNode(node ?? null)
-      setSelectedEdge(edge ?? null)
+      focusInCanvas(selection)
     },
     [focusInCanvas]
   )
 
   return (
     <>
-    <div className="flex flex-1 overflow-hidden">
+    <div className="relative flex flex-1 overflow-hidden">
       {/* Component Panel (sidebar) */}
       {showComponentPanel && viewMode === '2d' && (
         <ComponentPanel
@@ -460,7 +463,7 @@ function GuestDFDEditorContent() {
       {/* The 3D view lies over the 2D canvas, which stays mounted so its viewport and state survive. */}
       {viewMode === '3d' && (
         <div className="absolute inset-0 z-10 bg-background">
-          <GuestTerrainView nodes={nodes} edges={edges} onEditIn2D={handleEditIn2D} />
+          <GuestTerrainView nodes={nodes} edges={edges} selected={terrainSelection} onSelect={selectInTerrain} onEditIn2D={handleEditIn2D} />
         </div>
       )}
       <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
@@ -518,34 +521,36 @@ function GuestDFDEditorContent() {
       </div>
 
         {/* Edit Panels */}
-        {viewMode === '2d' && currentSelectedNode && (
-          <GuestNodeEditPanel
-            node={currentSelectedNode}
-            onClose={() => setSelectedNode(null)}
-            renderExtra={(() => {
-              // Zones take threats too (plan 11.9); notes and tables do not.
-              const targetType = targetTypeForNode(currentSelectedNode)
-              return targetType ? (
-                <GuestThreatSection
-                  target={{ id: currentSelectedNode.id, type: targetType }}
-                  targetName={currentSelectedNode.data.label || currentSelectedNode.type || 'Node'}
-                />
-              ) : undefined
-            })()}
-          />
-        )}
-        {viewMode === '2d' && currentSelectedEdge?.type === 'dataFlow' && (
-          <GuestEdgeEditPanel
-            edge={currentSelectedEdge as DataFlowEdge}
-            onClose={() => setSelectedEdge(null)}
-          />
-        )}
-        {viewMode === '2d' && currentSelectedEdge?.type === 'trustBoundary' && (
-          <GuestTrustBoundaryEdgeEditPanel
-            edge={currentSelectedEdge as TrustBoundaryEdge}
-            onClose={() => setSelectedEdge(null)}
-          />
-        )}
+        <EditPanelSlot mode={viewMode}>
+          {currentSelectedNode && (
+            <GuestNodeEditPanel
+              node={currentSelectedNode}
+              onClose={() => setSelectedNode(null)}
+              renderExtra={(() => {
+                // Zones take threats too (plan 11.9); notes and tables do not.
+                const targetType = targetTypeForNode(currentSelectedNode)
+                return targetType ? (
+                  <GuestThreatSection
+                    target={{ id: currentSelectedNode.id, type: targetType }}
+                    targetName={currentSelectedNode.data.label || currentSelectedNode.type || 'Node'}
+                  />
+                ) : undefined
+              })()}
+            />
+          )}
+          {currentSelectedEdge?.type === 'dataFlow' && (
+            <GuestEdgeEditPanel
+              edge={currentSelectedEdge as DataFlowEdge}
+              onClose={() => setSelectedEdge(null)}
+            />
+          )}
+          {currentSelectedEdge?.type === 'trustBoundary' && (
+            <GuestTrustBoundaryEdgeEditPanel
+              edge={currentSelectedEdge as TrustBoundaryEdge}
+              onClose={() => setSelectedEdge(null)}
+            />
+          )}
+        </EditPanelSlot>
       </div>
       <ExportImageDialog
         open={exportDialogOpen}

@@ -7,5 +7,5 @@ export {
   type ThreatLevel,
 } from './terrain-layout'
 export type { TerrainSelection, TerrainViewProps } from './TerrainView'
-export { TerrainExplorer, ViewModeToggle, type TerrainThreat, type ViewMode } from './TerrainExplorer'
-export { useFocusInCanvas } from './useFocusInCanvas'
+export { EditPanelSlot, TerrainExplorer, ViewModeToggle, type TerrainThreat, type ViewMode } from './TerrainExplorer'
+export { useTerrainSelection } from './useTerrainSelection'
