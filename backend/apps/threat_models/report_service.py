@@ -338,8 +338,11 @@ def _build_components(component_ids):
 
 def _build_flows(dataflow_ids):
     """Build data flows section."""
-    flows = Flow.objects.filter(id__in=dataflow_ids).select_related(
-        "source_component", "dest_component"
+    flows = (
+        Flow.objects.filter(id__in=dataflow_ids)
+        .select_related("source_component", "dest_component")
+        # str(boundary) falls back to the zone names when it has no label.
+        .prefetch_related("crossed_boundaries__zone_a", "crossed_boundaries__zone_b")
     )
 
     result = []
@@ -359,6 +362,7 @@ def _build_flows(dataflow_ids):
                 "authorization": list(flow.authorization or []),
                 "requires_authentication": flow.requires_authentication,
                 "crosses_boundary": flow.crosses_boundary,
+                "crossed_boundaries": [str(b) for b in flow.crossed_boundaries.all()],
                 "has_sensitive_data": flow.has_sensitive_data,
             }
         )

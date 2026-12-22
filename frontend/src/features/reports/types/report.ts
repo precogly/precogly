@@ -184,6 +184,8 @@ export interface ReportFlow {
   authorization: string[]
   requiresAuthentication: boolean
   crossesBoundary: boolean
+  /** Names of the boundaries the flow crosses (#105). */
+  crossedBoundaries: string[]
   hasSensitiveData: boolean
 }
 

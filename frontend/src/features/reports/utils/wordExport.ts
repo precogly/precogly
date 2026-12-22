@@ -485,7 +485,7 @@ function buildComponentsSection(data: ReportData, numbers: SectionNumberer): Blo
           flow.protocol || '',
           flow.encrypted === null ? 'Not recorded' : yesNo(flow.encrypted),
           isAuthenticated(flow.authentication) ? `Yes (${flow.authentication.join(', ')})` : 'No',
-          yesNo(flow.crossesBoundary),
+          flow.crossesBoundary ? `Yes (${flow.crossedBoundaries.join(', ')})` : 'No',
         ])
       ),
       spacer()

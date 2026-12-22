@@ -182,6 +182,7 @@ export function makeReportData(overrides: Partial<ReportData> = {}): ReportData 
         authorization: [],
         requiresAuthentication: false,
         crossesBoundary: true,
+        crossedBoundaries: ['IT/OT boundary'],
         hasSensitiveData: false,
       },
     ],

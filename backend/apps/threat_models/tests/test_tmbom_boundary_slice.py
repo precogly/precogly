@@ -297,3 +297,8 @@ class BoundarySliceTests(TestCase):
         self.assertEqual(set(flows), {"Across", "Inside"})
         self.assertTrue(flows["Across"].crosses_boundary)
         self.assertFalse(flows["Inside"].crosses_boundary)
+        self.assertEqual(
+            list(flows["Across"].crossed_boundaries.all()),
+            list(imported.default_blueprint.boundaries.all()),
+        )
+        self.assertFalse(flows["Inside"].crossed_boundaries.exists())

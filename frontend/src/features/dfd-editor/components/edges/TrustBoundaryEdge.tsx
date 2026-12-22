@@ -2,6 +2,7 @@ import { memo } from 'react'
 import {
   BaseEdge,
   EdgeLabelRenderer,
+  useStore,
   type Edge,
   type EdgeProps,
 } from '@xyflow/react'
@@ -11,6 +12,7 @@ import { BOUNDARY_TYPES } from '@/types/domain'
 import { isAuthenticated, requiresAuthorization } from '@/lib/authentication'
 import type { TrustBoundaryEdgeData } from '../../types'
 import { getBoundaryType } from '../../lib/canvas-defaults'
+import { getCrossedBoundaries } from '../../lib/flow-boundary-crossings'
 
 type TrustBoundaryEdgeType = Edge<TrustBoundaryEdgeData, 'trustBoundary'>
 
@@ -40,6 +42,13 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
   data,
   selected,
 }: EdgeProps<TrustBoundaryEdgeType>) {
+  // Highlighted while a selected flow crosses this boundary (#105).
+  const crossedBySelectedFlow = useStore((state) => {
+    const boundary = state.edgeLookup.get(id)
+    return !!boundary && state.edges.some((edge) =>
+      edge.selected && edge.type === 'dataFlow' &&
+      getCrossedBoundaries(edge, [boundary], state.nodeLookup).length > 0)
+  })
   const hasAuthentication = isAuthenticated(data?.authenticationMethods)
   const hasAuthorization = requiresAuthorization(data?.accessControlMethods)
   const color = getSecurityColor(hasAuthentication, hasAuthorization)
@@ -85,7 +94,8 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
         style={{
           // Inline so html-to-image keeps the stroke in PNG/SVG exports.
           stroke: selected ? '#2b7fff' : color,
-          strokeWidth: selected ? 3 : 2.5,
+          strokeWidth: selected ? 3 : crossedBySelectedFlow ? 4 : 2.5,
+          filter: crossedBySelectedFlow ? `drop-shadow(0 0 4px ${color})` : undefined,
           strokeDasharray: '10 6',
           strokeLinecap: 'round',
         }}
@@ -97,7 +107,7 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
           className={cn(
             'absolute pointer-events-auto nodrag nopan flex items-center gap-1.5',
             'transform -translate-x-1/2 transition-opacity',
-            selected ? 'opacity-100' : 'opacity-70 hover:opacity-100'
+            selected || crossedBySelectedFlow ? 'opacity-100' : 'opacity-70 hover:opacity-100'
           )}
           style={{
             left: labelX,

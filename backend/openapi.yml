@@ -12451,6 +12451,11 @@ components:
         crossesBoundary:
           type: boolean
           readOnly: true
+        crossedBoundaries:
+          type: array
+          items:
+            type: integer
+          readOnly: true
         hasSensitiveData:
           type: boolean
         dataClassification: {}
@@ -12466,6 +12471,7 @@ components:
           readOnly: true
       required:
       - createdAt
+      - crossedBoundaries
       - crossesBoundary
       - destComponent
       - destComponentName
@@ -15113,6 +15119,11 @@ components:
           readOnly: true
         crossesBoundary:
           type: boolean
+          readOnly: true
+        crossedBoundaries:
+          type: array
+          items:
+            type: integer
           readOnly: true
         hasSensitiveData:
           type: boolean

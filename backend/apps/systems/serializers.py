@@ -467,6 +467,7 @@ class FlowSerializer(serializers.ModelSerializer):
             "authorization",
             "requires_authentication",
             "crosses_boundary",
+            "crossed_boundaries",
             "has_sensitive_data",
             "data_classification",
             "format_metadata",
@@ -482,6 +483,7 @@ class FlowSerializer(serializers.ModelSerializer):
             "dest_component_name",
             "requires_authentication",
             "crosses_boundary",
+            "crossed_boundaries",
         ]
         extra_kwargs = {"blueprint": {"required": False}}
 

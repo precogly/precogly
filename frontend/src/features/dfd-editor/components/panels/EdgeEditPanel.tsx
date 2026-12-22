@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Separator } from '@/components/ui/separator'
+import { FlowBoundaryCrossings } from './FlowBoundaryCrossings'
 import {
   Select,
   SelectContent,
@@ -386,6 +387,8 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
           Reverse Direction
         </Button>
 
+        <FlowBoundaryCrossings flowId={edge.id} />
+
         <Separator />
 
         {/* Label */}
@@ -531,14 +534,14 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
 
         <Separator />
 
-        {/* Crossed boundary: the zone whose boundary this flow crosses */}
+        {/* Manually assigned trust zone */}
         {(() => {
           const zones = (nodes as DiagramNode[]).filter((n) => n.type === 'trustZone')
           if (zones.length === 0) return null
 
           return (
             <div className="space-y-2">
-              <Label htmlFor="edge-zone">Crosses boundary</Label>
+              <Label htmlFor="edge-zone">Crosses trust zone</Label>
               <Select
                 value={edge.data?.crossesZoneId || 'none'}
                 onValueChange={(value) => {
