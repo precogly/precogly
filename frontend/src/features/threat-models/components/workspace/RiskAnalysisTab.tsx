@@ -8,7 +8,7 @@
  * threat picker and the pure helpers.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
   CheckSquare,
@@ -589,17 +589,26 @@ export function RiskAnalysisTab({
   const [filters, setFilters] = useState<RiskListFilters>({})
   const [searchDraft, setSearchDraft] = useState('')
 
+  // Selection can only refer to rows that are loaded, so leaving the page drops
+  // it rather than silently carrying ids the user can no longer see.
+  const goToPage = useCallback((next: number) => {
+    setPage(next)
+    setSelectedIds([])
+    setSelectedRiskId(null)
+  }, [])
+
   // The search box writes the filter after a short pause, so each keystroke
   // does not fetch a page.
   useEffect(() => {
+    const nextSearch = searchDraft.trim() || undefined
+    if (filters.search === nextSearch) return
+
     const handle = window.setTimeout(() => {
-      setFilters((previous) => {
-        const nextSearch = searchDraft.trim() || undefined
-        return previous.search === nextSearch ? previous : { ...previous, search: nextSearch }
-      })
+      setFilters((previous) => ({ ...previous, search: nextSearch }))
+      goToPage(1)
     }, 300)
     return () => window.clearTimeout(handle)
-  }, [searchDraft])
+  }, [searchDraft, filters.search, goToPage])
 
   const { data: riskPage, isLoading } = useRisks(threatModelId, { page, pageSize, ...filters })
   const { data: scoringMethods } = useScoringMethods()
@@ -624,14 +633,6 @@ export function RiskAnalysisTab({
 
   const selectedRisk = risks?.find((risk) => risk.id === selectedRiskId)
   const activeScoringMethod = scoringMethods?.find((method) => method.key === riskScoringMethod)
-
-  // Selection can only refer to rows that are loaded, so leaving the page drops
-  // it rather than silently carrying ids the user can no longer see.
-  const goToPage = (next: number) => {
-    setPage(next)
-    setSelectedIds([])
-    setSelectedRiskId(null)
-  }
 
   const changePageSize = (next: number) => {
     setPageSize(next)

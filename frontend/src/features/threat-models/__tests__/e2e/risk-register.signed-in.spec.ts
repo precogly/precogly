@@ -56,6 +56,32 @@ test('opening a risk shows its status, exposure, statement and ratings', async (
   await expect(detail.getByTestId('risk-ratings')).toContainText('Target:')
 })
 
+test('searching from a later page resets pagination and selection', async ({ page }) => {
+  await openRiskTab(page)
+  const rows = page.getByTestId('risk-row')
+  await expect(rows).toHaveCount(20)
+  const riskName = await rows.first().getByRole('cell').nth(1).innerText()
+
+  await page.getByRole('link', { name: 'Go to next page' }).click()
+  await expect(rows).toHaveCount(4)
+  await expect(rows.getByText(riskName, { exact: true })).toHaveCount(0)
+  await rows.first().getByRole('checkbox').check()
+  await rows.first().click()
+  await expect(page.getByTestId('risk-bulk-bar')).toBeVisible()
+  await expect(page.getByTestId('risk-detail')).toBeVisible()
+
+  const search = page.getByRole('textbox', { name: 'Search risks' })
+  await search.fill(riskName)
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first()).toContainText(riskName)
+  await expect(page.getByTestId('risk-bulk-bar')).toHaveCount(0)
+  await expect(page.getByTestId('risk-detail')).toHaveCount(0)
+
+  await search.clear()
+  await expect(rows).toHaveCount(20)
+  await expect(page.getByText('Page 1 of 2')).toBeVisible()
+})
+
 test('a response can be added to a risk', async ({ page }) => {
   await openRiskTab(page)
 
