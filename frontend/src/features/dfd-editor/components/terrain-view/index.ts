@@ -9,3 +9,4 @@ export {
 export type { TerrainSelection, TerrainViewProps } from './TerrainView'
 export { EditPanelSlot, TerrainExplorer, ViewModeToggle, type TerrainThreat, type ViewMode } from './TerrainExplorer'
 export { useTerrainSelection } from './useTerrainSelection'
+export { useViewMode } from './useViewMode'

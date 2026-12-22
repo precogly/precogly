@@ -93,3 +93,13 @@ describe('summarizeThreats', () => {
     expect(summaries.get('f1')).toEqual({ count: 1, maxLevel: 'low' })
   })
 })
+
+describe('nesting', () => {
+  it('records the parent of each zone and the container of each component', () => {
+    const { zones, components } = buildTerrainLayout(nodes, edges)
+    expect(zones.find((zone) => zone.id === 'core')!.parentId).toBe('dmz')
+    expect(zones.find((zone) => zone.id === 'dmz')!.parentId).toBeNull()
+    expect(components.find((component) => component.id === 'db')).toMatchObject({ containerId: 'core', hasChildren: false })
+    expect(components.find((component) => component.id === 'user')!.containerId).toBeNull()
+  })
+})

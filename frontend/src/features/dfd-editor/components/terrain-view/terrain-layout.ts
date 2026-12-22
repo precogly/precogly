@@ -51,6 +51,8 @@ export interface TerrainZone {
   id: string
   label: string
   kind: 'trustZone' | 'systemScope'
+  /** Id of the zone or scope it is nested in, if any. */
+  parentId: string | null
   color: string
   /** Center on the ground plane. */
   x: number
@@ -77,6 +79,10 @@ export interface TerrainComponent {
   height: number
   /** Id of the innermost trust zone holding it, if any. */
   zoneId: string | null
+  /** Id of the innermost zone or scope holding it, if any. */
+  containerId: string | null
+  /** It holds other elements, so it is drawn low to keep them visible. */
+  hasChildren: boolean
   threat?: ThreatSummary
   /** The technology's icon from the component library, as SVG markup, if it has one. */
   iconSvg: string | null
@@ -218,6 +224,7 @@ export function buildTerrainLayout(
       id: node.id,
       label: node.data.label || (isScope ? 'System' : 'Trust zone'),
       kind: isScope ? 'systemScope' : 'trustZone',
+      parentId: parent?.id ?? null,
       color: isScope ? '#64748b' : getZoneColorConfig(node.data.zoneColor as string | undefined).borderColor,
       x: (position.x + size.width / 2) * TERRAIN_SCALE,
       z: (position.y + size.height / 2) * TERRAIN_SCALE,
@@ -250,6 +257,8 @@ export function buildTerrainLayout(
         elevation: container ? (containerTop.get(container.id) ?? 0) : 0,
         height: hasChildren ? 0.15 : COMPONENT_HEIGHT,
         zoneId: zone?.id ?? null,
+        containerId: container?.id ?? null,
+        hasChildren,
         threat: threatSummaries.get(node.id),
         iconSvg: iconFor(technologyOf(node)),
       }
