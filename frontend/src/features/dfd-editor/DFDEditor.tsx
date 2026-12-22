@@ -93,9 +93,9 @@ import {
   TerrainExplorer,
   ViewModeToggle,
   useTerrainSelection,
+  useViewMode,
   type TerrainSelection,
   type TerrainThreat,
-  type ViewMode,
 } from './components/terrain-view'
 
 function DFDEditorContent() {
@@ -112,7 +112,7 @@ function DFDEditorContent() {
   const [showComponentPanel, setShowComponentPanel] = useState(true)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
-  const [viewMode, setViewMode] = useState<ViewMode>('2d')
+  const { viewMode, setViewMode, castleShown } = useViewMode()
 
   // ReactFlow instance for coordinate conversion and edge queries
   const { screenToFlowPosition, getEdges, getViewport, setViewport, getNodesBounds } = useReactFlow()
@@ -550,6 +550,7 @@ function DFDEditorContent() {
         .filter((threat) => isActiveThreat(threat.triageStatus))
         .map((threat) => ({
           level: threatLevel(threat),
+          status: threat.triageStatus,
           targetIds: threat.targets
             .map((target) => targetCanvasId(target))
             .filter((id): id is string => id !== null),
@@ -569,7 +570,7 @@ function DFDEditorContent() {
       setViewMode('2d')
       focusInCanvas(selection)
     },
-    [focusInCanvas]
+    [focusInCanvas, setViewMode]
   )
 
   // Format last saved time
@@ -1014,11 +1015,11 @@ function DFDEditorContent() {
         )}
         {/* Canvas */}
         <div className="relative flex flex-1 overflow-hidden">
-        <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+        <ViewModeToggle mode={viewMode} onChange={setViewMode} showCastle={castleShown} />
         {/* The 3D view lies over the 2D canvas, which stays mounted so its viewport and state survive. */}
-        {viewMode === '3d' && (
+        {viewMode !== '2d' && (
           <div className="absolute inset-0 z-10 bg-background">
-            <TerrainExplorer nodes={nodes} edges={edges} threats={terrainThreats} selected={terrainSelection} onSelect={selectInTerrain} onEditIn2D={handleEditIn2D} />
+            <TerrainExplorer view={viewMode} nodes={nodes} edges={edges} threats={terrainThreats} selected={terrainSelection} onSelect={selectInTerrain} onEditIn2D={handleEditIn2D} />
           </div>
         )}
         <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>

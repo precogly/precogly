@@ -44,8 +44,8 @@ import {
   EditPanelSlot,
   ViewModeToggle,
   useTerrainSelection,
+  useViewMode,
   type TerrainSelection,
-  type ViewMode,
 } from '@/features/dfd-editor/components/terrain-view'
 
 function GuestDFDEditorContent() {
@@ -111,7 +111,7 @@ function GuestDFDEditorContent() {
 
   // ReactFlow instance
   const { screenToFlowPosition, getNodes, getEdges, getViewport, setViewport, getNodesBounds } = useReactFlow()
-  const [viewMode, setViewMode] = useState<ViewMode>('2d')
+  const { viewMode, setViewMode, castleShown } = useViewMode()
   const { x: viewportX, y: viewportY, zoom } = useViewport()
   const guestEditor = useGuestEditor()
 
@@ -439,7 +439,7 @@ function GuestDFDEditorContent() {
       setViewMode('2d')
       focusInCanvas(selection)
     },
-    [focusInCanvas]
+    [focusInCanvas, setViewMode]
   )
 
   return (
@@ -459,11 +459,11 @@ function GuestDFDEditorContent() {
       )}
       {/* Canvas */}
       <div className="relative flex flex-1 overflow-hidden">
-      <ViewModeToggle mode={viewMode} onChange={setViewMode} />
+      <ViewModeToggle mode={viewMode} onChange={setViewMode} showCastle={castleShown} />
       {/* The 3D view lies over the 2D canvas, which stays mounted so its viewport and state survive. */}
-      {viewMode === '3d' && (
+      {viewMode !== '2d' && (
         <div className="absolute inset-0 z-10 bg-background">
-          <GuestTerrainView nodes={nodes} edges={edges} selected={terrainSelection} onSelect={selectInTerrain} onEditIn2D={handleEditIn2D} />
+          <GuestTerrainView view={viewMode} nodes={nodes} edges={edges} selected={terrainSelection} onSelect={selectInTerrain} onEditIn2D={handleEditIn2D} />
         </div>
       )}
       <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>

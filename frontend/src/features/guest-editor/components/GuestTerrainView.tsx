@@ -4,10 +4,12 @@ import {
   TerrainExplorer,
   type TerrainSelection,
   type TerrainThreat,
+  type ViewMode,
 } from '@/features/dfd-editor/components/terrain-view'
 import { useGuestEditor } from '../context/GuestEditorContext'
 
 interface GuestTerrainViewProps {
+  view: Exclude<ViewMode, '2d'>
   nodes: DiagramNode[]
   edges: DiagramEdge[]
   selected: TerrainSelection | null
@@ -16,7 +18,7 @@ interface GuestTerrainViewProps {
 }
 
 /** The shared 3D view, fed with the guest file's threats. */
-export function GuestTerrainView({ nodes, edges, selected, onSelect, onEditIn2D }: GuestTerrainViewProps) {
+export function GuestTerrainView({ view, nodes, edges, selected, onSelect, onEditIn2D }: GuestTerrainViewProps) {
   const guestEditor = useGuestEditor()
   const guestThreats = guestEditor?.threats
 
@@ -24,6 +26,7 @@ export function GuestTerrainView({ nodes, edges, selected, onSelect, onEditIn2D 
     () =>
       (guestThreats ?? []).map((threat) => ({
         level: threat.level,
+        status: threat.status,
         targetIds: threat.targets.map((target) => target.id),
       })),
     [guestThreats]
@@ -31,6 +34,7 @@ export function GuestTerrainView({ nodes, edges, selected, onSelect, onEditIn2D 
 
   return (
     <TerrainExplorer
+      view={view}
       nodes={nodes}
       edges={edges}
       threats={threats}
