@@ -25,6 +25,7 @@ import {
   type ThreatSummary,
 } from './terrain-layout'
 import { loadIconTexture, svgDataUrl } from './icon-texture'
+import { useSteadyView } from './useSteadyView'
 
 export interface TerrainSelection {
   id: string
@@ -574,8 +575,9 @@ const DRAG_DISTANCE = 4
 export default function TerrainView({ layout, selected, onSelect, showLabels = true }: TerrainViewProps) {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
-  const [cx, , cz] = layout.center
-  const distance = layout.radius * 1.6 + 6
+  const view = useSteadyView(layout)
+  const [cx, , cz] = view.center
+  const distance = view.radius * 1.6 + 6
   const target = useMemo<Vec3>(() => [cx, 0, cz], [cx, cz])
 
   const select = (selection: TerrainSelection) => (event: ThreeEvent<MouseEvent>) => {
