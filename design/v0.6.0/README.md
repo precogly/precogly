@@ -13,10 +13,11 @@ These documents describe what Precogly v0.6.0 will do: organizational units and 
 | 5 | [verification.html](verification.html) | Controls are proven by evidence that someone else reviews. |
 | 6 | [requirements.html](requirements.html) | Finding and closing framework gaps, written requirements, opt-outs, and the auditor's view. |
 | 7 | [plans.html](plans.html) | A pentest run as a verification plan: an outside tester, review, retest and closing. |
-| 8 | [risk-assessment.html](risk-assessment.html) | A product risk assessment, and how it differs from a threat model. |
-| 9 | [prd-precogly.html](prd-precogly.html) | The full PRD: exact rules, data model and CycloneDX mapping. If documents differ, this one wins. |
+| 8 | [findings.html](findings.html) | What testers and scanners find, and how it leads to threats, failures on controls, or nothing. |
+| 9 | [risk-assessment.html](risk-assessment.html) | A product risk assessment, and how it differs from a threat model. |
+| 10 | [prd-precogly.html](prd-precogly.html) | The full PRD: exact rules, data model and CycloneDX mapping. If documents differ, this one wins. |
 
-Documents 2 to 8 follow one fictitious company, Quillfin. Both PRDs use a fictitious bank, Harbour Bank.
+Documents 2 to 9 follow one fictitious company, Quillfin. Both PRDs use a fictitious bank, Harbour Bank.
 
 ## How to read them
 

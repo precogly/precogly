@@ -125,8 +125,8 @@
 <body>
 <main>
 <h1>Precogly v0.6.0: verification plans</h1>
-<div class="byline">Dec 21, 2026 · Vikram · draft for discussion</div>
-<p>How a team runs a testing engagement, such as a pentest, from start to finish: plan what to test, let an outside tester record results, review them, turn findings into threats, retest, and close the plan. Every screen is a mockup.</p>
+<div class="byline">Dec 21, 2026 · updated Dec 23, 2026 · Vikram · draft for discussion</div>
+<p>How a team runs a testing engagement, such as a pentest, from start to finish: plan what to test, let an outside tester record results, review them, add threats for what they find, retest, and close the plan. Every screen is a mockup.</p>
 
 <nav class="toc">
   <a href="#basics"><b>Plans in one page</b></a>
@@ -136,7 +136,7 @@
   <a href="#s3">3. The plan and its tests</a>
   <a href="#s4">4. The tester records a result</a>
   <a href="#s5">5. Review: one control fails</a>
-  <a href="#s6">6. A finding becomes a threat</a>
+  <a href="#s6">6. A finding can lead to a threat</a>
   <a href="#s7">7. Retest after the fix</a>
   <a href="#s8">8. Close the plan</a>
   <a href="#rules">Rules in one place</a>
@@ -148,7 +148,7 @@
   <tr><th>A test of</th><th>What a failure does</th></tr>
   <tr><td>A <b>control</b></td><td>The control becomes Failing, and so do its threats and requirements.</td></tr>
   <tr><td>A <b>requirement</b></td><td>The requirement becomes Failing on that item, even if its controls are Verified: something gets around them.</td></tr>
-  <tr><td>Nothing in particular: <b>exploratory</b></td><td>Nothing by itself. What the tester finds becomes a threat, or a failure recorded on a control.</td></tr>
+  <tr><td>Nothing in particular: <b>exploratory</b></td><td>Nothing by itself. What the tester sees is added as a finding, which can lead to a new threat, or to a failure recorded on a control.</td></tr>
 </table>
 
 <h2 id="story">The story</h2>
@@ -163,8 +163,8 @@
 <table class="doc">
   <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
   <tr><td>3 May</td><td>R. Diaz creates the plan; M. Chen gives Northgate access to Wallet API.</td><td>1, 2</td></tr>
-  <tr><td>10 to 14 May</td><td>K. Ito runs the tests and records results.</td><td>3, 4</td></tr>
-  <tr><td>15 May</td><td>R. Diaz reviews: C11 fails. J. Okafor adds the threat K. Ito found.</td><td>5, 6</td></tr>
+  <tr><td>10 to 14 May</td><td>K. Ito runs the tests, records results and adds finding F1.</td><td>3, 4</td></tr>
+  <tr><td>15 May</td><td>R. Diaz reviews: C11 fails. J. Okafor creates a threat from F1.</td><td>5, 6</td></tr>
   <tr><td>22 May</td><td>C11 is fixed and retested, and passes.</td><td>7</td></tr>
   <tr><td>24 May</td><td>R. Diaz closes the plan; M. Chen removes Northgate's access.</td><td>8</td></tr>
 </table>
@@ -267,7 +267,7 @@
       <tr><td>Block public access on buckets</td><td>-</td><td>C8</td><td>K. Ito</td><td>Reviewed</td><td><span class="b g">Passed 15 May</span></td></tr>
       <tr><td>Bucket encryption with KMS</td><td>-</td><td>C9</td><td>K. Ito</td><td>Reviewed</td><td><span class="b g">Passed 15 May</span></td></tr>
       <tr><td>CloudTrail logging for all API activity</td><td>-</td><td>C11</td><td>K. Ito</td><td>Reviewed</td><td><span class="b r">Failed 15 May</span><div class="sub">"No data events on the exports bucket"</div></td></tr>
-      <tr><td>Explore the refund export</td><td colspan="2"><span class="b o">exploratory</span></td><td>K. Ito</td><td>Reviewed</td><td>Added threat T15</td></tr>
+      <tr><td>Explore the refund export</td><td colspan="2"><span class="b o">exploratory</span></td><td>K. Ito</td><td>Reviewed</td><td>Finding F1, led to threat T15</td></tr>
     </table></div>
     <div class="card" style="margin-top:10px"><h4>What changed</h4>
       <div class="sub"><span class="b g">Met</span> PCI DSS 8.3.1: the retest passed and C2 is Verified · <span class="b g">Verified</span> C8, C9 · <span class="b r">Failing</span> C11, and with it PCI DSS 10.2.1</div></div>
@@ -276,23 +276,23 @@
 <figcaption><b>Each result moves the status by itself.</b> The passed retest clears the April failure, so 8.3.1 is Met again. C8 and C9 are Verified from their tests, dated 14 May, when K. Ito added the evidence. C11 is Failing, and 10.2.1 with it, until a new review passes. Reviewing needs Approve on Verifications; R. Diaz is a second person, so the plan records each review that way. A failure stays in the plan and in C11's Activity: it never disappears.</figcaption></figure>
 
 <!-- 6 -->
-<h3 id="s6">6. A finding becomes a threat</h3>
-<p class="cap">K. Ito's exploratory test found something no test covered. K. Ito cannot change the threat model, so J. Okafor adds the threat.</p>
+<h3 id="s6">6. A finding can lead to a threat</h3>
+<p class="cap">K. Ito's exploratory test turned up something no other test covered, added as finding F1. K. Ito cannot change the threat model, so J. Okafor creates the threat.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b a">Attested, changed since</span><span class="right"><span class="btn">+ Note</span><span class="btn dark">Attest as v3</span></span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">13</span></span><span class="tab">Reports</span></div>
   <div class="body"><div class="row">
-    <div class="card"><h4>Exploratory result <span class="sub">· K. Ito, 14 May</span></h4>
+    <div class="card"><h4>F1 Links in old emails still open refund files <span class="sub">· K. Ito, 14 May</span></h4>
       <div class="sub">Refund files are shared with the payouts partner through pre-signed links that are valid for 7 days, and links in old emails still open files. Report NG-2027-114, finding 5 ↗</div></div>
-    <div class="card" style="flex:1.3"><h4>Add threat <span class="sub">· Custom</span></h4>
-      <div class="kv"><span class="k">Name *</span><span>T15 Refund file links outlive their use</span>
+    <div class="card" style="flex:1.3"><h4>Create threat <span class="sub">· from F1</span></h4>
+      <div class="kv"><span class="k">Name *</span><span>T15 Outsider downloads refund files through an old link</span>
         <span class="k">Where</span><span>Exports bucket</span>
         <span class="k">Severity</span><span>likelihood <span class="sel">medium ▾</span> × impact <span class="sel">major ▾</span> = <span class="b a">Medium</span></span>
         <span class="k">Triage</span><span><span class="sel">Mitigate ▾</span></span></div>
-      <div class="check" style="margin-top:8px">ⓘ <span class="sub">Saves a requirement for T15. J. Okafor adds a note: "Pentest 2027, finding 5".</span></div></div>
+      <div class="check" style="margin-top:8px">ⓘ <span class="sub">Saves a requirement for T15, and links F1 to it. J. Okafor adds a note: "Pentest 2027, finding 5".</span></div></div>
   </div></div>
 </div>
-<figcaption><b>An exploratory test changes no status on its own.</b> What it finds goes where it belongs: a new way to attack the system is a threat in the threat model, with its own triage, controls and requirement. A failure of an existing control would instead be recorded on that control's test. When reviewing, R. Diaz notes the threat on the exploratory test, so the plan shows "Added threat T15". T15 joins the working copy and goes into v3 when the team next attests.</figcaption></figure>
+<figcaption><b>An exploratory test changes no status on its own.</b> A finding is what the tester saw; a threat is what could go wrong because of it. A new way to attack the system leads to a threat in the threat model, with its own triage, controls and requirement. A failure of an existing control would instead be recorded on that control's test. F1 keeps the link to T15, so the plan shows both. The <a href="findings.html">findings walkthrough</a> shows this step in full. T15 joins the working copy and goes into v3 when the team next attests.</figcaption></figure>
 
 <!-- 7 -->
 <h3 class="group">Retest and close</h3>
@@ -328,7 +328,7 @@
       </table>
     </div>
     <div class="card"><h4>Close plan</h4>
-      <div class="sub">6 of 6 tests reviewed · 1 failure, retested and passed · 1 threat added (T15)</div>
+      <div class="sub">6 of 6 tests reviewed · 1 failure, retested and passed · 1 finding (F1), which led to threat T15</div>
       <div style="margin-top:10px" class="sub">After closing, M. Chen removes the Northgate pentest OU's access to Wallet API. K. Ito's results stay, with their name on them.</div>
     </div>
   </div></div>
@@ -341,7 +341,7 @@
   <tr><td>Who can do what</td><td>Write on Verifications: create a plan, add tests, record results. Approve on Verifications: also review results. Closing a plan: Write on Verifications.</td></tr>
   <tr><td>Scope</td><td>A plan covers its item and the items below it. A test aims at requirements and controls of one item; an inherited control is tested on the item that owns it.</td></tr>
   <tr><td>Tests</td><td>One per tick when the plan is made; more with "+ Test". No assignee and no due date per test: whoever runs it records it.</td></tr>
-  <tr><td>Results</td><td>A reviewer records Passed or Failed for each requirement and control a test covers. A failed control is Failing; a failed requirement is Failing even if its controls are Verified. Exploratory tests change no status.</td></tr>
+  <tr><td>Results</td><td>A reviewer records Passed or Failed for each requirement and control a test covers. A failed control is Failing; a failed requirement is Failing even if its controls are Verified. Exploratory tests change no status; what they turn up is added as a finding.</td></tr>
   <tr><td>Outside testers</td><td>An OU with access to the items in scope, and Write on Verifications: they record, a Quillfin person reviews. Or no account, and someone at Quillfin records their results with a link to the report.</td></tr>
   <tr><td>Closing</td><td>Only when every test is reviewed or removed. A plan with reviewed tests is closed, never deleted.</td></tr>
 </table>

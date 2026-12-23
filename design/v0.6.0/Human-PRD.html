@@ -121,7 +121,7 @@
 <main>
 
 <h1>Precogly v0.6.0: the short version</h1>
-<div class="byline">Dec 15, 2026 · updated Dec 21, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 15, 2026 · updated Dec 23, 2026 · Vikram · draft for discussion</div>
 
 <p>Precogly v0.6.0 moves from one threat model at a time to a whole organization. Teams and products each get a tree, threat models and
 risk assessments sit under the products, and a control counts as proven only when someone has reviewed the evidence.</p>
@@ -146,6 +146,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <li><b>Flexible access.</b> Each person can be given no access, or read, write or approve, separately for threat models, risk assessments and verifications.</li>
   <li><b>Shared controls and requirements.</b> Both belong to a product or system. All its threat models share them, and they pass down to everything below it.</li>
   <li><b>Proof, not claims.</b> A control is Verified only by reviewed evidence, and you can always see the date of that evidence. Plans group the tests of a pentest or an assessment.</li>
+  <li><b>Findings that improve the threat model.</b> What a tester or scanner saw can be added by hand or through the API, then lead to a threat or to a failure on a control. Precogly holds the few that matter, not every scanner result. See the <a href="findings.html">findings walkthrough</a>.</li>
   <li><b>Versions the team signs off.</b> Each threat model is one working copy, always editable, with every change logged. The team attests a numbered version (v3) when it matters; security can review it, but never holds it up. Each product or system marks one model as Main.</li>
   <li><b>Requirements and risks in one place.</b> Requirements come from frameworks, threats or the team. Risks live on each product, and a dated risk assessment, approved by the business owner, says whether what is left is acceptable. A Risk Register lists the risks of every product you can reach. Organizations that assess risk elsewhere can turn risk assessments off.</li>
   <li><b>Links to share.</b> Threats, controls, plans, risks and more each have their own link to paste into a ticket or chat. A link never gives access.</li>
@@ -635,14 +636,14 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   </div>
 </div></figure>
 
-<h3 class="group">Verifications: requirements, controls, plans and evidence</h3>
+<h3 class="group">Verifications: requirements, controls, plans, findings and evidence</h3>
 <h3 id="screen-14">14. Verifications › Requirements</h3>
 <p class="cap">Everything that must be true for this item, whether from a framework, a threat or the team, and whether it is met. The lower table shows the same view on a parent.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Payments / Card Issuing / <b>Card authorization</b> <span class="b o">System</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span><span>Findings</span></span></div>
     <div class="pghead"><span class="seg"><span class="on">All (17)</span><span>Threats (3)</span><span>Written (1)</span><span>PCI DSS v4.0 (9)</span><span>ASVS L2 (4)</span></span><span class="sel">☐ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
@@ -677,7 +678,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
+    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span><span>Findings</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: all ▾</span><span class="sel">Sort: item ▾</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Control</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Item</th><th>Implementation</th><th>Verification</th><th>Satisfies</th><th>Owner</th></tr>
@@ -721,7 +722,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span>Requirements</span><span>Controls</span><span class="on">Plans (2)</span></span></div>
+    <div class="pghead"><span class="seg"><span>Requirements</span><span>Controls</span><span class="on">Plans (2)</span><span>Findings</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">☑ show closed</span><span class="btn dark ml">+ Plan</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Plan</th><th>Type</th><th>Item</th><th>Progress</th><th>Results</th><th>Owner</th><th>Due</th></tr>
@@ -774,7 +775,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
       <tr><td>KMS rotation policy export <span class="sub">retest</span></td><td>Card authorization</td><td>-</td><td>C9</td><td>-</td><td>No result yet</td><td>-</td></tr>
       <tr><td>TLS downgrade test</td><td>Card authorization</td><td>ASVS 9.1.1</td><td>-</td><td>-</td><td>No result yet</td><td>-</td></tr>
       <tr><td>Admin MFA screenshot</td><td>Card Issuing</td><td>-</td><td>C5</td><td>-</td><td>No result yet</td><td>-</td></tr>
-      <tr><td>Explore the refund API</td><td>Card authorization</td><td colspan="2"><span class="b o">exploratory</span></td><td>L. Park</td><td>Reviewed</td><td>Added threat T14</td></tr>
+      <tr><td>Explore the refund API</td><td>Card authorization</td><td colspan="2"><span class="b o">exploratory</span></td><td>L. Park</td><td>Reviewed</td><td>Finding F1, led to threat T14</td></tr>
     </table></div>
   </div>
 </div></figure>
@@ -803,7 +804,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
+    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span><span>Findings</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: awaiting review ▾</span><span class="sel">Sort: item ▾</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Item</th><th>Verification</th><th>Evidence awaiting review</th><th>Added by</th></tr>
@@ -921,13 +922,12 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
 
 <h2 id="not-included">8. Not in v0.6.0</h2>
 <ul>
-  <li>Scanner imports and vulnerabilities</li>
+  <li>Bulk scanner imports, vulnerability tracking, and connectors such as DefectDojo</li>
   <li>Cloud and other inventory sources</li>
   <li>Single sign-on</li>
   <li>A central audit log</li>
   <li>A task inbox and email notifications</li>
   <li>Jira links and Git sync</li>
-  <li>Importing pentest findings</li>
   <li>Evidence expiry and reminders</li>
   <li>Evidence and test results in CycloneDX exports</li>
   <li>Other ways to calculate risk, such as FAIR (rate those risks Manual, with a reason)</li>
