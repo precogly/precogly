@@ -120,13 +120,15 @@
   .steps { counter-reset: step; list-style: none; padding: 0; }
   .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
   .radio.on { border-color: var(--fg); background: #fafafa; }
+  .behind { opacity: .5; }
+  .panel { border-color: #a3a3a3; box-shadow: 0 6px 24px rgba(0,0,0,.16); align-self: flex-start; }
 </style>
 </head>
 <body>
 <main>
 <h1>Precogly v0.6.0: verification plans</h1>
 <div class="byline">Dec 21, 2026 · updated Dec 23, 2026 · Vikram · draft for discussion</div>
-<p>How a team runs a testing engagement, such as a pentest, from start to finish: plan what to test, let an outside tester record results, review them, add threats for what they find, retest, and close the plan. Every screen is a mockup.</p>
+<p>How a team runs a testing engagement, such as a pentest, from start to finish: plan what to test, let an outside tester record results, review them, add a requirement for what they find, retest, and close the plan. Every screen is a mockup.</p>
 
 <nav class="toc">
   <a href="#basics"><b>Plans in one page</b></a>
@@ -136,7 +138,7 @@
   <a href="#s3">3. The plan and its tests</a>
   <a href="#s4">4. The tester records a result</a>
   <a href="#s5">5. Review: one control fails</a>
-  <a href="#s6">6. A finding can lead to a threat</a>
+  <a href="#s6">6. An exploratory test can lead to a requirement</a>
   <a href="#s7">7. Retest after the fix</a>
   <a href="#s8">8. Close the plan</a>
   <a href="#rules">Rules in one place</a>
@@ -148,8 +150,9 @@
   <tr><th>A test of</th><th>What a failure does</th></tr>
   <tr><td>A <b>control</b></td><td>The control becomes Failing, and so do its threats and requirements.</td></tr>
   <tr><td>A <b>requirement</b></td><td>The requirement becomes Failing on that item, even if its controls are Verified: something gets around them.</td></tr>
-  <tr><td>Nothing in particular: <b>exploratory</b></td><td>Nothing by itself. What the tester sees is added as a finding, which can lead to a new threat, or to a failure recorded on a control.</td></tr>
+  <tr><td>Nothing in particular: <b>exploratory</b></td><td>Nothing by itself. What the tester saw can become a new requirement.</td></tr>
 </table>
+<p>So a pentest has two kinds of tests. A <b>verification test</b> checks a control or a requirement you already have. An <b>exploratory test</b> looks for what nobody listed.</p>
 
 <h2 id="story">The story</h2>
 <p><b>Quillfin</b> is a fictitious fintech startup with 25 people. In May it hires Northgate Security for a pentest of <b>Wallet API</b>, before card volumes double. Since April, the internal route that failed PCI DSS 8.3.1 has been moved behind API Gateway, and C11 (CloudTrail logging) is Implemented but not yet proven.</p>
@@ -157,14 +160,14 @@
   <tr><th>Person</th><th>Role here</th><th>Levels on Wallet API</th></tr>
   <tr><td>R. Diaz</td><td>Security engineer. Owns the plan and reviews results.</td><td>Security preset · Verifications: Approve</td></tr>
   <tr><td>K. Ito</td><td>Pentester at Northgate Security. Records results.</td><td>custom · Threat Models: Read · Verifications: Write</td></tr>
-  <tr><td>J. Okafor</td><td>Engineer on the Payments team. Fixes findings and adds threats.</td><td>Engineer preset · Threat Models: Write</td></tr>
+  <tr><td>J. Okafor</td><td>Engineer on the Payments team. Fixes what the tests turn up.</td><td>Engineer preset · Threat Models: Write</td></tr>
   <tr><td>M. Chen</td><td>CTO and Admin. Gives Northgate access, and takes it away.</td><td>Admin</td></tr>
 </table>
 <table class="doc">
   <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
   <tr><td>3 May</td><td>R. Diaz creates the plan; M. Chen gives Northgate access to Wallet API.</td><td>1, 2</td></tr>
-  <tr><td>10 to 14 May</td><td>K. Ito runs the tests, records results and adds finding F1.</td><td>3, 4</td></tr>
-  <tr><td>15 May</td><td>R. Diaz reviews: C11 fails. J. Okafor creates a threat from F1.</td><td>5, 6</td></tr>
+  <tr><td>10 to 14 May</td><td>K. Ito runs the tests and records results.</td><td>3, 4</td></tr>
+  <tr><td>15 May</td><td>R. Diaz reviews: C11 fails, and the exploratory test leads to a new requirement, R13.</td><td>5, 6</td></tr>
   <tr><td>22 May</td><td>C11 is fixed and retested, and passes.</td><td>7</td></tr>
   <tr><td>24 May</td><td>R. Diaz closes the plan; M. Chen removes Northgate's access.</td><td>8</td></tr>
 </table>
@@ -215,31 +218,31 @@
     <div style="margin-top:12px"><span class="btn dark">Add member</span> <span class="btn">Cancel</span></div>
   </div></div></div>
 </div>
-<figcaption><b>Write, not Approve.</b> With Write on Verifications, K. Ito can record results on Wallet API's tests and add evidence, but cannot accept it: a Quillfin person reviews every result. Read on Threat Models lets K. Ito see the threat model to aim the tests, without changing it. Northgate sees only Wallet API, because its OU has access to nothing else. If a firm should not have an account at all, someone at Quillfin records its results instead, with a link to its report; the plan then shows who recorded each one.</figcaption></figure>
+<figcaption><b>Write, not Approve.</b> With Write on Verifications, K. Ito can record results on Wallet API's tests and add tests, but cannot accept a result, or edit or close Quillfin's plan: a Quillfin person reviews every result. Read on Threat Models lets K. Ito see the threat model to aim the tests, without changing it. Northgate sees only Wallet API, because its OU has access to nothing else. If a firm should not have an account at all, someone at Quillfin records its results instead, with a link to its report; the plan then shows who recorded each one.</figcaption></figure>
 
 <!-- 3 -->
 <h3 class="group">Testing and review</h3>
 <h3 id="s3">3. Plans › Wallet API pentest 2027</h3>
-<p class="cap">Mid-test. K. Ito has recorded three results; nothing is reviewed yet.</p>
+<p class="cap">The plan as K. Ito sees it, mid-test. K. Ito has recorded three results; nothing is reviewed yet.</p>
 <figure class="shot"><div class="app">
-  <div class="crumbs">‹ Wallet API / Plans / <b>Wallet API pentest 2027</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Edit</span><span class="btn" style="opacity:.45">Close plan</span><span class="btn dark">+ Test</span></span></div>
+  <div class="crumbs">‹ Wallet API / Plans / <b>Wallet API pentest 2027</b> <span class="b o">Pentest</span><span class="right"><span class="btn">+ Test</span></span></div>
   <div class="body">
     <div class="sub" style="margin-bottom:10px">Owner R. Diaz · due 31 May · 0 of 5 reviewed · 3 awaiting review</div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Test</th><th>Requirements</th><th>Controls</th><th>Recorded by</th><th>Status</th><th>Result</th></tr>
       <tr><td>Strong authentication for users <span class="sub">retest</span></td><td>PCI DSS 8.3.1</td><td>-</td><td>K. Ito</td><td>Awaiting review</td><td>-</td></tr>
       <tr><td>Block public access on buckets</td><td>-</td><td>C8</td><td>K. Ito</td><td>Awaiting review</td><td>-</td></tr>
-      <tr><td>Bucket encryption with KMS</td><td>-</td><td>C9</td><td>-</td><td>No result yet</td><td>-</td></tr>
+      <tr><td>Bucket encryption with KMS</td><td>-</td><td>C9</td><td>-</td><td>No result yet</td><td><span class="btn dark">Record result</span></td></tr>
       <tr><td>CloudTrail logging for all API activity</td><td>-</td><td>C11</td><td>K. Ito</td><td>Awaiting review</td><td>-</td></tr>
-      <tr><td>Explore the refund export</td><td colspan="2"><span class="b o">exploratory</span></td><td>-</td><td>No result yet</td><td>-</td></tr>
+      <tr><td>Explore the refund export</td><td colspan="2"><span class="b o">exploratory</span></td><td>-</td><td>No result yet</td><td><span class="btn dark">Record result</span></td></tr>
     </table></div>
   </div>
 </div>
-<figcaption><b>Progress at a glance.</b> Each row is one test, named after what it covers. "Recorded by" fills in when someone adds a result; until a reviewer acts, a result changes nothing. The plan cannot be closed while tests are open. "+ Test" adds a test later, such as a retest.</figcaption></figure>
+<figcaption><b>Progress at a glance.</b> Each row is one test, named after what it covers. "Record result" opens the test (screen 4), and "Recorded by" then shows who did it; until a reviewer acts, a result changes nothing. "+ Test" adds a test later, such as a retest or something new K. Ito wants to explore. K. Ito does not see "Edit" or "Close plan": those are for the plan's owner, R. Diaz, and people with Approve on Verifications.</figcaption></figure>
 
 <!-- 4 -->
 <h3 id="s4">4. The tester records a result</h3>
-<p class="cap">K. Ito opens the C11 test and records what they did, with a link to the finding in Northgate's report.</p>
+<p class="cap">How K. Ito recorded the C11 result: they clicked "Record result" on that test and wrote what they did, with a link to the finding in Northgate's report.</p>
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Wallet API pentest 2027…</div>
   <div class="pane">
@@ -258,7 +261,7 @@
 <h3 id="s5">5. Review: one control fails</h3>
 <p class="cap">R. Diaz reviews the results. Three pass; C11 does not log the bucket reads, so it fails.</p>
 <figure class="shot"><div class="app">
-  <div class="crumbs">‹ Wallet API / Plans / <b>Wallet API pentest 2027</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Edit</span><span class="btn" style="opacity:.45">Close plan</span><span class="btn dark">+ Test</span></span></div>
+  <div class="crumbs">‹ Wallet API / Plans / <b>Wallet API pentest 2027</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Edit</span><span class="btn">Close plan</span><span class="btn">+ Test</span></span></div>
   <div class="body">
     <div class="sub" style="margin-bottom:10px">Owner R. Diaz · due 31 May · 5 of 5 reviewed</div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
@@ -267,7 +270,7 @@
       <tr><td>Block public access on buckets</td><td>-</td><td>C8</td><td>K. Ito</td><td>Reviewed</td><td><span class="b g">Passed 15 May</span></td></tr>
       <tr><td>Bucket encryption with KMS</td><td>-</td><td>C9</td><td>K. Ito</td><td>Reviewed</td><td><span class="b g">Passed 15 May</span></td></tr>
       <tr><td>CloudTrail logging for all API activity</td><td>-</td><td>C11</td><td>K. Ito</td><td>Reviewed</td><td><span class="b r">Failed 15 May</span><div class="sub">"No data events on the exports bucket"</div></td></tr>
-      <tr><td>Explore the refund export</td><td colspan="2"><span class="b o">exploratory</span></td><td>K. Ito</td><td>Reviewed</td><td>Finding F1, led to threat T15</td></tr>
+      <tr><td>Explore the refund export</td><td colspan="2"><span class="b o">exploratory</span></td><td>K. Ito</td><td>Reviewed</td><td>Led to requirement R13</td></tr>
     </table></div>
     <div class="card" style="margin-top:10px"><h4>What changed</h4>
       <div class="sub"><span class="b g">Met</span> PCI DSS 8.3.1: the retest passed and C2 is Verified · <span class="b g">Verified</span> C8, C9 · <span class="b r">Failing</span> C11, and with it PCI DSS 10.2.1</div></div>
@@ -276,23 +279,23 @@
 <figcaption><b>Each result moves the status by itself.</b> The passed retest clears the April failure, so 8.3.1 is Met again. C8 and C9 are Verified from their tests, dated 14 May, when K. Ito added the evidence. C11 is Failing, and 10.2.1 with it, until a new review passes. Reviewing needs Approve on Verifications; R. Diaz is a second person, so the plan records each review that way. A failure stays in the plan and in C11's Activity: it never disappears.</figcaption></figure>
 
 <!-- 6 -->
-<h3 id="s6">6. A finding can lead to a threat</h3>
-<p class="cap">K. Ito's exploratory test turned up something no other test covered, added as finding F1. K. Ito cannot change the threat model, so J. Okafor creates the threat.</p>
-<figure class="shot"><div class="app">
-  <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b a">Attested, changed since</span><span class="right"><span class="btn">+ Note</span><span class="btn dark">Attest as v3</span></span></div>
-  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">13</span></span><span class="tab">Reports</span></div>
-  <div class="body"><div class="row">
-    <div class="card"><h4>F1 Links in old emails still open refund files <span class="sub">· K. Ito, 14 May</span></h4>
-      <div class="sub">Refund files are shared with the payouts partner through pre-signed links that are valid for 7 days, and links in old emails still open files. Report NG-2027-114, finding 5 ↗</div></div>
-    <div class="card" style="flex:1.3"><h4>Create threat <span class="sub">· from F1</span></h4>
-      <div class="kv"><span class="k">Name *</span><span>T15 Outsider downloads refund files through an old link</span>
-        <span class="k">Where</span><span>Exports bucket</span>
-        <span class="k">Severity</span><span>likelihood <span class="sel">medium ▾</span> × impact <span class="sel">major ▾</span> = <span class="b a">Medium</span></span>
-        <span class="k">Triage</span><span><span class="sel">Mitigate ▾</span></span></div>
-      <div class="check" style="margin-top:8px">ⓘ <span class="sub">Saves a requirement for T15, and links F1 to it. J. Okafor adds a note: "Pentest 2027, finding 5".</span></div></div>
-  </div></div>
-</div>
-<figcaption><b>An exploratory test changes no status on its own.</b> A finding is what the tester saw; a threat is what could go wrong because of it. A new way to attack the system leads to a threat in the threat model, with its own triage, controls and requirement. A failure of an existing control would instead be recorded on that control's test. F1 keeps the link to T15, so the plan shows both. The <a href="findings.html">findings walkthrough</a> shows this step in full. T15 joins the working copy and goes into v3 when the team next attests.</figcaption></figure>
+<h3 id="s6">6. An exploratory test can lead to a requirement</h3>
+<p class="cap">K. Ito's exploratory test turned up something no requirement covers. R. Diaz has reviewed it, and clicks "+ Requirement" on the test.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Explore the refund export · exploratory · Reviewed</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">New requirement</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Source</span><span><span class="b a">Test</span> Explore the refund export <span class="sub">· Wallet API pentest 2027</span></span>
+      <span class="k">Name *</span><span><span class="sel" style="min-width:200px">Refund file links expire within 1 hour</span></span>
+      <span class="k">Rationale</span><span class="sub">Refund files are shared with the payouts partner through pre-signed links that are valid for 7 days. A link from a forwarded email opened a file 6 days later. Report NG-2027-114, finding 5 ↗</span>
+      <span class="k">Acceptance criteria</span><span class="sub">A link to a refund file stops working 1 hour after it was created.</span>
+      <span class="k">Priority</span><span><span class="sel">High ▾</span></span>
+      <span class="k">Addresses</span><span class="sub">no threat · optional</span>
+      <span class="k">Applies to</span><span>Wallet API and the items below it</span></div>
+    <div class="check" style="margin-top:10px">ⓘ <span class="sub">Saved as <b>R13</b>. No control until a control satisfies it.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Add requirement</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>From what a tester saw to what must be true.</b> The rationale is filled in from the test; R. Diaz writes the name and the acceptance criteria. From here R13 is an ordinary requirement: it gets a control, and it can be tested. Precogly never creates one by itself, because not everything a tester sees deserves a requirement. If a control or requirement you already have does not hold, R. Diaz records a failure on it instead. The threat model does not change. If the team also wants the threat in it, such as "Outsider downloads refund files through an old link", they add it there as usual and name it under "Addresses".</figcaption></figure>
 
 <!-- 7 -->
 <h3 class="group">Retest and close</h3>
@@ -320,28 +323,29 @@
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Wallet API / Verifications / <b>Plans</b></div>
   <div class="body"><div class="row">
-    <div class="card" style="flex:1.6;padding:4px 8px">
-      <div class="pghead" style="padding:8px 4px"><span class="sel">☑ show closed</span><span class="btn dark ml">+ Plan</span></div>
+    <div class="card behind" style="flex:1.6;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><span class="sel">☐ show closed</span><span class="btn dark ml">+ Plan</span></div>
       <table class="ui open">
         <tr><th>Plan</th><th>Type</th><th>Progress</th><th>Results</th><th>Owner</th><th>Due</th></tr>
-        <tr class="grp"><td>Wallet API pentest 2027</td><td>Pentest</td><td>6 of 6 reviewed</td><td><span class="b g">4 passed</span> <span class="b r">1 failed</span> <span class="b o">1 exploratory</span></td><td>R. Diaz</td><td>closed 24 May</td></tr>
+        <tr><td>Wallet API pentest 2027</td><td>Pentest</td><td>6 of 6 reviewed</td><td><span class="b g">4 passed</span> <span class="b r">1 failed</span> <span class="b o">1 exploratory</span></td><td>R. Diaz</td><td>31 May</td></tr>
       </table>
     </div>
-    <div class="card"><h4>Close plan</h4>
-      <div class="sub">6 of 6 tests reviewed · 1 failure, retested and passed · 1 finding (F1), which led to threat T15</div>
-      <div style="margin-top:10px" class="sub">After closing, M. Chen removes the Northgate pentest OU's access to Wallet API. K. Ito's results stay, with their name on them.</div>
+    <div class="card panel"><div class="pghead"><h4 style="margin:0">Close Wallet API pentest 2027</h4><span class="btn ml">×</span></div>
+      <div class="sub">6 of 6 tests reviewed · 1 failure, retested and passed · 1 requirement added (R13)</div>
+      <div style="margin-top:12px"><span class="btn dark">Close plan</span> <span class="btn">Cancel</span></div>
     </div>
   </div></div>
 </div>
-<figcaption><b>Closed, not deleted.</b> A plan can close only when every test is reviewed or removed, and a plan with reviewed tests cannot be deleted, so the engagement stays as a record: what was tested, by whom, what failed and how it was fixed. The item report lists it with its results for auditors. Removing Northgate's access is an OU access change, recorded like any other. For next year, R. Diaz creates a new plan; Precogly does not copy plans in v0.6.0.</figcaption></figure>
+<figcaption><b>Closed, not deleted.</b> A plan can close only when every test is reviewed or removed, and a plan with reviewed tests cannot be deleted, so the engagement stays as a record: what was tested, by whom, what failed and how it was fixed. The item report lists it with its results for auditors. K. Ito's results stay, with their name on them. R13 stays open under Requirements until its control is Verified. Removing Northgate's access is an OU access change, recorded like any other. For next year, R. Diaz creates a new plan; Precogly does not copy plans in v0.6.0.</figcaption></figure>
 
 <h2 id="rules">Rules in one place</h2>
 <table class="doc">
   <tr><th>Topic</th><th>Rule</th></tr>
-  <tr><td>Who can do what</td><td>Write on Verifications: create a plan, add tests, record results. Approve on Verifications: also review results. Closing a plan: Write on Verifications.</td></tr>
+  <tr><td>Who can do what</td><td>Write on Verifications: create a plan, add tests, record results. Approve on Verifications: also review results. Editing or closing a plan, or removing a test: the plan's owner, or anyone with Approve on Verifications.</td></tr>
   <tr><td>Scope</td><td>A plan covers its item and the items below it. A test aims at requirements and controls of one item; an inherited control is tested on the item that owns it.</td></tr>
   <tr><td>Tests</td><td>One per tick when the plan is made; more with "+ Test". No assignee and no due date per test: whoever runs it records it.</td></tr>
-  <tr><td>Results</td><td>A reviewer records Passed or Failed for each requirement and control a test covers. A failed control is Failing; a failed requirement is Failing even if its controls are Verified. Exploratory tests change no status; what they turn up is added as a finding.</td></tr>
+  <tr><td>Results</td><td>A reviewer records Passed or Failed for each requirement and control a test covers. A failed control is Failing; a failed requirement is Failing even if its controls are Verified. Exploratory tests change no status.</td></tr>
+  <tr><td>What an exploratory test turns up</td><td>Once the test is reviewed, anyone with Write on Verifications can create one or more requirements from it. If a control or requirement you already have does not hold, add a test of it to the plan and record the failure there. A false alarm, or something that only needs a patch, needs neither. A new way to attack the system can also be added to the threat model as a threat.</td></tr>
   <tr><td>Outside testers</td><td>An OU with access to the items in scope, and Write on Verifications: they record, a Quillfin person reviews. Or no account, and someone at Quillfin records their results with a link to the report.</td></tr>
   <tr><td>Closing</td><td>Only when every test is reviewed or removed. A plan with reviewed tests is closed, never deleted.</td></tr>
 </table>

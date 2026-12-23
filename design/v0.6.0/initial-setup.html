@@ -120,6 +120,8 @@
   .steps { counter-reset: step; list-style: none; padding: 0; }
   .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
   .radio.on { border-color: var(--fg); background: #fafafa; }
+  .behind { opacity: .5; }
+  .panel { border-color: #a3a3a3; box-shadow: 0 6px 24px rgba(0,0,0,.16); align-self: flex-start; }
 </style>
 </head>
 <body>
@@ -244,23 +246,22 @@ $ docker compose -f docker-compose.prod.yml up -d
 <figcaption><b>OU types.</b> No level is built in. A large bank might use four levels; a startup often needs one or two. The root OU, Quillfin, has no type: it is the organization itself.</figcaption></figure>
 
 <h3 id="f1-s5">5. Settings › OU tree › + Add OU</h3>
-<p class="cap">The Admin adds the OUs. People are added in step 6, so every OU has no members yet.</p>
+<p class="cap">The Admin adds the OUs one by one, here the last one, Platform team. People are added in step 6, so every OU has no members yet.</p>
 <figure class="shot"><div class="app">
   <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">MC</span></span></div>
   <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div class="on">OU tree</div><div>Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
   <div class="content"><div class="row">
-    <div class="card" style="flex:2">
+    <div class="card behind" style="flex:2">
       <div class="pghead"><div><h3 style="font-size:15px">OU tree</h3><div class="sub">Types in order: Department · Team <u>Edit types</u></div></div><span class="btn dark ml">+ Add OU</span></div>
       <table class="ui">
         <tr><th>OU</th><th>Type</th><th>Members</th><th>Has access to</th><th>Actions</th></tr>
         <tr><td><b>Quillfin</b></td><td>Root</td><td>1</td><td>-</td><td>✎</td></tr>
         <tr><td class="ind1">└ Engineering</td><td>Department</td><td>0</td><td>-</td><td>✎ ⇄</td></tr>
         <tr><td class="ind2">└ Payments team</td><td>Team</td><td>0</td><td>-</td><td>✎ ⇄</td></tr>
-        <tr style="background:#fafafa"><td class="ind2">└ Platform team</td><td>Team</td><td>0</td><td>-</td><td>✎ ⇄</td></tr>
       </table>
     </div>
-    <div class="card">
-      <h4>Add OU</h4>
+    <div class="card panel">
+      <div class="pghead"><h4 style="margin:0">Add OU</h4><span class="btn ml">×</span></div>
       <div class="kv" style="margin-top:8px"><span class="k">Name *</span><span><span class="sel" style="min-width:150px">Platform team</span></span>
         <span class="k">Type</span><span><span class="sel">Team ▾</span></span>
         <span class="k">Parent</span><span><span class="sel">Engineering ▾</span></span>
@@ -337,7 +338,7 @@ $ docker compose -f docker-compose.prod.yml up -d
 <figure class="shot"><div class="app">
   <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div>People and access</div><div class="on">OU access</div><div>AI providers</div><div>Authorized apps</div></div>
   <div class="content"><div class="row">
-    <div class="card" style="flex:2.2">
+    <div class="card behind" style="flex:2.2">
       <div class="pghead"><div><h3 style="font-size:15px">OU access</h3><div class="sub">Access to an item includes every item below it.</div></div><span class="btn dark ml">+ Give access</span></div>
       <table class="ui">
         <tr><th>Portfolio item</th><th>Owning OU</th><th>Other OUs with access</th><th>Given by</th></tr>
@@ -346,11 +347,11 @@ $ docker compose -f docker-compose.prod.yml up -d
         <tr><td class="ind2">└ Wallet API</td><td>Payments team</td><td>-</td><td>-</td></tr>
         <tr><td class="ind2">└ Mobile app</td><td>Payments team</td><td>-</td><td>-</td></tr>
         <tr><td class="ind1">└ Merchant Portal</td><td>Platform team</td><td>-</td><td>-</td></tr>
-        <tr style="background:#fafafa"><td class="ind2">└ Payouts service</td><td>Platform team</td><td><b>Payments team</b></td><td>M. Chen, 19 Dec</td></tr>
+        <tr style="background:#fafafa"><td class="ind2">└ Payouts service</td><td>Platform team</td><td>-</td><td>-</td></tr>
       </table>
     </div>
-    <div class="card">
-      <h4>Give access</h4>
+    <div class="card panel">
+      <div class="pghead"><h4 style="margin:0">Give access</h4><span class="btn ml">×</span></div>
       <div class="kv" style="margin-top:8px"><span class="k">Portfolio item</span><span><span class="sel">Payouts service ▾</span></span>
         <span class="k">OU</span><span><span class="sel">Payments team ▾</span></span></div>
       <div class="sub" style="margin-top:8px">Payments team members get their own levels on Payouts service and anything below it.</div>
@@ -368,14 +369,14 @@ $ docker compose -f docker-compose.prod.yml up -d
 <figure class="shot"><div class="app">
   <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div class="on">People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
   <div class="content">
-    <div class="card" style="margin-bottom:12px">
+    <div class="card panel" style="margin-bottom:12px">
       <div class="pghead"><h4 style="margin:0">Add member</h4><span class="btn ml">×</span></div>
       <div class="kv"><span class="k">Email *</span><span><span class="sel" style="min-width:220px">tom.nguyen@quillfin.example</span></span>
         <span class="k">OU</span><span><span class="sel">Platform team ▾</span></span>
         <span class="k">Preset</span><span><span class="sel">Engineer ▾</span> <span class="sub">Threat Models: Write · Risk Assessments: Invisible · Verifications: Write</span></span></div>
       <div style="margin-top:10px"><span class="btn dark">Add member</span> <span class="btn">Cancel</span> <span class="sub">&nbsp;No account yet? Precogly creates an invitation, with a link to copy.</span></div>
     </div>
-    <div class="card">
+    <div class="card behind">
       <div class="pghead"><div><h3 style="font-size:15px">People and access</h3><div class="sub">One row per membership. A person can be in several OUs.</div></div><span class="btn dark ml">+ Add member</span></div>
       <table class="ui">
         <tr><th>Person</th><th>OU</th><th>Threat Models</th><th>Risk Assessments</th><th>Verifications</th><th>Preset</th><th>Status</th></tr>
@@ -383,7 +384,6 @@ $ docker compose -f docker-compose.prod.yml up -d
         <tr><td>R. Diaz</td><td>Quillfin</td><td><b>Approve</b></td><td>Read</td><td><b>Approve</b></td><td><span class="b o">Security</span></td><td>Active</td></tr>
         <tr><td>J. Okafor</td><td>Payments team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td>Active</td></tr>
         <tr><td>A. Kim</td><td>Payments team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td><span class="b n">Invited</span> <u class="sub">Copy link</u></td></tr>
-        <tr style="background:#fafafa"><td>T. Nguyen</td><td>Platform team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td><span class="b n">Invited</span> <u class="sub">Copy link</u></td></tr>
       </table>
     </div>
   </div></div>

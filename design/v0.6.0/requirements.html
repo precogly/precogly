@@ -147,6 +147,7 @@
   <tr><th>Source</th><th>Example</th><th>Where it comes from</th></tr>
   <tr><td><span class="b o">Framework</span></td><td>PCI DSS 8.3.1 Strong authentication for users</td><td>A library pack. An Admin sets the framework on an item, and every item below inherits it.</td></tr>
   <tr><td><span class="b v">Threat</span></td><td>R1 Mitigate: Plain HTTP accepted</td><td>Saved once, when a threat is first triaged Mitigate (first threat model walkthrough).</td></tr>
+  <tr><td><span class="b a">Test</span></td><td>R13 Refund file links expire within 1 hour</td><td>Created by a person from a reviewed exploratory test, such as part of a pentest (<a href="plans.html#s6">plans walkthrough</a>). After that it works like a written one.</td></tr>
   <tr><td><span class="b bl">Written</span></td><td>R11 Card data stays in the EU</td><td>Written by the team, in its own words. It passes down like a framework requirement.</td></tr>
 </table>
 <table class="doc">
@@ -185,8 +186,8 @@
   <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span><span>Findings</span></span></div>
-    <div class="pghead"><span class="seg"><span>All</span><span>Threats</span><span>Written</span><span class="on">PCI DSS v4.0 (64)</span><span>OWASP ASVS</span></span><span class="sel">☑ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
+    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="seg"><span>All</span><span>Threats</span><span>Tests</span><span>Written</span><span class="on">PCI DSS v4.0 (64)</span><span>OWASP ASVS</span></span><span class="sel">☑ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
     <div class="row" style="margin-bottom:10px">
       <div class="card"><h4>Wallet API</h4><div class="sub">50 met · 10 not checked · <b>4 no control</b></div></div>
       <div class="card"><h4>Mobile app</h4><div class="sub"><b>64 no control</b> · no threat model or controls yet</div></div>
@@ -328,7 +329,7 @@
   <tr><th>Topic</th><th>Rule</th></tr>
   <tr><td>Who can do what</td><td>Read on Verifications: see requirements and the compliance report. Write: link controls, add controls, write and close requirements, ask for opt-outs, run tests. Approve: also approve opt-outs and review tests. Setting a framework on an item: Admin.</td></tr>
   <tr><td>Status</td><td>Failing if the newest test of the requirement failed; otherwise the worst of its controls (Failing, Not checked, Met); No control when nothing satisfies it. Never set by hand.</td></tr>
-  <tr><td>Passing down</td><td>Framework and written requirements set on an item apply to every item below. On a parent, each row counts the items below it.</td></tr>
+  <tr><td>Passing down</td><td>Framework, written and test requirements on an item apply to every item below. On a parent, each row counts the items below it.</td></tr>
   <tr><td>Linking controls</td><td>Any control available to the item can satisfy a requirement. Unlinking a Failing control needs approval.</td></tr>
   <tr><td>Opt-outs</td><td>One requirement per opt-out, with a reason, approved by someone with Approve on Verifications at that item. Covers the item and the items below it. Never a whole framework.</td></tr>
   <tr><td>Requirement tests</td><td>A failed test makes the requirement Failing on that item even if its controls are Verified, until a retest passes. A passed test alone never makes it Met.</td></tr>

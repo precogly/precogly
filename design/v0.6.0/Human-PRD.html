@@ -145,10 +145,9 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <li><b>An organization and a portfolio.</b> One tree for units and people, one for products and systems.</li>
   <li><b>Flexible access.</b> Each person can be given no access, or read, write or approve, separately for threat models, risk assessments and verifications.</li>
   <li><b>Shared controls and requirements.</b> Both belong to a product or system. All its threat models share them, and they pass down to everything below it.</li>
-  <li><b>Proof, not claims.</b> A control is Verified only by reviewed evidence, and you can always see the date of that evidence. Plans group the tests of a pentest or an assessment.</li>
-  <li><b>Findings that improve the threat model.</b> What a tester or scanner saw can be added by hand or through the API, then lead to a threat or to a failure on a control. Precogly holds the few that matter, not every scanner result. See the <a href="findings.html">findings walkthrough</a>.</li>
+  <li><b>Proof, not claims.</b> A control is Verified only by reviewed evidence, and you can always see the date of that evidence. Plans group the tests of a pentest or an assessment. A test that fails shows on its control or requirement; what an exploratory test turns up can become a new requirement.</li>
   <li><b>Versions the team signs off.</b> Each threat model is one working copy, always editable, with every change logged. The team attests a numbered version (v3) when it matters; security can review it, but never holds it up. Each product or system marks one model as Main.</li>
-  <li><b>Requirements and risks in one place.</b> Requirements come from frameworks, threats or the team. Risks live on each product, and a dated risk assessment, approved by the business owner, says whether what is left is acceptable. A Risk Register lists the risks of every product you can reach. Organizations that assess risk elsewhere can turn risk assessments off.</li>
+  <li><b>Requirements and risks in one place.</b> Requirements come from frameworks, threats, tests or the team. Risks live on each product, and a dated risk assessment, approved by the business owner, says whether what is left is acceptable. A Risk Register lists the risks of every product you can reach. Organizations that assess risk elsewhere can turn risk assessments off.</li>
   <li><b>Links to share.</b> Threats, controls, plans, risks and more each have their own link to paste into a ticket or chat. A link never gives access.</li>
 </ol>
 <p>Files follow the latest CycloneDX 2.0 draft. Each installation holds one organization.</p>
@@ -636,20 +635,20 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   </div>
 </div></figure>
 
-<h3 class="group">Verifications: requirements, controls, plans, findings and evidence</h3>
+<h3 class="group">Verifications: requirements, controls, plans and evidence</h3>
 <h3 id="screen-14">14. Verifications › Requirements</h3>
 <p class="cap">Everything that must be true for this item, whether from a framework, a threat or the team, and whether it is met. The lower table shows the same view on a parent.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Payments / Card Issuing / <b>Card authorization</b> <span class="b o">System</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span><span>Findings</span></span></div>
-    <div class="pghead"><span class="seg"><span class="on">All (17)</span><span>Threats (3)</span><span>Written (1)</span><span>PCI DSS v4.0 (9)</span><span>ASVS L2 (4)</span></span><span class="sel">☐ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
+    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
+    <div class="pghead"><span class="seg"><span class="on">All (17)</span><span>Threats (2)</span><span>Tests (1)</span><span>Written (1)</span><span>PCI DSS v4.0 (9)</span><span>ASVS L2 (4)</span></span><span class="sel">☐ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
       <tr><td><b>R1</b> Use mutual TLS on all partner links</td><td><span class="b bl">Written</span> A. Osei<div class="sub">addresses T7 · Checkout flow</div></td><td>C3 · C9 · C15</td><td><span class="b r">Failing</span></td></tr>
       <tr><td><b>R5</b> Mitigate: API key leaked in logs</td><td><span class="b v">Threat</span> T9 · Checkout flow</td><td>C11</td><td><span class="b n">Not checked</span></td></tr>
-      <tr><td><b>R6</b> Mitigate: Refund amount tampering</td><td><span class="b v">Threat</span> T14 · Checkout flow</td><td>-</td><td><span class="b o">No control</span></td></tr>
+      <tr><td><b>R6</b> Refund amount is checked on the server</td><td><span class="b a">Test</span> Explore the refund API<div class="sub">addresses T14 · Checkout flow</div></td><td>-</td><td><span class="b o">No control</span></td></tr>
       <tr><td><b>R7</b> Mitigate: Card data in browser cache</td><td><span class="b v">Threat</span> T2 · Checkout flow</td><td>C12</td><td><span class="b g">Met</span></td></tr>
       <tr><td>PCI DSS 4.2.1 Strong cryptography in transit</td><td><span class="b o">Framework</span> <span class="sub">inherited from Payments</span></td><td>C3</td><td><span class="b g">Met</span></td></tr>
       <tr><td>PCI DSS 3.6.4 Keys rotated at end of cryptoperiod</td><td><span class="b o">Framework</span> <span class="sub">inherited from Payments</span></td><td>C9</td><td><span class="b r">Failing</span></td></tr>
@@ -666,7 +665,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
       <tr><th>Requirement</th><th>Source</th><th>Status across items</th><th>Items</th></tr>
       <tr><td>PCI DSS 3.6.4 Keys rotated at end of cryptoperiod</td><td><span class="b o">Framework</span></td><td><span class="b g">2 met</span> <span class="b r">1 failing</span></td><td>Failing: Card authorization (C9)</td></tr>
       <tr><td>R1 Use mutual TLS on all partner links</td><td><span class="b bl">Written</span></td><td><span class="b r">1 failing</span></td><td>Card authorization</td></tr>
-      <tr><td>R6 Mitigate: Refund amount tampering</td><td><span class="b v">Threat</span></td><td><span class="b o">1 no control</span></td><td>Card authorization</td></tr>
+      <tr><td>R6 Refund amount is checked on the server</td><td><span class="b a">Test</span></td><td><span class="b o">1 no control</span></td><td>Card authorization</td></tr>
       <tr><td>R3 Mitigate: Refund amount tampering</td><td><span class="b v">Threat</span></td><td><span class="b o">1 no control</span></td><td>Payments API</td></tr>
     </table></div>
   </div>
@@ -678,7 +677,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span><span>Findings</span></span></div>
+    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: all ▾</span><span class="sel">Sort: item ▾</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Control</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Item</th><th>Implementation</th><th>Verification</th><th>Satisfies</th><th>Owner</th></tr>
@@ -722,7 +721,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span>Requirements</span><span>Controls</span><span class="on">Plans (2)</span><span>Findings</span></span></div>
+    <div class="pghead"><span class="seg"><span>Requirements</span><span>Controls</span><span class="on">Plans (2)</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">☑ show closed</span><span class="btn dark ml">+ Plan</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Plan</th><th>Type</th><th>Item</th><th>Progress</th><th>Results</th><th>Owner</th><th>Due</th></tr>
@@ -766,16 +765,16 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
 <h3 id="screen-19">19. Plans › One plan and its tests</h3>
 <p class="cap">All the tests in one plan, with who recorded each result and how it went.</p>
 <figure class="shot"><div class="app">
-  <div class="crumbs">‹ Card Issuing / Plans / <b>Card pentest 2026</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Edit</span><span class="btn">Close plan</span><span class="btn dark">+ Test</span></span></div>
+  <div class="crumbs">‹ Card Issuing / Plans / <b>Card pentest 2026</b> <span class="b o">Pentest</span><span class="right"><span class="btn">Edit</span><span class="btn" style="opacity:.45">Close plan</span><span class="btn">+ Test</span></span></div>
   <div class="body">
     <div class="sub" style="margin-bottom:10px">Owner S. Haddad · due 30 Jan · 2 of 5 reviewed</div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Test</th><th>Item</th><th>Requirements</th><th>Controls</th><th>Recorded by</th><th>Status</th><th>Result</th></tr>
       <tr><td>Key rotation review</td><td>Card authorization</td><td>-</td><td>C9</td><td>L. Park</td><td>Reviewed</td><td><span class="b r">Failed 9 Dec</span></td></tr>
-      <tr><td>KMS rotation policy export <span class="sub">retest</span></td><td>Card authorization</td><td>-</td><td>C9</td><td>-</td><td>No result yet</td><td>-</td></tr>
-      <tr><td>TLS downgrade test</td><td>Card authorization</td><td>ASVS 9.1.1</td><td>-</td><td>-</td><td>No result yet</td><td>-</td></tr>
-      <tr><td>Admin MFA screenshot</td><td>Card Issuing</td><td>-</td><td>C5</td><td>-</td><td>No result yet</td><td>-</td></tr>
-      <tr><td>Explore the refund API</td><td>Card authorization</td><td colspan="2"><span class="b o">exploratory</span></td><td>L. Park</td><td>Reviewed</td><td>Finding F1, led to threat T14</td></tr>
+      <tr><td>KMS rotation policy export <span class="sub">retest</span></td><td>Card authorization</td><td>-</td><td>C9</td><td>-</td><td>No result yet</td><td><span class="btn dark">Record result</span></td></tr>
+      <tr><td>TLS downgrade test</td><td>Card authorization</td><td>ASVS 9.1.1</td><td>-</td><td>-</td><td>No result yet</td><td><span class="btn dark">Record result</span></td></tr>
+      <tr><td>Admin MFA screenshot</td><td>Card Issuing</td><td>-</td><td>C5</td><td>-</td><td>No result yet</td><td><span class="btn dark">Record result</span></td></tr>
+      <tr><td>Explore the refund API</td><td>Card authorization</td><td colspan="2"><span class="b o">exploratory</span></td><td>L. Park</td><td>Reviewed</td><td>Led to requirement R6</td></tr>
     </table></div>
   </div>
 </div></figure>
@@ -804,7 +803,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="crumbs">‹ Payments / <b>Card Issuing</b> <span class="b o">Product</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span><span>Findings</span></span></div>
+    <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
     <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: awaiting review ▾</span><span class="sel">Sort: item ▾</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Item</th><th>Verification</th><th>Evidence awaiting review</th><th>Added by</th></tr>
@@ -922,7 +921,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
 
 <h2 id="not-included">8. Not in v0.6.0</h2>
 <ul>
-  <li>Bulk scanner imports, vulnerability tracking, and connectors such as DefectDojo</li>
+  <li>Scanner and pentest report imports, vulnerability tracking, and connectors such as DefectDojo</li>
   <li>Cloud and other inventory sources</li>
   <li>Single sign-on</li>
   <li>A central audit log</li>

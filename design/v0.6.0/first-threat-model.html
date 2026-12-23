@@ -120,6 +120,8 @@
   .steps { counter-reset: step; list-style: none; padding: 0; }
   .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
   .radio.on { border-color: var(--fg); background: #fafafa; }
+  .behind { opacity: .5; }
+  .panel { border-color: #a3a3a3; box-shadow: 0 6px 24px rgba(0,0,0,.16); align-self: flex-start; }
 </style>
 </head>
 <body>
@@ -168,11 +170,11 @@
   <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab">Verifications</span></div>
   <div class="body"><div class="row">
-    <div class="card" style="flex:1.2;padding:4px 8px">
+    <div class="card behind" style="flex:1.2;padding:4px 8px">
       <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (0)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
       <div class="sub" style="padding:18px 4px">Wallet API has no threat model yet.</div>
     </div>
-    <div class="card">
+    <div class="card panel">
       <div class="pghead"><h4 style="margin:0">New threat model</h4><span class="btn ml">×</span></div>
       <div class="kv"><span class="k">Name *</span><span><span class="sel" style="min-width:160px">Wallet API</span></span>
         <span class="k">Description</span><span class="sub">Card wallet backend: balances, top-ups and card payments for the mobile app.</span>
@@ -403,7 +405,7 @@
   <div class="crumbs">‹ Quillfin Wallet / <b>Wallet API</b> <span class="b o">System</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span><span>Findings</span></span></div>
+    <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
     <div class="pghead"><span class="seg"><span>All</span><span class="on">Threats (5)</span><span>Written (0)</span><span>PCI DSS v4.0</span><span>OWASP ASVS</span></span><span class="sub">☐ gaps only</span><span class="btn dark ml">+ Requirement</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>

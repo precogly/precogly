@@ -120,6 +120,8 @@
   .steps { counter-reset: step; list-style: none; padding: 0; }
   .radio { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
   .radio.on { border-color: var(--fg); background: #fafafa; }
+  .behind { opacity: .5; }
+  .panel { border-color: #a3a3a3; box-shadow: 0 6px 24px rgba(0,0,0,.16); align-self: flex-start; }
 </style>
 </head>
 <body>
@@ -223,11 +225,11 @@
   <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab on">Risk Assessments</span><span class="tab">Verifications</span></div>
   <div class="body"><div class="row">
-    <div class="card" style="flex:1;padding:4px 8px">
-      <div class="pghead" style="padding:8px 4px"><span class="seg"><span>Risks (0)</span><span class="on">Assessments (0)</span></span></div>
+    <div class="card behind" style="flex:1;padding:4px 8px">
+      <div class="pghead" style="padding:8px 4px"><span class="seg"><span>Risks (0)</span><span class="on">Assessments (0)</span></span><span class="btn dark ml">+ Assessment</span></div>
       <div class="sub" style="padding:18px 4px">Quillfin Wallet has no risk assessment yet. Risks can be written at any time; an assessment reviews them on a date and ends with a conclusion.</div>
     </div>
-    <div class="card" style="flex:1.4">
+    <div class="card panel" style="flex:1.4">
       <div class="pghead"><h4 style="margin:0">New assessment</h4><span class="btn ml">×</span></div>
       <div class="kv"><span class="k">Name *</span><span><span class="sel" style="min-width:200px">2027 H1 product risk assessment</span></span>
         <span class="k">Type *</span><span><span class="b o">Business impact</span> <span class="b o">Security</span> <span class="sub">+ add</span></span>
