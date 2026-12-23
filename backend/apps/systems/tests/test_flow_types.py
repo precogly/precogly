@@ -31,13 +31,16 @@ class CrossingRuleTests(SimpleTestCase):
     def crosses(self, source_zone, dest_zone, boundaries):
         from types import SimpleNamespace
 
-        from apps.diagrams.services import crosses_a_boundary
+        from apps.diagrams.services import boundaries_crossed
 
         flow = SimpleNamespace(
             source_component=SimpleNamespace(zone_id=source_zone),
             dest_component=SimpleNamespace(zone_id=dest_zone),
         )
-        return crosses_a_boundary(flow, boundaries, self.ZONE_PARENTS)
+        rows = [(index, a, b) for index, (a, b) in enumerate(boundaries)]
+        return [
+            boundaries[i] for i in boundaries_crossed(flow, rows, self.ZONE_PARENTS)
+        ]
 
     def test_both_ends_inside_the_child_do_not_cross(self):
         self.assertFalse(self.crosses("C", "C", [("P", "C")]))
@@ -52,6 +55,11 @@ class CrossingRuleTests(SimpleTestCase):
         self.assertTrue(self.crosses("C", "S", [("P", "S")]))
         self.assertFalse(self.crosses("C", None, [("P", "S")]))
         self.assertFalse(self.crosses("C", "S", [("C", "G")]))
+
+    def test_names_each_boundary_crossed(self):
+        boundaries = [("P", "S"), ("G", "P"), ("C", "P")]
+        self.assertEqual(self.crosses("C", "S", boundaries), [("P", "S")])
+        self.assertEqual(self.crosses("G", "P", boundaries), [("G", "P"), ("C", "P")])
 
 
 class ApplicabilityTests(TestCase):
@@ -298,8 +306,12 @@ class SyncTests(Fixture):
             canvas_data=self._canvas(boundary=True),
         )
         sync_dfd_nodes_to_components(dfd2, dfd2.blueprint)
-        self.assertTrue(dfd2.blueprint.flows.get().crosses_boundary)
-        self.assertEqual(Boundary.objects.filter(blueprint=dfd2.blueprint).count(), 1)
+        flow = dfd2.blueprint.flows.get()
+        self.assertTrue(flow.crosses_boundary)
+        self.assertEqual(
+            list(flow.crossed_boundaries.all()),
+            list(Boundary.objects.filter(blueprint=dfd2.blueprint)),
+        )
         Zone.objects.filter(blueprint=dfd2.blueprint).exists()
 
     def test_an_unchanged_save_writes_no_row(self):

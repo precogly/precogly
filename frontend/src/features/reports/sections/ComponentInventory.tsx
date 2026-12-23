@@ -91,7 +91,7 @@ export function ComponentInventory({ components, dataFlows }: ComponentInventory
                     <TableCell title={requirementListText(flow.authentication)}>
                       {isAuthenticated(flow.authentication) ? `Yes (${flow.authentication.join(', ')})` : 'No'}
                     </TableCell>
-                    <TableCell>{flow.crossesBoundary ? 'Yes' : 'No'}</TableCell>
+                    <TableCell>{flow.crossesBoundary ? `Yes (${flow.crossedBoundaries.join(', ')})` : 'No'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

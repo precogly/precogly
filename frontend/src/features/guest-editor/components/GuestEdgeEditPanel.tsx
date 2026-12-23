@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Separator } from '@/components/ui/separator'
+import { FlowBoundaryCrossings } from '@/features/dfd-editor/components/panels/FlowBoundaryCrossings'
 import {
   Select,
   SelectContent,
@@ -121,6 +122,8 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
           <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
           <span className="font-medium truncate">{targetNode?.data?.label ? String(targetNode.data.label) : edge.target}</span>
         </div>
+
+        <FlowBoundaryCrossings flowId={edge.id} />
 
         <Separator />
 

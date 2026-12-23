@@ -245,14 +245,15 @@ def _kind_from_node(node_data, component_library):
     return component_library.kind if component_library else ""
 
 
-def crosses_a_boundary(flow, boundaries, zone_parents) -> bool:
-    """True when the flow's ends sit on opposite sides of a boundary (H19).
+def boundaries_crossed(flow, boundaries, zone_parents) -> list:
+    """Ids of the boundaries whose two sides the flow's ends sit on (H19).
 
-    Each end's side of a boundary between zones A and B is whichever of the
-    two is nearest among the zones that enclose it. The flow crosses when one
-    end is on A's side and the other on B's. With B nested in A, a flow with
-    both ends inside B stays on B's side and does not cross; a flow from B to
-    a component placed directly in A does (R16).
+    ``boundaries`` holds ``(id, zone_a_id, zone_b_id)`` rows. Each end's side
+    of a boundary between zones A and B is whichever of the two is nearest
+    among the zones that enclose it. The flow crosses when one end is on A's
+    side and the other on B's. With B nested in A, a flow with both ends
+    inside B stays on B's side and does not cross; a flow from B to a
+    component placed directly in A does (R16).
     """
 
     def enclosing(zone_id):
@@ -270,23 +271,29 @@ def crosses_a_boundary(flow, boundaries, zone_parents) -> bool:
     source_chain = enclosing(flow.source_component.zone_id)
     dest_chain = enclosing(flow.dest_component.zone_id)
     if not source_chain or not dest_chain:
-        return False
-    for zone_a_id, zone_b_id in boundaries:
+        return []
+    crossed = []
+    for boundary_id, zone_a_id, zone_b_id in boundaries:
         source_side = side(source_chain, zone_a_id, zone_b_id)
         dest_side = side(dest_chain, zone_a_id, zone_b_id)
         if source_side and dest_side and source_side != dest_side:
-            return True
-    return False
+            crossed.append(boundary_id)
+    return crossed
 
 
 def update_crosses_boundary(blueprint) -> None:
-    """Recompute ``crosses_boundary`` for every flow of the blueprint."""
-    boundaries = list(blueprint.boundaries.values_list("zone_a_id", "zone_b_id"))
+    """Recompute every flow's crossed boundaries and ``crosses_boundary``."""
+    boundaries = list(blueprint.boundaries.values_list("id", "zone_a_id", "zone_b_id"))
     zone_parents = dict(blueprint.zones.values_list("id", "parent_id"))
-    for flow in blueprint.flows.select_related("source_component", "dest_component"):
-        crosses = crosses_a_boundary(flow, boundaries, zone_parents)
-        if flow.crosses_boundary != crosses:
-            Flow.objects.filter(pk=flow.pk).update(crosses_boundary=crosses)
+    flows = blueprint.flows.select_related(
+        "source_component", "dest_component"
+    ).prefetch_related("crossed_boundaries")
+    for flow in flows:
+        crossed = boundaries_crossed(flow, boundaries, zone_parents)
+        if flow.crosses_boundary != bool(crossed):
+            Flow.objects.filter(pk=flow.pk).update(crosses_boundary=bool(crossed))
+        if {b.pk for b in flow.crossed_boundaries.all()} != set(crossed):
+            flow.crossed_boundaries.set(crossed)
 
 
 NODE_TYPE_TO_CATEGORY = {

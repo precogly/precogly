@@ -380,8 +380,10 @@ class FlowViewSet(
     filterset_fields = ["crosses_boundary", "protocol", "flow_type"]
 
     def get_queryset(self):
-        return self.scope_queryset(Flow.objects.all()).select_related(
-            "source_component", "dest_component"
+        return (
+            self.scope_queryset(Flow.objects.all())
+            .select_related("source_component", "dest_component")
+            .prefetch_related("crossed_boundaries")
         )
 
     def scope_loss_ids(self, instance):

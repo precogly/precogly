@@ -644,6 +644,11 @@ class Flow(TimestampedModel):
     authorization = models.JSONField(default=list, blank=True)
     # True when a Boundary row separates the two ends (H19); set by sync.
     crosses_boundary = models.BooleanField(default=False)
+    # The boundaries that separate the two ends, derived from the zones by
+    # the same pass that sets crosses_boundary (#105).
+    crossed_boundaries = models.ManyToManyField(
+        Boundary, blank=True, related_name="crossing_flows"
+    )
     has_sensitive_data = models.BooleanField(default=False)
     data_classification = models.JSONField(default=list, blank=True)
     format_metadata = models.JSONField(default=dict, blank=True)
