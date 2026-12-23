@@ -24,7 +24,10 @@ the same relationship (InstanceCountermeasureStandard.requirement). The
 mapping row survives with requirement=None instead of being destroyed.
 """
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
+from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.compliance.models import (
     CountermeasureLibraryStandard,
@@ -32,9 +35,13 @@ from apps.compliance.models import (
     StandardRequirement,
     StandardRequirementMapping,
 )
+from apps.organizations.models import Organization, OrganizationMember
 from apps.packs.models import LibraryPack
 from apps.packs.services import _load_frameworks
+from apps.threat_models.models import ThreatModel
 from apps.threats.models import CountermeasureLibrary
+
+User = get_user_model()
 
 
 class SectionCodeRenameNoLongerCascadesTests(TestCase):
@@ -347,3 +354,74 @@ class OrphanedMappingConsumersDontCrashTests(TestCase):
             sufficiency=StandardRequirementMapping.Sufficiency.PARTIAL,
         )
         str(mapping)
+
+
+class FrameworkTenantScopingTests(TestCase):
+    """precogly/precogly#405: GET /api/frameworks/ and /api/requirements/ leaked
+    other tenants' internal standards because the viewsets served the whole
+    table. Global pack-sourced frameworks (threat_model NULL) stay shared;
+    internal standards (threat_model set) are visible only to their org."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.organization = Organization.objects.create(
+            name="Kestrel", domain="kestrel.test"
+        )
+        cls.user = User.objects.create_user(
+            username="sec", email="sec@kestrel.test", password="x"
+        )
+        OrganizationMember.objects.create(
+            organization=cls.organization, user=cls.user, role="security_team"
+        )
+        cls.threat_model = ThreatModel.objects.create(
+            name="Kestrel Model", organization=cls.organization
+        )
+
+        other_organization = Organization.objects.create(
+            name="Contoso", domain="contoso.test"
+        )
+        cls.other_model = ThreatModel.objects.create(
+            name="Contoso Model", organization=other_organization
+        )
+
+        # Shared reference data: threat_model NULL, every tenant reads it.
+        cls.global_framework = StandardFramework.objects.create(
+            slug="soc2", name="SOC 2", version="2017", issuer="AICPA"
+        )
+        cls.global_requirement = StandardRequirement.objects.create(
+            framework=cls.global_framework, section_code="CC1.1", description=""
+        )
+        # Another tenant's internal standard, and a requirement on it.
+        cls.internal_framework = StandardFramework.objects.create(
+            slug="contoso-internal",
+            name="Contoso Internal",
+            version="1",
+            issuer="Contoso",
+            threat_model=cls.other_model,
+        )
+        cls.internal_requirement = StandardRequirement.objects.create(
+            framework=cls.internal_framework, section_code="X.1", description=""
+        )
+
+    def setUp(self):
+        self.client = APIClient()
+        token = str(RefreshToken.for_user(self.user).access_token)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_framework_list_hides_other_tenants_internal_standards(self):
+        response = self.client.get("/api/frameworks/")
+        self.assertEqual(response.status_code, 200)
+        names = {framework["name"] for framework in response.data}
+        self.assertIn("SOC 2", names)
+        self.assertNotIn("Contoso Internal", names)
+
+    def test_framework_detail_hides_other_tenants_internal_standards(self):
+        response = self.client.get(f"/api/frameworks/{self.internal_framework.id}/")
+        self.assertEqual(response.status_code, 404)
+
+    def test_requirement_list_hides_other_tenants_internal_requirements(self):
+        response = self.client.get("/api/requirements/")
+        self.assertEqual(response.status_code, 200)
+        sections = {requirement["section_code"] for requirement in response.data}
+        self.assertIn("CC1.1", sections)
+        self.assertNotIn("X.1", sections)
