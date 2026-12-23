@@ -118,8 +118,8 @@ export function CatalogPackCard({
         </p>
       )}
 
-      <div className="flex items-center justify-between pt-2 border-t">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Button
             size="sm"
             variant="ghost"
@@ -146,7 +146,7 @@ export function CatalogPackCard({
             </Button>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           {pack.isImported ? (
             <>
               {updateAvailable && (
