@@ -13,6 +13,8 @@ services:
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      PRECOGLY_ORG_NAME: ${PRECOGLY_ORG_NAME:-}
+      PRECOGLY_FIRST_ADMIN_EMAIL: ${PRECOGLY_FIRST_ADMIN_EMAIL:-}
 
   frontend:
     build:

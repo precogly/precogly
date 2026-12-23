@@ -8,6 +8,22 @@ cp .env.example .env
 
 For local development, Precogly works out of the box without a `.env` file — sensible defaults are built into the Docker Compose configuration. The `.env` file is only needed when you want to override defaults or deploy to production.
 
+## Release install
+
+Set `SECRET_KEY` to a long random value and `POSTGRES_PASSWORD` to a strong,
+unique password in the downloaded `.env` before the first start. If your password
+contains dollar signs, wrap it in single quotes in `.env` to keep it literal.
+
+Set `PRECOGLY_ORG_NAME` to your organization's name and `PRECOGLY_FIRST_ADMIN_EMAIL`
+to the first Admin's email. The first start creates both and prints a one-time
+link for the Admin's password (see [Install a release](installation.md#install-a-release)).
+Changing them later has no effect.
+
+The release Compose file uses port 80 on loopback. To use another port, set
+`PRECOGLY_PORT` and update `FRONTEND_URL` to match, for example
+`PRECOGLY_PORT=8080` and `FRONTEND_URL=http://localhost:8080`. For a public
+deployment, use the [production settings](#production-deployment) behind HTTPS.
+
 ## Environment Variables
 
 The values below reflect what `.env.example` provides for local development.
@@ -110,7 +126,12 @@ FRONTEND_URL=https://yourdomain.com
 DJANGO_SETTINGS_MODULE=config.settings.production
 MCP_RESOURCE_URL=https://yourdomain.com/mcp
 MCP_ISSUER_URL=https://yourdomain.com
+PRECOGLY_ORG_NAME=Your Company
+PRECOGLY_FIRST_ADMIN_EMAIL=admin@yourdomain.com
 ```
+
+The last two create the organization and first Admin on the first start; the
+backend logs print a one-time link for the Admin's password.
 
 Without the two `MCP_` variables, the [MCP endpoint](../guides/mcp.md) keeps its `localhost` defaults and every client fails to sign in.
 

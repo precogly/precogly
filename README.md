@@ -17,15 +17,7 @@
 
 ### Quick Start
 
-Requires Docker with the Compose plugin. On macOS and Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Homebrew's `docker` package does not include Compose). Check with `docker compose version`.
-
-```bash
-  git clone --branch v0.5.0 https://github.com/precogly/precogly.git
-  cd precogly
-  docker compose up --build
-```
-
-Open http://localhost:5173 and log in with admin@precogly.dev / admin123. Two further demo accounts are seeded so roles and multi-tenancy can be exercised locally; the seed prints all three when it finishes.
+Follow the [release installation guide](https://precogly.github.io/precogly/getting-started/installation/#install-a-release) to start Precogly with Docker Compose. The guide also covers [running from source](https://precogly.github.io/precogly/getting-started/installation/#run-from-source) with demo data.
 
 ### Documentation
 
