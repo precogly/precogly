@@ -1,0 +1,42 @@
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-precogly}
+      POSTGRES_USER: ${POSTGRES_USER:-precogly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 250ms
+
+  backend:
+    image: ghcr.io/precogly/precogly-backend:0.5.0 # x-release-please-version
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.release
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-precogly}
+      POSTGRES_USER: ${POSTGRES_USER:-precogly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      PRECOGLY_ORG_NAME: ${PRECOGLY_ORG_NAME:?set PRECOGLY_ORG_NAME in .env}
+      PRECOGLY_FIRST_ADMIN_EMAIL: ${PRECOGLY_FIRST_ADMIN_EMAIL:?set PRECOGLY_FIRST_ADMIN_EMAIL in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: ghcr.io/precogly/precogly-frontend:0.5.0 # x-release-please-version
+    ports:
+      - "127.0.0.1:${PRECOGLY_PORT:-80}:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

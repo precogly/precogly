@@ -29,6 +29,10 @@
           "type": "generic",
           "path": "backend/config/settings/base.py",
           "glob": false
+        },
+        {
+          "type": "generic",
+          "path": "docker-compose.release.yml"
         }
       ]
     }

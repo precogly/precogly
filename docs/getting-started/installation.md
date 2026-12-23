@@ -1,8 +1,60 @@
 # Installation
 
-Precogly runs as a set of Docker containers — a React frontend, a Django backend, a PostgreSQL database, and a development-only AI model forwarder. This guide walks you through getting everything running locally.
+Precogly runs in Docker with a React frontend, a Django backend, and a PostgreSQL database.
 
-## Prerequisites
+## Install a release
+
+With Docker and the Compose plugin installed, open a new directory and download
+both files from the same release:
+
+```bash
+curl -fLO https://github.com/precogly/precogly/releases/download/v0.6.0/docker-compose.yml
+curl -fLO https://github.com/precogly/precogly/releases/download/v0.6.0/.env.example
+cp .env.example .env
+# Edit .env: set SECRET_KEY, POSTGRES_PASSWORD, PRECOGLY_ORG_NAME and
+# PRECOGLY_FIRST_ADMIN_EMAIL before starting.
+docker compose up -d
+```
+
+Use the tag of a [release with install files](https://github.com/precogly/precogly/releases).
+See [release configuration](configuration.md#release-install) for the required values.
+
+The first start creates your organization and its first Admin from those two
+settings, then prints a one-time link where the Admin sets a password:
+
+```bash
+docker compose logs backend | grep "one-time link"
+```
+
+Open the link, set the password, and sign in at [http://localhost](http://localhost).
+The link works once and expires after 3 days. If it expires, print a new one:
+
+```bash
+docker compose exec backend python manage.py issue_setup_link admin@example.com
+```
+
+Setup runs only while the database has no organization, so nobody can claim the
+server again after the first start.
+
+### Upgrade a release install
+
+From the same install directory, download the new release's `docker-compose.yml`
+over the existing file. Keep your `.env` and use the same Compose project so it
+continues using the same Postgres volume. Then run:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+The backend applies migrations on startup.
+
+!!! note "Upgrading from 0.5"
+    v0.6.0 does not migrate data from v0.5. Install it with a fresh database.
+
+## Run from source
+
+### Prerequisites
 
 You need the following installed on your machine:
 
@@ -18,17 +70,12 @@ You need the following installed on your machine:
 !!! warning "Homebrew on macOS"
     `brew install docker` installs only the command-line tool. It does not include Compose or a container engine, so `docker compose` will not work. Install Docker Desktop instead, or see [Unknown flag: --build](#unknown-flag-build) below for a Homebrew-only setup.
 
-## Quick Start
-
 ### 1. Clone the repository
 
 ```bash
-git clone --branch v0.5.0 https://github.com/precogly/precogly.git
+git clone https://github.com/precogly/precogly.git
 cd precogly
 ```
-
-!!! tip "Latest stable release"
-    The `--branch v0.5.0` flag checks out the latest stable release. To use the development branch instead, omit it and clone `main`.
 
 ### 2. Start the application
 

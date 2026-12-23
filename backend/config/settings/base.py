@@ -460,6 +460,10 @@ DEFAULT_FROM_EMAIL = "noreply@precogly.dev"
 # Frontend URL for password reset links
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
 
+# First-run install: `manage.py setup` creates this organization and its first Admin.
+PRECOGLY_ORG_NAME = env("PRECOGLY_ORG_NAME", default="")
+PRECOGLY_FIRST_ADMIN_EMAIL = env("PRECOGLY_FIRST_ADMIN_EMAIL", default="")
+
 
 # AI threat suggestions
 #
