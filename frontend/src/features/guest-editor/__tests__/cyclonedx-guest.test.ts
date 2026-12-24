@@ -821,3 +821,55 @@ describeWithBackend('files from the earlier guest editor', () => {
     expect(reopened.nodes.find((node) => node.id === 'process-web')?.position).toEqual({ x: 80, y: 100 })
   })
 })
+
+describeWithBackend('prototype-key collisions', () => {
+  it('ignores Object.prototype keys in abstract threat, data store type, sensitivity, and criticality lookups', () => {
+    const doc = {
+      specFormat: 'CycloneDX',
+      specVersion: '2.0',
+      metadata: {
+        component: {
+          name: 'Proto Test',
+          properties: [{ name: 'precogly:criticality', value: 'toString' }],
+        },
+      },
+      blueprints: [
+        {
+          'bom-ref': 'bp-1',
+          name: 'Main',
+          dataStores: [
+            {
+              'bom-ref': 'ds-1',
+              name: 'DB',
+              type: { name: 'unspecified' },
+              properties: [
+                { name: 'precogly:data-store-type', value: 'constructor' },
+                { name: 'precogly:data-sensitivity', value: 'toString' },
+              ],
+            },
+          ],
+        },
+      ],
+      threats: {
+        scenarios: [
+          {
+            'bom-ref': 'sc-1',
+            name: 'Proto scenario',
+            threats: ['toString'],
+            riskScore: { level: 'high' },
+          },
+        ],
+      },
+    }
+
+    const loaded = deserializeCycloneDxToGuest(JSON.stringify(doc))
+    expect(loaded.systemContext.systemInfo.criticality).toBe('medium')
+    expect(loaded.threats.map((threat) => threat.name)).toEqual(['Proto scenario'])
+    expect(loaded.warnings.some((w) => w.includes("'toString'") && w.includes('not declared'))).toBe(true)
+
+    const saved = buildGuestDocument({ ...loaded, title: loaded.title })
+    const exportedStore = saved.document.blueprints?.[0]?.dataStores?.[0]
+    expect(exportedStore?.type).toBeDefined()
+    expect(typeof exportedStore?.type).not.toBe('function')
+  })
+})
