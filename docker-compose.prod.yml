@@ -1,4 +1,10 @@
 services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PRECOGLY_OWNER_PASSWORD: ${PRECOGLY_OWNER_PASSWORD:?Set PRECOGLY_OWNER_PASSWORD}
+      PRECOGLY_APP_PASSWORD: ${PRECOGLY_APP_PASSWORD:?Set PRECOGLY_APP_PASSWORD}
+
   backend:
     build:
       # No context here: compose merges `build` key by key, so the base file's

@@ -5,12 +5,15 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-precogly}
       POSTGRES_USER: ${POSTGRES_USER:-precogly}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-precogly_dev_password}
+      PRECOGLY_OWNER_PASSWORD: ${PRECOGLY_OWNER_PASSWORD:-owner_dev_password}
+      PRECOGLY_APP_PASSWORD: ${PRECOGLY_APP_PASSWORD:-app_dev_password}
     ports:
       - "5432:5432"
     volumes:
+      - ./docker/postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-precogly} -d ${POSTGRES_DB:-precogly}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-precogly} -d ${POSTGRES_DB:-precogly}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -47,6 +50,8 @@ services:
       - path: .env
         required: false
     environment:
+      # The root env_file may contain the migration password.
+      PRECOGLY_OWNER_PASSWORD: ""
       DATABASE_URL: postgres://${POSTGRES_USER:-precogly}:${POSTGRES_PASSWORD:-precogly_dev_password}@db:5432/${POSTGRES_DB:-precogly}
       DJANGO_SETTINGS_MODULE: config.settings.development
       ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,backend
