@@ -673,8 +673,49 @@ describeWithBackend('deletion rule', () => {
 })
 
 // ---------------------------------------------------------------------------
-// 8. Lenient import
+// 8. Generated layouts and lenient import
 // ---------------------------------------------------------------------------
+
+describe('flow handles on import without a visualization', () => {
+  function importFlows(...pairs: [string, string][]) {
+    const document: CycloneDxDocument = {
+      specFormat: 'CycloneDX',
+      specVersion: '2.0',
+      serialNumber: 'urn:uuid:11111111-2222-4333-8444-555555555555',
+      version: 1,
+      blueprints: [{
+        name: 'Flow directions',
+        modelTypes: ['data-flow'],
+        // The three-column grid puts B to the right of A and D below A.
+        assets: ['A', 'B', 'C', 'D'].map((name) => ({ 'bom-ref': name, name, type: 'process' })),
+        flows: pairs.map(([source, destination], index) => ({
+          'bom-ref': `f${index}`, name: `Flow ${index}`, type: 'data', source, destination,
+        })),
+      }],
+    }
+    return deserializeCycloneDxToGuest(JSON.stringify(document)).edges
+  }
+
+  it.each([
+    ['A', 'B', 'right-source', 'left-target'],
+    ['B', 'A', 'left-source', 'right-target'],
+    ['A', 'D', 'bottom-source', 'top-target'],
+    ['D', 'A', 'top-source', 'bottom-target'],
+  ])('selects facing handles for %s to %s', (source, destination, sourceHandle, targetHandle) => {
+    expect(importFlows([source, destination])).toMatchObject([{ sourceHandle, targetHandle }])
+  })
+
+  // D is below and left of B, so reversing the second flow also reverses its vertical handles.
+  it.each([
+    ['B', 'D', 'bottom-source', 'top-target'],
+    ['D', 'B', 'top-source', 'bottom-target'],
+  ])('uses the other axis for %s to %s after B to D', (source, destination, sourceHandle, targetHandle) => {
+    expect(importFlows(['B', 'D'], [source, destination])).toMatchObject([
+      { sourceHandle: 'left-source', targetHandle: 'right-target' },
+      { sourceHandle, targetHandle },
+    ])
+  })
+})
 
 describeWithBackend('lenient import', () => {
   it('lays out a third-party file without a visualization and keeps custom types for the file', () => {
