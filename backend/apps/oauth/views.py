@@ -26,6 +26,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit.events import (
+    AuthenticationActivity,
+    EventClass,
+    EventCode,
+    Status,
+    emit,
+)
 from apps.oauth.permissions import SignedInInBrowser
 from apps.oauth.serializers import (
     AuthorizationRequestSerializer,
@@ -198,10 +205,22 @@ class DecisionView(AuthorizationRequestMixin, APIView):
         except OAuthToolkitError:
             raise NotFound from None
 
-        if allow and not request.user.check_password(
-            decision.validated_data["password"]
-        ):
-            raise ValidationError({"password": "That password is incorrect."})
+        if allow:
+            # An attacker with a stolen session can guess the password here, so
+            # each check is logged as a logon. A failure counts toward
+            # brute-force detection, and a success after a run of failures is
+            # what marks the guessing as having worked.
+            correct = request.user.check_password(decision.validated_data["password"])
+            emit(
+                request,
+                EventClass.AUTHENTICATION,
+                AuthenticationActivity.LOGON,
+                Status.SUCCESS if correct else Status.FAILURE,
+                event_code=EventCode.OAUTH_CONSENT_VERIFY,
+                user=request.user,
+            )
+            if not correct:
+                raise ValidationError({"password": "That password is incorrect."})
 
         # The user approved this client, so revoke its earlier tokens and grants:
         # the code issued below becomes its only access. Must stay above
