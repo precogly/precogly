@@ -530,7 +530,7 @@ function dataStoreTypeForFile(data: JsonObject, entry: JsonObject): { type: Cycl
     if (isObject(entry.__customType)) return { type: keptTypeValue(deepClone(entry.__customType as JsonObject)), ownValue: undefined }
     return { type: customType('unspecified'), ownValue: undefined }
   }
-  const spec = DATA_STORE_TYPE_TO_SPEC[raw.toLowerCase()]
+  const spec = Object.hasOwn(DATA_STORE_TYPE_TO_SPEC, raw.toLowerCase()) ? DATA_STORE_TYPE_TO_SPEC[raw.toLowerCase()] : undefined
   if (spec) return { type: spec, ownValue: raw }
   return { type: customType(raw), ownValue: undefined }
 }
@@ -816,7 +816,7 @@ function buildAbstractThreats(
   for (const ref of ordered) {
     const realizing = realizedBy.get(ref)!
     const first = realizing[0]
-    const keptEntry = kept.abstractThreats[ref]
+    const keptEntry = Object.hasOwn(kept.abstractThreats, ref) ? kept.abstractThreats[ref] : undefined
     const isCustom = !keptEntry || ref.startsWith('threat-custom-')
     const entry: CycloneDxThreat = keptEntry ? (deepClone(keptEntry) as CycloneDxThreat) : { 'bom-ref': ref, name: first.name }
     entry['bom-ref'] = ref
@@ -1610,7 +1610,7 @@ class Importer {
         const own = asString(properties.get('precogly:data-store-type'))
         const spec = typeName(entry.type)
         if (own) data.dataStoreType = own
-        else if ((DATA_STORE_TYPES as readonly string[]).includes(spec)) data.dataStoreType = SPEC_TO_DATA_STORE_TYPE[spec] ?? spec
+        else if ((DATA_STORE_TYPES as readonly string[]).includes(spec)) data.dataStoreType = Object.hasOwn(SPEC_TO_DATA_STORE_TYPE, spec) ? SPEC_TO_DATA_STORE_TYPE[spec] : spec
         else {
           applyCanvasValue(data, 'dataStoreType', undefined, undefined)
           if (spec && spec !== 'unspecified') extra.__customType = isObject(entry.type) ? deepClone(entry.type) : { name: spec }
@@ -1619,7 +1619,7 @@ class Importer {
       // The canvas nodes draw the three editor levels; any other value the
       // file carries stays with the entry and is written back as it came.
       const sensitivity = asString(assetProperties.get('precogly:data-sensitivity'))
-      if (sensitivity && sensitivity in DATA_SENSITIVITY_CONFIG) data.dataSensitivity = sensitivity
+      if (sensitivity && Object.hasOwn(DATA_SENSITIVITY_CONFIG, sensitivity)) data.dataSensitivity = sensitivity
       else if (sensitivity) extra.__dataSensitivity = sensitivity
       if (ref) {
         this.nodeTypeByRef.set(ref, node.type)
@@ -2019,7 +2019,7 @@ class Importer {
       const ref = asString(scenario['bom-ref'])
       const label = entryLabel(scenario, `scenario ${position}`)
       const abstractRefs = stringList(scenario.threats)
-      const abstract = abstractRefs.length > 0 ? this.kept.abstractThreats[abstractRefs[0]] : undefined
+      const abstract = abstractRefs.length > 0 && Object.hasOwn(this.kept.abstractThreats, abstractRefs[0]) ? this.kept.abstractThreats[abstractRefs[0]] : undefined
       if (abstractRefs.length > 0 && !abstract) {
         this.warn(`Scenario '${label}': threat '${abstractRefs[0]}' is not declared in the file; shown as a custom threat.`)
       }
@@ -2221,7 +2221,7 @@ class Importer {
   readCriticality(): GuestSystemContext['systemInfo']['criticality'] {
     const properties = readProperties(this.kept.metadataComponent?.properties, PROPERTY_OWNER.SYSTEM)
     const raw = asString(properties.get('precogly:criticality'))
-    return SPEC_TO_CRITICALITY[raw] ?? 'medium'
+    return Object.hasOwn(SPEC_TO_CRITICALITY, raw) ? SPEC_TO_CRITICALITY[raw] : 'medium'
   }
 }
 
