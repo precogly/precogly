@@ -5,15 +5,23 @@ services:
       PRECOGLY_OWNER_PASSWORD: ${PRECOGLY_OWNER_PASSWORD:?Set PRECOGLY_OWNER_PASSWORD}
       PRECOGLY_APP_PASSWORD: ${PRECOGLY_APP_PASSWORD:?Set PRECOGLY_APP_PASSWORD}
 
+  migrate:
+    build:
+      target: prod
+    volumes: !reset []
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      SECRET_KEY: ${SECRET_KEY}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
+
   backend:
     build:
       # No context here: compose merges `build` key by key, so the base file's
       # `context: .` and `dockerfile:` carry over and only the target differs.
       target: prod
-    volumes: []
+    volumes: !reset []
     ports: []
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-precogly}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-precogly}
       DJANGO_SETTINGS_MODULE: config.settings.production
       SECRET_KEY: ${SECRET_KEY}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
