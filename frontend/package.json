@@ -10,6 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@d2lang/d2": "^0.5.0",
     "@dnd-kit/helpers": "^0.5.3",
     "@dnd-kit/react": "^0.5.3",
     "@radix-ui/react-alert-dialog": "^1.2.1",
@@ -34,6 +35,8 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "cytoscape": "^3.35.1",
+    "cytoscape-fcose": "^2.2.0",
     "date-fns": "^4.4.0",
     "docx": "^9.16.0",
     "html-to-image": "^1.11.13",

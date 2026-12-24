@@ -16,7 +16,7 @@ interface BoundingBox {
 // -----------------------------------------------------------------------------
 // 1. Recursive Helper: Get True Absolute Position
 // -----------------------------------------------------------------------------
-function getAbsolutePosition(
+export function getAbsolutePosition(
   node: DiagramNode,
   nodesMap: Map<string, DiagramNode>
 ): { x: number; y: number } {

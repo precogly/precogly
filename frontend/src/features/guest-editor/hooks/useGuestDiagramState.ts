@@ -23,6 +23,8 @@ interface UseGuestDiagramStateReturn {
   onEdgesChange: (changes: EdgeChange<DiagramEdge>[]) => void
   undo: () => void
   redo: () => void
+  /** Store the current state for undo, before a change made through setNodes or setEdges. */
+  recordHistory: () => void
   canUndo: boolean
   canRedo: boolean
   hasUnsavedChanges: boolean
@@ -113,6 +115,10 @@ export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagr
     [pushToHistory]
   )
 
+  const recordHistory = useCallback(() => {
+    pushToHistory({ nodes: nodesRef.current, edges: edgesRef.current })
+  }, [pushToHistory])
+
   const undo = useCallback(() => {
     const previousState = undoFromHistory({ nodes: nodesRef.current, edges: edgesRef.current })
     if (previousState) {
@@ -166,6 +172,7 @@ export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagr
     canUndo: canUndo(),
     redo,
     canRedo: canRedo(),
+    recordHistory,
     hasUnsavedChanges,
     markSaved,
     loadFromFile,

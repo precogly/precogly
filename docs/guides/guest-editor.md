@@ -32,7 +32,7 @@ each item in the side panel: zones have a type and an optional trust level, flow
 type and an authentication list, and boundaries have a type and crossing requirements,
 with the same Advanced sections as the signed-in editor.
 
-The notation selector switches between **DFD3** and **Yourdon** shapes. The model's
+**Layout > Notation** switches between **DFD3** and **Yourdon** shapes. The model's
 notation is retained when you save and reopen the CycloneDX file.
 
 See [DFD Editor](../concepts/dfd-editor.md) for the shared canvas concepts and keyboard

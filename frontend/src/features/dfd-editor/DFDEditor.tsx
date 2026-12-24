@@ -18,19 +18,10 @@ import { Save, Clock, Loader2, Pencil, Trash2, ShieldAlert, Info, Undo2, Redo2, 
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuLabel,
   DropdownMenuShortcut,
@@ -74,17 +65,20 @@ import { TemplateBrowser } from './components/TemplateBrowser'
 import { GenerateDFDDialog } from '@/features/ai/components/GenerateDFDDialog'
 import { useDfdAiAvailability } from '@/features/ai/api/generate-dfd'
 import { ExportImageDialog } from './components/ExportImageDialog'
+import { LayoutMenu } from './components/LayoutMenu'
 import { CanvasOverlays } from './components/CanvasOverlays'
 import { DFDNotationProvider } from './context/DFDNotationContext'
 import { useDiagramState } from './hooks/useDiagramState'
 import { useParentRelationships } from './hooks/useParentRelationships'
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
+import { useLayoutActions } from './hooks/useLayoutActions'
 import { useConnectionMode } from './hooks/useConnectionMode'
 import { useBoundaryMode } from './hooks/useBoundaryMode'
 import type { DiagramNode, DiagramEdge, DataFlowEdge, TrustBoundaryEdge } from './types'
 import { nodeSupportsComponentThreats } from './types/diagram'
 import { useCreateNode, useHandleDrop } from './hooks/useCreateNode'
 import { type DFDNotationStyle, NOTATION_NODE_SIZES } from './types/notation'
+import { AUTO_LAYOUT_SHORTCUTS } from './lib/auto-layout'
 import { exportDiagramImage, type ExportImageOptions } from './lib/export-diagram-image'
 import { threatLevel, targetCanvasId } from './types/threat-analysis'
 import { isActiveThreat } from '@/types/triage'
@@ -142,6 +136,7 @@ function DFDEditorContent() {
     redo,
     canUndo,
     canRedo,
+    recordHistory,
     hasUnsavedChanges,
     lastSaved,
   } = useDiagramState({
@@ -529,6 +524,8 @@ function DFDEditorContent() {
     await saveNow(notationStyle)
   }, [saveNow, notationStyle])
 
+  const layoutActions = useLayoutActions({ setNodes, setEdges, recordHistory })
+
   // Keyboard shortcuts
   useKeyboardShortcuts({
     onSave: handleKeyboardSave,
@@ -538,6 +535,7 @@ function DFDEditorContent() {
     onStartEdgeEditing: startEdgeEditing,
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
+    onAutoLayout: layoutActions.autoLayout,
     canvasVisible: viewMode === '2d',
   })
 
@@ -748,21 +746,6 @@ function DFDEditorContent() {
             </Tooltip>
           </div>
 
-          <div className="hidden xl:block">
-            <Select
-              value={notationStyle}
-              onValueChange={(value) => handleNotationChange(value as DFDNotationStyle)}
-            >
-              <SelectTrigger className="h-8 w-[140px] text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="dfd3">DFD3</SelectItem>
-                <SelectItem value="yourdon">Yourdon</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
           {/* Flow type filter: untick a type and its flows are not drawn; nothing is deleted */}
           <div className="hidden xl:block">
             <DropdownMenu>
@@ -802,6 +785,13 @@ function DFDEditorContent() {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+
+          <LayoutMenu
+            nodes={nodes}
+            actions={viewMode === '2d' ? layoutActions : null}
+            notationStyle={notationStyle}
+            onNotationChange={handleNotationChange}
+          />
 
           <div className="hidden xl:block">
             <Tooltip>
@@ -887,12 +877,6 @@ function DFDEditorContent() {
                 Redo
                 <DropdownMenuShortcut>⇧⌘Z</DropdownMenuShortcut>
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs text-muted-foreground">Notation</DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={notationStyle} onValueChange={(value) => handleNotationChange(value as DFDNotationStyle)}>
-                <DropdownMenuRadioItem value="dfd3">DFD3</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="yourdon">Yourdon</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
               <DropdownMenuLabel className="text-xs text-muted-foreground">Show flows</DropdownMenuLabel>
               {FLOW_TYPES.map((entry) => (
@@ -1198,6 +1182,7 @@ function DFDEditorContent() {
               ['Ctrl/Cmd + D', 'Duplicate selected nodes'],
               ['Delete / Backspace', 'Delete selected nodes or edges'],
               ['Escape', 'Deselect and cancel the active interaction'],
+              ...AUTO_LAYOUT_SHORTCUTS,
             ].map(([shortcut, description]) => (
               <div key={shortcut} className="flex items-center justify-between gap-4 px-3 py-2 text-sm">
                 <kbd className="rounded border bg-muted px-2 py-1 font-mono text-xs whitespace-nowrap">{shortcut}</kbd>
