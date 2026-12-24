@@ -31,8 +31,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - run: docker compose up -d db
-      - run: docker compose run --rm backend python -m pytest
+      - run: docker compose up -d --wait db
+      # Neither application role needs CREATEDB. Provision only the disposable test DB.
+      - run: docker compose exec -T db createdb -U precogly -O precogly_owner test_precogly
+      - run: docker compose run --rm -e PRECOGLY_APP_PASSWORD=app_dev_password migrate python -m pytest --reuse-db
 
   # The MCP package's own gates. Separate from `backend` because these tests
   # import no Django — they run the tools against a stub reader — and because
@@ -64,7 +66,7 @@ jobs:
       - run: cd frontend && npx tsc -b
       - run: cd frontend && npx vitest run
 
-  # Browser tests against the compose stack. The backend container migrates and
+  # Browser tests against the compose stack. The migration service runs before the backend
   # seeds on start, so the signed-in project (frontend/e2e/global-setup.ts) can
   # log in with the demo account; the guest project needs only the frontend.
   e2e:
@@ -80,7 +82,7 @@ jobs:
       # global-setup waits for both services, up to three minutes.
       - run: cd frontend && npx playwright test
       - if: failure()
-        run: docker compose logs backend frontend
+        run: docker compose logs migrate backend frontend
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

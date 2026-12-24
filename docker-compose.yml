@@ -5,12 +5,15 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-precogly}
       POSTGRES_USER: ${POSTGRES_USER:-precogly}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-precogly_dev_password}
+      PRECOGLY_OWNER_PASSWORD: ${PRECOGLY_OWNER_PASSWORD:-owner_dev_password}
+      PRECOGLY_APP_PASSWORD: ${PRECOGLY_APP_PASSWORD:-app_dev_password}
     ports:
       - "5432:5432"
     volumes:
+      - ./docker/postgres/roles.sql:/docker-entrypoint-initdb.d/roles.sql:ro
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-precogly} -d ${POSTGRES_DB:-precogly}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-precogly} -d ${POSTGRES_DB:-precogly}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -24,13 +27,13 @@ services:
       start_interval: 250ms
 
   backend:
-    build:
+    build: &backend-build
       # The repository root, because the uv workspace's lock and its `mcp` member
       # both sit above `backend/`. See the note at the top of backend/Dockerfile.
       context: .
       dockerfile: backend/Dockerfile
       target: dev
-    volumes:
+    volumes: &backend-volumes
       - ./backend:/app/backend
       # settings.LIBRARIES_PATH defaults here. It holds the three bundled demo packs;
       # the mount keeps edits to them live. The full packs come from the pack catalog.
@@ -47,13 +50,29 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-precogly}:${POSTGRES_PASSWORD:-precogly_dev_password}@db:5432/${POSTGRES_DB:-precogly}
+      # Keep administrator and migration credentials out of the web process.
+      POSTGRES_PASSWORD: ""
+      PRECOGLY_OWNER_PASSWORD: ""
+      DATABASE_URL: postgres://precogly_app@db:5432/${POSTGRES_DB:-precogly}
+      PGPASSWORD: ${PRECOGLY_APP_PASSWORD:-app_dev_password}
       DJANGO_SETTINGS_MODULE: config.settings.development
       ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,backend
       # cryptography 50 bundles an OpenSSL that probes ARM CPU features at import.
       # On recent Apple Silicon the Docker VM advertises SME/SVE but faults on
       # them, so the backend dies with "Illegal instruction" (exit 132). Turning
       # off OpenSSL's ARM probing avoids those code paths. No effect on x86.
+      OPENSSL_armcap: "0"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    build: *backend-build
+    volumes: *backend-volumes
+    command: sh -ec "python manage.py migrate --noinput && python manage.py grant_app_access"
+    environment:
+      DATABASE_URL: postgres://precogly_owner@db:5432/${POSTGRES_DB:-precogly}
+      PGPASSWORD: ${PRECOGLY_OWNER_PASSWORD:-owner_dev_password}
       OPENSSL_armcap: "0"
     depends_on:
       db:

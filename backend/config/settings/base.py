@@ -112,7 +112,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": env.db(
         "DATABASE_URL",
-        default="postgres://precogly:precogly_dev_password@localhost:5432/precogly",
+        default="postgres://precogly_app:app_dev_password@localhost:5432/precogly",
     )
 }
 
