@@ -52,6 +52,7 @@ class ResolvedConfig:
     base_url: str
     model: str
     api_key: str = ""
+    custom_headers: str = ""
     request_timeout: int = 60
     # The id of the :class:`~apps.ai.models.AIProviderConfig` this snapshot came
     # from, or ``None`` for the operator-wide settings fallback. Carried so usage

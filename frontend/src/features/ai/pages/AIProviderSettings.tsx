@@ -42,6 +42,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Plus, Pencil, Trash2, Loader2, Plug, Star } from 'lucide-react'
@@ -52,6 +53,7 @@ interface ProviderForm {
   name: string
   baseUrl: string
   model: string
+  customHeaders: string
   requestTimeout: string
   apiKey: string
   isDefault: boolean
@@ -62,6 +64,7 @@ const EMPTY_FORM: ProviderForm = {
   name: '',
   baseUrl: 'http://localhost:1234/v1',
   model: '',
+  customHeaders: '',
   requestTimeout: '60',
   apiKey: '',
   isDefault: false,
@@ -104,6 +107,7 @@ export function AIProviderSettings() {
       name: config.name,
       baseUrl: config.baseUrl,
       model: config.model,
+      customHeaders: config.customHeaders,
       requestTimeout: String(config.requestTimeout),
       apiKey: '',
       isDefault: config.isDefault,
@@ -130,6 +134,7 @@ export function AIProviderSettings() {
             name: form.name,
             baseUrl: form.baseUrl,
             model: form.model,
+            customHeaders: form.customHeaders,
             requestTimeout: Number.isFinite(timeout) ? timeout : undefined,
             // Empty string is dropped server-side as "keep existing key".
             apiKey: form.apiKey,
@@ -152,6 +157,7 @@ export function AIProviderSettings() {
           name: form.name,
           baseUrl: form.baseUrl,
           model: form.model,
+          customHeaders: form.customHeaders,
           requestTimeout: Number.isFinite(timeout) ? timeout : undefined,
           apiKey: form.apiKey || undefined,
           isDefault: form.isDefault,
@@ -362,6 +368,20 @@ export function AIProviderSettings() {
                       : 'Optional — local servers usually need none'
                   }
                 />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="provider-headers">Custom headers</Label>
+                <Textarea
+                  id="provider-headers"
+                  value={form.customHeaders}
+                  onChange={(e) => setForm({ ...form, customHeaders: e.target.value })}
+                  placeholder="PROJECT-ID: my-project"
+                  rows={2}
+                />
+                <p className="text-sm text-muted-foreground">
+                  One "Name: value" per line. Not for secrets: members of this
+                  organization can read them.
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="provider-timeout">Request timeout (seconds)</Label>

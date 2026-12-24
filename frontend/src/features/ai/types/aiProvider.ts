@@ -18,6 +18,7 @@ export interface AIProviderConfig {
   providerType: AIProviderType
   baseUrl: string
   model: string
+  customHeaders: string
   requestTimeout: number
   isDefault: boolean
   enabled: boolean
@@ -33,6 +34,7 @@ export interface CreateAIProviderInput {
   providerType?: AIProviderType
   baseUrl: string
   model: string
+  customHeaders?: string
   requestTimeout?: number
   // Omit or send blank to store no key (typical for local servers).
   apiKey?: string
@@ -44,6 +46,7 @@ export interface UpdateAIProviderInput {
   name?: string
   baseUrl?: string
   model?: string
+  customHeaders?: string
   requestTimeout?: number
   // Blank/omitted means "keep the stored key"; a value replaces it.
   apiKey?: string
