@@ -124,6 +124,37 @@ test.describe('threat analysis screen', () => {
     await page.getByRole('button', { name: 'Cancel' }).last().click()
   })
 
+  test('several library threats are added at once, and one that fails stays selected', async ({ page }) => {
+    await openThreatAnalysis(page)
+    await page.locator('[data-tree-key^="zone-"]').first().click()
+    await expect(page.getByTestId('selection-label')).toContainText('(zone)')
+    await page.getByRole('button', { name: 'Add', exact: true }).nth(1).click()
+
+    const dialog = page.getByRole('dialog', { name: 'Add threat' })
+    const checkboxes = dialog.locator('label').getByRole('checkbox')
+    await checkboxes.nth(0).click()
+    await checkboxes.nth(1).click()
+    const selected = dialog.getByTestId('selected-threats').locator('label')
+    await expect(selected).toHaveCount(2)
+    const names = await selected.allTextContents()
+
+    let posts = 0
+    await page.route('**/api/threats/', (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      posts += 1
+      return posts === 2 ? route.fulfill({ status: 400, json: {} }) : route.continue()
+    })
+    await dialog.getByRole('button', { name: 'Add 2 threats' }).click()
+    await expect(selected).toHaveText([names[1]])
+
+    await dialog.getByRole('button', { name: 'Add threat', exact: true }).click()
+    await expect(dialog).toBeHidden()
+    expect(posts).toBe(3)
+    for (const name of names) {
+      await expect(page.locator('[data-threat-number]', { hasText: name }).last()).toBeVisible()
+    }
+  })
+
   test('a zone is selectable and holds its own threats', async ({ page }) => {
     await openThreatAnalysis(page)
     const zoneRow = page.locator('[data-tree-key^="zone-"]').first()

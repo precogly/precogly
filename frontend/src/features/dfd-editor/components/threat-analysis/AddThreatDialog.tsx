@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from 'react'
 import { Plus, Search, FileText, Library, Info, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -50,6 +52,12 @@ import { useHasBusinessObjectives } from './useHasBusinessObjectives'
 import { ActorPicker } from './ActorPicker'
 import { NO_ACTOR, type ActorValue } from './actor-utils'
 
+interface SelectedThreat {
+  id: number
+  name: string
+  level: RatingLevel
+}
+
 interface AddThreatDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -82,8 +90,8 @@ export function AddThreatDialog({
 }: AddThreatDialogProps) {
   const [activeTab, setActiveTab] = useState<'library' | 'custom'>('library')
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedThreatId, setSelectedThreatId] = useState<number | null>(null)
-  const [selectedLevel, setSelectedLevel] = useState<RatingLevel>('medium')
+  const [selectedThreats, setSelectedThreats] = useState<SelectedThreat[]>([])
+  const [isAddingFromLibrary, setIsAddingFromLibrary] = useState(false)
 
   // Shared by both tabs
   const [targets, setTargets] = useState<TargetRef[]>(initialTargets)
@@ -158,19 +166,25 @@ export function AddThreatDialog({
       matchesQuery(suggestion.threatName, suggestion.threatDescription, suggestion.taxonomy)
     ) ?? []
 
-  const selectedThreatName = showRanked
-    ? suggest.data?.suggestions.find((suggestion) => suggestion.threatLibrary === selectedThreatId)?.threatName
-    : threatLibrary?.find((threat) => threat.id === selectedThreatId)?.name
+  const selectedThreatIds = selectedThreats.map((selected) => selected.id)
+
+  const toggleThreat = (threat: SelectedThreat) => {
+    setSelectedThreats(
+      selectedThreatIds.includes(threat.id)
+        ? selectedThreats.filter((selected) => selected.id !== threat.id)
+        : [...selectedThreats, threat]
+    )
+  }
 
   const handleShowAllChange = (next: boolean) => {
     setShowAllThreats(next)
-    setSelectedThreatId(null)
+    setSelectedThreats([])
     if (next) setShowRanked(false)
   }
 
   const handleRankedChange = (next: boolean) => {
     setShowRanked(next)
-    setSelectedThreatId(null)
+    setSelectedThreats([])
     if (next && singleComponentId !== null && !suggest.data && !suggest.isPending) {
       suggest.mutate({ targetId: singleComponentId })
     }
@@ -179,7 +193,7 @@ export function AddThreatDialog({
   const targetsValid = wholeSystem || targets.length > 0
   // Why the add button is disabled, said next to it.
   const missingForAdd = [
-    activeTab === 'library' && !selectedThreatId ? 'pick a threat from the library' : null,
+    activeTab === 'library' && selectedThreats.length === 0 ? 'pick a threat from the library' : null,
     activeTab === 'custom' && !customName.trim() ? 'give it a name' : null,
     !targetsValid ? 'pick at least one target under Applies to, or the whole system' : null,
   ].filter((message): message is string => message !== null)
@@ -193,23 +207,32 @@ export function AddThreatDialog({
     ...(hasObjectives && objectiveIds.length > 0 && { businessObjectiveIds: objectiveIds }),
   })
 
-  const handleAddFromLibrary = () => {
-    if (!selectedThreatId || !threatModelId || !targetsValid) return
-    createThreat.mutate(
-      {
-        threatModel: threatModelId,
-        ...sharedInput(),
-        threatLibrary: selectedThreatId,
-        ratingInputs: { level: selectedLevel },
-      },
-      {
-        onSuccess: () => {
-          onOpenChange(false)
-          resetForm()
-          onSuccess?.()
-        },
+  const handleAddFromLibrary = async () => {
+    if (selectedThreats.length === 0 || !threatModelId || !targetsValid) return
+    setIsAddingFromLibrary(true)
+    const failedThreats: SelectedThreat[] = []
+    for (const selected of selectedThreats) {
+      try {
+        await createThreat.mutateAsync({
+          threatModel: threatModelId,
+          ...sharedInput(),
+          threatLibrary: selected.id,
+          ratingInputs: { level: selected.level },
+        })
+      } catch {
+        failedThreats.push(selected)
       }
-    )
+    }
+    setIsAddingFromLibrary(false)
+    if (failedThreats.length < selectedThreats.length) onSuccess?.()
+    if (failedThreats.length > 0) {
+      // Only the failed ones stay selected, so a retry does not add the others twice.
+      setSelectedThreats(failedThreats)
+      toast.error(`Could not add ${failedThreats.length} of ${selectedThreats.length} threats`)
+      return
+    }
+    onOpenChange(false)
+    resetForm()
   }
 
   const handleAddCustom = () => {
@@ -240,8 +263,7 @@ export function AddThreatDialog({
 
   const resetForm = () => {
     setSearchQuery('')
-    setSelectedThreatId(null)
-    setSelectedLevel('medium')
+    setSelectedThreats([])
     setTargets(initialTargets)
     setWholeSystem(initialWholeSystem)
     setObjectiveIds([])
@@ -265,7 +287,7 @@ export function AddThreatDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const isSubmitting = createThreat.isPending
+  const isSubmitting = createThreat.isPending || isAddingFromLibrary
 
   const levelSelect = (id: string, value: RatingLevel, onChange: (level: RatingLevel) => void) => (
     <Select value={value} onValueChange={(next) => onChange(next as RatingLevel)}>
@@ -377,11 +399,14 @@ export function AddThreatDialog({
                   hasResults={suggest.data !== undefined}
                   hasExistingThreats={alreadyAdded.size > 0}
                   searchQuery={searchQuery}
-                  selectedThreatId={selectedThreatId}
-                  onSelect={(suggestion) => {
-                    setSelectedThreatId(suggestion.threatLibrary)
-                    setSelectedLevel(suggestion.suggestedSeverity)
-                  }}
+                  selectedThreatIds={selectedThreatIds}
+                  onToggle={(suggestion) =>
+                    toggleThreat({
+                      id: suggestion.threatLibrary,
+                      name: suggestion.threatName,
+                      level: suggestion.suggestedSeverity,
+                    })
+                  }
                   onRetry={() => singleComponentId !== null && suggest.mutate({ targetId: singleComponentId })}
                 />
               ) : isLoading ? (
@@ -397,14 +422,18 @@ export function AddThreatDialog({
               ) : (
                 <div className="space-y-1 p-2">
                   {filteredThreats.map((threat) => (
-                    <button
+                    <label
                       key={threat.id}
-                      onClick={() => setSelectedThreatId(threat.id)}
                       className={cn(
-                        'w-full rounded-md p-3 text-left transition-colors',
-                        selectedThreatId === threat.id ? 'border border-primary bg-primary/10' : 'hover:bg-muted'
+                        'flex w-full items-start gap-3 rounded-md p-3 text-left transition-colors',
+                        selectedThreatIds.includes(threat.id) ? 'border border-primary bg-primary/10' : 'hover:bg-muted'
                       )}
                     >
+                      <Checkbox
+                        className="mt-1"
+                        checked={selectedThreatIds.includes(threat.id)}
+                        onCheckedChange={() => toggleThreat({ id: threat.id, name: threat.name, level: 'medium' })}
+                      />
                       <div className="flex items-center gap-1.5">
                         <span className="font-medium">{threat.name}</span>
                         {(threat.description || (threat.taxonomyEntries && threat.taxonomyEntries.length > 0)) && (
@@ -423,23 +452,25 @@ export function AddThreatDialog({
                           </Tooltip>
                         )}
                       </div>
-                    </button>
+                    </label>
                   ))}
                 </div>
               )}
             </ScrollArea>
 
-            {selectedThreatName && (
-              <div className="space-y-3 rounded-md bg-muted/50 p-3">
-                <div>
-                  <Label className="text-xs text-muted-foreground">Selected threat</Label>
-                  <p className="font-medium">{selectedThreatName}</p>
-                </div>
-                <div className="flex-1">
-                  <Label htmlFor="library-level">Severity</Label>
-                  {levelSelect('library-level', selectedLevel, setSelectedLevel)}
-                  <p className="mt-1 text-xs text-muted-foreground">How bad it is if this happens.</p>
-                </div>
+            {selectedThreats.length > 0 && (
+              <div className="space-y-3 rounded-md bg-muted/50 p-3" data-testid="selected-threats">
+                <p className="text-xs text-muted-foreground">Severity: how bad it is if this happens.</p>
+                {selectedThreats.map((threat) => (
+                  <div key={threat.id} className="flex items-center justify-between gap-3">
+                    <Label htmlFor={`library-level-${threat.id}`}>{threat.name}</Label>
+                    {levelSelect(`library-level-${threat.id}`, threat.level, (level) =>
+                      setSelectedThreats(
+                        selectedThreats.map((selected) => (selected.id === threat.id ? { ...selected, level } : selected))
+                      )
+                    )}
+                  </div>
+                ))}
               </div>
             )}
 
@@ -521,9 +552,9 @@ export function AddThreatDialog({
             Cancel
           </Button>
           {activeTab === 'library' ? (
-            <Button onClick={handleAddFromLibrary} disabled={!selectedThreatId || !targetsValid || isSubmitting}>
+            <Button onClick={handleAddFromLibrary} disabled={selectedThreats.length === 0 || !targetsValid || isSubmitting}>
               <Plus className="mr-2 h-4 w-4" />
-              Add threat
+              {selectedThreats.length > 1 ? `Add ${selectedThreats.length} threats` : 'Add threat'}
             </Button>
           ) : (
             <Button onClick={handleAddCustom} disabled={!customName.trim() || !targetsValid || isSubmitting}>
@@ -550,8 +581,8 @@ function RankedList({
   hasResults,
   hasExistingThreats,
   searchQuery,
-  selectedThreatId,
-  onSelect,
+  selectedThreatIds,
+  onToggle,
   onRetry,
 }: {
   pending: boolean
@@ -560,8 +591,8 @@ function RankedList({
   hasResults: boolean
   hasExistingThreats: boolean
   searchQuery: string
-  selectedThreatId: number | null
-  onSelect: (suggestion: ThreatSuggestion) => void
+  selectedThreatIds: number[]
+  onToggle: (suggestion: ThreatSuggestion) => void
   onRetry: () => void
 }) {
   if (pending) {
@@ -594,25 +625,31 @@ function RankedList({
   return (
     <div className="space-y-1 p-2">
       {suggestions.map((suggestion) => (
-        <button
+        <label
           key={suggestion.threatLibrary}
-          onClick={() => onSelect(suggestion)}
           className={cn(
-            'w-full rounded-md p-3 text-left transition-colors',
-            selectedThreatId === suggestion.threatLibrary ? 'border border-primary bg-primary/10' : 'hover:bg-muted'
+            'flex w-full items-start gap-3 rounded-md p-3 text-left transition-colors',
+            selectedThreatIds.includes(suggestion.threatLibrary) ? 'border border-primary bg-primary/10' : 'hover:bg-muted'
           )}
         >
-          <div className="flex items-center gap-1.5">
-            <span className="font-medium">{suggestion.threatName}</span>
-            <Badge variant="outline" className={cn('shrink-0 text-[10px] capitalize', RATING_LEVEL_CLASSES[suggestion.suggestedSeverity])}>
-              {suggestion.suggestedSeverity}
-            </Badge>
+          <Checkbox
+            className="mt-1"
+            checked={selectedThreatIds.includes(suggestion.threatLibrary)}
+            onCheckedChange={() => onToggle(suggestion)}
+          />
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-medium">{suggestion.threatName}</span>
+              <Badge variant="outline" className={cn('shrink-0 text-[10px] capitalize', RATING_LEVEL_CLASSES[suggestion.suggestedSeverity])}>
+                {suggestion.suggestedSeverity}
+              </Badge>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">{suggestion.rationale}</p>
+            {suggestion.source.packName && (
+              <p className="mt-1 text-[11px] text-muted-foreground/75">from {suggestion.source.packName}</p>
+            )}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">{suggestion.rationale}</p>
-          {suggestion.source.packName && (
-            <p className="mt-1 text-[11px] text-muted-foreground/75">from {suggestion.source.packName}</p>
-          )}
-        </button>
+        </label>
       ))}
     </div>
   )
