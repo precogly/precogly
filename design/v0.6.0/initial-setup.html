@@ -139,25 +139,27 @@
   <a href="#f1-s5">5. OU tree</a>
   <a href="#f1-s6">6. Portfolio types</a>
   <a href="#f1-s7">7. Add a portfolio item</a>
-  <a href="#f1-s8">8. Portfolio tree</a>
-  <a href="#f1-s9">9. OU access</a>
-  <a href="#f1-s10">10. People and access</a>
-  <a href="#f1-s11">11. Organization settings</a>
-  <a href="#f1-s12">12. Setup done</a>
-  <a href="#f1-notes">Open questions</a>
+  <a href="#f1-s8">8. Choose a framework's requirements</a>
+  <a href="#f1-s9">9. Portfolio tree</a>
+  <a href="#f1-s10">10. OU access</a>
+  <a href="#f1-s11">11. Email</a>
+  <a href="#f1-s12">12. People and access</a>
+  <a href="#f1-s13">13. Organization settings</a>
+  <a href="#f1-s14">14. Setup done</a>
 </nav>
 
 <h2 id="flow1">Setup for a small organization</h2>
-<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. M. Chen, the CTO, installs Precogly and is its only Admin. R. Diaz is the only security engineer. Each team signs off its own threat models (the default, "Team attests"), and Second approver is set to Off, so R. Diaz can accept evidence they added themselves.</p>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. M. Chen, the CTO, installs Precogly and is its first Admin. R. Diaz is the only security engineer, and becomes the second Admin. Each team signs off its own threat models (the default, "Team attests"), and Second approver is set to Off, so R. Diaz can accept evidence they added themselves.</p>
 <table class="doc">
   <tr><th>Step</th><th>What the Admin does</th><th>Screens</th></tr>
-  <tr><td>1</td><td>Install Precogly. Install creates the organization, its root OU, the root portfolio item and the first Admin.</td><td>1, 2</td></tr>
-  <tr><td>2</td><td>Import library packs, so frameworks exist before they are set on items.</td><td>3</td></tr>
+  <tr><td>1</td><td>Install Precogly and open the one-time link. The setup page creates the organization, its root OU, the root portfolio item and the first Admin.</td><td>1, 2</td></tr>
+  <tr><td>2</td><td>Import library packs and choose where they apply. Frameworks must be imported before they are set on items.</td><td>3</td></tr>
   <tr><td>3</td><td>Build the OU tree: name its levels, then add the OUs.</td><td>4, 5</td></tr>
-  <tr><td>4</td><td>Build the portfolio tree: name its levels, then add the items, with an owning OU and frameworks for each.</td><td>6 to 8</td></tr>
-  <tr><td>5</td><td>Give other OUs access to items they work on but do not own.</td><td>9</td></tr>
-  <tr><td>6</td><td>Add people to OUs, with a preset for their levels.</td><td>10</td></tr>
-  <tr><td>7</td><td>Keep Threat model sign-off on "Team attests" and Risk Assessments on, and set Second approver to Off.</td><td>11</td></tr>
+  <tr><td>4</td><td>Build the portfolio tree: name its levels, then add the items, with an owning OU, library packs and frameworks for each.</td><td>6 to 9</td></tr>
+  <tr><td>5</td><td>Give other OUs access to items they work on but do not own.</td><td>10</td></tr>
+  <tr><td>6</td><td>Set up email, for invitations and password resets.</td><td>11</td></tr>
+  <tr><td>7</td><td>Add people to OUs, with a preset for their levels, and make a second person Admin.</td><td>12</td></tr>
+  <tr><td>8</td><td>Keep Threat model sign-off on "Team attests" and Risk Assessments on, and set Second approver to Off.</td><td>13</td></tr>
 </table>
 <p>Every step is optional. The root item can hold threat models from the first sign-in, so a team can start modeling and build the trees later.</p>
 
@@ -165,18 +167,28 @@
 <h3 class="group">Step 1: Install</h3>
 
 <h3 id="f1-s1">1. Install</h3>
-<p class="cap">The Admin sets two install settings, starts Precogly, and gets a one-time sign-in link. Nobody can claim the server from a web page.</p>
-<figure class="shot"><div class="term"><span class="c"># .env: the production settings from the install guide, plus two new ones</span>
+<p class="cap">M. Chen starts Precogly, finds the one-time link in the logs, and opens it to create the organization. Nobody can claim the server without that link.</p>
+<figure class="shot"><div class="term"><span class="c"># .env: the production settings from the install guide, plus two optional ones that prefill the setup page</span>
 PRECOGLY_ORG_NAME="Quillfin"
 PRECOGLY_FIRST_ADMIN_EMAIL=maya.chen@quillfin.example
 
-$ docker compose -f docker-compose.prod.yml up -d
-<span class="ok">✓</span> Created organization "Quillfin", with root OU "Quillfin" and root portfolio item "Quillfin"
-<span class="ok">✓</span> First Admin: maya.chen@quillfin.example (member of the root OU, Security preset)
-<span class="ok">✓</span> One-time sign-in link, valid for 24 hours:
+$ docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+$ docker compose -f docker-compose.yml -f docker-compose.prod.yml logs backend
+<span class="ok">✓</span> Precogly is ready to set up. Open this link within 24 hours:
   https://precogly.quillfin.example/setup/7f3c9a…
+
+<span class="c"># Missed the 24 hours, or locked out later? This prints a new link:</span>
+$ docker compose -f docker-compose.yml -f docker-compose.prod.yml exec backend python manage.py admin_link
 </div>
-<figcaption><b>Install.</b> The organization and the first Admin come from install settings, not from a web page. Install refuses to run again once an organization exists. The link lets M. Chen set a password; after that it stops working. The setting names are suggestions.</figcaption></figure>
+<div class="app" style="margin-top:12px"><div class="body"><div class="card" style="max-width:520px;margin:0 auto">
+  <h3 style="font-size:15px;margin:0 0 10px">Set up Precogly</h3>
+  <div class="kv"><span class="k">Organization *</span><span><span class="sel" style="min-width:220px">Quillfin</span></span>
+    <span class="k">Your name *</span><span><span class="sel" style="min-width:220px">M. Chen</span></span>
+    <span class="k">Your email *</span><span><span class="sel" style="min-width:220px">maya.chen@quillfin.example</span></span>
+    <span class="k">Password *</span><span><span class="sel" style="min-width:220px">••••••••••••••</span></span></div>
+  <div style="margin-top:12px"><span class="btn dark">Create organization</span></div>
+</div></div></div>
+<figcaption><b>Install.</b> The setup page opens only with the link, which only someone who can read the server's logs can see. "Create organization" creates Quillfin, its root OU, its root portfolio item and M. Chen as first Admin, in the root OU with the Security preset. After that the link stops working and the setup page is closed for good. Until then, every start prints a fresh link. Once an organization exists, the same command prints a password reset link for an Admin instead, for one who is locked out. The setting and command names are suggestions.</figcaption></figure>
 
 <h3 id="f1-s2">2. First sign-in: Portfolio with the setup checklist</h3>
 <p class="cap">M. Chen lands on an empty Portfolio. The checklist lists the remaining steps in order, and each one opens the right page.</p>
@@ -185,13 +197,14 @@ $ docker compose -f docker-compose.prod.yml up -d
   <div class="body">
     <div class="pghead"><h3>Portfolio</h3></div>
     <div class="card" style="margin-bottom:12px">
-      <div class="pghead" style="margin-bottom:6px"><h4 style="margin:0">Set up Quillfin</h4><span class="sub">0 of 6 done · every step is optional</span><span class="btn ml">Hide</span></div>
+      <div class="pghead" style="margin-bottom:6px"><h4 style="margin:0">Set up Quillfin</h4><span class="sub">0 of 7 done · every step is optional</span><span class="btn ml">Hide</span></div>
       <div class="check"><span class="b n">1</span><span><b>Import library packs</b> <span class="sub">threats, controls and frameworks such as PCI DSS</span></span><span class="btn dark ml">Open Libraries</span></div>
       <div class="check"><span class="b n">2</span><span><b>Build the OU tree</b> <span class="sub">your departments and teams</span></span><span class="btn ml">Open</span></div>
       <div class="check"><span class="b n">3</span><span><b>Build the portfolio tree</b> <span class="sub">your products and systems, each with an owner</span></span><span class="btn ml">Open</span></div>
       <div class="check"><span class="b n">4</span><span><b>Give OUs access</b> <span class="sub">only for teams that work on items they do not own</span></span><span class="btn ml">Open</span></div>
-      <div class="check"><span class="b n">5</span><span><b>Add people</b> <span class="sub">to OUs, with a preset</span></span><span class="btn ml">Open</span></div>
-      <div class="check"><span class="b n">6</span><span><b>Choose organization settings</b> <span class="sub">Threat model sign-off: Team attests · Second approver: On, Admin may override · Risk Assessments: on</span></span><span class="btn ml">Open</span></div>
+      <div class="check"><span class="b n">5</span><span><b>Set up email</b> <span class="sub">for invitations and password resets; without it you copy links instead</span></span><span class="btn ml">Open</span></div>
+      <div class="check"><span class="b n">6</span><span><b>Add people</b> <span class="sub">to OUs, with a preset. Make a second person Admin, so nobody is locked out if you lose access.</span></span><span class="btn ml">Open</span></div>
+      <div class="check"><span class="b n">7</span><span><b>Choose organization settings</b> <span class="sub">Threat model sign-off: Team attests · Second approver: On, Admin may override · Risk Assessments: on</span></span><span class="btn ml">Open</span></div>
     </div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
@@ -200,30 +213,37 @@ $ docker compose -f docker-compose.prod.yml up -d
     <div class="sub" style="margin-top:8px">To start modeling now, open Quillfin and add a threat model on its Threat Models tab.</div>
   </div>
 </div>
-<figcaption><b>Setup checklist.</b> Shown to Admins until every step is done or someone clicks Hide. A step is ticked when its page has content; the sign-off step is ticked once someone has looked at it. The scope selector is hidden, because M. Chen can reach only one OU.</figcaption></figure>
+<figcaption><b>Setup checklist.</b> Shown to Admins until every step is done or someone clicks Hide. A step is ticked when its page has content. OU access, email and organization settings are ticked once an Admin has looked at them, because an organization may have nothing to add there. The scope selector is hidden, because M. Chen can reach only one OU.</figcaption></figure>
 
 <!-- ===================== STEP 2 ===================== -->
 <h3 class="group">Step 2: Import library packs</h3>
 
 <h3 id="f1-s3">3. Libraries › Catalog</h3>
-<p class="cap">The Admin imports the packs Quillfin needs: the AWS threats it builds on, and the frameworks it must meet.</p>
+<p class="cap">The Admin imports the packs Quillfin needs: the AWS threats it builds on, and the frameworks it must meet. Right after the AWS import, Precogly asks where the pack applies.</p>
 <figure class="shot"><div class="app">
   <div class="topnav"><span class="logo">Precogly</span><span class="navi">Portfolio</span><span class="navi">Risk Register</span><span class="navi on">Libraries</span><span class="user"><span class="av">MC</span></span></div>
   <div class="body">
-    <div class="pghead"><span class="seg"><span class="on">Catalog</span><span>Imported (4)</span></span><span class="sel">All kinds ▾</span><span class="sel">🔍 Search packs</span><span class="btn ml">+ Add</span></div>
+    <div class="pghead"><span class="seg"><span class="on">Catalog</span><span>Imported (4)</span></span><span class="sel">All kinds ▾</span><span class="sel">🔍 Search packs</span><span class="btn ml">Upload pack</span><span class="btn">+ Add</span></div>
     <div class="row" style="margin-bottom:12px">
-      <div class="card"><h4>AWS threat library</h4><div class="sub">Threat library · components, threats and countermeasures for AWS services</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
+      <div class="card"><h4>AWS threat library</h4><div class="sub">Threat library · components, threats and countermeasures for AWS services · 2026.12.18.1</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
       <div class="card"><h4>PCI DSS v4.0</h4><div class="sub">Standard · card data security requirements</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
-      <div class="card"><h4>OWASP ASVS</h4><div class="sub">Standard · application security verification</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
+      <div class="card"><h4>OWASP ASVS 4.0.3</h4><div class="sub">Standard · three frameworks: Level 1, Level 2, Level 3</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
     </div>
     <div class="row">
       <div class="card"><h4>STRIDE</h4><div class="sub">Taxonomy · threat categories</div><div style="margin-top:8px"><span class="b g">Imported</span></div></div>
       <div class="card"><h4>SOC 2</h4><div class="sub">Standard · trust services criteria</div><div style="margin-top:8px"><span class="btn dark">Import</span> <span class="btn">Preview</span></div></div>
       <div class="card"><h4>GDPR</h4><div class="sub">Standard · EU data protection</div><div style="margin-top:8px"><span class="btn dark">Import</span> <span class="btn">Preview</span></div></div>
     </div>
+    <div class="card panel" style="margin-top:12px">
+      <div class="pghead"><h4 style="margin:0">Where should the AWS threat library apply?</h4><span class="btn ml">×</span></div>
+      <div class="radio on">◉ <b>The whole organization</b> <span class="sub">· Set on the root item, Quillfin. Every item below gets it.</span></div>
+      <div class="radio">○ <b>Some items</b> <span class="sub">· Pick them from the portfolio tree.</span></div>
+      <div class="radio">○ <b>Decide later</b> <span class="sub">· It suggests nothing until it is set on an item.</span></div>
+      <div style="margin-top:12px"><span class="btn dark">Apply</span></div>
+    </div>
   </div>
 </div>
-<figcaption><b>Today's Libraries page, unchanged except for who can use it.</b> Importing a pack needs the Admin setting. Packs belong to the installation. A framework has to be imported here before it can be set on a portfolio item in step 4. "+ Add" is for library entries an Admin adds by hand; setup does not need it.</figcaption></figure>
+<figcaption><b>Today's Libraries page, plus one question.</b> Importing a pack needs the Admin setting, and applies it to nothing by itself. M. Chen picks the whole organization, because everything Quillfin builds runs on AWS. A pack for one product only would be set on that product in step 4. A pack's version is the date it last changed; a newer version is imported beside the old one and changes nothing until an Admin switches an item to it. Frameworks and taxonomies skip the question: a framework is imported here, then set on a portfolio item in step 4. "Upload pack" is for packs the organization wrote itself, and "+ Add" for single entries; setup needs neither.</figcaption></figure>
 
 <!-- ===================== STEP 3 ===================== -->
 <h3 class="group">Step 3: Build the OU tree</h3>
@@ -294,7 +314,7 @@ $ docker compose -f docker-compose.prod.yml up -d
 <figcaption><b>Portfolio types.</b> Precogly starts with Product line, Product and System. Quillfin has no product lines, so the Admin removes that one. "Can contain the same type" on System lets a system hold subsystems later. Types only name the levels: any item, at any level, can hold threat models, risks, controls and plans. The root item, Quillfin, has no type: it is the organization itself.</figcaption></figure>
 
 <h3 id="f1-s7">7. Settings › Portfolio tree › + Add item</h3>
-<p class="cap">The Admin adds each product and system, with its owning OU and frameworks. The types were named first, in screen 6.</p>
+<p class="cap">The Admin adds each product and system, with its owning OU, library packs and frameworks. The types were named first, in screen 6.</p>
 <figure class="shot"><div class="app">
   <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div class="on">Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
   <div class="content"><div class="card">
@@ -305,35 +325,64 @@ $ docker compose -f docker-compose.prod.yml up -d
       <span class="k">Owning OU *</span><span><span class="sel">Payments team ▾</span> <span class="sub">filled in with the parent's owner (Engineering), then changed</span></span>
       <span class="k">Criticality</span><span><span class="sel">High ▾</span></span>
       <span class="k">Lifecycle</span><span><span class="sel">Production ▾</span></span>
-      <span class="k">Frameworks</span><span><span class="b o">PCI DSS v4.0</span> <span class="sub">inherited from Quillfin Wallet</span> · <span class="b o">OWASP ASVS</span> <span class="sub">inherited from Quillfin</span> <span class="btn">+ Framework</span></span></div>
+      <span class="k">Library packs</span><span><span class="b o">AWS threat library</span> <span class="sub">inherited from Quillfin</span> <span class="btn">+ Pack</span></span>
+      <span class="k">Frameworks</span><span><span class="b o">PCI DSS v4.0</span> <span class="sub">inherited from Quillfin Wallet</span> · <span class="b o">ASVS Level 1</span> <span class="sub">inherited from Quillfin</span> · <span class="b o">ASVS Level 2 ×</span> <span class="b o">ASVS Level 3 ×</span> <span class="btn">+ Framework</span></span></div>
     <div style="margin-top:14px"><span class="btn dark">Add item</span> <span class="btn">Cancel</span></div>
   </div></div></div>
 </div>
-<figcaption><b>Add item.</b> The only place items are created. The owning OU is required and starts as the parent's owner, so nothing is ever left without one. Frameworks set higher up show as inherited; "+ Framework" offers only imported frameworks (step 2). Description, data handled and links can wait: they are edited later with ✎.</figcaption></figure>
+<figcaption><b>Add item.</b> The only place items are created. The owning OU is required and starts as the parent's owner, so nothing is ever left without one. Packs and frameworks set higher up show as inherited; "+ Pack" and "+ Framework" offer only imported ones (step 2). Wallet API moves money, so it gets the two higher ASVS levels on top of the one it inherits. Description, data handled and links can wait: they are edited later with ✎.</figcaption></figure>
 
-<h3 id="f1-s8">8. Settings › Portfolio tree</h3>
-<p class="cap">Quillfin's portfolio after step 4: two products, three systems, an owner on each, and frameworks set where they apply.</p>
+<h3 id="f1-s8">8. Settings › Portfolio tree › ✎ › + Framework</h3>
+<p class="cap">Quillfin does not need all of PCI DSS. The Admin sets it on Quillfin Wallet and picks the 64 requirements that apply.</p>
+<figure class="shot"><div class="app">
+  <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div class="on">Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><h3 style="font-size:15px">Set a framework on Quillfin Wallet</h3><span class="btn ml">×</span></div>
+    <div class="kv"><span class="k">Framework *</span><span><span class="sel" style="min-width:180px">PCI DSS v4.0 ▾</span></span></div>
+    <div class="radio" style="margin-top:10px">○ <b>All requirements</b></div>
+    <div class="radio on">◉ <b>Only some</b> <span class="sub">· tick whole sections or single requirements</span></div>
+    <div style="margin:10px 0 6px"><span class="sel">🔍 Search requirements</span></div>
+    <table class="ui">
+      <tr><th>Section</th><th>Chosen</th></tr>
+      <tr><td>▸ ☑ <b>3</b></td><td>10</td></tr>
+      <tr><td>▸ ☑ <b>4</b></td><td>3</td></tr>
+      <tr><td>▾ ◩ <b>8</b></td><td>9</td></tr>
+      <tr><td class="ind1">☑ 8.3.1 Strong authentication for users</td><td></td></tr>
+      <tr><td class="ind1">☐ 8.3.9 Passwords changed every 90 days when they are the only factor</td><td></td></tr>
+      <tr><td>▸ ☐ <b>9</b></td><td>-</td></tr>
+      <tr><td>▸ ☐ <b>12</b></td><td>-</td></tr>
+      <tr><td class="sub">7 more sections</td><td>42</td></tr>
+    </table>
+    <div class="check" style="margin-top:10px">ⓘ <span><b>64 requirements × 2 items = 128 to meet.</b> <span class="sub">Counted on Wallet API and Mobile app. Items added below Quillfin Wallet later get them too.</span></span></div>
+    <div style="margin-top:12px"><span class="btn dark">Set framework</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+</div>
+<figcaption><b>Choose before you save, and see the size.</b> Section 9 is about physical access, which AWS handles, and section 12 is about company policies, which Quillfin tracks elsewhere, so both stay unticked. Sections are the first part of each requirement's code. The total counts the items where the requirements will show as "No control": Quillfin Wallet is left out while it has no threat models or controls of its own. ✎ opens the same form later. Leaving a requirement out here is an Admin's choice of scope; once a framework is set, an item below opts out of single requirements, with a reason and approval.
+<br><br><b>Standards with levels.</b> The ASVS pack holds three frameworks, and each lists only what it adds: Level 1 has 128 requirements, Level 2 adds 131 and Level 3 adds 19. Quillfin sets Level 1 on the root item, for everything, and Levels 2 and 3 on Wallet API only. Wallet API then has all 278, with none of them twice.</figcaption></figure>
+
+<h3 id="f1-s9">9. Settings › Portfolio tree</h3>
+<p class="cap">Quillfin's portfolio after step 4: two products, three systems, an owner on each, and library packs and frameworks set where they apply.</p>
 <figure class="shot"><div class="app">
   <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div class="on">Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
   <div class="content"><div class="card">
     <div class="pghead"><div><h3 style="font-size:15px">Portfolio tree</h3><div class="sub">Types in order: Product · System <u>Edit types</u></div></div><span class="btn dark ml">+ Add item</span></div>
     <table class="ui">
-      <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Frameworks</th><th>Actions</th></tr>
-      <tr><td><b>Quillfin</b></td><td>Root</td><td>Quillfin</td><td>OWASP ASVS</td><td>✎</td></tr>
-      <tr><td class="ind1">└ Quillfin Wallet</td><td>Product</td><td>Engineering</td><td>PCI DSS v4.0</td><td>✎ ⇄</td></tr>
-      <tr style="background:#fafafa"><td class="ind2">└ Wallet API</td><td>System</td><td>Payments team</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
-      <tr><td class="ind2">└ Mobile app</td><td>System</td><td>Payments team</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
-      <tr><td class="ind1">└ Merchant Portal</td><td>Product</td><td>Platform team</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
-      <tr><td class="ind2">└ Payouts service</td><td>System</td><td>Platform team</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
+      <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Library packs</th><th>Frameworks</th><th>Actions</th></tr>
+      <tr><td><b>Quillfin</b></td><td>Root</td><td>Quillfin</td><td>AWS threat library</td><td>ASVS Level 1</td><td>✎</td></tr>
+      <tr><td class="ind1">└ Quillfin Wallet</td><td>Product</td><td>Engineering</td><td class="sub">inherited</td><td>PCI DSS v4.0 <span class="sub">64 chosen, + inherited</span></td><td>✎ ⇄</td></tr>
+      <tr style="background:#fafafa"><td class="ind2">└ Wallet API</td><td>System</td><td>Payments team</td><td class="sub">inherited</td><td>ASVS Level 2, ASVS Level 3 <span class="sub">+ inherited</span></td><td>✎ ⇄</td></tr>
+      <tr><td class="ind2">└ Mobile app</td><td>System</td><td>Payments team</td><td class="sub">inherited</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind1">└ Merchant Portal</td><td>Product</td><td>Platform team</td><td class="sub">inherited</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
+      <tr><td class="ind2">└ Payouts service</td><td>System</td><td>Platform team</td><td class="sub">inherited</td><td class="sub">inherited</td><td>✎ ⇄</td></tr>
     </table>
   </div></div></div>
 </div>
-<figcaption><b>Portfolio tree.</b> OWASP ASVS is set once on the root item, so every item inherits it; PCI DSS is set on Quillfin Wallet only. ✎ edits an item and its frameworks; ⇄ moves it. Every top-level item sits under the root item, Quillfin.</figcaption></figure>
+<figcaption><b>Portfolio tree.</b> The AWS threat library and ASVS Level 1 are set once on the root item, so every item inherits them; PCI DSS is set on Quillfin Wallet, and ASVS Levels 2 and 3 on Wallet API. ✎ edits an item, its library packs and its frameworks; ⇄ moves it. Every top-level item sits under the root item, Quillfin.</figcaption></figure>
 
 <!-- ===================== STEP 5 ===================== -->
 <h3 class="group">Step 5: Give OUs access</h3>
 
-<h3 id="f1-s9">9. Settings › OU access › + Give access</h3>
+<h3 id="f1-s10">10. Settings › OU access › + Give access</h3>
 <p class="cap">Owners already have access. The Admin adds access only where a team works on something it does not own.</p>
 <figure class="shot"><div class="app">
   <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div>People and access</div><div class="on">OU access</div><div>AI providers</div><div>Authorized apps</div></div>
@@ -362,38 +411,65 @@ $ docker compose -f docker-compose.prod.yml up -d
 <figcaption><b>OU access.</b> One item, one owner, any number of other OUs with access: the relationship is many to many. The Payments team builds part of Payouts service, so it gets access; Platform team stays the owner. The Admin and the security engineer sit in the root OU, which owns the root item, so they reach everything without a row here. Every change is recorded with who made it.</figcaption></figure>
 
 <!-- ===================== STEP 6 ===================== -->
-<h3 class="group">Step 6: Add people</h3>
+<h3 class="group">Step 6: Set up email</h3>
 
-<h3 id="f1-s10">10. Settings › People and access › + Add member</h3>
-<p class="cap">The Admin adds each person to an OU and picks a preset, which fills in their three levels.</p>
+<h3 id="f1-s11">11. Settings › Organization › Email</h3>
+<p class="cap">The Admin connects the email service Quillfin already uses. The step can be skipped.</p>
+<figure class="shot"><div class="app">
+  <div class="side"><div class="menu"><div>Profile</div><div class="on">Organization</div><div>OU tree</div><div>Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
+  <div class="content"><div class="card">
+    <div class="pghead"><div><h3 style="font-size:15px">Email</h3><div class="sub">Used for invitations and password resets only.</div></div></div>
+    <div class="kv"><span class="k">Mail server *</span><span><span class="sel" style="min-width:220px">email-smtp.eu-west-1.amazonaws.com</span></span>
+      <span class="k">Port and security *</span><span><span class="sel">587</span> <span class="sel">STARTTLS ▾</span></span>
+      <span class="k">Username</span><span><span class="sel" style="min-width:220px">quillfin-precogly</span></span>
+      <span class="k">Password</span><span><span class="sel" style="min-width:220px">saved</span> <u class="sub">Replace</u></span>
+      <span class="k">From address *</span><span><span class="sel" style="min-width:220px">precogly@quillfin.example</span></span></div>
+    <div class="check" style="margin-top:10px"><span class="b g">✓</span> <span class="sub">Test email sent to maya.chen@quillfin.example.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Save</span> <span class="btn">Send test email</span> <span class="btn">Skip, I will copy links</span></div>
+  </div></div></div>
+</div>
+<figcaption><b>Email is optional.</b> Any service that offers SMTP works, such as Google Workspace or Amazon SES. The password is stored encrypted, like AI provider keys, and never shown again. Without email, an Admin copies a link for each invitation and password reset and sends it themselves. An email that fails never blocks an invitation: it is saved, and the Admin sees "Email could not be sent" with the link to copy.</figcaption></figure>
+
+<!-- ===================== STEP 7 ===================== -->
+<h3 class="group">Step 7: Add people</h3>
+
+<h3 id="f1-s12">12. Settings › People and access › + Add member</h3>
+<p class="cap">The Admin adds each person to an OU and picks a preset, which fills in their three levels. Then ✎ on R. Diaz's row makes them the second Admin.</p>
 <figure class="shot"><div class="app">
   <div class="side"><div class="menu"><div>Profile</div><div>Organization</div><div>OU tree</div><div>Portfolio tree</div><div class="on">People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
   <div class="content">
     <div class="card panel" style="margin-bottom:12px">
       <div class="pghead"><h4 style="margin:0">Add member</h4><span class="btn ml">×</span></div>
-      <div class="kv"><span class="k">Email *</span><span><span class="sel" style="min-width:220px">tom.nguyen@quillfin.example</span></span>
-        <span class="k">OU</span><span><span class="sel">Platform team ▾</span></span>
-        <span class="k">Preset</span><span><span class="sel">Engineer ▾</span> <span class="sub">Threat Models: Write · Risk Assessments: Invisible · Verifications: Write</span></span></div>
-      <div style="margin-top:10px"><span class="btn dark">Add member</span> <span class="btn">Cancel</span> <span class="sub">&nbsp;No account yet? Precogly creates an invitation, with a link to copy.</span></div>
+      <div class="kv"><span class="k">Email *</span><span><span class="sel" style="min-width:220px">r.diaz@quillfin.example</span></span>
+        <span class="k">OU</span><span><span class="sel">Quillfin ▾</span></span>
+        <span class="k">Preset</span><span><span class="sel">Security ▾</span> <span class="sub">Threat Models: Approve · Risk Assessments: Read · Verifications: Approve</span></span></div>
+      <div class="check" style="margin-top:10px">ⓘ <span class="sub">Quillfin is the root OU. <b>Its members reach every item</b>, including ones added later.</span></div>
+      <div style="margin-top:10px"><span class="btn dark">Add member</span> <span class="btn">Cancel</span> <span class="sub">&nbsp;No account yet? Precogly emails an invitation, and also gives a link to copy.</span></div>
+    </div>
+    <div class="card panel" style="margin-bottom:12px">
+      <div class="pghead"><h4 style="margin:0">Edit R. Diaz</h4><span class="btn ml">×</span></div>
+      <div class="kv"><span class="k">Admin</span><span>☑ <span class="sub">Manages the OU tree, portfolio tree, people, library packs and settings</span></span>
+        <span class="k">Password</span><span><span class="btn">Send reset email</span> <span class="btn">Copy reset link</span></span></div>
+      <div style="margin-top:10px"><span class="btn dark">Save</span> <span class="btn">Cancel</span></div>
     </div>
     <div class="card behind">
       <div class="pghead"><div><h3 style="font-size:15px">People and access</h3><div class="sub">One row per membership. A person can be in several OUs.</div></div><span class="btn dark ml">+ Add member</span></div>
       <table class="ui">
-        <tr><th>Person</th><th>OU</th><th>Threat Models</th><th>Risk Assessments</th><th>Verifications</th><th>Preset</th><th>Status</th></tr>
-        <tr><td>M. Chen <span class="b o">Admin</span></td><td>Quillfin</td><td><b>Approve</b></td><td>Read</td><td><b>Approve</b></td><td><span class="b o">Security</span></td><td>Active</td></tr>
-        <tr><td>R. Diaz</td><td>Quillfin</td><td><b>Approve</b></td><td>Read</td><td><b>Approve</b></td><td><span class="b o">Security</span></td><td>Active</td></tr>
-        <tr><td>J. Okafor</td><td>Payments team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td>Active</td></tr>
-        <tr><td>A. Kim</td><td>Payments team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td><span class="b n">Invited</span> <u class="sub">Copy link</u></td></tr>
+        <tr><th>Person</th><th>OU</th><th>Threat Models</th><th>Risk Assessments</th><th>Verifications</th><th>Preset</th><th>Status</th><th></th></tr>
+        <tr><td>M. Chen <span class="b o">Admin</span></td><td>Quillfin</td><td><b>Approve</b></td><td>Read</td><td><b>Approve</b></td><td><span class="b o">Security</span></td><td>Active</td><td>✎</td></tr>
+        <tr><td>R. Diaz <span class="b o">Admin</span></td><td>Quillfin</td><td><b>Approve</b></td><td>Read</td><td><b>Approve</b></td><td><span class="b o">Security</span></td><td>Active</td><td>✎</td></tr>
+        <tr><td>J. Okafor</td><td>Payments team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td>Active</td><td>✎</td></tr>
+        <tr><td>A. Kim</td><td>Payments team</td><td>Write</td><td>Invisible</td><td>Write</td><td><span class="b o">Engineer</span></td><td><span class="b n">Invited</span> <u class="sub">Copy link</u></td><td>✎</td></tr>
       </table>
     </div>
   </div></div>
 </div>
-<figcaption><b>People and access.</b> One row per membership, with a Status column for invitations. R. Diaz is in the root OU, so their levels apply to every item. Changing any level cell makes the preset "custom". The Admin setting is a separate tick on the person, shown as a badge; install gave it to M. Chen. People who sign up on their own see nothing until an Admin adds them.</figcaption></figure>
+<figcaption><b>People and access.</b> One row per membership, with a Status column for invitations. R. Diaz is in the root OU, so their levels apply to every item. Changing any level cell makes the preset "custom". The Admin setting is a separate tick on the person, shown as a badge. It is set in the edit form and never in "Add member", and only for someone who has already signed in, so an invitation sent to the wrong address cannot create an Admin. "Copy reset link" is for organizations without email; making one is recorded, because whoever holds the link can sign in as that person. People who sign up on their own see nothing until an Admin adds them.</figcaption></figure>
 
-<!-- ===================== STEP 7 ===================== -->
-<h3 class="group">Step 7: Organization settings</h3>
+<!-- ===================== STEP 8 ===================== -->
+<h3 class="group">Step 8: Organization settings</h3>
 
-<h3 id="f1-s11">11. Settings › Organization</h3>
+<h3 id="f1-s13">13. Settings › Organization</h3>
 <p class="cap">Teams sign off their own threat models. Quillfin has one security engineer, so the Admin also lets people approve their own evidence and other decisions.</p>
 <figure class="shot"><div class="app">
   <div class="side"><div class="menu"><div>Profile</div><div class="on">Organization</div><div>OU tree</div><div>Portfolio tree</div><div>People and access</div><div>OU access</div><div>AI providers</div><div>Authorized apps</div></div>
@@ -418,33 +494,25 @@ $ docker compose -f docker-compose.prod.yml up -d
 <!-- ===================== DONE ===================== -->
 <h3 class="group">Done</h3>
 
-<h3 id="f1-s12">12. Portfolio after setup</h3>
+<h3 id="f1-s14">14. Portfolio after setup</h3>
 <p class="cap">The checklist is complete, and the Portfolio shows Quillfin's tree, ready for its first threat model.</p>
 <figure class="shot"><div class="app">
   <div class="topnav"><span class="logo">Precogly</span><span class="navi on">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">MC</span> maya.chen@quillfin.example ▾</span></div>
   <div class="body">
     <div class="pghead"><h3>Portfolio</h3><span class="sel ml">🔍 Find an item</span></div>
-    <div class="check" style="margin-bottom:12px"><span class="b g">✓</span><span><b>Quillfin is set up.</b> <span class="sub">6 of 6 done. Next: open an item and add its first threat model.</span></span><span class="btn ml">Hide</span></div>
+    <div class="check" style="margin-bottom:12px"><span class="b g">✓</span><span><b>Quillfin is set up.</b> <span class="sub">7 of 7 done. Next: open an item and add its first threat model.</span></span><span class="btn ml">Hide</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Item</th><th>Type</th><th>Owning OU</th><th>Criticality</th><th>Threat models</th><th>Controls verified</th><th>Requirements</th></tr>
-      <tr><td><b>Quillfin</b> <span class="b o">root</span></td><td>Organization</td><td>Quillfin</td><td>-</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
-      <tr><td class="ind1">Quillfin Wallet</td><td>Product</td><td>Engineering</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
-      <tr><td class="ind2">└ Wallet API</td><td>System</td><td>Payments team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
-      <tr><td class="ind2">└ Mobile app</td><td>System</td><td>Payments team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
-      <tr><td class="ind1">Merchant Portal</td><td>Product</td><td>Platform team</td><td>Medium</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
-      <tr><td class="ind2">└ Payouts service</td><td>System</td><td>Platform team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 met · <span class="sub">no control yet</span></td></tr>
+      <tr><td><b>Quillfin</b> <span class="b o">root</span></td><td>Organization</td><td>Quillfin</td><td>-</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 of 662 met</td></tr>
+      <tr><td class="ind1">Quillfin Wallet</td><td>Product</td><td>Engineering</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 of 534 met</td></tr>
+      <tr><td class="ind2">└ Wallet API</td><td>System</td><td>Payments team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 of 342 met</td></tr>
+      <tr><td class="ind2">└ Mobile app</td><td>System</td><td>Payments team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 of 192 met</td></tr>
+      <tr><td class="ind1">Merchant Portal</td><td>Product</td><td>Platform team</td><td>Medium</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 of 128 met</td></tr>
+      <tr><td class="ind2">└ Payouts service</td><td>System</td><td>Platform team</td><td>High</td><td><span class="b n">No threat model</span></td><td>-</td><td>0 of 128 met</td></tr>
     </table></div>
   </div>
 </div>
-<figcaption><b>Ready.</b> Framework requirements already apply to every item (OWASP ASVS from the root item, PCI DSS on Quillfin Wallet and below), but nothing satisfies them yet, so they count as "No control" and none is met. Controls verified shows "-" because there are no controls yet. J. Okafor, signing in now, sees Wallet API, Mobile app and Payouts service, the items the Payments team reaches.</figcaption></figure>
-
-<h2 id="f1-notes">Open questions</h2>
-<p>Details these screens assume, still to be confirmed:</p>
-<ol>
-  <li><b>How the first Admin signs in.</b> Screen 1 proposes a one-time sign-in link, printed by install, that lets the Admin set a password.</li>
-  <li><b>Invitations.</b> Screen 10 assumes an invitation is still emailed, as today, and also offers a link to copy. v0.6.0 otherwise sends no email notifications.</li>
-  <li><b>Security people in the root OU.</b> In a small organization the simplest way to let the security engineer reach every item is membership in the root OU, as screens 9 and 10 show.</li>
-</ol>
+<figcaption><b>Ready.</b> Framework requirements already apply (ASVS Level 1 from the root item, PCI DSS on Quillfin Wallet and below, ASVS Levels 2 and 3 on Wallet API), but nothing satisfies them yet, so all of them count as "No control". Wallet API has 342: 278 from ASVS and 64 from PCI DSS. A parent shows the total of the items below it, and leaves itself out while it has no threat models or controls of its own. Controls verified shows "-" because there are no controls yet. J. Okafor, signing in now, sees Wallet API, Mobile app and Payouts service, the items the Payments team reaches.</figcaption></figure>
 </main>
 </body>
 </html>

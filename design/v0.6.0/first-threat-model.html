@@ -134,7 +134,7 @@
   <a href="#story"><b>The story</b></a>
   <a href="#s1">1. Create the threat model</a>
   <a href="#s2">2. Draw the diagram</a>
-  <a href="#s3">3. Threats arrive from the library</a>
+  <a href="#s3">3. Pick from the suggested threats</a>
   <a href="#s4">4. Rate and triage a threat</a>
   <a href="#s5">5. Triage the rest</a>
   <a href="#s6">6. Overview before sign-off</a>
@@ -147,7 +147,7 @@
 </nav>
 
 <h2 id="story">The story</h2>
-<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. Its product <b>Quillfin Wallet</b> includes the system <b>Wallet API</b>, owned by the Payments team. Wallet API inherits two frameworks: PCI DSS v4.0 from Quillfin Wallet, and OWASP ASVS from Quillfin itself.</p>
+<p><b>Quillfin</b> is a fictitious fintech startup with 25 people. Its product <b>Quillfin Wallet</b> includes the system <b>Wallet API</b>, owned by the Payments team. Wallet API inherits two frameworks: PCI DSS v4.0 from Quillfin Wallet, and ASVS Level 1 from Quillfin itself. ASVS Levels 2 and 3 are set on Wallet API directly. It also inherits the AWS library pack, which the Admin set on Quillfin.</p>
 <table class="doc">
   <tr><th>Person</th><th>Role here</th><th>Levels on Wallet API</th></tr>
   <tr><td>J. Okafor</td><td>Engineer on the Payments team. Writes the threat model and attests it.</td><td>Threat Models: Write · Verifications: Write</td></tr>
@@ -156,7 +156,7 @@
 <p>Quillfin keeps the default Threat model sign-off, "Team attests": the team that builds a system signs off its own threat model. Security reviews a version when it chooses to, and a review never holds anything up. The team owns the model; it does not wait on security, and security does not answer for a model it did not write.</p>
 <table class="doc">
   <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
-  <tr><td>5 Jan</td><td>J. Okafor creates the model and draws the diagram. Precogly adds the threats and controls that apply from the AWS library.</td><td>1 to 3</td></tr>
+  <tr><td>5 Jan</td><td>J. Okafor creates the model and draws the diagram. Precogly suggests threats from the AWS library, and J. Okafor picks the ones that matter.</td><td>1 to 3</td></tr>
   <tr><td>6 to 9 Jan</td><td>J. Okafor rates and triages each threat and sets where each control stands. Threats triaged Mitigate become requirements.</td><td>4 to 6</td></tr>
   <tr><td>14 Jan</td><td>J. Okafor attests the model. An accepted threat has no reason, which blocks; J. Okafor adds one and attests. The model is frozen as v1.</td><td>7, 8</td></tr>
   <tr><td>15 Jan</td><td>R. Diaz reviews v1 and leaves a comment.</td><td>9 to 11</td></tr>
@@ -208,24 +208,24 @@
       <div class="kv"><span class="k">Name</span><span>Ledger table</span>
         <span class="k">Type</span><span><span class="sel">Amazon DynamoDB ▾</span> <span class="sub">AWS pack</span></span>
         <span class="k">Data assets</span><span>Card tokens, balances</span></div>
-      <div class="check" style="margin-top:10px">✓ <span class="sub">Added 7 library threats and 7 controls for API Gateway, Wallet Lambda and Ledger table</span></div>
+      <div class="check" style="margin-top:10px">ⓘ <span class="sub">9 suggested threats: API Gateway 4 · Wallet Lambda 3 · Ledger table 2. Nothing is added until you pick it.</span></div>
     </div>
   </div></div>
 </div>
-<figcaption><b>Today's diagram editor.</b> Each component type comes from a library pack (AWS here). Picking a type is what lets Precogly add the threats that apply. The Mobile app and the Card network are drawn too, but the AWS pack has no threats for them; the team adds its own if it needs them.</figcaption></figure>
+<figcaption><b>Today's diagram editor.</b> Each component type comes from a library pack (AWS here). Picking a type is what lets Precogly suggest the threats that apply. The Mobile app and the Card network are drawn too, but the AWS pack has no threats for them; the team adds its own if it needs them.</figcaption></figure>
 
 <!-- 3 -->
-<h3 id="s3">3. Threat Analysis: threats arrive from the library</h3>
-<p class="cap">Each threat arrives with its target, a suggested severity and its controls. Nothing is rated or decided yet.</p>
+<h3 id="s3">3. Threat Analysis: pick from the suggested threats</h3>
+<p class="cap">J. Okafor ticks three of the four threats suggested for API Gateway and adds them together. Nothing is rated or decided yet.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b n">Draft</span><span class="right"><span class="btn">+ Note</span><span class="btn">Export</span><span class="btn dark">Attest as v1</span></span></div>
-  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">7</span></span><span class="tab">Reports</span></div>
+  <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">3</span></span><span class="tab">Reports</span></div>
   <div style="padding:10px 12px"><span class="seg"><span class="on">Component View</span><span>By Use Case</span><span>Table View</span></span></div>
   <div class="panel3">
     <div><b>Components &amp; Zones</b><div class="sub">5 components · 2 zones · 4 flows</div>
-      <div class="item sel1">API Gateway <span class="b n" style="float:right">3 open</span><div class="sub">Amazon API Gateway</div></div>
-      <div class="item">Wallet Lambda <span class="b n" style="float:right">2 open</span><div class="sub">AWS Lambda</div></div>
-      <div class="item">Ledger table <span class="b n" style="float:right">2 open</span><div class="sub">Amazon DynamoDB</div></div>
+      <div class="item sel1">API Gateway <span class="b n" style="float:right">3 open</span><div class="sub">Amazon API Gateway · 1 suggested</div></div>
+      <div class="item">Wallet Lambda<div class="sub">AWS Lambda · 3 suggested</div></div>
+      <div class="item">Ledger table<div class="sub">Amazon DynamoDB · 2 suggested</div></div>
     </div>
     <div><b>Threats</b> <span class="sub">API Gateway</span>
       <div class="item sel1"><b>T1 Plain HTTP accepted</b> <span class="b n" style="float:right">Open</span>
@@ -235,16 +235,19 @@
       <div class="item">T2 Unauthenticated API calls <span class="b o" style="float:right">suggested: High</span></div>
       <div class="item">T3 No rate limiting <span class="b o" style="float:right">suggested: Medium</span></div>
       <div style="margin-top:6px"><span class="btn">+ Threat</span></div>
+      <div class="sub" style="margin-top:10px">Suggested (1)</div>
+      <div class="item">☐ Verbose error messages <span class="b o">suggested: Low</span><div style="margin-top:6px"><span class="btn">Add</span> <span class="btn">Not relevant</span></div></div>
     </div>
     <div><b>Controls</b> <span class="sub">for T1</span>
-      <div class="item"><b>C1 TLS enforced on the gateway</b>
-        <div style="margin-top:4px"><span class="sub">Implementation</span> <span class="b bl">Recommended</span> &nbsp; <span class="sub">Verification</span> <span class="b n">Not checked</span></div>
-        <div class="sub" style="margin-top:4px">From the AWS pack · satisfies PCI DSS 4.2.1, ASVS 9.1.1</div></div>
+      <div class="sub" style="margin-top:6px">None yet. Suggested (1)</div>
+      <div class="item">☐ <b>TLS enforced on the gateway</b>
+        <div class="sub" style="margin-top:4px">From the AWS pack · satisfies PCI DSS 4.2.1, ASVS 9.1.1</div>
+        <div style="margin-top:6px"><span class="btn">Add as C1</span> <span class="btn">Not relevant</span></div></div>
       <div style="margin-top:6px"><span class="btn">+ Control</span></div>
     </div>
   </div>
 </div>
-<figcaption><b>Recommended</b> means Precogly added the control from the library and nobody has looked at it yet. It changes to Proposed, or to whatever someone picks, the first time a person edits it. Each control is created on Wallet API, not inside this model, so any other model of the item could link to it. "Suggested: High" comes from the library and only orders the list until someone sets likelihood and impact.</figcaption></figure>
+<figcaption><b>Suggested, not added.</b> The library knows what often goes wrong with an API Gateway; the team knows what matters here. So every threat in the model is one somebody chose. J. Okafor marks "Verbose error messages" Not relevant, because Wallet API returns plain error codes, and Precogly stops suggesting it for this component. Then J. Okafor picks two threats each for Wallet Lambda and Ledger table (T4 to T7), leaving one Lambda suggestion for later, and one suggested control for each threat (C1 to C7). A new control starts as <b>Proposed</b>. It is created on Wallet API, not inside this model, so any other model of the item can link to it. "Suggested: High" comes from the library and only orders the list until someone sets likelihood and impact.</figcaption></figure>
 
 <!-- 4 -->
 <h3 class="group">Rate, triage and decide</h3>
@@ -265,13 +268,13 @@
     </div>
     <div class="card"><h4>Controls for T1</h4>
       <div class="item"><b>C1 TLS enforced on the gateway</b>
-        <div class="kv" style="grid-template-columns:100px 1fr;margin-top:6px"><span class="k">Implementation</span><span><span class="sel">Implemented ▾</span> <span class="sub">was Recommended</span></span>
+        <div class="kv" style="grid-template-columns:100px 1fr;margin-top:6px"><span class="k">Implementation</span><span><span class="sel">Implemented ▾</span> <span class="sub">was Proposed</span></span>
           <span class="k">Owner</span><span><span class="sel">J. Okafor ▾</span></span>
           <span class="k">Verification</span><span><span class="b n">Not checked</span> <span class="sub">only accepted evidence verifies it</span></span></div></div>
     </div>
   </div></div>
 </div>
-<figcaption><b>Rating, triage and the requirement.</b> Severity is computed from likelihood and impact. Triaging a threat Mitigate saves a requirement for it once, with the threat's controls copied in, so the work shows under Verifications. After that the requirement is an ordinary one: people can edit it, and nothing changes it automatically. Implemented is not proof: C1 stays Not checked until someone adds evidence and it is accepted.</figcaption></figure>
+<figcaption><b>Rating, triage and the requirement.</b> Severity is computed from likelihood and impact. Triaging a threat Mitigate saves a requirement for it once, so the work shows under Verifications. R1 follows T1's controls: one added to T1 later is added to R1 too, so R1 cannot say Met while T1 still waits for a control. People can add or remove controls on R1 without touching T1, and Precogly does not put back one they removed. Nothing else on R1 changes by itself. Implemented is not proof: C1 stays Not checked until someone adds evidence and it is accepted.</figcaption></figure>
 
 <!-- 5 -->
 <h3 id="s5">5. Threat Analysis › Table View: everything triaged</h3>
@@ -284,14 +287,14 @@
     <tr><th>Threat</th><th>Where</th><th>Severity</th><th>Triage</th><th>Controls</th><th>Requirement</th><th>Status</th></tr>
     <tr><td>T1 Plain HTTP accepted</td><td>API Gateway</td><td><span class="b r">High</span></td><td>Mitigate</td><td>C1 Implemented</td><td>R1</td><td><span class="b a">being addressed</span></td></tr>
     <tr><td>T2 Unauthenticated API calls</td><td>API Gateway</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C2 Implemented</td><td>R2</td><td><span class="b a">being addressed</span></td></tr>
-    <tr><td>T3 No rate limiting</td><td>API Gateway</td><td><span class="b a">Medium</span></td><td>Delegate<div class="sub">"Platform team rate-limits at CloudFront, PLAT-88"</div></td><td>C3 Recommended</td><td>-</td><td><span class="b n">triaged out</span></td></tr>
+    <tr><td>T3 No rate limiting</td><td>API Gateway</td><td><span class="b a">Medium</span></td><td>Delegate<div class="sub">"Our CDN vendor limits request rates at the edge, under contract"</div></td><td>C3 Proposed</td><td>-</td><td><span class="b n">set aside</span></td></tr>
     <tr><td>T4 Over-privileged execution role</td><td>Wallet Lambda</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C4 In progress</td><td>R3</td><td><span class="b a">being addressed</span></td></tr>
     <tr><td>T5 Secrets in environment variables</td><td>Wallet Lambda</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C5 Planned</td><td>R4</td><td><span class="b a">being addressed</span></td></tr>
     <tr><td>T6 Ledger not encrypted with a customer key</td><td>Ledger table</td><td><span class="b a">Medium</span></td><td>Mitigate</td><td>C6 Implemented</td><td>R5</td><td><span class="b a">being addressed</span></td></tr>
-    <tr style="background:#fff7f7"><td>T7 Point-in-time recovery disabled</td><td>Ledger table</td><td><span class="b g">Low</span></td><td>Accept<div class="sub" style="color:var(--red)">no reason given</div></td><td>C7 Recommended</td><td>-</td><td><span class="b n">triaged out</span></td></tr>
+    <tr style="background:#fff7f7"><td>T7 Point-in-time recovery disabled</td><td>Ledger table</td><td><span class="b g">Low</span></td><td>Accept<div class="sub" style="color:var(--red)">no reason given</div></td><td>C7 Proposed</td><td>-</td><td><span class="b n">set aside</span></td></tr>
   </table></div></div>
 </div>
-<figcaption><b>Triage decides what happens next.</b> Mitigate creates a requirement (R1 to R5). Accept, Delegate and Eliminate create none, and the threat is left out of status and counts, so each needs a reason. T3 has one; T7 does not yet, which will block attesting. "Being addressed" means controls have been chosen but none is verified yet. A threat would be Exposed if its only controls were still Recommended or Proposed.</figcaption></figure>
+<figcaption><b>Triage decides what happens next.</b> Mitigate creates a requirement (R1 to R5). Accept, Delegate and Eliminate create none, and the threat is left out of status and counts, so each needs a reason. T3 has one; T7 does not yet, which will block attesting. T3 is a Delegate because the CDN vendor is outside Quillfin. Had Quillfin's own Platform team done the rate limiting, the threat would be a Mitigate, linked to a control that team owns on a shared item above, where it can be verified. "Being addressed" means controls have been chosen but none is verified yet. A threat would be Exposed if its only controls were still Proposed.</figcaption></figure>
 
 <!-- 6 -->
 <h3 id="s6">6. Threat model › Overview, before sign-off</h3>
@@ -309,7 +312,7 @@
       </div>
       <div style="flex:1;display:flex;flex-direction:column;gap:12px">
         <div class="card"><h4>Status</h4><div class="kv"><span class="k">Status</span><span><span class="b n">Draft</span> · never attested</span><span class="k">Changes</span><span>31, logged since 5 Jan</span></div></div>
-        <div class="card"><h4>Threats (7)</h4><div style="display:flex;gap:8px;margin:6px 0"><span class="b r">0 exposed</span><span class="b a">5 being addressed</span><span class="b g">0 mitigated</span><span class="b n">2 triaged out</span></div></div>
+        <div class="card"><h4>Threats (7)</h4><div style="display:flex;gap:8px;margin:6px 0"><span class="b r">0 exposed</span><span class="b a">5 being addressed</span><span class="b g">0 mitigated</span><span class="b n">2 set aside</span></div></div>
       </div>
     </div>
     <div class="card"><h4>Needs attention (1)</h4>
@@ -330,11 +333,11 @@
       <span class="k">Can attest</span><span>anyone with Write on Threat Models for Wallet API</span>
       <span class="k">Note</span><span><span class="sel" style="min-width:200px">First model of Wallet API</span> <span class="sub">optional</span></span></div>
     <div class="check block" style="margin-top:10px"><span class="b r">Blocks</span> T7 "Point-in-time recovery disabled" is triaged Accept with no reason <span class="btn ml">Open threat</span></div>
-    <div class="check"><span class="b n">Info</span> 7 controls Not checked · 2 controls still Recommended (C3, C7)</div>
+    <div class="check"><span class="b n">Info</span> 7 controls Not checked · 2 controls still Proposed (C3, C7) · 1 suggested threat not looked at</div>
     <div class="check">☐ <span>I confirm this threat model describes Wallet API as it is today, to the best of my knowledge.</span></div>
     <div style="margin-top:12px"><span class="btn dark" style="opacity:.45">Attest</span> <span class="btn">Cancel</span></div>
   </div></div></div>
-<figcaption><b>The team signs off its own model.</b> Attesting needs Write on Threat Models; nobody else has to act. Only one thing blocks: a threat set aside (Accept, Delegate or Eliminate) with no reason. Everything else, such as unrated threats, Exposed threats or unverified controls, is listed, so the person attesting decides knowingly. J. Okafor opens T7 and adds the reason: "The ledger is rebuilt nightly from the card network's settlement files".</figcaption></figure>
+<figcaption><b>The team signs off its own model.</b> Attesting needs Write on Threat Models; nobody else has to act. Only one thing blocks: a threat set aside (Accept, Delegate or Eliminate) with no reason. Everything else, such as unrated threats, Exposed threats, unverified controls or suggested threats nobody has looked at, is listed, so the person attesting decides knowingly. J. Okafor opens T7 and adds the reason: "The ledger is rebuilt nightly from the card network's settlement files".</figcaption></figure>
 
 <!-- 8 -->
 <h3 id="s8">8. Fix and attest as v1</h3>
@@ -347,11 +350,16 @@
       <span class="k">Contents</span><span>5 components · 4 flows · 7 threats · 7 controls · 5 requirements from threats</span>
       <span class="k">Note</span><span><span class="sel" style="min-width:200px">First model of Wallet API</span> <span class="sub">optional</span></span></div>
     <div class="check" style="margin-top:10px"><span class="b g">✓</span> Nothing blocks</div>
-    <div class="check"><span class="b n">Info</span> 7 controls Not checked · 2 controls still Recommended (C3, C7)</div>
+    <div class="check"><span class="b n">Info</span> 7 controls Not checked · 2 controls still Proposed (C3, C7) · 1 suggested threat not looked at</div>
+    <div class="card" style="padding:4px 8px;margin:8px 0"><table class="ui">
+      <tr><th>Set aside</th><th>Severity</th><th>Decision</th><th>Reason</th></tr>
+      <tr><td>T3 No rate limiting</td><td>Medium</td><td>Delegate</td><td>Our CDN vendor limits request rates at the edge, under contract</td></tr>
+      <tr><td>T7 Point-in-time recovery disabled</td><td>Low</td><td>Accept</td><td>The ledger is rebuilt nightly from the card network's settlement files</td></tr>
+    </table></div>
     <div class="check">☑ <span>I confirm this threat model describes Wallet API as it is today, to the best of my knowledge.</span></div>
     <div style="margin-top:12px"><span class="btn dark">Attest</span> <span class="btn">Cancel</span></div>
   </div></div></div>
-<figcaption><b>Attest freezes the working copy as v1,</b> exactly as it is now, and records who attested it and when. It never changes after that. The team keeps editing the working copy; those edits go into v2. There is no queue and no waiting: the model is signed off the moment the team is ready.</figcaption></figure>
+<figcaption><b>Attest freezes the working copy as v1,</b> exactly as it is now, and records who attested it and when. It never changes after that. The team keeps editing the working copy; those edits go into v2. Threats that were set aside are listed with their reasons, so nobody has to go looking for them. There is no queue and no waiting: the model is signed off the moment the team is ready.</figcaption></figure>
 
 <!-- 9 -->
 <h3 id="s9">9. Security review: optional</h3>
@@ -363,17 +371,24 @@
       <div class="card" style="margin-bottom:10px"><h4>First version</h4>
         <div class="sub">5 components · 4 flows · 7 threats · 7 controls · 5 requirements from threats</div>
         <div style="margin-top:6px"><span class="btn">Show everything</span></div></div>
-      <div class="check"><span class="b a">Listed</span> 2 controls still Recommended (C3, C7)</div>
+      <div class="check"><span class="b a">Listed</span> 2 controls still Proposed (C3, C7)</div>
       <div class="check"><span class="b n">Info</span> 7 controls Not checked</div>
+      <div class="card" style="padding:4px 8px;margin-top:10px"><table class="ui">
+      <tr><th>Set aside</th><th>Severity</th><th>Decision</th><th>Reason</th></tr>
+      <tr><td>T3 No rate limiting</td><td>Medium</td><td>Delegate</td><td>Our CDN vendor limits request rates at the edge, under contract</td></tr>
+      <tr><td>T7 Point-in-time recovery disabled</td><td>Low</td><td>Accept</td><td>The ledger is rebuilt nightly from the card network's settlement files</td></tr>
+    </table></div>
     </div>
     <div class="card"><h4>Review</h4>
       <div class="kv"><span class="k">Attested by</span><span>J. Okafor, 14 Jan</span>
       <span class="k">Reviewer</span><span>R. Diaz (Approve on Threat Models)</span></div>
-      <div style="margin-top:10px" class="sub">Comment</div><div class="card" style="font-size:12.5px">Looks right. C3 and C7 are still Recommended: reject them in the next version if we won't build them.</div>
+      <div style="margin-top:10px" class="sub">Comment</div><div class="card" style="font-size:12.5px">Looks right. C3 and C7 are still Proposed: reject them in the next version if we won't build them.</div>
+      <div class="radio on" style="margin-top:10px">◉ <b>No concerns</b></div>
+      <div class="radio">○ <b>Changes suggested</b> <span class="sub">· needs a comment</span></div>
     </div>
   </div></div>
 </div>
-<figcaption><b>The team owns the model; security adds a view.</b> Anyone with Approve on Threat Models can review any version, whenever they choose. "Mark reviewed" adds their name, the date and their comment to v1, and the history and the item report show it. It does not change v1. If the reviewer disagrees, they say so in the comment, and the team changes the working copy and attests v2. A version that nobody reviews is still signed off. Companies that need security to approve every version, such as banks, set Threat model sign-off to "Security approves" (see the full PRD).</figcaption></figure>
+<figcaption><b>The team owns the model; security adds a view.</b> Anyone with Approve on Threat Models can review any version, whenever they choose. "Mark reviewed" adds their name, the date, an outcome and their comment to v1. The outcome, "No concerns" or "Changes suggested", shows in the list, the history and the item report, so nobody mistakes a review for agreement. It does not change v1. With "Changes suggested", the team decides what to change in the working copy and attests v2. A version that nobody reviews is still signed off. Companies that need security to approve every version, such as banks, set Threat model sign-off to "Security approves" (see the full PRD).</figcaption></figure>
 
 <!-- 10 -->
 <h3 id="s10">10. Wallet API › Threat Models: attested as v1</h3>
@@ -386,11 +401,11 @@
       <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (1)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
       <table class="ui open">
         <tr><th>Threat model</th><th>Status</th><th>Last version</th></tr>
-        <tr style="background:#fafafa"><td><b>Wallet API</b> <span class="b n">Main</span></td><td><span class="b g">Attested v1</span></td><td>v1 · 14 Jan · J. Okafor<div class="sub">reviewed by R. Diaz</div></td></tr>
+        <tr style="background:#fafafa"><td><b>Wallet API</b> <span class="b n">Main</span></td><td><span class="b g">Attested v1</span></td><td>v1 · 14 Jan · J. Okafor<div class="sub">reviewed by R. Diaz · <span class="b g">No concerns</span></div></td></tr>
       </table>
     </div>
     <div class="card"><h4>History: Wallet API</h4>
-      <div class="item">Reviewed 15 Jan · R. Diaz<div class="sub">"Looks right. C3 and C7 are still Recommended…"</div></div>
+      <div class="item">Reviewed 15 Jan · R. Diaz · <span class="b g">No concerns</span><div class="sub">"Looks right. C3 and C7 are still Proposed…"</div></div>
       <div class="item"><span class="b g">v1</span> attested 14 Jan · J. Okafor<div class="sub">Note: "First model of Wallet API" · 31 changes</div></div>
       <div style="margin-top:8px"><span class="btn">Export v1</span></div>
     </div>
@@ -406,7 +421,7 @@
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
-    <div class="pghead"><span class="seg"><span>All</span><span class="on">Threats (5)</span><span>Written (0)</span><span>PCI DSS v4.0</span><span>OWASP ASVS</span></span><span class="sub">☐ gaps only</span><span class="btn dark ml">+ Requirement</span></div>
+    <div class="pghead"><span class="seg"><span>All</span><span class="on">Threats (5)</span><span>Written (0)</span><span>PCI DSS v4.0</span><span>ASVS Level 1</span><span>2 more ▾</span></span><span class="sub">☐ gaps only</span><span class="btn dark ml">+ Requirement</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
       <tr><td><b>R1</b> Mitigate: Plain HTTP accepted</td><td><span class="b v">Threat</span> T1 · Wallet API</td><td>C1</td><td><span class="b n">Not checked</span></td></tr>
@@ -418,16 +433,19 @@
     <div class="sub" style="padding:8px">No requirement: T3 (triaged Delegate) · T7 (triaged Accept)</div></div>
   </div>
 </div>
-<figcaption><b>Requirements come from three places:</b> frameworks set on the item or above it (PCI DSS from Quillfin Wallet, OWASP ASVS from Quillfin), threats triaged Mitigate (R1 to R5), and requirements the team writes itself. Requirements from threats and written ones are numbered R1, R2… across the organization, like controls. All five are Not checked: their controls have been chosen, but none has accepted evidence yet. The framework tabs work the same way: PCI DSS 4.2.1 is satisfied by C1, so it is also Not checked, and requirements no control satisfies show "No control".</figcaption></figure>
+<figcaption><b>Requirements come from three places:</b> frameworks set on the item or above it (PCI DSS from Quillfin Wallet, ASVS Level 1 from Quillfin, ASVS Levels 2 and 3 on Wallet API), threats triaged Mitigate (R1 to R5), and requirements the team writes itself. Requirements from threats and written ones are numbered R1, R2… across the organization, like controls. All five are Not checked: their controls have been chosen, but none has accepted evidence yet. The framework tabs work the same way: PCI DSS 4.2.1 is satisfied by C1, so it is also Not checked, and requirements no control satisfies show "No control".</figcaption></figure>
 
 <h2 id="rules">Rules in one place</h2>
 <table class="doc">
   <tr><th>Topic</th><th>Rule</th></tr>
   <tr><td>Who can do what</td><td>Write on Threat Models: edit the model, triage threats, add controls and set their implementation status, attest a version. Approve on Threat Models: also review versions.</td></tr>
+  <tr><td>Threats and controls from the library</td><td>Suggested from the packs set on the item or above it, never added by themselves. People pick them, several at once if they like, or mark them Not relevant.</td></tr>
   <tr><td>Sign-off</td><td>Threat model sign-off "Team attests" (the default): the team attests each version itself, and a security review is optional and never blocks. "Security approves": the team submits, and someone with Approve on Threat Models approves, following the Second approver setting.</td></tr>
   <tr><td>What blocks attesting</td><td>Only a threat triaged Accept, Delegate or Eliminate with no reason.</td></tr>
-  <tr><td>What is listed, not blocking</td><td>Unrated threats, threats not triaged, Exposed threats, Failing or Not checked controls, assumptions not validated.</td></tr>
-  <tr><td>Requirements from threats</td><td>Saved once, the first time a threat is triaged Mitigate, with the threat's controls copied in. After that, people edit and close it by hand; nothing changes it automatically.</td></tr>
+  <tr><td>Delegate or an inherited control</td><td>Delegate is for parties outside Precogly, such as a vendor. If another team of the organization stops the threat, triage it Mitigate and link that team's control.</td></tr>
+  <tr><td>Security review</td><td>Optional. Its outcome is "No concerns" or "Changes suggested", which needs a comment.</td></tr>
+  <tr><td>What is listed, not blocking</td><td>Threats set aside, with their reasons. Unrated threats, threats not triaged, Exposed threats, Failing or Not checked controls, assumptions not validated, suggested threats nobody has looked at.</td></tr>
+  <tr><td>Requirements from threats</td><td>Saved once, the first time a threat is triaged Mitigate. Its controls follow the threat's, except ones a person removed from the requirement. Everything else is edited by hand. When the threat is deleted or triaged another way, Precogly asks whether to close the requirement too.</td></tr>
   <tr><td>Versions</td><td>One working copy, always editable, every change logged. Attesting freezes the working copy as the next numbered version, with who attested it and who reviewed it.</td></tr>
 </table>
 </main>

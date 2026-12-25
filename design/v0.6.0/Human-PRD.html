@@ -121,7 +121,7 @@
 <main>
 
 <h1>Precogly v0.6.0: the short version</h1>
-<div class="byline">Dec 15, 2026 · updated Dec 23, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 15, 2026 · updated Dec 24, 2026 · Vikram · draft for discussion</div>
 
 <p>Precogly v0.6.0 moves from one threat model at a time to a whole organization. Teams and products each get a tree, threat models and
 risk assessments sit under the products, and a control counts as proven only when someone has reviewed the evidence.</p>
@@ -192,7 +192,10 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <li>Until it is reviewed, they can still edit it.</li>
   <li>Someone else with Approve on Verifications accepts it or records a failure.</li>
 </ol>
-<p>The newest reviewed evidence decides: accepted means Verified, a failure means Failing. The badge shows the date that evidence was added. Age never changes the status, so it is up to the team to add newer proof.</p>
+<p>Accepted evidence means Verified, a failure means Failing. Only evidence added after a failure can clear it. The badge shows the date the accepted evidence was added. Age never changes the status, so it is up to the team to add newer proof.</p>
+
+<h3>Where threats come from</h3>
+<p>When the team draws a component, such as an API Gateway, Precogly suggests the threats the library knows for it. The team picks the ones that matter, marks others Not relevant, and adds its own. Nothing gets in by itself, so every threat in the model is one somebody chose. Controls work the same way.</p>
 
 <h3>How a threat model gets signed off</h3>
 <ol>
@@ -212,7 +215,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <tr><td>The yearly review is due, or a big release is coming</td><td>Attest the threat model. That makes the next version.</td></tr>
   <tr><td>There is a new way to attack a component</td><td>Add the threat to the threat model.</td></tr>
   <tr><td>A control turns out not to work</td><td>Record a failure. The control and its threats change status by themselves.</td></tr>
-  <tr><td>A component is replaced</td><td>Change it in the diagram. Precogly adds the library threats that now apply. Request new evidence for its controls, because they keep their old proof.</td></tr>
+  <tr><td>A component is replaced</td><td>Change it in the diagram. Precogly suggests the library threats that now apply. Request new evidence for its controls, because they keep their old proof.</td></tr>
 </table>
 <p>In v0.6.0, people make these updates by hand.</p>
 
@@ -231,10 +234,11 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <tr><td>Organizational units (OUs)</td><td>People and where they sit</td><td>Harbour Bank › Retail › Payments › Cards › Acquiring</td></tr>
   <tr><td>Portfolio</td><td>What the organization builds and runs</td><td>Harbour Bank › Payments › Card Issuing › Card authorization</td></tr>
 </table>
-<p>The Admin names the levels in each tree. Every portfolio item has an owning OU. Five rules cover most of it:</p>
+<p>The Admin names the levels in each tree. Every portfolio item has an owning OU. Six rules cover most of it:</p>
 <ol>
   <li><b>Access goes down.</b> If your OU can reach a product, it can reach everything under it.</li>
   <li><b>Requirements and controls go down.</b> Set one on a product line and every item below inherits it. A control is verified once, where it lives.</li>
+  <li><b>Library packs go down too.</b> An Admin sets a pack, such as AWS, on an item, and the threat models there and below get its suggestions. A new version of a pack changes nothing until an Admin switches to it.</li>
   <li><b>An item can opt out.</b> It gives a reason, and the opt-out needs approval.</li>
   <li><b>Figures go up.</b> A parent adds up everything below it, and counts each control once.</li>
   <li><b>The top item is the organization itself.</b> Controls shared by everyone, such as a company-wide firewall, live there.</li>
@@ -271,7 +275,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
 <h2 id="statuses">5. What the statuses mean</h2>
 <table class="doc">
   <tr><th>Thing</th><th>Status</th><th>Meaning</th></tr>
-  <tr><td rowspan="2">Control: progress</td><td>Recommended · Proposed · Approved · Planned · In progress · Implemented</td><td>Where the work is. Set by the team. Recommended means Precogly added it from the library and nobody has looked at it yet.</td></tr>
+  <tr><td rowspan="2">Control: progress</td><td>Recommended · Proposed · Approved · Planned · In progress · Implemented</td><td>Where the work is. Set by the team. A new control starts as Proposed.</td></tr>
   <tr><td>Rejected · Decommissioned</td><td>Not used, or no longer used. Needs a reason.</td></tr>
   <tr><td rowspan="3">Control: proof</td><td><span class="b g">Verified</span></td><td>Implemented, with accepted evidence.</td></tr>
   <tr><td><span class="b r">Failing</span></td><td>The latest review found that it does not work.</td></tr>
@@ -296,13 +300,13 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
 
 <h3 class="group">Across the organization</h3>
 <h3 id="screen-1">1. Portfolio</h3>
-<p class="cap">The home page: every product and system you can reach, with its figures and everything below it added up.</p>
+<p class="cap">The home page: every product and system you can reach, with its figures and everything below it added up. Threats the team decided to accept, delegate or eliminate are "set aside": they are not counted as mitigated, but their number stays visible.</p>
 <figure class="shot"><div class="app">
   <div class="topnav"><span class="logo">Precogly</span><span class="navi on">Portfolio</span><span class="navi">Risk Register</span><span class="navi">Libraries</span><span class="user"><span class="av">VN</span>vikram@harbour-bank.example ▾</span></div>
   <div class="body">
     <div class="pghead"><h3>Portfolio</h3><span class="sel">Scope: Retail ▾</span><span class="sub">☑ include sub-OUs · 7 OUs · 6 items</span><span class="sel ml">🔍 Find an item</span></div>
     <div class="row" style="margin-bottom:12px">
-      <div class="card"><h4>Threats mitigated</h4><div class="stat">214 / 287</div></div>
+      <div class="card"><h4>Threats mitigated</h4><div class="stat">214 / 287</div><div class="sub">12 set aside (3 High)</div></div>
       <div class="card"><h4>Controls verified</h4><div class="stat">74%</div><div class="sub">83 / 112 · 4 failing · 25 not checked</div></div>
       <div class="card"><h4>Requirements met</h4><div class="stat">82%</div><div class="sub">across 4 frameworks</div></div>
       <div class="card"><h4>Waiting for my review</h4><div class="stat">3</div><div class="sub">2 threat models · 1 evidence</div></div>
@@ -354,7 +358,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
       <span><span class="sub">Data handled</span> Card data, PII · <span class="b r">restricted</span></span>
     </div>
     <div class="row" style="margin-bottom:12px">
-      <div class="card"><h4>Threats mitigated</h4><div class="stat">58 / 71</div><div class="sub">incl. Card authorization</div></div>
+      <div class="card"><h4>Threats mitigated</h4><div class="stat">58 / 71</div><div class="sub">4 set aside (1 High) · incl. Card authorization</div></div>
       <div class="card"><h4>Controls verified</h4><div class="stat">40 / 55</div><div class="bar"><i style="width:73%;background:#16a34a"></i><i style="width:4%;background:#dc2626"></i></div></div>
       <div class="card"><h4>Requirements met</h4><div class="stat">27 / 34</div><div class="sub">3 failing · 2 no control · 2 not checked</div></div>
     </div>
@@ -442,7 +446,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
       <div class="card"><h4>Status</h4>
         <div class="kv"><span class="k">Status</span><span>Approved, changed since · 6 changes</span><span class="k">Last approved</span><span>v3 · 30 Oct · S. Haddad</span></div></div>
       <div class="card"><h4>Threats (23)</h4>
-        <div style="display:flex;gap:8px;margin:6px 0"><span class="b r">2 exposed</span><span class="b a">5 being addressed</span><span class="b g">16 mitigated</span></div>
+        <div style="display:flex;gap:8px;margin:6px 0"><span class="b r">2 exposed</span><span class="b a">5 being addressed</span><span class="b g">14 mitigated</span><span class="b n">2 set aside</span></div>
         <div class="bar"><i style="width:9%;background:#dc2626"></i><i style="width:22%;background:#eab308"></i><i style="width:69%;background:#16a34a"></i></div></div>
     </div>
     <div class="card"><h4>Needs attention (3)</h4>
@@ -491,16 +495,16 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
 
 <h3 class="group">Adding threats and controls</h3>
 <h3 id="screen-7">7. Threat Analysis › + Threat: from library</h3>
-<p class="cap">Add a threat from the library. Set likelihood and impact now or later; until then, the library suggests a severity.</p>
+<p class="cap">Pick from the threats the library suggests for this component, one or several at once. Set likelihood and impact now or later; until then, the library suggests a severity.</p>
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Checkout flow · Threat Analysis<div style="margin-top:6px">Selected: <b>API Gateway</b></div></div>
   <div class="pane">
     <div class="pghead"><h3 style="font-size:15px">Add threat</h3><span class="btn ml">×</span></div>
     <div class="seg"><span class="on">From library</span><span>Custom</span></div>
     <div style="margin-top:10px"><span class="sel">🔍 webhook</span> <span class="sub">&nbsp;ranked for API Gateway</span></div>
-    <div class="item sel1"><b>Unauthenticated webhook calls</b> <span class="sub" style="float:right">AWS pack</span>
+    <div class="item sel1">☑ <b>Unauthenticated webhook calls</b> <span class="sub" style="float:right">AWS pack · <u>Not relevant</u></span>
       <div class="chips"><span>Spoofing</span><span>CWE-306</span></div></div>
-    <div class="item">Webhook replay <span class="sub" style="float:right">AWS pack</span>
+    <div class="item">☐ Webhook replay <span class="sub" style="float:right">AWS pack · <u>Not relevant</u></span>
       <div class="chips"><span>Tampering</span><span>CWE-294</span></div></div>
     <div class="item" style="color:var(--muted)">Plain HTTP accepted <span class="sub" style="float:right">already T7 · <u>Add again</u></span></div>
     <div class="kv" style="margin-top:8px"><span class="k">Where</span><span>☑ API Gateway &nbsp; ☑ flow Partner → API Gateway</span></div>
@@ -643,7 +647,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
-    <div class="pghead"><span class="seg"><span class="on">All (17)</span><span>Threats (2)</span><span>Tests (1)</span><span>Written (1)</span><span>PCI DSS v4.0 (9)</span><span>ASVS L2 (4)</span></span><span class="sel">☐ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
+    <div class="pghead"><span class="seg"><span class="on">All (17)</span><span>Threats (2)</span><span>Tests (1)</span><span>Written (1)</span><span>PCI DSS v4.0 (9)</span><span>ASVS Level 1 (4)</span></span><span class="sel">☐ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
       <tr><td><b>R1</b> Use mutual TLS on all partner links</td><td><span class="b bl">Written</span> A. Osei<div class="sub">addresses T7 · Checkout flow</div></td><td>C3 · C9 · C15</td><td><span class="b r">Failing</span></td></tr>
@@ -678,7 +682,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
     <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
-    <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: all ▾</span><span class="sel">Sort: item ▾</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Control</span></div>
+    <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: all ▾</span><span class="sel">Owner: anyone ▾</span><span class="sel">Sort: item ▾</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Control</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Item</th><th>Implementation</th><th>Verification</th><th>Satisfies</th><th>Owner</th></tr>
       <tr><td>C3 TLS enforced on the gateway</td><td>Card authorization</td><td>Implemented</td><td><span class="b g">Verified · evidence from 12 Nov 2026</span></td><td>PCI 4.2.1 · ASVS 9.1.1</td><td>Platform team</td></tr>
@@ -804,7 +808,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
     <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans (2)</span></span></div>
-    <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: awaiting review ▾</span><span class="sel">Sort: item ▾</span></div>
+    <div class="pghead"><span class="sel">☑ include child items</span><span class="sel">Verification: awaiting review ▾</span><span class="sel">Owner: anyone ▾</span><span class="sel">Sort: item ▾</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Item</th><th>Verification</th><th>Evidence awaiting review</th><th>Added by</th></tr>
       <tr style="background:#fafafa"><td>C9 Key rotation enforced</td><td>Card authorization</td><td><span class="b r">Failing</span></td><td>Rotation was off on key k-07. I re-enabled it… · plan: Card pentest 2026</td><td>L. Park, 17 Dec</td></tr>

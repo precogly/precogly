@@ -135,9 +135,10 @@
   <a href="#s2">2. Close a gap with a control you have</a>
   <a href="#s3">3. Close a gap with a new control</a>
   <a href="#s4">4. Write your own requirement</a>
-  <a href="#s5">5. Opt out of an inherited requirement</a>
-  <a href="#s6">6. Test a requirement directly</a>
-  <a href="#s7">7. The auditor's view</a>
+  <a href="#s5">5. Add a rule for every product</a>
+  <a href="#s6">6. Opt out of an inherited requirement</a>
+  <a href="#s7">7. Test a requirement directly</a>
+  <a href="#s8">8. The auditor's view</a>
   <a href="#rules">Rules in one place</a>
 </nav>
 
@@ -145,15 +146,15 @@
 <p>A requirement says what must be true. Controls satisfy it, and their proof decides whether it is met. Nobody sets a requirement's status by hand.</p>
 <table class="doc">
   <tr><th>Source</th><th>Example</th><th>Where it comes from</th></tr>
-  <tr><td><span class="b o">Framework</span></td><td>PCI DSS 8.3.1 Strong authentication for users</td><td>A library pack. An Admin sets the framework on an item, and every item below inherits it.</td></tr>
-  <tr><td><span class="b v">Threat</span></td><td>R1 Mitigate: Plain HTTP accepted</td><td>Saved once, when a threat is first triaged Mitigate (first threat model walkthrough).</td></tr>
+  <tr><td><span class="b o">Framework</span></td><td>PCI DSS 8.3.1 Strong authentication for users</td><td>A library pack, or the organization's own framework for company rules (<a href="#s5">screen 5</a>). An Admin sets the framework on an item, and every item below inherits it.</td></tr>
+  <tr><td><span class="b v">Threat</span></td><td>R1 Mitigate: Plain HTTP accepted</td><td>Saved once, when a threat is first triaged Mitigate (first threat model walkthrough). Its controls follow the threat's.</td></tr>
   <tr><td><span class="b a">Test</span></td><td>R13 Refund file links expire within 1 hour</td><td>Created by a person from a reviewed exploratory test, such as part of a pentest (<a href="plans.html#s6">plans walkthrough</a>). After that it works like a written one.</td></tr>
   <tr><td><span class="b bl">Written</span></td><td>R11 Card data stays in the EU</td><td>Written by the team, in its own words. It passes down like a framework requirement.</td></tr>
 </table>
 <table class="doc">
   <tr><th>Status</th><th>When</th></tr>
   <tr><td><span class="b g">Met</span></td><td>Every control that satisfies it is Verified, and no test of the requirement itself has failed.</td></tr>
-  <tr><td><span class="b r">Failing</span></td><td>A control that satisfies it is Failing, or the newest test of the requirement failed.</td></tr>
+  <tr><td><span class="b r">Failing</span></td><td>A control that satisfies it is Failing, or a test of the requirement failed and no later retest has passed.</td></tr>
   <tr><td><span class="b n">Not checked</span></td><td>It has controls, but not all are Verified yet.</td></tr>
   <tr><td><span class="b o">No control</span></td><td>Nothing satisfies it yet. This is a gap.</td></tr>
   <tr><td><span class="b o">Not applicable</span></td><td>The item opted out, with approval, or someone closed the requirement. Left out of counts.</td></tr>
@@ -164,18 +165,19 @@
 <table class="doc">
   <tr><th>Person</th><th>Role here</th><th>Levels on Quillfin Wallet</th></tr>
   <tr><td>S. Patel</td><td>Compliance lead. Finds the gaps and prepares the assessment.</td><td>GRC preset · Verifications: Read</td></tr>
-  <tr><td>R. Diaz</td><td>Security engineer. Closes gaps, writes requirements, reviews proof.</td><td>Security preset · Verifications: Approve</td></tr>
+  <tr><td>R. Diaz</td><td>Security engineer and second Admin. Closes gaps, writes requirements, reviews proof.</td><td>Security preset · Verifications: Approve</td></tr>
   <tr><td>J. Okafor</td><td>Engineer on the Payments team. Runs tests and asks for the opt-out.</td><td>Engineer preset · Verifications: Write</td></tr>
+  <tr><td>M. Chen</td><td>CTO and Admin. Adds company rules to the library and sets frameworks on items.</td><td>Security preset · Admin</td></tr>
   <tr><td>D. Weber</td><td>Outside PCI assessor. Reads, never changes.</td><td>Auditor preset · Read on all three</td></tr>
 </table>
 <table class="doc">
   <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
   <tr><td>5 Apr</td><td>S. Patel opens PCI DSS on Quillfin Wallet and lists the gaps.</td><td>1</td></tr>
   <tr><td>6 Apr</td><td>R. Diaz closes two gaps: one with a control Wallet API already has, one with a new control.</td><td>2, 3</td></tr>
-  <tr><td>7 Apr</td><td>R. Diaz writes the sponsor bank's own requirement.</td><td>4</td></tr>
-  <tr><td>8 Apr</td><td>Mobile app opts out of one PCI DSS requirement, with approval.</td><td>5</td></tr>
-  <tr><td>12 Apr</td><td>A direct test of PCI DSS 8.3.1 fails, although its control is Verified.</td><td>6</td></tr>
-  <tr><td>20 Apr</td><td>D. Weber reads the compliance report.</td><td>7</td></tr>
+  <tr><td>7 Apr</td><td>R. Diaz writes the sponsor bank's own requirement. M. Chen adds a company rule for every product.</td><td>4, 5</td></tr>
+  <tr><td>8 Apr</td><td>Mobile app opts out of one PCI DSS requirement, with approval.</td><td>6</td></tr>
+  <tr><td>12 Apr</td><td>A direct test of PCI DSS 8.3.1 fails, although its control is Verified.</td><td>7</td></tr>
+  <tr><td>20 Apr</td><td>D. Weber reads the compliance report.</td><td>8</td></tr>
 </table>
 
 <!-- 1 -->
@@ -187,7 +189,7 @@
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
-    <div class="pghead"><span class="seg"><span>All</span><span>Threats</span><span>Tests</span><span>Written</span><span class="on">PCI DSS v4.0 (64)</span><span>OWASP ASVS</span></span><span class="sel">☑ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
+    <div class="pghead"><span class="seg"><span>All</span><span>Threats</span><span>Tests</span><span>Written</span><span class="on">PCI DSS v4.0 (64)</span><span>ASVS Level 1</span><span>2 more ▾</span></span><span class="sel">☑ gaps only</span><span class="sel">☐ show closed</span><span class="btn ml">Add to plan</span><span class="btn dark">+ Requirement</span></div>
     <div class="row" style="margin-bottom:10px">
       <div class="card"><h4>Wallet API</h4><div class="sub">50 met · 10 not checked · <b>4 no control</b></div></div>
       <div class="card"><h4>Mobile app</h4><div class="sub"><b>64 no control</b> · no threat model or controls yet</div></div>
@@ -203,7 +205,7 @@
     <div class="sub" style="padding:8px">Showing 5 of 64. The other 59 requirements are No control on Mobile app only.</div></div>
   </div>
 </div>
-<figcaption><b>Gaps first.</b> "Gaps only" hides Met requirements. On a parent, each row counts the items below it, and the product itself is left out because it has no controls of its own. The Admin chose 64 PCI DSS requirements when setting the framework, not the whole standard. Mobile app is a gap on every row because nobody has threat modeled it yet, as the risk assessment recommended. S. Patel has Read on Verifications, so they find the gaps and R. Diaz closes them.</figcaption></figure>
+<figcaption><b>Gaps first.</b> "Gaps only" hides Met requirements. On a parent, each row counts the items below it, and the product itself is left out because it has no controls of its own. The Admin chose 64 PCI DSS requirements when setting the framework, not the whole standard (<a href="initial-setup.html#f1-s8">initial setup, screen 8</a>). Mobile app is a gap on every row because nobody has threat modeled it yet, as the risk assessment recommended. S. Patel has Read on Verifications, so they find the gaps and R. Diaz closes them.</figcaption></figure>
 
 <!-- 2 -->
 <h3 id="s2">2. Close a gap with a control you already have</h3>
@@ -261,10 +263,36 @@
     <div class="check" style="margin-top:10px">ⓘ <span class="sub">Saved as <b>R11</b>. No control on Wallet API and Mobile app until a control satisfies it.</span></div>
     <div style="margin-top:12px"><span class="btn dark">Add requirement</span> <span class="btn">Cancel</span></div>
   </div></div></div>
-<figcaption><b>Written requirements work like framework ones.</b> They are numbered with the threat requirements (R11 follows R10), roll up the same way, and pass down to every item below. A rule that belongs to one product is written here. A rule for every product, such as a company policy, is better added once to the organization's library by an Admin, in the framework named after the organization, and then set on the root item.</figcaption></figure>
+<figcaption><b>Written requirements work like framework ones.</b> They are numbered with the threat requirements (R11 follows R10), roll up the same way, and pass down to every item below. A rule that belongs to one product is written here. A rule for every product, such as a company policy, goes in the organization's library instead (screen 5).</figcaption></figure>
 
 <!-- 5 -->
-<h3 id="s5">5. Opt out of an inherited requirement</h3>
+<h3 id="s5">5. Add a rule for every product: Libraries › + Add › Requirement</h3>
+<p class="cap">Quillfin's own policy says production access needs multi-factor sign-in, whatever the product. M. Chen, the Admin, adds it once to the library.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Libraries…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Add to Quillfin's library</h3><span class="btn ml">×</span></div>
+    <div class="seg"><span>Component</span><span>Threat</span><span>Control</span><span class="on">Requirement</span></div>
+    <div class="kv" style="margin-top:10px"><span class="k">Framework</span><span><b>Quillfin</b> <span class="sub">the organization's own framework</span></span>
+      <span class="k">Section *</span><span><span class="sel">ACC-1</span> <span class="sub">must be unique in the framework</span></span>
+      <span class="k">Name *</span><span><span class="sel" style="min-width:200px">Production access needs multi-factor sign-in</span></span>
+      <span class="k">Description</span><span class="sub">Anyone who signs in to a production system or its cloud account uses a second factor. No shared accounts.</span></div>
+    <h4 style="margin:14px 0 6px;font-size:13px">Where should the Quillfin framework apply? <span class="sub">asked only the first time</span></h4>
+    <div class="radio on">◉ <b>The whole organization</b> <span class="sub">· Set on the root item, Quillfin. Every item below gets it.</span></div>
+    <div class="radio">○ <b>Some items</b> <span class="sub">· Pick them from the portfolio tree.</span></div>
+    <div class="radio">○ <b>Decide later</b> <span class="sub">· It applies nowhere until it is set on an item.</span></div>
+    <div style="margin-top:12px"><span class="btn dark">Add requirement</span> <span class="btn">Cancel</span></div>
+  </div></div></div></figure>
+<p class="cap">What R. Diaz then sees on Wallet API, under Verifications › Requirements:</p>
+<figure class="shot"><div class="app"><div class="body"><div class="card" style="padding:4px 8px"><table class="ui open">
+  <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
+  <tr><td><b>ACC-1</b> Production access needs multi-factor sign-in</td><td><span class="b o">Quillfin</span> <span class="sub">inherited from Quillfin</span></td><td>-</td><td><span class="b o">No control</span></td></tr>
+  <tr><td><b>R11</b> Card data stays in the EU</td><td><span class="b bl">Written</span> <span class="sub">inherited from Quillfin Wallet</span></td><td>-</td><td><span class="b o">No control</span></td></tr>
+</table></div></div></div>
+<figcaption><b>One rule, every product.</b> Company rules live in a framework named after the organization, so the Source column shows "Quillfin", as it would show "PCI DSS v4.0". They use a section, such as ACC-1, not an R number. Only an Admin can add them. The framework is set on the root item once; rules added later apply at once, and editing one changes it for every item. An item where a rule does not fit opts out, with approval, like any framework requirement.</figcaption></figure>
+
+<!-- 6 -->
+<h3 id="s6">6. Opt out of an inherited requirement</h3>
 <p class="cap">Mobile app never stores card numbers, so PCI DSS 3.5.1 does not apply to it. J. Okafor asks to opt out; R. Diaz approves.</p>
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Mobile app · Verifications › Requirements…</div>
@@ -280,9 +308,9 @@
   </div></div></div>
 <figcaption><b>One requirement at a time, with a reason and a second person.</b> An opt-out covers one requirement, never a whole framework: if PCI DSS did not fit Mobile app at all, the Admin would set it on Wallet API instead of on the product. Until R. Diaz approves, nothing changes. The approval, its reason and who gave it appear in the compliance report, which is what an assessor asks about.</figcaption></figure>
 
-<!-- 6 -->
+<!-- 7 -->
 <h3 class="group">Test and show</h3>
-<h3 id="s6">6. Test a requirement directly</h3>
+<h3 id="s7">7. Test a requirement directly</h3>
 <p class="cap">In the plan "PCI DSS 2027 assessment", J. Okafor tests 8.3.1 itself by calling every Wallet API route without logging in. R. Diaz reviews the result.</p>
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Quillfin Wallet · Plans › PCI DSS 2027 assessment…</div>
@@ -300,8 +328,8 @@
   </div></div></div>
 <figcaption><b>The control works, but something gets around it.</b> C2 protects every route behind API Gateway; the health route was added straight to the load balancer and skips it. A test of a control can only prove that control. A test of the requirement checks the outcome, so it catches what no control covers. R. Diaz adds T14 "Internal route skips the authorizer" to Wallet API's threat model and triages it Mitigate. 8.3.1 is Met again once a retest passes and its controls are Verified. A failed requirement test counts only on the item it ran on.</figcaption></figure>
 
-<!-- 7 -->
-<h3 id="s7">7. The auditor's view: item report › Compliance</h3>
+<!-- 8 -->
+<h3 id="s8">8. The auditor's view: item report › Compliance</h3>
 <p class="cap">M. Chen gave D. Weber an "External audit" OU with read access to Quillfin Wallet. D. Weber generates the item report on 20 Apr.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Quillfin / <b>Quillfin Wallet</b> <span class="b o">Product</span> <span class="sub">Item report · Compliance · generated 20 Apr 2027 by D. Weber</span><span class="right"><span class="btn">CSV</span><span class="btn">Word</span></span></div>
@@ -328,12 +356,12 @@
 <table class="doc">
   <tr><th>Topic</th><th>Rule</th></tr>
   <tr><td>Who can do what</td><td>Read on Verifications: see requirements and the compliance report. Write: link controls, add controls, write and close requirements, ask for opt-outs, run tests. Approve: also approve opt-outs and review tests. Setting a framework on an item: Admin.</td></tr>
-  <tr><td>Status</td><td>Failing if the newest test of the requirement failed; otherwise the worst of its controls (Failing, Not checked, Met); No control when nothing satisfies it. Never set by hand.</td></tr>
+  <tr><td>Status</td><td>Failing if a test of the requirement failed and no later retest has passed; otherwise the worst of its controls (Failing, Not checked, Met); No control when nothing satisfies it. Never set by hand.</td></tr>
   <tr><td>Passing down</td><td>Framework, written and test requirements on an item apply to every item below. On a parent, each row counts the items below it.</td></tr>
-  <tr><td>Linking controls</td><td>Any control available to the item can satisfy a requirement. Unlinking a Failing control needs approval.</td></tr>
+  <tr><td>Linking controls</td><td>Any control available to the item can satisfy a requirement. Unlinking a Failing control needs approval, and so does closing a Failing requirement.</td></tr>
   <tr><td>Opt-outs</td><td>One requirement per opt-out, with a reason, approved by someone with Approve on Verifications at that item. Covers the item and the items below it. Never a whole framework.</td></tr>
   <tr><td>Requirement tests</td><td>A failed test makes the requirement Failing on that item even if its controls are Verified, until a retest passes. A passed test alone never makes it Met.</td></tr>
-  <tr><td>Written or library</td><td>A rule for one product: write it on the product. A rule for every product: an Admin adds it to the organization's library and sets it on the root item.</td></tr>
+  <tr><td>Written or library</td><td>A rule for one product: write it on the product. A rule for every product: an Admin adds it to the organization's library (screen 5), in the framework set on the root item.</td></tr>
 </table>
 </main>
 </body>

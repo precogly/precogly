@@ -125,7 +125,7 @@
 <body>
 <main>
 <h1>Precogly v0.6.0: verifying controls</h1>
-<div class="byline">Dec 19, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 19, 2026 · updated Dec 24, 2026 · Vikram · draft for discussion</div>
 <p>How a team proves its controls work: evidence added by whoever has it, reviewed by someone else, with a date that shows how fresh the proof is. Every screen is a mockup.</p>
 
 <nav class="toc">
@@ -167,12 +167,12 @@
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
     <div class="pghead"><span class="seg"><span>Requirements</span><span class="on">Controls</span><span>Plans</span></span></div>
-    <div class="pghead"><span class="sel">Verification: all ▾</span><span class="sel">Sort: number ▾</span><span class="btn dark ml">+ Control</span></div>
+    <div class="pghead"><span class="sel">Verification: all ▾</span><span class="sel">Owner: anyone ▾</span><span class="sel">Sort: number ▾</span><span class="btn dark ml">+ Control</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Control</th><th>Implementation</th><th>Verification</th><th>Satisfies</th><th>Owner</th></tr>
       <tr style="background:#fafafa"><td>C1 TLS enforced on the gateway</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R1 · PCI 4.2.1 · ASVS 9.1.1</td><td>J. Okafor</td></tr>
       <tr><td>C2 Cognito authorizer on every route</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R2 · ASVS 4.1.1</td><td>J. Okafor</td></tr>
-      <tr><td>C3 Usage plan throttling</td><td>Recommended</td><td><span class="b n">Not checked</span></td><td>-</td><td>-</td></tr>
+      <tr><td>C3 Usage plan throttling</td><td>Proposed</td><td><span class="b n">Not checked</span></td><td>-</td><td>-</td></tr>
       <tr><td>C4 Least-privilege execution roles</td><td>In progress</td><td><span class="b n">Not checked</span></td><td>R3 · R6</td><td>A. Kim</td></tr>
       <tr><td>C5 Secrets in Secrets Manager</td><td>Planned</td><td><span class="b n">Not checked</span></td><td>R4</td><td>J. Okafor</td></tr>
       <tr style="background:#fafafa"><td>C6 Customer-managed key with rotation</td><td>Implemented</td><td><span class="b n">Not checked</span></td><td>R10 · PCI 3.6.4</td><td>J. Okafor</td></tr>
@@ -256,7 +256,7 @@
     <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
     <div class="sub">4 Mar: evidence accepted (R. Diaz) · 3 Mar: evidence added (J. Okafor)</div>
   </div></div></div>
-<figcaption><b>Status flows back along the chain:</b> evidence verifies a control, a requirement is Met when its controls are Verified, and a threat is Mitigated when all its controls are. Nobody sets these by hand. The date on the badge is when the evidence was added, not when it was accepted. Age never changes the status: it is up to the team to add newer proof.</figcaption></figure>
+<figcaption><b>Status flows back along the chain:</b> evidence verifies a control, a requirement is Met when its controls are Verified, and a threat is Mitigated when all its controls are. Nobody sets these by hand. The date on the badge is when the evidence was added, not when it was accepted. Verified means proven on that date, not that the design has stayed the same since. Age never changes the status: it is up to the team to add newer proof.</figcaption></figure>
 
 <!-- 6 -->
 <h3 class="group">When a control does not work</h3>
@@ -270,7 +270,7 @@
       <span class="k">Evidence</span><span>J. Okafor, 3 Mar: "Rotation is on for the ledger key"</span></div>
     <h4 style="margin:12px 0 6px;font-size:13px">What does not work</h4>
     <div class="card" style="font-size:12.5px">Rotation is off on ledger-key-02, the key for the Aurora cluster. Only ledger-key-01 rotates.</div>
-    <div class="check" style="margin-top:10px;border-color:#fecaca;background:#fff7f7"><span class="b r">Failing</span> <span class="sub">C6 becomes Failing, whatever its implementation status says, until a new review passes.</span></div>
+    <div class="check" style="margin-top:10px;border-color:#fecaca;background:#fff7f7"><span class="b r">Failing</span> <span class="sub">C6 becomes Failing, whatever its implementation status says, until newer evidence is accepted.</span></div>
     <div style="margin-top:12px"><span class="btn red">Record failure</span> <span class="btn">Cancel</span></div>
   </div></div></div>
 <figcaption><b>A failure is a result, not a rejection of the evidence.</b> The evidence did its job: it showed the control does not fully work. Recording a failure needs Approve on Verifications.</figcaption></figure>
@@ -284,7 +284,7 @@
   <div class="body">
     <div class="row" style="margin-bottom:12px">
       <div class="card"><h4>Controls verified</h4><div class="stat">1 / 9</div><div class="sub">1 failing · 7 not checked</div></div>
-      <div class="card"><h4>Threats</h4><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="b r">2 exposed</span><span class="b a">7 being addressed</span><span class="b g">1 mitigated</span></div></div>
+      <div class="card"><h4>Threats</h4><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="b r">2 exposed</span><span class="b a">7 being addressed</span><span class="b g">1 mitigated</span><span class="b n">1 set aside</span></div></div>
     </div>
     <div class="card"><h4>Needs attention (2)</h4>
       <table class="ui">
@@ -307,7 +307,7 @@
     <h4 style="margin:14px 0 6px;font-size:13px">Activity</h4>
     <div class="sub">10 Mar: evidence accepted (R. Diaz) · 9 Mar: evidence added (J. Okafor) · 5 Mar: failure recorded (R. Diaz) · 3 Mar: evidence added (J. Okafor)</div>
   </div></div></div>
-<figcaption><b>The failure counts until a new review passes.</b> Once it does, C6 is Verified again, T12 is Mitigated, and R10 and PCI DSS 3.6.4 are Met. The Activity list keeps the whole story, including the failure, so nothing disappears. A control with reviewed evidence cannot be deleted, only decommissioned.</figcaption></figure>
+<figcaption><b>The failure counts until newer evidence is accepted.</b> Once it is, C6 is Verified again, T12 is Mitigated, and R10 and PCI DSS 3.6.4 are Met. The Activity list keeps the whole story, including the failure, so nothing disappears. A control with reviewed evidence cannot be deleted, only decommissioned.</figcaption></figure>
 
 <!-- 9 -->
 <h3 id="s9">9. Wallet API › Verifications › Requirements</h3>
@@ -317,7 +317,7 @@
   <div class="tabs"><span class="tab">Overview</span><span class="tab">Threat Models</span><span class="tab">Risk Assessments</span><span class="tab on">Verifications</span></div>
   <div class="body">
     <div class="pghead"><span class="seg"><span class="on">Requirements</span><span>Controls</span><span>Plans</span></span></div>
-    <div class="pghead"><span class="seg"><span class="on">All</span><span>Threats</span><span>Tests</span><span>Written</span><span>PCI DSS v4.0</span><span>OWASP ASVS</span></span><span class="sub">☐ gaps only</span></div>
+    <div class="pghead"><span class="seg"><span class="on">All</span><span>Threats</span><span>Tests</span><span>Written</span><span>PCI DSS v4.0</span><span>ASVS Level 1</span><span>2 more ▾</span></span><span class="sub">☐ gaps only</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Requirement</th><th>Source</th><th>Controls</th><th>Status</th></tr>
       <tr><td><b>R1</b> Mitigate: Plain HTTP accepted</td><td><span class="b v">Threat</span> T1</td><td>C1</td><td><span class="b g">Met</span></td></tr>
@@ -339,10 +339,10 @@
   <tr><th>Topic</th><th>Rule</th></tr>
   <tr><td>Who does what</td><td>Write on Verifications: add evidence. Approve on Verifications: accept evidence or record a failure. With Second approver Off, someone may accept their own evidence; it is recorded as self-approved.</td></tr>
   <tr><td>What evidence is</td><td>Text, links, or both. No files. A ticket is a link. Several kinds of proof go in one entry as several links. Editable until reviewed, locked after.</td></tr>
-  <tr><td>When a control is Verified</td><td>It is Implemented, and its latest reviewed evidence was accepted.</td></tr>
+  <tr><td>When a control is Verified</td><td>It is Implemented, and it has accepted evidence, with no failure still open.</td></tr>
   <tr><td>How long Verified lasts</td><td>Until a later review fails or the control stops being Implemented. Age alone never changes it.</td></tr>
   <tr><td>The date on the badge</td><td>When the accepted evidence was added, not when it was accepted.</td></tr>
-  <tr><td>A failure</td><td>Makes the control Failing, whatever its implementation status, until a new review passes.</td></tr>
+  <tr><td>A failure</td><td>Makes the control Failing, whatever its implementation status, until newer evidence is accepted.</td></tr>
 </table>
 </main>
 </body>

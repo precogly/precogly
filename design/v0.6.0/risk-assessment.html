@@ -127,7 +127,7 @@
 <body>
 <main>
 <h1>Precogly v0.6.0: product risk assessment</h1>
-<div class="byline">Dec 21, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 21, 2026 · updated Dec 24, 2026 · Vikram · draft for discussion</div>
 <p>How a product's risks are written, rated against what the business is trying to achieve, and accepted by the person who answers for them. Every screen is a mockup.</p>
 
 <nav class="toc">
@@ -283,13 +283,13 @@
       <h4>Residual: worked out, not typed</h4>
       <table class="ui">
         <tr><td>C6 Customer-managed key with rotation</td><td><span class="b g">Verified · evidence from 9 Mar 2027</span></td><td style="text-align:right">100%</td></tr>
-        <tr><td>C10 No public access to the database</td><td><span class="b o">In progress</span> <span class="b n">Not checked</span></td><td style="text-align:right">50%</td></tr>
-        <tr><td colspan="2"><b>The weakest counts</b></td><td style="text-align:right"><b>50%</b></td></tr>
+        <tr><td>C10 No public access to the database</td><td><span class="b o">In progress</span> <span class="b n">Not checked</span></td><td style="text-align:right">0%</td></tr>
+        <tr><td colspan="2"><b>The weakest counts</b></td><td style="text-align:right"><b>0%</b></td></tr>
       </table>
-      <div class="sub" style="margin-top:8px">Likelihood high (4) drops by half to low (2). Impact stays catastrophic (5). Residual 2 × 5 = 10: <span class="b a">Medium</span>. Target: <span class="b g">Low</span>.</div>
+      <div class="sub" style="margin-top:8px">C10 is not in place yet, so likelihood stays high (4). Impact stays catastrophic (5). Residual 4 × 5 = 20: <span class="b r">Critical</span>, the same as inherent. Target: <span class="b g">Low</span>.</div>
     </div>
   </div></div></div>
-<figcaption><b>Proof lowers risk; a promise does not.</b> Each control counts by where it stands: Verified 100%, Implemented but not verified 70%, In progress 50%, Planned 30%, Proposed 0%, and Failing 0% whatever its status. The weakest one lowers the likelihood; the impact does not change. Why the weakest: the ledger is only as safe as its most open door. An average would count a verified key as making up for a public database, and a threat is only Mitigated when all its controls are Verified, so the risk follows the same logic. When C10 is built and its evidence accepted, this residual falls without anyone editing the risk. "Treated" is the risk's status once a response is chosen.</figcaption></figure>
+<figcaption><b>Proof lowers risk; a promise does not.</b> Each control counts by where it stands: Verified 100%, Implemented but not verified 70%, and anything not Implemented yet, or Failing, 0%. Someone can set a control's effectiveness by hand, but it only counts once the control is Implemented. The weakest one lowers the likelihood; the impact does not change. Why the weakest: the ledger is only as safe as its most open door. An average would count a verified key as making up for a public database, and a threat is only Mitigated when all its controls are Verified, so the risk follows the same logic. When C10 is built and its evidence accepted, this residual falls without anyone editing the risk. "Treated" is the risk's status once a response is chosen.</figcaption></figure>
 
 <!-- 5 -->
 <h3 id="s5">5. A risk with no threat: accept</h3>
@@ -308,7 +308,7 @@
       <span class="k">Residual</span><span><span class="b a">Medium</span> <span class="sub">8 · no controls, so the same as inherent</span></span>
       <span class="k">Owner</span><span>P. Alvarez</span></div>
   </div></div></div>
-<figcaption><b>Accepting is a decision, written down.</b> The reason echoes the one the team gave when it accepted threat T7 in its first threat model; here the business takes it on. An accepted risk stays on the list, with its owner and the next review, and approval of the assessment is what accepts it. A third risk, "Account takeover through the API", links T2 and T5, and is reduced by C2 (Implemented, 70%) and C5 (Planned, 30%). The weakest, C5, counts: likelihood high (4) falls by 30% to medium (3), so High (16) before controls and Medium (12) after.</figcaption></figure>
+<figcaption><b>Accepting is a decision, written down.</b> The reason echoes the one the team gave when it accepted threat T7 in its first threat model; here the business takes it on. An accepted risk stays on the list, with its owner and the next review, and approval of the assessment is what accepts it. A third risk, "Account takeover through the API", links T2 and T5, and is reduced by C2 (Implemented, 70%) and C5 (Planned, 0%). The weakest, C5, counts, so the risk stays High (16) until C5 is in place.</figcaption></figure>
 
 <!-- 6 -->
 <h3 id="s6">6. The assessment, rated</h3>
@@ -321,8 +321,8 @@
     <div class="row">
     <div class="card" style="flex:2.6;padding:4px 8px"><table class="ui open">
       <tr><th>Risk</th><th>Threatens</th><th>Threats</th><th>Inherent</th><th>Residual</th><th>Target</th><th>Response</th><th>Owner</th></tr>
-      <tr><td>Ledger data exposed</td><td>Sponsor bank</td><td>2 in Wallet API</td><td><span class="b r">Critical</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C10, C6</td><td>M. Chen</td></tr>
-      <tr><td>Account takeover through the API</td><td>Balance · Sponsor bank</td><td>2 in Wallet API</td><td><span class="b r">High</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C2, C5</td><td>R. Diaz</td></tr>
+      <tr><td>Ledger data exposed</td><td>Sponsor bank</td><td>2 in Wallet API</td><td><span class="b r">Critical</span></td><td><span class="b r">Critical</span></td><td><span class="b g">Low</span></td><td>Reduce · C10, C6</td><td>M. Chen</td></tr>
+      <tr><td>Account takeover through the API</td><td>Balance · Sponsor bank</td><td>2 in Wallet API</td><td><span class="b r">High</span></td><td><span class="b r">High</span></td><td><span class="b g">Low</span></td><td>Reduce · C2, C5</td><td>R. Diaz</td></tr>
       <tr><td>Balances wrong after a ledger failure</td><td>Balance</td><td>none</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td>Accept</td><td>P. Alvarez</td></tr>
     </table></div>
     <div class="card"><h4>Before → after controls</h4>
@@ -331,18 +331,14 @@
 <i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#f87171"></i><i style="background:#f87171"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca">1</i><i style="background:#f87171">1</i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a">1</i><i style="background:#fde68a"></i><i style="background:#dcfce7"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i>
         </div></div>
         <div><div class="sub">Residual</div><div class="heat">
-<i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#f87171"></i><i style="background:#f87171"></i>
-      <i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#f87171"></i>
-      <i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a">1</i><i style="background:#fecaca"></i>
-      <i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a">1</i><i style="background:#fde68a">1</i>
-      <i style="background:#dcfce7"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i>
+<i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#f87171"></i><i style="background:#f87171"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca">1</i><i style="background:#f87171">1</i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a"></i><i style="background:#fde68a"></i><i style="background:#fecaca"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fde68a">1</i><i style="background:#fde68a"></i><i style="background:#dcfce7"></i><i style="background:#dcfce7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i><i style="background:#fef3c7"></i>
         </div></div>
       </div>
       <div class="sub" style="margin-top:4px">likelihood ↑ · impact →</div></div>
     </div>
   </div>
 </div>
-<figcaption><b>The gap between inherent and residual shows what the controls achieve; the gap between residual and target shows what is still to do.</b> Two risks are above their target. The tab shows the product's live risks; the picker says which assessment is reviewing them. An assessment covers all of the product's open risks; the assessor can leave one out with a reason.</figcaption></figure>
+<figcaption><b>The gap between inherent and residual shows what the controls achieve; the gap between residual and target shows what is still to do.</b> Nothing has moved yet: C10 and C5 are not in place, and the third risk is accepted. Two risks are above their target. The tab shows the product's live risks; the picker says which assessment is reviewing them. An assessment covers all of the product's open risks; the assessor can leave one out with a reason.</figcaption></figure>
 
 <!-- 7 -->
 <h3 class="group">Conclusion and sign-off</h3>
@@ -352,17 +348,17 @@
   <div class="dim">Quillfin Wallet · 2027 H1 product risk assessment…</div>
   <div class="pane">
     <div class="pghead"><h3 style="font-size:15px">Conclude</h3><span class="btn ml">×</span></div>
-    <div class="kv"><span class="k">Overall risk</span><span><span class="b a">Medium</span> <span class="sub">the highest residual of the 3 risks</span></span>
+    <div class="kv"><span class="k">Overall risk</span><span><span class="b r">Critical</span> <span class="sub">the highest residual of the 3 risks</span></span>
       <span class="k">Conclusion</span><span><span class="b g">◉ Acceptable</span> <span class="sub">○ Unacceptable ○ Inconclusive</span></span>
-      <span class="k">Summary</span><span class="sub">Quillfin Wallet's risks are within what the business can carry. Two risks stay above target until C10 and C5 are in place. One operational risk is accepted.</span>
-      <span class="k">Recommendations</span><span class="sub">1. Finish removing the ledger database's public endpoint (C10) by 31 Mar. · 2. Move secrets to Secrets Manager (C5) this quarter. · 3. Threat model the Mobile app.</span>
+      <span class="k">Summary</span><span class="sub">The business can carry Quillfin Wallet's risks while two fixes are finished. Ledger data exposed stays Critical until C10 is in place, due 31 Mar, and account takeover stays High until C5 is. One operational risk is accepted.</span>
+      <span class="k">Recommendations</span><span class="sub">1. Finish removing the ledger database's public endpoint (C10) by 31 Mar; if it slips, assess again. · 2. Move secrets to Secrets Manager (C5) this quarter. · 3. Threat model the Mobile app.</span>
       <span class="k">Assumptions</span><span class="sub">The card network's settlement files stay available for 30 days.</span>
       <span class="k">Next review</span><span><span class="sel">15 Sep 2027</span> <span class="sub">periodic</span></span>
       <span class="k">Approver</span><span>P. Alvarez <span class="sub">(Approve on Risk Assessments)</span></span></div>
     <div class="check" style="margin-top:10px">ⓘ <span class="sub">Submitting freezes a copy of the assessment and its 3 risks as they are now. The risks stay editable.</span></div>
     <div style="margin-top:12px"><span class="btn dark">Submit for approval</span> <span class="btn">Cancel</span></div>
   </div></div></div>
-<figcaption><b>One answer for the business.</b> The conclusion is what the sponsor bank asked for: is the product acceptable as it stands? "Acceptable" with recommendations is normal; "Unacceptable" says the product should not go ahead until something changes. The overall risk is the highest residual, so one bad risk is never averaged away. Recommendations and assumptions are plain lists, and the assumptions are what the next assessment checks first.</figcaption></figure>
+<figcaption><b>One answer for the business.</b> The conclusion is what the sponsor bank asked for: is the product acceptable as it stands? "Acceptable" with recommendations is normal, even with a Critical risk, when the fix is close and the business knowingly carries the risk until then; "Unacceptable" says the product should not go ahead until something changes. The overall risk is the highest residual, so one bad risk is never averaged away. Recommendations and assumptions are plain lists, and the assumptions are what the next assessment checks first.</figcaption></figure>
 
 <!-- 8 -->
 <h3 id="s8">8. The business owner approves</h3>
@@ -371,9 +367,9 @@
   <div class="crumbs">‹ Quillfin Wallet / <b>2027 H1 product risk assessment</b> <span class="b bl">Completed</span><span class="right"><span class="btn">Request changes</span><span class="btn dark">Approve</span></span></div>
   <div class="body"><div class="row">
     <div style="flex:1.4">
-      <div class="card" style="margin-bottom:10px"><h4>Overall: <span class="b a">Medium</span> · Conclusion: <span class="b g">Acceptable</span></h4>
-        <div class="sub">Quillfin Wallet's risks are within what the business can carry. Two risks stay above target until C10 and C5 are in place. One operational risk is accepted.</div></div>
-      <div class="check"><span class="b a">Above target</span> Ledger data exposed (Medium, target Low) · Account takeover through the API (Medium, target Low)</div>
+      <div class="card" style="margin-bottom:10px"><h4>Overall: <span class="b r">Critical</span> · Conclusion: <span class="b g">Acceptable</span></h4>
+        <div class="sub">The business can carry Quillfin Wallet's risks while two fixes are finished. Ledger data exposed stays Critical until C10 is in place, due 31 Mar, and account takeover stays High until C5 is. One operational risk is accepted.</div></div>
+      <div class="check"><span class="b a">Above target</span> Ledger data exposed (Critical, target Low) · Account takeover through the API (High, target Low)</div>
       <div class="check"><span class="b n">Accepted</span> Balances wrong after a ledger failure (Medium)</div>
       <div class="check"><span class="b n">Info</span> Mobile app has no threat model, so no threats from it were considered</div>
       <div class="check">☑ <span>I accept the residual risk above for Quillfin Wallet until the next review on 15 Sep 2027.</span></div>
@@ -399,11 +395,11 @@
       <div class="pghead" style="padding:8px 4px"><span class="seg"><span>Risks (3)</span><span class="on">Assessments (1)</span></span><span class="btn dark ml">+ Assessment</span></div>
       <table class="ui open">
         <tr><th>Assessment</th><th>Cadence</th><th>Overall</th><th>Conclusion</th><th>Status</th></tr>
-        <tr style="background:#fafafa"><td><b>2027 H1 product risk assessment</b><div class="sub">approved 19 Mar · P. Alvarez · next review 15 Sep</div></td><td>Initial</td><td><span class="b a">Medium</span></td><td><span class="b g">Acceptable</span></td><td><span class="b g">Approved</span><div class="sub">1 risk changed since</div></td></tr>
+        <tr style="background:#fafafa"><td><b>2027 H1 product risk assessment</b><div class="sub">approved 19 Mar · P. Alvarez · next review 15 Sep</div></td><td>Initial</td><td><span class="b r">Critical</span></td><td><span class="b g">Acceptable</span></td><td><span class="b g">Approved</span><div class="sub">1 risk changed since</div></td></tr>
       </table>
     </div>
     <div class="card"><h4>Changed since 19 Mar</h4>
-      <div class="item"><b>Ledger data exposed</b><div class="sub">residual Medium → <span class="b g">Low</span> · C10 Verified 30 Mar · now at target</div></div>
+      <div class="item"><b>Ledger data exposed</b><div class="sub">residual Critical → <span class="b g">Low</span> · C10 Verified 30 Mar · now at target</div></div>
       <div class="sub" style="margin-top:8px">The next assessment starts from the current risks.</div>
     </div>
   </div></div>
@@ -419,9 +415,9 @@
     <div class="pghead"><h3>Risk Register</h3><span class="sel">Scope: everything I can reach ▾</span><span class="sel">Owner: anyone ▾</span><span class="sel">Residual: all ▾</span><span class="sel">☐ above target only</span><span class="btn ml">Export CSV</span></div>
     <div class="card" style="padding:4px 8px"><table class="ui open">
       <tr><th>Risk</th><th>Item</th><th>Threatens</th><th>Inherent</th><th>Residual</th><th>Target</th><th>Response</th><th>Owner</th><th>Last assessed</th></tr>
-      <tr><td>Account takeover through the API</td><td>Quillfin Wallet</td><td>Balance · Sponsor bank</td><td><span class="b r">High</span></td><td><span class="b a">Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C2, C5</td><td>R. Diaz</td><td>19 Mar · next 15 Sep</td></tr>
+      <tr><td>Account takeover through the API</td><td>Quillfin Wallet</td><td>Balance · Sponsor bank</td><td><span class="b r">High</span></td><td><span class="b r">High</span></td><td><span class="b g">Low</span></td><td>Reduce · C2, C5</td><td>R. Diaz</td><td>19 Mar · next 15 Sep</td></tr>
       <tr><td>Balances wrong after a ledger failure</td><td>Quillfin Wallet</td><td>Balance</td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td><span class="b a">Medium</span></td><td>Accept</td><td>P. Alvarez</td><td>19 Mar · next 15 Sep</td></tr>
-      <tr><td>Ledger data exposed</td><td>Quillfin Wallet</td><td>Sponsor bank</td><td><span class="b r">Critical</span></td><td><span class="b g">Low</span> <span class="sub">was Medium</span></td><td><span class="b g">Low</span></td><td>Reduce · C10, C6</td><td>M. Chen</td><td>19 Mar · next 15 Sep</td></tr>
+      <tr><td>Ledger data exposed</td><td>Quillfin Wallet</td><td>Sponsor bank</td><td><span class="b r">Critical</span></td><td><span class="b g">Low</span> <span class="sub">was Critical</span></td><td><span class="b g">Low</span></td><td>Reduce · C10, C6</td><td>M. Chen</td><td>19 Mar · next 15 Sep</td></tr>
     </table></div>
   </div>
 </div>
@@ -447,7 +443,7 @@
   <tr><td>Who can do what</td><td>Write on Risk Assessments: write risks and responses, start and conclude assessments, submit. Approve on Risk Assessments: also approve, which accepts the residual risk. Business objectives: Write on Threat Models or Risk Assessments.</td></tr>
   <tr><td>Where risks live</td><td>On a portfolio item, always current. A risk on a product can link threats from the threat models of the item and every item below it, and pick their controls.</td></tr>
   <tr><td>Business objectives</td><td>Set on an item, used by that item and every item below it.</td></tr>
-  <tr><td>Ratings</td><td>Each risk has a method: Matrix (the default), OWASP Risk Rating, or Manual with a reason. Inherent and target are set by a person. For Matrix and OWASP, residual is worked out from the weakest control that counts, and only lowers likelihood, never below its lowest level. Manual ratings are never recomputed.</td></tr>
+  <tr><td>Ratings</td><td>Each risk has a method: Matrix (the default), OWASP Risk Rating, or Manual with a reason. Inherent and target are set by a person. For Matrix and OWASP, residual is worked out from the weakest control that counts, and only lowers likelihood, never below its lowest level. A control that is not Implemented yet lowers nothing. Manual ratings are never recomputed.</td></tr>
   <tr><td>Assessments</td><td>A dated review of the item's risks with a conclusion. Submitting freezes a copy; approval keeps it frozen and supersedes the earlier approved one.</td></tr>
   <tr><td>Overall risk</td><td>The highest residual among the assessed risks.</td></tr>
   <tr><td>Sign-off</td><td>Approved by someone with Approve on Risk Assessments, following the Second approver setting. Not affected by Threat model sign-off.</td></tr>

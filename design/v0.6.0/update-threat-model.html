@@ -125,7 +125,7 @@
 <body>
 <main>
 <h1>Precogly v0.6.0: updating a threat model</h1>
-<div class="byline">Dec 19, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 19, 2026 · updated Dec 24, 2026 · Vikram · draft for discussion</div>
 <p>How a threat model keeps up with the system it describes: small changes logged as they happen, and a signed-off version when it matters. Every screen is a mockup.</p>
 
 <nav class="toc">
@@ -135,8 +135,8 @@
   <a href="#s3">3. Add a note to the change log</a>
   <a href="#s4">4. The same update from the IDE</a>
   <a href="#s5">5. Change a component's type</a>
-  <a href="#s6">6. Overview: attested, changed since</a>
-  <a href="#s7">7. Close a requirement by hand</a>
+  <a href="#s6">6. Delete a threat, close its requirement</a>
+  <a href="#s7">7. Overview: attested, changed since</a>
   <a href="#s8">8. Attest as v2</a>
   <a href="#s9">9. Keep working after attesting</a>
   <a href="#s10">10. Security reviews v2</a>
@@ -159,7 +159,7 @@
   <tr><td>A big release is coming, or the yearly review is due</td><td>Attest the threat model. That makes the next version.</td></tr>
   <tr><td>There is a new way to attack a component</td><td>Add the threat to the threat model.</td></tr>
   <tr><td>A CVE shows a weak spot in the design, not just a missing patch</td><td>Add the threat, or open the one you have, and add the CVE to it under "More details". A CVE that only needs a patch stays in the ticket system.</td></tr>
-  <tr><td>A component is replaced</td><td>Change its type in the diagram. Precogly adds the library threats that now apply and flags the ones that no longer match.</td></tr>
+  <tr><td>A component is replaced</td><td>Change its type in the diagram. Precogly suggests the library threats that now apply and flags the ones that no longer match.</td></tr>
 </table>
 <table class="doc">
   <tr><th>When</th><th>What happens</th><th>Screens</th></tr>
@@ -193,7 +193,7 @@
     <div class="card"><h4>Added</h4>
       <div class="kv"><span class="k">Refund export</span><span>AWS Lambda</span>
         <span class="k">Exports bucket</span><span>Amazon S3</span></div>
-      <div class="check" style="margin-top:10px">✓ <span class="sub">Added 3 library threats. T8 links to C4, which Wallet API already has.</span></div>
+      <div class="check" style="margin-top:10px">ⓘ <span class="sub">5 suggested threats: Refund export 3 · Exports bucket 2. Nothing is added until you pick it.</span></div>
     </div>
   </div></div>
 </div>
@@ -201,7 +201,7 @@
 
 <!-- 2 -->
 <h3 id="s2">2. Threat Analysis: new threats, an existing control</h3>
-<p class="cap">The new Lambda function gets the same library threat as the old one. It is a separate threat, but it reuses the control Wallet API already has.</p>
+<p class="cap">J. Okafor picks three of the five suggestions. One is the same library threat as on the old Lambda function: a separate threat, but it reuses the control Wallet API already has.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b a">Attested, changed since</span><span class="right"><span class="btn">Compare with v1</span><span class="btn">+ Note</span><span class="btn dark">Attest as v2</span></span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">10</span></span><span class="tab">Reports</span></div>
@@ -226,7 +226,7 @@
     </div>
   </div>
 </div>
-<figcaption><b>No duplicate controls.</b> T8 comes from the same library threat as T4, so it would bring the same countermeasure. Wallet API already has that control (C4), so Precogly links T8 to it instead of creating a second one. T8 is still its own threat, with its own severity, and triaging it Mitigate saves its own requirement, R6. The bucket's two threats, T9 and T10, get new controls C8 and C9.</figcaption></figure>
+<figcaption><b>No duplicate controls.</b> T8 comes from the same library threat as T4, so the library suggests the same countermeasure. Wallet API already has that control (C4), so Precogly suggests linking T8 to it instead of creating a second one, and J. Okafor does. T8 is still its own threat, with its own severity, and triaging it Mitigate saves its own requirement, R6. The bucket's two threats, T9 and T10, get new controls C8 and C9, also picked from suggestions. The other two suggestions for Refund export are marked Not relevant: it holds no secrets and has no public URL.</figcaption></figure>
 
 <!-- 3 -->
 <h3 id="s3">3. + Note</h3>
@@ -260,24 +260,26 @@
   <span class="ok">+ component</span> Exports bucket (Amazon S3)
   <span class="ok">+ flow</span> Wallet Lambda → Refund export
   <span class="ok">+ flow</span> Refund export → Exports bucket
-  <span class="c">Precogly added 3 library threats: T8 (links to the existing C4), T9, T10 (new controls C8, C9)</span>
+  <span class="c">Precogly suggests 5 library threats</span>
 
-⏺ Suggested triage. The bucket holds card refund files, so all three look like Mitigate:
-  T8  Over-privileged execution role     medium × major   Mitigate
-  T9  Bucket publicly readable           medium × major   Mitigate
-  T10 Bucket not encrypted with KMS      low × major      Mitigate
+⏺ The bucket holds card refund files, so I would add three and triage them Mitigate:
+  Over-privileged execution role     medium × major   control: existing C4
+  Bucket publicly readable           medium × major   control: new
+  Bucket not encrypted with KMS      low × major      control: new
+  Not relevant: secrets in environment variables (it holds none), public function URL (it has none)
   Apply?
 
 <span class="c">&gt;</span> yes
 
 ⏺ <b>precogly · execute</b>
+  <span class="ok">+ threats</span> T8 (linked to C4), T9, T10 (new controls C8, C9)
   <span class="ok">~ triaged</span> T8, T9, T10 Mitigate · requirements R6, R7, R8 saved
   <span class="ok">+ note</span> "PR 482: refund export" · 9 changes
 
 ⏺ Done. The working copy now reads "Attested, changed since v1".
   Attesting v2 is a click in Precogly, by you:
   <span class="c">https://precogly.quillfin.example/threat-models/7</span></div>
-<figcaption><b>The IDE edits; a person attests.</b> Claude Code signs in to Precogly's MCP server with OAuth and acts as J. Okafor, with J. Okafor's levels: it can change only what J. Okafor could change in the browser, and it needs the write scope to change anything. The diagram, threats, triage and note land in the working copy exactly as in screens 1 to 3, and the change log records them as "J. Okafor via Claude Code". Precogly still adds the library threats and reuses C4 on its own. What the MCP server cannot do is attest: a version is a person's statement that the model is accurate, so "Attest as v2" is only a click in Precogly. The same goes for any other API client.</figcaption></figure>
+<figcaption><b>The IDE edits; a person attests.</b> Claude Code signs in to Precogly's MCP server with OAuth and acts as J. Okafor, with J. Okafor's levels: it can change only what J. Okafor could change in the browser, and it needs the write scope to change anything. The diagram, threats, triage and note land in the working copy exactly as in screens 1 to 3, and the change log records them as "J. Okafor via Claude Code". Precogly makes the same suggestions as in the browser, and points to C4 instead of a second control; Claude Code proposes which to pick, and J. Okafor says yes. What the MCP server cannot do is attest: a version is a person's statement that the model is accurate, so "Attest as v2" is only a click in Precogly. The same goes for any other API client.</figcaption></figure>
 
 <!-- 5 -->
 <h3 class="group">A component is replaced</h3>
@@ -290,23 +292,39 @@
     <div class="kv"><span class="k">Name</span><span><span class="sel">Ledger database</span></span>
       <span class="k">Type</span><span><span class="sel">Amazon Aurora PostgreSQL ▾</span> <span class="sub">was Amazon DynamoDB</span></span></div>
     <h4 style="margin:12px 0 6px;font-size:13px">What happens</h4>
-    <div class="check"><span class="b g">Adds</span> T11 Database publicly accessible · T12 Storage not encrypted with a customer key <span class="sub">(links to C6, which Wallet API already has)</span></div>
-    <div class="check"><span class="b a">Flags</span> T6 and T7: they were added for DynamoDB and someone edited them, so they stay until a person decides</div>
+    <div class="check"><span class="b g">Suggests</span> Database publicly accessible · Storage not encrypted with a customer key <span class="sub">(its control is C6, which Wallet API already has)</span></div>
+    <div class="check"><span class="b a">Flags</span> T6 and T7: they were picked for DynamoDB and no longer match. They stay until a person decides</div>
     <div class="check"><span class="b n">Keeps</span> the controls and their status. If they have evidence, check that it still holds and add new evidence.</div>
     <div style="margin-top:12px"><span class="btn dark">Change type</span> <span class="btn">Cancel</span></div>
   </div></div></div>
-<figcaption><b>Change the type, don't delete.</b> A threat goes when its last target is deleted, so deleting the component would take T6 and T7 with it, decisions and all. Changing the type keeps the history. Library threats nobody edited would be removed; edited ones are only flagged. J. Okafor reviews the flags, deletes T6 and T7, and triages T11 and T12 Mitigate (R9 and R10). C7, which only T7 used and nobody had edited, goes with it.</figcaption></figure>
+<figcaption><b>Change the type, don't delete.</b> A threat goes when its last target is deleted, so deleting the component would take T6 and T7 with it, decisions and all. Changing the type keeps the history. Threats that no longer match are only flagged, never removed. J. Okafor adds the two suggested threats as T11 (with new control C10) and T12 (linked to C6), triages both Mitigate (R9 and R10), and then deletes T6 (screen 6) and T7. C7, which only T7 used, was never built, so J. Okafor deletes it too; a control never goes by itself.</figcaption></figure>
 
 <!-- 6 -->
-<h3 id="s6">6. Overview: attested, changed since</h3>
+<h3 id="s6">6. Delete T6: also close R5?</h3>
+<p class="cap">T12 replaced T6, and its requirement R10 covers the same need. J. Okafor deletes T6 and closes its requirement, R5, in the same step.</p>
+<figure class="shot"><div class="app"><div class="drawer">
+  <div class="dim">Wallet API · Threat Analysis…</div>
+  <div class="pane">
+    <div class="pghead"><h3 style="font-size:15px">Delete T6 Ledger not encrypted with a customer key?</h3><span class="btn ml">×</span></div>
+    <div class="sub">Its control, C6, stays on Wallet API. T12 uses it too.</div>
+    <h4 style="margin:12px 0 6px;font-size:13px">Requirement created from T6</h4>
+    <div class="check">☑ <span>Also close <b>R5</b> Mitigate: Ledger not encrypted with a customer key <span class="b n">Not checked</span></span></div>
+    <div class="sub" style="margin:8px 0 4px">Reason</div>
+    <div class="card" style="font-size:12.5px">T6 deleted on 10 Feb. Replaced by R10 after the ledger moved to Aurora.</div>
+    <div style="margin-top:12px"><span class="btn dark">Delete</span> <span class="btn">Cancel</span></div>
+  </div></div></div>
+<figcaption><b>Precogly asks, a person decides.</b> The box starts unticked, and the reason starts as "T6 deleted on 10 Feb"; J. Okafor ticks the box and adds the rest. Left unticked, R5 would stay open with C6, and could be pointed at T12. The same question comes up when a threat is triaged to something other than Mitigate, or when deleting a component takes threats with it. T7 was triaged Accept, so it has no requirement and nothing is asked. Had R5 been Failing, closing it would also need approval. Closing needs Write on Verifications, which the Engineer preset includes; without it, the question does not appear and the requirement stays open. From the IDE there is no question either: R5 would stay open, and the response would name it, so the assistant can ask. A closed requirement is left out of counts and shows only with "show closed". Any requirement that does not come from a framework can also be closed by hand under Verifications › Requirements, with a reason.</figcaption></figure>
+
+<!-- 7 -->
+<h3 id="s7">7. Overview: attested, changed since</h3>
 <p class="cap">The Overview shows how far the working copy has moved from v1, and what still needs a decision.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="right"><span class="btn">Details</span><span class="btn">Export</span><span class="btn dark">Attest as v2</span></span></div>
   <div class="tabs"><span class="tab on">Overview</span><span class="tab">Threat Analysis <span class="cnt">10</span></span><span class="tab">Reports</span></div>
   <div class="body">
     <div class="row" style="margin-bottom:12px">
-      <div class="card"><h4>Status</h4><div class="kv"><span class="k">Status</span><span><span class="b a">Attested, changed since</span> · 17 changes</span><span class="k">Last version</span><span>v1 · 14 Jan · J. Okafor · reviewed by R. Diaz</span><span class="k">Notes since</span><span>"PR 482: refund export" · "Ledger moved to Aurora"</span></div></div>
-      <div class="card"><h4>Threats (10)</h4><div style="display:flex;gap:8px;margin:6px 0"><span class="b r">1 exposed</span><span class="b a">8 being addressed</span><span class="b g">0 mitigated</span><span class="b n">1 triaged out</span></div></div>
+      <div class="card"><h4>Status</h4><div class="kv"><span class="k">Status</span><span><span class="b a">Attested, changed since</span> · 17 changes</span><span class="k">Last version</span><span>v1 · 14 Jan · J. Okafor · reviewed by R. Diaz, no concerns</span><span class="k">Notes since</span><span>"PR 482: refund export" · "Ledger moved to Aurora"</span></div></div>
+      <div class="card"><h4>Threats (10)</h4><div style="display:flex;gap:8px;margin:6px 0"><span class="b r">1 exposed</span><span class="b a">8 being addressed</span><span class="b g">0 mitigated</span><span class="b n">1 set aside</span></div></div>
     </div>
     <div class="card"><h4>Needs attention (1)</h4>
       <table class="ui">
@@ -314,23 +332,7 @@
       </table></div>
   </div>
 </div>
-<figcaption><b>"Attested, changed since"</b> means the working copy has changes that are not in the last version. Nothing is wrong with that: the team keeps working and attests when it matters. T11 is Exposed because no control past Proposed protects it yet. Deleting T6 did not touch its requirement, R5: requirements are never changed automatically.</figcaption></figure>
-
-<!-- 7 -->
-<h3 id="s7">7. Verifications › Requirements: close a requirement by hand</h3>
-<p class="cap">T12 replaced T6, and its requirement R10 covers the same need, so J. Okafor closes R5.</p>
-<figure class="shot"><div class="app"><div class="drawer">
-  <div class="dim">Wallet API · Verifications › Requirements…</div>
-  <div class="pane">
-    <div class="pghead"><h3 style="font-size:15px">R5 Mitigate: Ledger not encrypted with a customer key</h3><span class="btn ml">Edit</span><span class="btn">×</span></div>
-    <div class="kv"><span class="k">Source</span><span>Created from threat T6 · Wallet API <span class="sub">(T6 was deleted on 10 Feb)</span></span>
-      <span class="k">Controls</span><span>C6</span>
-      <span class="k">Status</span><span><span class="b n">Not checked</span></span></div>
-    <h4 style="margin:12px 0 6px;font-size:13px">Close requirement</h4>
-    <div class="card" style="font-size:12.5px">Replaced by R10 after the ledger moved to Aurora.</div>
-    <div style="margin-top:12px"><span class="btn dark">Close</span> <span class="btn">Cancel</span></div>
-  </div></div></div>
-<figcaption><b>Closing needs Write on Verifications and a reason.</b> "Edit", with the same level, changes the requirement's name, text, controls, owner, priority and acceptance criteria. A closed requirement is left out of counts and shows only with "show closed". J. Okafor could instead have kept R5 and pointed it at T12; requirements from threats are ordinary requirements once saved.</figcaption></figure>
+<figcaption><b>"Attested, changed since"</b> means the working copy has changes that are not in the last version. Nothing is wrong with that: the team keeps working and attests when it matters. T11 is Exposed because no control past Proposed protects it yet.</figcaption></figure>
 
 <!-- 8 -->
 <h3 class="group">Sign off when it matters</h3>
@@ -345,7 +347,11 @@
       <span class="k">Note</span><span><span class="sel" style="min-width:200px">Before merchant payouts launch</span> <span class="sub">optional</span></span></div>
     <div class="check" style="margin-top:10px"><span class="b g">✓</span> Nothing blocks</div>
     <div class="check"><span class="b a">Listed</span> 1 threat is Exposed: T11, its control C10 is Proposed</div>
-    <div class="check"><span class="b n">Info</span> 9 controls Not checked</div>
+    <div class="check"><span class="b n">Info</span> 9 controls Not checked · 1 suggested threat not looked at</div>
+    <div class="card" style="padding:4px 8px;margin:8px 0"><table class="ui">
+      <tr><th>Set aside</th><th>Severity</th><th>Decision</th><th>Reason</th></tr>
+      <tr><td>T3 No rate limiting</td><td>Medium</td><td>Delegate</td><td>Our CDN vendor limits request rates at the edge, under contract</td></tr>
+    </table></div>
     <div class="check">☑ <span>I confirm this threat model describes Wallet API as it is today, to the best of my knowledge.</span></div>
     <div style="margin-top:12px"><span class="btn dark">Attest</span> <span class="btn">Cancel</span></div>
   </div></div></div>
@@ -377,16 +383,22 @@
         <div class="sub">+ 2 components · ~ Ledger table → Ledger database (Aurora PostgreSQL) · + 2 flows · + T8 to T12 · − T6, T7 · + C8, C9, C10 · − C7 · + R6 to R10 · R5 closed</div>
         <div style="margin-top:6px"><span class="btn">Show diff</span></div></div>
       <div class="check"><span class="b a">Listed</span> 1 threat is Exposed: T11, its control C10 is Proposed</div>
-      <div class="check"><span class="b n">Info</span> 9 controls Not checked</div>
+      <div class="check"><span class="b n">Info</span> 9 controls Not checked · 1 suggested threat not looked at</div>
+      <div class="card" style="padding:4px 8px;margin-top:10px"><table class="ui">
+      <tr><th>Set aside</th><th>Severity</th><th>Decision</th><th>Reason</th></tr>
+      <tr><td>T3 No rate limiting</td><td>Medium</td><td>Delegate</td><td>Our CDN vendor limits request rates at the edge, under contract</td></tr>
+    </table></div>
     </div>
     <div class="card"><h4>Review</h4>
       <div class="kv"><span class="k">Attested by</span><span>J. Okafor, 20 Feb</span>
       <span class="k">Reviewer</span><span>R. Diaz (Approve on Threat Models)</span></div>
-      <div style="margin-top:10px" class="sub">Comment</div><div class="card" style="font-size:12.5px">OK for launch. C10 must be in place before payouts go live.</div>
+      <div style="margin-top:10px" class="sub">Comment</div><div class="card" style="font-size:12.5px">C10 must be in place before payouts go live.</div>
+      <div class="radio" style="margin-top:10px">○ <b>No concerns</b></div>
+      <div class="radio on">◉ <b>Changes suggested</b></div>
     </div>
   </div></div>
 </div>
-<figcaption><b>A review adds a view; it does not sign for the model.</b> R. Diaz marks v2 reviewed, with a comment. v2 itself does not change, and T13, added after it was attested, is not in it. Had R. Diaz disagreed, the comment would say so, and the team would change the working copy and attest v3.</figcaption></figure>
+<figcaption><b>A review adds a view; it does not sign for the model.</b> R. Diaz marks v2 reviewed with "Changes suggested", because T11 is still Exposed. It holds nothing up: the team decides what to do about C10. v2 itself does not change, and T13, added after it was attested, is not in it. The team makes its changes in the working copy, and they go into v3.</figcaption></figure>
 
 <!-- 11 -->
 <h3 id="s11">11. Compare with v1</h3>
@@ -398,7 +410,7 @@
     <tr><td>Components</td><td>Refund export · Exports bucket</td><td>Ledger table → Ledger database, type DynamoDB → Aurora PostgreSQL</td><td>-</td></tr>
     <tr><td>Flows</td><td>Wallet Lambda → Refund export · Refund export → Exports bucket</td><td>-</td><td>-</td></tr>
     <tr><td>Threats</td><td>T8 · T9 · T10 · T11 · T12</td><td>-</td><td>T6 · T7</td></tr>
-    <tr><td>Controls</td><td>C8 · C9 · C10</td><td>C4 applies to: + Refund export · C6 applies to: Ledger database</td><td>C7 (added by Precogly, never edited, no threat left)</td></tr>
+    <tr><td>Controls</td><td>C8 · C9 · C10</td><td>C4 applies to: + Refund export · C6 applies to: Ledger database</td><td>C7 (deleted by J. Okafor: no threat left)</td></tr>
     <tr><td>Requirements</td><td>R6 to R10</td><td>-</td><td>R5 (closed)</td></tr>
   </table></div></div>
 </div>
@@ -415,16 +427,16 @@
       <div class="pghead" style="padding:8px 4px"><h4 style="margin:0">Threat models (1)</h4><span class="btn dark ml">+ New threat model</span><span class="btn">Import TM-BOM</span></div>
       <table class="ui open">
         <tr><th>Threat model</th><th>Status</th><th>Last version</th></tr>
-        <tr style="background:#fafafa"><td><b>Wallet API</b> <span class="b n">Main</span></td><td><span class="b a">Attested, changed since</span></td><td>v2 · 20 Feb · J. Okafor<div class="sub">reviewed by R. Diaz</div></td></tr>
+        <tr style="background:#fafafa"><td><b>Wallet API</b> <span class="b n">Main</span></td><td><span class="b a">Attested, changed since</span></td><td>v2 · 20 Feb · J. Okafor<div class="sub">reviewed by R. Diaz · <span class="b a">Changes suggested</span></div></td></tr>
       </table>
     </div>
     <div class="card"><h4>History: Wallet API</h4>
-      <div class="item">Reviewed v2 23 Feb · R. Diaz<div class="sub">"OK for launch. C10 must be in place before payouts go live."</div></div>
+      <div class="item">Reviewed v2 23 Feb · R. Diaz · <span class="b a">Changes suggested</span><div class="sub">"C10 must be in place before payouts go live."</div></div>
       <div class="item">1 change since v2 · 21 Feb · J. Okafor<div class="sub">+ threat T13</div></div>
       <div class="item"><span class="b g">v2</span> attested 20 Feb · J. Okafor<div class="sub">"Before merchant payouts launch"</div></div>
       <div class="item">Note: "Ledger moved to Aurora" · 10 Feb<div class="sub">8 changes</div></div>
       <div class="item">Note: "PR 482: refund export" · 3 Feb<div class="sub">9 changes</div></div>
-      <div class="item">Reviewed v1 15 Jan · R. Diaz</div>
+      <div class="item">Reviewed v1 15 Jan · R. Diaz · <span class="b g">No concerns</span></div>
       <div class="item"><span class="b g">v1</span> attested 14 Jan · J. Okafor</div>
       <div style="margin-top:8px"><span class="btn">Compare with v2</span> <span class="btn">Export v2</span></div>
     </div>
@@ -439,11 +451,11 @@
   <tr><td>Notes</td><td>Optional labels in the change log. No sign-off.</td></tr>
   <tr><td>From the IDE</td><td>The MCP server and the API edit the working copy and add notes, as the person signed in, and the change log names the app. Attesting is never offered through them: it is a click in Precogly.</td></tr>
   <tr><td>Statuses</td><td>Draft · Attested · Attested, changed since. With Threat model sign-off set to "Security approves", also In review, and Approved in place of Attested.</td></tr>
-  <tr><td>Sign-off</td><td>Anyone with Write on Threat Models attests the working copy as the next version. Only a triaged-out threat with no reason blocks.</td></tr>
-  <tr><td>Review</td><td>Optional. Anyone with Approve on Threat Models can mark a version reviewed, with a comment. A review never changes the version or holds anything up.</td></tr>
+  <tr><td>Sign-off</td><td>Anyone with Write on Threat Models attests the working copy as the next version. Only a set-aside threat with no reason blocks.</td></tr>
+  <tr><td>Review</td><td>Optional. Anyone with Approve on Threat Models can mark a version reviewed, with "No concerns" or "Changes suggested" and a comment. A review never changes the version or holds anything up.</td></tr>
   <tr><td>Versions</td><td>Numbered 1, 2, 3 when attested, frozen, and never changed.</td></tr>
-  <tr><td>Component replaced</td><td>Change its type. Unedited library threats that no longer apply are removed; edited ones are flagged. Controls keep their status and evidence.</td></tr>
-  <tr><td>Requirements from threats</td><td>Never changed automatically. Deleting or re-triaging a threat leaves its requirement; someone edits or closes it by hand.</td></tr>
+  <tr><td>Component replaced</td><td>Change its type. Library threats that now apply are suggested; ones that no longer match are flagged and stay until a person decides. Controls keep their status and evidence.</td></tr>
+  <tr><td>Requirements from threats</td><td>Their controls follow the threat's. When a threat is deleted or triaged to something other than Mitigate, Precogly asks whether to close its requirement too. It never closes one by itself; through the API or the IDE it stays open, and the response names it.</td></tr>
 </table>
 </main>
 </body>
