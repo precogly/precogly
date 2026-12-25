@@ -293,6 +293,23 @@ class TeamViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated()]
         return super().get_permissions()
 
+    def destroy(self, request, *args, **kwargs):
+        """Refuse to delete a team that owns threat models (409, naming the
+        models; the FK is PROTECT, so the delete would otherwise 500)."""
+        team = self.get_object()
+        owned_models = list(team.threat_models.order_by("name").values("id", "name"))
+        if owned_models:
+            names = ", ".join(model["name"] for model in owned_models)
+            return Response(
+                {
+                    "error": f"'{team.name}' owns {names}. "
+                    "Reassign those threat models to another team before deleting it.",
+                    "models": owned_models,
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        return super().destroy(request, *args, **kwargs)
+
     def perform_create(self, serializer):
         """Create team and add creator as team lead."""
         team = serializer.save()
