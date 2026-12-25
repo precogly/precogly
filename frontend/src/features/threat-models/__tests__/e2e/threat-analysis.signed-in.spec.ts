@@ -366,4 +366,70 @@ test.describe('threat analysis screen', () => {
     await dialog.getByRole('button', { name: 'Close', exact: true }).last().click()
     await expect(dialog).toBeHidden()
   })
+
+  test('Add Countermeasure resets target scope and cancelled edits when switching threats', async ({ page }) => {
+    await openThreatAnalysis(page)
+
+    // Pick two distinct components that each have an unshared threat of their own.
+    const candidates = page.locator('[data-tree-key^="component-"]').filter({ hasText: /exposed/ })
+    const candidateCount = await candidates.count()
+    const picked: Array<{ name: string; threatNumber: string }> = []
+    for (let index = 0; index < candidateCount && picked.length < 2; index += 1) {
+      await candidates.nth(index).click()
+      await expect(page.getByTestId('selection-label')).toContainText('(component)')
+      const ownThreat = page
+        .locator('[data-threat-number]:not([data-inherited])')
+        .filter({ hasNotText: 'shared' })
+        .first()
+      if ((await ownThreat.count()) === 0) continue
+
+      const rawLabel = (await page.getByTestId('selection-label').textContent()) ?? ''
+      const name = rawLabel.replace(/\s*\(component\)\s*$/, '').trim()
+      const threatNumber = (await ownThreat.getAttribute('data-threat-number')) ?? ''
+      picked.push({ name, threatNumber })
+    }
+    expect(picked).toHaveLength(2)
+    const [firstComponent, secondComponent] = picked
+
+    // Select the System root so switching between both threats keeps the dialog mounted.
+    await page.locator('[data-tree-key="system"]').click()
+    await expect(page.getByTestId('selection-label')).toHaveText('System')
+
+    // Select the first threat, open Add Countermeasure, edit custom fields, and cancel.
+    await page.locator(`[data-threat-number="${firstComponent.threatNumber}"]`).first().click()
+    await expect(page.getByTestId('threat-detail-dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('threat-detail-dialog')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Add', exact: true }).nth(2).click()
+    const dialog = page.getByRole('dialog', { name: 'Add Countermeasure' })
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('tab', { name: 'Custom' }).click()
+    await expect(dialog.getByRole('button', { name: `Remove ${firstComponent.name}`, exact: true })).toBeVisible()
+    await dialog.getByLabel('Countermeasure Name *').fill('Unsaved draft control')
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(dialog).toBeHidden()
+
+    // Switch directly to the second threat via history navigation (same path as
+    // Back/Forward on ?threat= links) so AddCountermeasureDialog stays mounted.
+    await page.evaluate((threatNumber) => {
+      window.history.pushState({}, '', `${window.location.pathname}?threat=${threatNumber}`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }, secondComponent.threatNumber)
+    await expect(page.getByTestId('selection-label')).toHaveText(`${secondComponent.name} (component)`)
+    const threatDialog = page.getByTestId('threat-detail-dialog')
+    if (await threatDialog.isVisible()) {
+      await page.keyboard.press('Escape')
+      await expect(threatDialog).toBeHidden()
+    }
+
+    await page.getByRole('button', { name: 'Add', exact: true }).nth(2).click()
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('tab', { name: 'In Use' })).toHaveAttribute('aria-selected', 'true')
+    await dialog.getByRole('tab', { name: 'Custom' }).click()
+    await expect(dialog.getByLabel('Countermeasure Name *')).toHaveValue('')
+    await expect(dialog.getByRole('button', { name: `Remove ${secondComponent.name}`, exact: true })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: `Remove ${firstComponent.name}`, exact: true })).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+  })
 })

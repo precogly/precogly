@@ -50,8 +50,37 @@ interface AddCountermeasureDialogProps {
   onSuccess?: () => void
 }
 
-export function AddCountermeasureDialog({
-  open,
+export function AddCountermeasureDialog(props: AddCountermeasureDialogProps) {
+  const { open, onOpenChange, threatId } = props
+  const [prevOpen, setPrevOpen] = useState(open)
+  const [openCount, setOpenCount] = useState(0)
+
+  // Increment only when opening so the closing fade-out keeps current content
+  // intact, and remounting resets targets and fields without an effect.
+  if (open !== prevOpen) {
+    setPrevOpen(open)
+    if (open) {
+      setOpenCount((count) => count + 1)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <AddCountermeasureDialogContent
+        key={`${threatId}-${openCount}`}
+        onOpenChange={onOpenChange}
+        threatId={threatId}
+        threatName={props.threatName}
+        threatLibraryId={props.threatLibraryId}
+        threatModelId={props.threatModelId}
+        initialTargets={props.initialTargets}
+        onSuccess={props.onSuccess}
+      />
+    </Dialog>
+  )
+}
+
+function AddCountermeasureDialogContent({
   onOpenChange,
   threatId,
   threatName,
@@ -59,7 +88,7 @@ export function AddCountermeasureDialog({
   threatModelId,
   initialTargets = [],
   onSuccess,
-}: AddCountermeasureDialogProps) {
+}: Omit<AddCountermeasureDialogProps, 'open'>) {
   const [activeTab, setActiveTab] = useState<'in-use' | 'library' | 'custom'>('in-use')
   const [searchQuery, setSearchQuery] = useState('')
   const [inUseSearchQuery, setInUseSearchQuery] = useState('')
@@ -116,7 +145,6 @@ export function AddCountermeasureDialog({
   const handleLinkExisting = (countermeasureId: number) => {
     const onMutationSuccess = () => {
       onOpenChange(false)
-      resetForm()
       onSuccess?.()
     }
     applyCountermeasure.mutate(
@@ -131,7 +159,6 @@ export function AddCountermeasureDialog({
     const countermeasureDefaultStatus = selectedCountermeasure?.defaultStatus ?? 'gap'
     const onMutationSuccess = () => {
       onOpenChange(false)
-      resetForm()
       onSuccess?.()
     }
 
@@ -165,7 +192,6 @@ export function AddCountermeasureDialog({
 
     const onMutationSuccess = () => {
       onOpenChange(false)
-      resetForm()
       onSuccess?.()
     }
 
@@ -183,23 +209,6 @@ export function AddCountermeasureDialog({
       },
       { onSuccess: onMutationSuccess }
     )
-  }
-
-  const resetForm = () => {
-    setSearchQuery('')
-    setInUseSearchQuery('')
-    setSelectedCountermeasureId(null)
-    setCustomName('')
-    setCustomDescription('')
-    setCustomControlFunctions([])
-    setCustomControlNature('')
-    setScopeTargets(initialTargets)
-    setAdvancedOpen(false)
-    setImplementedBy([])
-    setImplementedByParty('')
-    setSource('')
-    setEffectiveness('')
-    setActiveTab('in-use')
   }
 
   const scopeSection = threatModelId && (
@@ -277,8 +286,7 @@ export function AddCountermeasureDialog({
   const isSubmitting = createCountermeasure.isPending || applyCountermeasure.isPending
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl overflow-hidden">
+    <DialogContent className="max-w-3xl overflow-hidden">
         <DialogHeader>
           <DialogTitle>Add Countermeasure</DialogTitle>
           <DialogDescription>
@@ -531,7 +539,6 @@ export function AddCountermeasureDialog({
             </Button>
           ) : null}
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </DialogContent>
   )
 }
