@@ -60,7 +60,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '22'
-      - run: cd frontend && npm ci
+      - run: cd frontend && npm ci --ignore-scripts
       - run: cd frontend && npx tsc -b
       - run: cd frontend && npx vitest run
 
@@ -75,14 +75,14 @@ jobs:
         with:
           node-version: '22'
       - run: docker compose up -d --build db backend frontend
-      - run: cd frontend && npm ci
+      - run: cd frontend && npm ci --ignore-scripts
       - run: cd frontend && npx playwright install --with-deps chromium
       # global-setup waits for both services, up to three minutes.
       - run: cd frontend && npx playwright test
       - if: failure()
         run: docker compose logs backend frontend
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report
           path: frontend/test-results
