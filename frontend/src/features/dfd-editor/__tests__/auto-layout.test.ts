@@ -6,9 +6,11 @@ import {
   applyLayoutToNodes,
   buildLayoutSource,
   computeLayout,
+  flowSides,
   getSize,
   nearestSide,
 } from '../lib/auto-layout'
+import { isReverseFlow } from '../lib/flow-bend'
 import { facingSides, separate } from '../lib/organic-layout'
 
 function node(id: string, type: string, parentId?: string, extra: Partial<DiagramNode> = {}): DiagramNode {
@@ -100,6 +102,19 @@ describe('auto layout', () => {
     expect(facingSides(from, { ...from, x: 50, y: -300 })).toEqual({ source: 'top', target: 'bottom' })
   })
 
+  it('turns a flow around when its route loops around its own box', () => {
+    const left = { x: 0, y: 0, width: 100, height: 100 }
+    const right = { ...left, x: 300 }
+    const below = { ...left, y: 300 }
+    // Forward: the sides of the route are kept.
+    expect(flowSides([{ x: 50, y: 100 }, { x: 300, y: 50 }], left, right)).toEqual({ source: 'bottom', target: 'left' })
+    // Backward: out of the far side of `right` and into the far side of `left`.
+    expect(flowSides([{ x: 400, y: 50 }, { x: 0, y: 50 }], right, left)).toEqual({ source: 'left', target: 'right' })
+    expect(flowSides([{ x: 50, y: 400 }, { x: 50, y: 0 }], below, left)).toEqual({ source: 'top', target: 'bottom' })
+    // One end that faces away is enough.
+    expect(flowSides([{ x: 350, y: 100 }, { x: 0, y: 50 }], right, left)).toEqual({ source: 'left', target: 'right' })
+  })
+
   it('pushes a pile of boxes apart', () => {
     const pile = Array.from({ length: 12 }, (_, i) => ({ x: i, y: 2 * i, width: 100 + 10 * i, height: 80 }))
     const moves = separate(pile)
@@ -137,6 +152,8 @@ describe('auto layout', () => {
       expect(byId.get('f1')!.sourceHandle).toMatch(/^(left|right|top|bottom)-source$/)
       expect(byId.get('f1')!.targetHandle).toMatch(/^(left|right|top|bottom)-target$/)
       expect(byId.get('to-zone')!.targetHandle).toBeUndefined()
+      // A request and its reply share one line.
+      expect(isReverseFlow(byId.get('f3')!, byId.get('f4')!)).toBe(true)
       expect(byId.get('b1')).toEqual(edges.find(({ id }) => id === 'b1'))
       expect(byId.get('dangling')).toEqual(edges.find(({ id }) => id === 'dangling'))
     })

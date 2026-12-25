@@ -2,7 +2,7 @@ import type { CompileResponse, D2 } from '@d2lang/d2'
 import type { DataFlowEdgeData, DiagramEdge, DiagramNode } from '../types'
 import { getAuthentication, getFlowType, isAuthenticated } from './canvas-defaults'
 import { showsFlowTypeChip } from './flow-visibility'
-import { computeOrganicLayout } from './organic-layout'
+import { computeOrganicLayout, facingSides } from './organic-layout'
 
 /**
  * Automatic layout of the canvas. D2 bundles three layout engines behind one
@@ -161,6 +161,31 @@ export function nearestSide(point: Point, box: Box): Side {
   return distances.reduce((best, entry) => (entry[1] < best[1] ? entry : best))[0]
 }
 
+/** True if `other` lies entirely behind the given side of `box`. */
+function facesAway(side: Side, box: Box, other: Box): boolean {
+  switch (side) {
+    case 'left':
+      return other.x >= box.x + box.width
+    case 'right':
+      return other.x + other.width <= box.x
+    case 'top':
+      return other.y >= box.y + box.height
+    case 'bottom':
+      return other.y + other.height <= box.y
+  }
+}
+
+/**
+ * The sides a flow connects to. The canvas draws a plain curve, not the
+ * engine's route. A route that loops around its own box would become a curve
+ * through that box, so such a flow gets the sides that face each other.
+ */
+export function flowSides(route: Point[], from: Box, to: Box): { source: Side; target: Side } {
+  const source = nearestSide(route[0], from)
+  const target = nearestSide(route[route.length - 1], to)
+  return facesAway(source, from, to) || facesAway(target, to, from) ? facingSides(from, to) : { source, target }
+}
+
 /** Zones and system scopes have no named handles, so their flow ends stay as they are. */
 function hasNamedHandles(node: DiagramNode | undefined): boolean {
   return node !== undefined && node.type !== 'trustZone' && node.type !== 'systemScope'
@@ -189,10 +214,13 @@ function readLayout(
   flows.forEach((flow, index) => {
     const route = diagram.connections[index]?.route
     if (!route?.length) return
-    sides.set(flow.id, {
-      source: nearestSide(route[0], boxes.get(flow.source)!),
-      target: nearestSide(route[route.length - 1], boxes.get(flow.target)!),
-    })
+    const from = boxes.get(flow.source)!
+    const to = boxes.get(flow.target)!
+    // Opposite flows share one line, which the canvas then bends apart.
+    const hasReverseFlow =
+      flow.source !== flow.target &&
+      flows.some((other) => other.source === flow.target && other.target === flow.source)
+    sides.set(flow.id, hasReverseFlow ? facingSides(from, to) : flowSides(route, from, to))
   })
   return { boxes, sides }
 }
@@ -248,7 +276,7 @@ export function applyLayoutToNodes(nodes: DiagramNode[], { boxes }: DiagramLayou
   })
 }
 
-/** Attach each flow to the sides its route uses. */
+/** Attach each flow to the sides chosen for it. */
 export function applyLayoutToEdges(
   edges: DiagramEdge[],
   nodes: DiagramNode[],

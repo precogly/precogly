@@ -78,6 +78,8 @@ Changing a component's technology keeps the component, its flows, and its threat
 | Crosses boundary | Panel | Worked out by Precogly from the boundaries you drew; see [Zones and Boundaries](zones-and-boundaries.md) |
 | Port | Advanced | Port number |
 
+When two components send flows to each other along the same line, such as a request and its reply, the two flows bend apart so that both labels stay readable.
+
 A flow's authorization list has no control in the panel; an imported value is kept and written back.
 
 Library threats for a flow depend on its type. A library threat written for data flows is not placed on a signal, energy, or physical flow; pack authors say which flow types a threat applies to.

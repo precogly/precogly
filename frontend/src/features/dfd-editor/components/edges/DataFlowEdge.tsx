@@ -3,7 +3,6 @@ import { useReactFlow } from '@xyflow/react'
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  getBezierPath,
   type Edge,
   type EdgeProps,
 } from '@xyflow/react'
@@ -20,12 +19,18 @@ import {
   showsFlowTypeChip,
 } from '../../lib/flow-visibility'
 import { getTrustLevel } from '../../lib/zone-trust-level'
+import { getBentPath } from '../../lib/flow-bend'
+import { useFlowShift } from '../../hooks/useFlowShift'
 import { useDFDNotation } from '../../context/DFDNotationContext'
 
 type DataFlowEdgeType = Edge<DataFlowEdgeData, 'dataFlow'>
 
 export const DataFlowEdge = memo(function DataFlowEdge({
   id,
+  source,
+  target,
+  sourceHandleId,
+  targetHandleId,
   sourceX,
   sourceY,
   targetX,
@@ -96,14 +101,20 @@ export const DataFlowEdge = memo(function DataFlowEdge({
     }))
   }, [id, setEdges])
 
-  const [edgePath, labelX, labelY] = getBezierPath({
+  const shift = useFlowShift({
+    source,
+    target,
+    sourceHandleId,
+    targetHandleId,
     sourceX,
     sourceY,
-    sourcePosition,
     targetX,
     targetY,
-    targetPosition,
   })
+  const [edgePath, labelX, labelY] = getBentPath(
+    { sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition },
+    shift
+  )
 
   const isNewlyInserted = data?.isNewlyInserted
 
