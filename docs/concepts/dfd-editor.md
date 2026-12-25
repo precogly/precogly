@@ -19,7 +19,7 @@ The DFD editor is where you visually model your system: place components, draw f
 | **Draw Connection** | Draw flows between components |
 | **Boundary** | Create a boundary between two zones |
 | **Show flows** | Filter the canvas by flow type; see the physical view below |
-| **DFD3 / Yourdon** | Switch the notation used to render diagram nodes |
+| **Layout** | Lay out, align or distribute elements, and switch between DFD3 and Yourdon notation |
 | **Templates** | Insert pre-built diagrams or worksheets from library packs |
 | **Generate** | Build a DFD from an architecture image with a configured AI provider |
 | **Analyze Threats** | Save and navigate to threat analysis |
@@ -29,7 +29,7 @@ Click any component button to place it on the canvas. Its editing panel opens on
 
 ## Choose a notation
 
-Use the notation selector in the toolbar to switch between **DFD3** and **Yourdon** symbols. Changing the notation changes how nodes are displayed; it does not replace the components or flows in the diagram.
+Open **Layout** in the toolbar and use its **Notation** section to switch between **DFD3** and **Yourdon** symbols. Changing the notation changes how nodes are displayed; it does not replace the components or flows in the diagram.
 
 ## Generate a DFD from an image
 
@@ -78,6 +78,8 @@ Changing a component's technology keeps the component, its flows, and its threat
 | Crosses boundary | Panel | Worked out by Precogly from the boundaries you drew; see [Zones and Boundaries](zones-and-boundaries.md) |
 | Port | Advanced | Port number |
 
+When two components send flows to each other along the same line, such as a request and its reply, the two flows bend apart so that both labels stay readable.
+
 A flow's authorization list has no control in the panel; an imported value is kept and written back.
 
 Library threats for a flow depend on its type. A library threat written for data flows is not placed on a signal, energy, or physical flow; pack authors say which flow types a threat applies to.
@@ -116,6 +118,19 @@ You can manage DFDs from the **Overview** tab of the workspace:
 
 Saving the primary DFD adds library threats when a node or flow is first placed, when a component's technology or a flow's type changes, or when a flow is reconnected to a different end. An ordinary save adds nothing, so a library threat you deleted stays deleted. To add a library threat back, use **+ Add** in the Threats column of the threat analysis screen. See [Threat Analysis](threat-analysis.md).
 
+## Layout menu
+
+**Layout** in the toolbar moves elements for you, and holds the [notation](#choose-a-notation) choice. One **Cmd/Ctrl + Z** reverts any auto layout, align or distribute.
+
+- **Auto layout** moves every element and resizes zones, system scopes and other containers to fit their contents. It helps most after generating a diagram with AI. Which layout reads best depends on the diagram, so try each of them:
+    - **Left to right**, **Top to bottom** and **Tree** arrange elements in layers that follow the flows.
+    - **Compact** keeps related elements close, like a whiteboard sketch.
+    - **Organic** spreads elements out like magnets held together by springs, and gives a different result each time.
+- **Align** lines up two or more selected elements by an edge or their middle.
+- **Distribute** makes the gaps between three or more selected elements equal.
+
+Select several elements by dragging a box around them, or by holding **Cmd/Ctrl** and clicking each one. An element that ends up outside its zone leaves that zone, just as when you drag it.
+
 ## Keyboard shortcuts
 
 | Shortcut | Action |
@@ -127,6 +142,11 @@ Saving the primary DFD adds library threats when a node or flow is first placed,
 | **Delete / Backspace** | Delete selected |
 | **Cmd/Ctrl + C / V / D** | Copy / Paste / Duplicate |
 | **Cmd/Ctrl + 0** | Fit to view |
+| **Alt/Option + 1** | Auto layout: Left to right |
+| **Alt/Option + 2** | Auto layout: Compact |
+| **Alt/Option + 3** | Auto layout: Tree |
+| **Alt/Option + 4** | Auto layout: Top to bottom |
+| **Alt/Option + 5** | Auto layout: Organic |
 
 Auto-saves every 30 seconds. Manual save with **Cmd/Ctrl + S**.
 

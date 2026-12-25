@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import type { NodeChange, EdgeChange } from '@xyflow/react'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
+import type { LayoutActions } from '@/features/dfd-editor/hooks/useLayoutActions'
 import type { ExportImageOptions } from '@/features/dfd-editor/lib/export-diagram-image'
 import { useGuestDiagramState } from './hooks/useGuestDiagramState'
 import { useGuestModel } from './hooks/useGuestModel'
@@ -29,6 +30,9 @@ export interface GuestDiagramOutletContext {
   canUndo: boolean
   redo: () => void
   canRedo: boolean
+  recordHistory: () => void
+  /** The canvas hands its arrange actions to the header, or null while it is out of sight. */
+  setLayoutActions: (actions: LayoutActions | null) => void
   notationStyle: DFDNotationStyle
   setNotationStyle: (notation: DFDNotationStyle) => void
   exportImageRef: React.MutableRefObject<((format: 'png' | 'svg', options?: ExportImageOptions) => void | Promise<void>) | null>
@@ -48,6 +52,7 @@ export function GuestLayout() {
   // Undefined means the file did not record a notation; the canvas draws the default.
   const [notationStyle, setNotationStyle] = useState<DFDNotationStyle | undefined>(undefined)
   const [showComponentPanel, setShowComponentPanel] = useState(true)
+  const [layoutActions, setLayoutActions] = useState<LayoutActions | null>(null)
   const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const [fileWarnings, setFileWarnings] = useState<string[]>([])
   const [hiddenBlueprintCount, setHiddenBlueprintCount] = useState(0)
@@ -104,6 +109,8 @@ export function GuestLayout() {
       canUndo: diagramState.canUndo,
       redo: diagramState.redo,
       canRedo: diagramState.canRedo,
+      recordHistory: diagramState.recordHistory,
+      setLayoutActions,
       notationStyle: notationStyle ?? DEFAULT_GUEST_NOTATION,
       setNotationStyle,
       exportImageRef,
@@ -126,6 +133,7 @@ export function GuestLayout() {
       diagramState.canUndo,
       diagramState.redo,
       diagramState.canRedo,
+      diagramState.recordHistory,
       notationStyle,
       handleCacheImage,
       showComponentPanel,
@@ -175,6 +183,7 @@ export function GuestLayout() {
           onRedo={diagramState.redo}
           canUndo={diagramState.canUndo}
           canRedo={diagramState.canRedo}
+          layoutActions={layoutActions}
           showComponentPanel={showComponentPanel}
           onToggleComponentPanel={() => setShowComponentPanel((prev) => !prev)}
           fileHandle={fileHandleState.fileHandle}

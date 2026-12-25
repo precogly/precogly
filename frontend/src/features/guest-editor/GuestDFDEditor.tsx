@@ -23,6 +23,7 @@ import { GuestTrustBoundaryEdgeEditPanel } from './components/GuestTrustBoundary
 import { DFDNotationProvider } from '@/features/dfd-editor/context/DFDNotationContext'
 import { useParentRelationships } from '@/features/dfd-editor/hooks/useParentRelationships'
 import { useKeyboardShortcuts } from '@/features/dfd-editor/hooks/useKeyboardShortcuts'
+import { useLayoutActions } from '@/features/dfd-editor/hooks/useLayoutActions'
 import { useConnectionMode } from '@/features/dfd-editor/hooks/useConnectionMode'
 import { useBoundaryMode } from '@/features/dfd-editor/hooks/useBoundaryMode'
 import { exportDiagramImage, captureDiagramImage, type ExportImageOptions } from '@/features/dfd-editor/lib/export-diagram-image'
@@ -62,6 +63,8 @@ function GuestDFDEditorContent() {
     onEdgesChange,
     undo,
     redo,
+    recordHistory,
+    setLayoutActions,
     notationStyle,
     exportImageRef,
     captureImageRef,
@@ -413,6 +416,14 @@ function GuestDFDEditorContent() {
     ))
   }, [setNodes])
 
+  const layoutActions = useLayoutActions({ setNodes, setEdges, recordHistory })
+
+  // The Layout menu is in the header, outside this canvas
+  useEffect(() => {
+    setLayoutActions(viewMode === '2d' ? layoutActions : null)
+    return () => setLayoutActions(null)
+  }, [layoutActions, setLayoutActions, viewMode])
+
   // Keyboard shortcuts (save is a no-op in guest — handled by header download)
   useKeyboardShortcuts({
     onUndo: undo,
@@ -422,6 +433,7 @@ function GuestDFDEditorContent() {
     onStartEdgeEditing: startEdgeEditing,
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
+    onAutoLayout: layoutActions.autoLayout,
     canvasVisible: viewMode === '2d',
   })
 

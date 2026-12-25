@@ -79,7 +79,7 @@ Avoid using the DFD as a decorative infrastructure diagram. A single node repres
 entire platform can hide different trust levels and produce threats that are too broad to
 review. Split a boundary when the control, owner, or data exposure differs.
 
-You can switch between **DFD3** and **Yourdon** notation from the toolbar. The notation
+You can switch between **DFD3** and **Yourdon** notation from the toolbar's **Layout** menu. The notation
 changes the visual symbols, not the underlying components or flows.
 
 ## 4. Review threat analysis

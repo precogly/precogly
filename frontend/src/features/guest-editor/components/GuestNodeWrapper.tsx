@@ -11,6 +11,7 @@ import { TrustZoneNode } from '@/features/dfd-editor/components/nodes/TrustZoneN
 import { SystemScopeNode } from '@/features/dfd-editor/components/nodes/SystemScopeNode'
 import { DataFlowEdge as DataFlowEdgeComponent } from '@/features/dfd-editor/components/edges/DataFlowEdge'
 import { TrustBoundaryEdge as TrustBoundaryEdgeComponent } from '@/features/dfd-editor/components/edges/TrustBoundaryEdge'
+import { useFlowShift } from '@/features/dfd-editor/hooks/useFlowShift'
 
 function ThreatBadge({ count }: { count: number }) {
   if (count === 0) return null
@@ -52,6 +53,7 @@ function withEdgeThreatBadge<P extends EdgeProps>(EdgeComponent: ComponentType<P
   const WrappedEdge = memo(function WrappedEdge(props: P) {
     const guestEditor = useGuestEditor()
     const count = guestEditor?.getThreatCount(props.id) ?? 0
+    const shift = useFlowShift(props)
 
     return (
       <>
@@ -62,8 +64,8 @@ function withEdgeThreatBadge<P extends EdgeProps>(EdgeComponent: ComponentType<P
               data-id={props.id}
               className="absolute pointer-events-none nodrag nopan"
               style={{
-                left: (props.sourceX + props.targetX) / 2,
-                top: (props.sourceY + props.targetY) / 2 - 20,
+                left: (props.sourceX + props.targetX) / 2 + shift.x,
+                top: (props.sourceY + props.targetY) / 2 + shift.y - 20,
                 transform: 'translate(-50%, -50%)',
               }}
             >

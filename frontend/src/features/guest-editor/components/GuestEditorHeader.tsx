@@ -6,19 +6,9 @@ import { Download, FileText, FolderOpen, Pencil, ArrowLeft, Save, ChevronDown, S
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
@@ -41,6 +31,9 @@ import {
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
+import { LayoutMenu } from '@/features/dfd-editor/components/LayoutMenu'
+import type { LayoutActions } from '@/features/dfd-editor/hooks/useLayoutActions'
+import { AUTO_LAYOUT_SHORTCUTS } from '@/features/dfd-editor/lib/auto-layout'
 import { useGuestEditor } from '../context/GuestEditorContext'
 import { buildGuestDocument, deserializeCycloneDxToGuest, type DeserializedFile } from '../lib/cyclonedx-guest'
 import {
@@ -64,7 +57,7 @@ interface GuestEditorHeaderProps {
   hasUnsavedChanges: boolean
   onMarkSaved: () => void
   onLoadFromFile: (loaded: DeserializedFile) => void
-  /** Undefined when the file did not record a notation; the select then shows the default. */
+  /** Undefined when the file did not record a notation; the Layout menu then shows the default. */
   notationStyle?: DFDNotationStyle
   onNotationChange?: (notation: DFDNotationStyle) => void
   onCaptureImage: () => Promise<Uint8Array | null>
@@ -74,6 +67,8 @@ interface GuestEditorHeaderProps {
   onRedo?: () => void
   canUndo?: boolean
   canRedo?: boolean
+  /** Null while no 2D canvas is on screen. */
+  layoutActions: LayoutActions | null
   showComponentPanel?: boolean
   onToggleComponentPanel?: () => void
   fileHandle: FileSystemFileHandle | null
@@ -97,6 +92,7 @@ export function GuestEditorHeader({
   onRedo,
   canUndo = false,
   canRedo = false,
+  layoutActions,
   showComponentPanel = false,
   onToggleComponentPanel,
   fileHandle,
@@ -417,21 +413,13 @@ export function GuestEditorHeader({
             </div>
           )}
 
-          {onNotationChange && (
-            <div className="hidden xl:block">
-              <Select
-                value={notationStyle ?? 'yourdon'}
-                onValueChange={(value) => onNotationChange(value as DFDNotationStyle)}
-              >
-                <SelectTrigger className="h-8 w-[140px] text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="dfd3">DFD3</SelectItem>
-                  <SelectItem value="yourdon">Yourdon</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          {!isOnThreatsView && onNotationChange && (
+            <LayoutMenu
+              nodes={guestEditor?.nodes ?? []}
+              actions={layoutActions}
+              notationStyle={notationStyle ?? 'yourdon'}
+              onNotationChange={onNotationChange}
+            />
           )}
 
           <div className="hidden xl:block">
@@ -488,16 +476,6 @@ export function GuestEditorHeader({
                     Redo
                     <DropdownMenuShortcut>⇧⌘Z</DropdownMenuShortcut>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              {onNotationChange && (
-                <>
-                  <DropdownMenuLabel className="text-xs text-muted-foreground">Notation</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup value={notationStyle ?? 'yourdon'} onValueChange={(value) => onNotationChange(value as DFDNotationStyle)}>
-                    <DropdownMenuRadioItem value="dfd3">DFD3</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="yourdon">Yourdon</DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
                   <DropdownMenuSeparator />
                 </>
               )}
@@ -605,6 +583,7 @@ export function GuestEditorHeader({
               ['Ctrl/Cmd + D', 'Duplicate selected nodes'],
               ['Delete / Backspace', 'Delete selected nodes or edges'],
               ['Escape', 'Deselect and cancel the active interaction'],
+              ...AUTO_LAYOUT_SHORTCUTS,
             ].map(([shortcut, description]) => (
               <div key={shortcut} className="flex items-center justify-between gap-4 px-3 py-2 text-sm">
                 <kbd className="rounded border bg-muted px-2 py-1 font-mono text-xs whitespace-nowrap">{shortcut}</kbd>

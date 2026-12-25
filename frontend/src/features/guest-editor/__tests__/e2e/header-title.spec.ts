@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 // #563: a long diagram title ran under the controls beside it. 1300px wide is the
 // width of the report's screenshots, and past `xl` (1280px), where the header also
-// shows undo/redo and the notation select.
+// shows undo/redo and the Layout label.
 test.use({ viewport: { width: 1300, height: 800 } })
 
 const LONG_TITLE = 'AWS E-Commerce / AI Order Processing Threat Model With A Very Long Name'

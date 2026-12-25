@@ -42,6 +42,8 @@ interface UseDiagramStateReturn {
   // Undo feature - remove this line to disable undo functionality
   undo: () => void
   redo: () => void
+  /** Store the current state for undo, before a change made through setNodes or setEdges. */
+  recordHistory: () => void
 
   // State
   hasUnsavedChanges: boolean
@@ -353,6 +355,10 @@ export function useDiagramState({
   }, [titleMutation])
 
   // Undo feature - remove this block to disable undo functionality
+  const recordHistory = useCallback(() => {
+    pushToHistory({ nodes: nodesRef.current, edges: edgesRef.current })
+  }, [pushToHistory])
+
   const undo = useCallback(() => {
     const previousState = undoFromHistory({ nodes: nodesRef.current, edges: edgesRef.current })
     if (previousState) {
@@ -406,6 +412,7 @@ export function useDiagramState({
     canUndo: canUndo(),
     redo,
     canRedo: canRedo(),
+    recordHistory,
     hasUnsavedChanges,
     lastSaved,
   }

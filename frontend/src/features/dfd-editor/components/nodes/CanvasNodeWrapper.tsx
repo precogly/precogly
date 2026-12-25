@@ -18,6 +18,7 @@ import { TableNode } from './TableNode'
 import type { DiagramNodeType } from '../../types'
 import { DataFlowEdge as DataFlowEdgeComponent } from '../edges/DataFlowEdge'
 import { TrustBoundaryEdge as TrustBoundaryEdgeComponent } from '../edges/TrustBoundaryEdge'
+import { useFlowShift } from '../../hooks/useFlowShift'
 import { useDFDNotation } from '../../context/DFDNotationContext'
 import { getFlowType } from '../../lib/canvas-defaults'
 import { isFlowTypeVisible } from '../../lib/flow-visibility'
@@ -83,6 +84,7 @@ function withEdgeThreatBadge<P extends EdgeProps>(EdgeComponent: ComponentType<P
     const hiddenByFilter =
       props.type === 'dataFlow' &&
       !isFlowTypeVisible(getFlowType(props.data as Record<string, unknown> | undefined), visibleFlowTypes)
+    const shift = useFlowShift(props)
 
     return (
       <>
@@ -93,8 +95,8 @@ function withEdgeThreatBadge<P extends EdgeProps>(EdgeComponent: ComponentType<P
               data-id={props.id}
               className="absolute pointer-events-none nodrag nopan"
               style={{
-                left: (props.sourceX + props.targetX) / 2,
-                top: (props.sourceY + props.targetY) / 2 - 20,
+                left: (props.sourceX + props.targetX) / 2 + shift.x,
+                top: (props.sourceY + props.targetY) / 2 + shift.y - 20,
                 transform: 'translate(-50%, -50%)',
               }}
             >

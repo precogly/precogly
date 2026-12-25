@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import type { DiagramNode, DiagramEdge } from '../types'
+import { AUTO_LAYOUTS, type AutoLayoutId } from '../lib/auto-layout'
 
 interface UseKeyboardShortcutsOptions {
   onSave?: () => void
@@ -15,6 +16,7 @@ interface UseKeyboardShortcutsOptions {
   onPasteText?: (text: string) => void
   onStartNodeEditing?: (initialText: string) => void
   onDuplicate?: () => void
+  onAutoLayout?: (id: AutoLayoutId) => void
   enabled?: boolean
   /**
    * False while the 2D canvas is out of sight: only save, undo, redo and
@@ -44,6 +46,7 @@ export function useKeyboardShortcuts({
   onPasteText,
   onStartNodeEditing,
   onDuplicate,
+  onAutoLayout,
   enabled = true,
   canvasVisible = true,
 }: UseKeyboardShortcutsOptions = {}) {
@@ -56,7 +59,7 @@ export function useKeyboardShortcuts({
         element.tagName === 'INPUT' ||
         element.tagName === 'TEXTAREA' ||
         element.isContentEditable ||
-        element.closest?.('[role="dialog"], [role="alertdialog"]')
+        element.closest?.('[role="dialog"], [role="alertdialog"], [role="menu"]')
       )
     )
   }, [])
@@ -199,7 +202,8 @@ export function useKeyboardShortcuts({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       // Don't handle shortcuts when typing in inputs or while focus is
-      // inside a modal — canvas edits behind an open dialog are invisible
+      // inside a modal — canvas edits behind an open dialog are invisible — or
+      // a menu, where typing a letter jumps to a menu item
       if (isEditingTarget(event.target)) return
 
       const isMod = event.metaKey || event.ctrlKey
@@ -234,6 +238,17 @@ export function useKeyboardShortcuts({
       }
 
       if (!canvasVisible) return
+
+      // Auto layout: Alt + 1 to 5. `code`, because Option + 1 types a
+      // different character on a Mac.
+      if (event.altKey && !isMod && !event.shiftKey) {
+        const layout = AUTO_LAYOUTS.find(({ digit }) => event.code === `Digit${digit}`)
+        if (layout && onAutoLayout) {
+          event.preventDefault()
+          if (!event.repeat) onAutoLayout(layout.id)
+          return
+        }
+      }
 
       // Select All: Cmd/Ctrl + A
       if (isMod && key === 'a') {
@@ -342,6 +357,7 @@ export function useKeyboardShortcuts({
     onPasteText,
     onStartNodeEditing,
     onDuplicate,
+    onAutoLayout,
     isEditingTarget,
     handleSelectAll,
     handleDeselect,
