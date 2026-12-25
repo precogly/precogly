@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
+import { ApiError } from '@/lib/api'
 import {
   useTeams,
   useTeamMembers,
@@ -196,8 +197,16 @@ export function TeamManagement() {
       onSuccess: () => {
         toast.success('Team deleted successfully.')
       },
-      onError: () => {
-        toast.error('Failed to delete team.')
+      onError: (error) => {
+        const message =
+          error instanceof ApiError &&
+          error.data &&
+          typeof error.data === 'object' &&
+          'error' in error.data &&
+          typeof (error.data as { error: unknown }).error === 'string'
+            ? (error.data as { error: string }).error
+            : 'Failed to delete team.'
+        toast.error(message)
       },
       onSettled: () => setPendingDelete(null),
     })
