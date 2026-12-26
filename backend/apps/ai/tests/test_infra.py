@@ -402,3 +402,27 @@ class ResolverOrgConfigTests(TestCase):
         self.config.save(update_fields=["api_key_encrypted"])
         self.assertNotIn("sk-org-secret", self.config.api_key_encrypted)
         self.assertEqual(self.config.api_key, "sk-org-secret")
+
+    @mock.patch.object(openai_compat.requests, "post")
+    def test_custom_headers_are_sent(self, post):
+        post.return_value = _response(
+            json_body={"choices": [{"message": {"content": "hi"}}]}
+        )
+        self.config.base_url = CONFIG.base_url
+        self.config.custom_headers = "PROJECT-ID: apollo\nLOG-TRACKING-ID: a:1"
+        self.config.save(update_fields=["base_url", "custom_headers"])
+        build_provider(resolver.resolve_config(self.org)).complete([])
+        headers = post.call_args.kwargs["headers"]
+        self.assertEqual(headers["PROJECT-ID"], "apollo")
+        self.assertEqual(headers["LOG-TRACKING-ID"], "a:1")
+
+    def test_invalid_custom_headers_are_rejected(self):
+        from apps.ai.serializers import AIProviderConfigSerializer
+
+        for value in ("no colon", "Bad Name: x", "authorization: Bearer x"):
+            with self.subTest(value=value):
+                serializer = AIProviderConfigSerializer(
+                    self.config, data={"custom_headers": value}, partial=True
+                )
+                self.assertFalse(serializer.is_valid())
+                self.assertIn("custom_headers", serializer.errors)

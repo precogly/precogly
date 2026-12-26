@@ -25,7 +25,6 @@ from .base import (
     TokenUsage,
 )
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -207,6 +206,10 @@ class OpenAICompatProvider(ChatProvider):
         # Local servers usually need no auth; only send a bearer token if one is set.
         if self.config.api_key:
             headers["Authorization"] = f"Bearer {self.config.api_key}"
+        for line in self.config.custom_headers.splitlines():
+            if line.strip():
+                name, _, value = line.partition(":")
+                headers[name.strip()] = value.strip()
         return headers
 
 

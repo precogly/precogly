@@ -46,12 +46,18 @@ import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Plus, Pencil, Trash2, Loader2, Plug, Star } from 'lucide-react'
 
+interface HeaderRow {
+  name: string
+  value: string
+}
+
 // Shape of the create/edit form. `apiKey` is always blank on open: for an edit we
 // never load the stored key, and leaving it blank means "keep it".
 interface ProviderForm {
   name: string
   baseUrl: string
   model: string
+  customHeaders: HeaderRow[]
   requestTimeout: string
   apiKey: string
   isDefault: boolean
@@ -62,10 +68,30 @@ const EMPTY_FORM: ProviderForm = {
   name: '',
   baseUrl: 'http://localhost:1234/v1',
   model: '',
+  customHeaders: [{ name: '', value: '' }],
   requestTimeout: '60',
   apiKey: '',
   isDefault: false,
   enabled: true,
+}
+
+// The API stores headers as text, one "Name: value" per line.
+function parseHeaders(text: string): HeaderRow[] {
+  const rows = text
+    .split('\n')
+    .filter((line) => line.trim())
+    .map((line) => {
+      const [name, ...rest] = line.split(':')
+      return { name: name.trim(), value: rest.join(':').trim() }
+    })
+  return rows.length > 0 ? rows : EMPTY_FORM.customHeaders
+}
+
+function formatHeaders(rows: HeaderRow[]): string {
+  return rows
+    .filter((row) => row.name.trim() || row.value.trim())
+    .map((row) => `${row.name.trim()}: ${row.value.trim()}`)
+    .join('\n')
 }
 
 export function AIProviderSettings() {
@@ -104,6 +130,7 @@ export function AIProviderSettings() {
       name: config.name,
       baseUrl: config.baseUrl,
       model: config.model,
+      customHeaders: parseHeaders(config.customHeaders),
       requestTimeout: String(config.requestTimeout),
       apiKey: '',
       isDefault: config.isDefault,
@@ -114,6 +141,16 @@ export function AIProviderSettings() {
   const closeDialog = () => {
     setForm(null)
     setEditing(null)
+  }
+
+  const updateHeader = (index: number, change: Partial<HeaderRow>) => {
+    if (!form) return
+    setForm({
+      ...form,
+      customHeaders: form.customHeaders.map((row, i) =>
+        i === index ? { ...row, ...change } : row
+      ),
+    })
   }
 
   const isSaving = createMutation.isPending || updateMutation.isPending
@@ -130,6 +167,7 @@ export function AIProviderSettings() {
             name: form.name,
             baseUrl: form.baseUrl,
             model: form.model,
+            customHeaders: formatHeaders(form.customHeaders),
             requestTimeout: Number.isFinite(timeout) ? timeout : undefined,
             // Empty string is dropped server-side as "keep existing key".
             apiKey: form.apiKey,
@@ -152,6 +190,7 @@ export function AIProviderSettings() {
           name: form.name,
           baseUrl: form.baseUrl,
           model: form.model,
+          customHeaders: formatHeaders(form.customHeaders),
           requestTimeout: Number.isFinite(timeout) ? timeout : undefined,
           apiKey: form.apiKey || undefined,
           isDefault: form.isDefault,
@@ -362,6 +401,77 @@ export function AIProviderSettings() {
                       : 'Optional — local servers usually need none'
                   }
                 />
+              </div>
+              <div className="space-y-2">
+                <Label>Custom headers</Label>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Value</TableHead>
+                      <TableHead className="w-10" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {form.customHeaders.map((row, index) => (
+                      <TableRow key={index}>
+                        <TableCell className="p-1">
+                          <Input
+                            aria-label={`Header ${index + 1} name`}
+                            value={row.name}
+                            // A colon separates name from value when saved.
+                            onChange={(e) =>
+                              updateHeader(index, { name: e.target.value.replace(/:/g, '') })
+                            }
+                            placeholder="PROJECT-ID"
+                          />
+                        </TableCell>
+                        <TableCell className="p-1">
+                          <Input
+                            aria-label={`Header ${index + 1} value`}
+                            value={row.value}
+                            onChange={(e) => updateHeader(index, { value: e.target.value })}
+                            placeholder="my-project"
+                          />
+                        </TableCell>
+                        <TableCell className="p-1">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            title="Remove header"
+                            onClick={() =>
+                              setForm({
+                                ...form,
+                                customHeaders: form.customHeaders.filter((_, i) => i !== index),
+                              })
+                            }
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      customHeaders: [...form.customHeaders, { name: '', value: '' }],
+                    })
+                  }
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add header
+                </Button>
+                <p className="text-sm text-muted-foreground">
+                  Not for secrets: members of this organization can read them.
+                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="provider-timeout">Request timeout (seconds)</Label>

@@ -10,7 +10,10 @@ The API key is encrypted on the way in and decrypted on the way out; callers use
 :meth:`set_api_key` and the :attr:`api_key` property and never see ciphertext.
 """
 
+import re
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.core.models import TimestampedModel
@@ -18,6 +21,25 @@ from apps.core.tenancy import Tenancy
 
 from .crypto import decrypt, encrypt
 from .providers.base import ResolvedConfig
+
+RESERVED_HEADERS = {
+    "authorization",
+    "content-length",
+    "content-type",
+    "host",
+    "transfer-encoding",
+}
+
+
+def validate_custom_headers(value: str) -> None:
+    for line in value.splitlines():
+        if not line.strip():
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9_-]+:[ -~]*", line.strip()):
+            raise ValidationError(f"'{line}' is not a valid 'Name: value' header.")
+        name = line.partition(":")[0].strip()
+        if name.lower() in RESERVED_HEADERS:
+            raise ValidationError(f"The {name} header cannot be set here.")
 
 
 class AIProviderConfig(TimestampedModel):
@@ -57,6 +79,13 @@ class AIProviderConfig(TimestampedModel):
     # Encrypted at rest via apps.ai.crypto; never read or written directly.
     # Blank means the endpoint needs no auth (typical for local servers).
     api_key_encrypted = models.TextField(blank=True, default="")
+    custom_headers = models.TextField(
+        blank=True,
+        default="",
+        validators=[validate_custom_headers],
+        help_text="Extra request headers, one 'Name: value' per line. "
+        "Stored as plain text, so not for secrets.",
+    )
     request_timeout = models.PositiveIntegerField(
         default=60,
         help_text="Seconds to wait for the model before failing with an error.",
@@ -102,6 +131,7 @@ class AIProviderConfig(TimestampedModel):
             base_url=self.base_url,
             model=self.model,
             api_key=self.api_key,
+            custom_headers=self.custom_headers,
             request_timeout=self.request_timeout,
             config_id=self.id,
         )

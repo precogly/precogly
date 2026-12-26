@@ -45,6 +45,7 @@ class AIProviderConfigSerializer(serializers.ModelSerializer):
             "provider_type",
             "base_url",
             "model",
+            "custom_headers",
             "request_timeout",
             "is_default",
             "enabled",

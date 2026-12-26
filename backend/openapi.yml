@@ -11201,6 +11201,10 @@ components:
           type: string
           description: Model name/identifier the endpoint expects.
           maxLength: 255
+        customHeaders:
+          type: string
+          description: 'Extra request headers, one ''Name: value'' per line. Stored
+            as plain text, so not for secrets.'
         requestTimeout:
           type: integer
           maximum: 2147483647
@@ -14481,6 +14485,10 @@ components:
           type: string
           description: Model name/identifier the endpoint expects.
           maxLength: 255
+        customHeaders:
+          type: string
+          description: 'Extra request headers, one ''Name: value'' per line. Stored
+            as plain text, so not for secrets.'
         requestTimeout:
           type: integer
           maximum: 2147483647
