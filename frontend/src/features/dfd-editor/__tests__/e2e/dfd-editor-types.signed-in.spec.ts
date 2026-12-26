@@ -200,3 +200,28 @@ test('the boundary panel shows the type, the pickers and the advanced crossing f
   await expect(panel.getByText('Token Configuration')).toBeVisible()
   await expect(panel.getByText('Logout Capabilities')).toBeVisible()
 })
+
+test('datastore drops use compact icons and full-width fallback panels', async ({ page }) => {
+  const items = [
+    { slug: 'icon-store', name: 'Icon store', iconSvg: '<svg xmlns="http://www.w3.org/2000/svg"/>' },
+    { slug: 'panel-store', name: 'Panel store', iconSvg: null },
+  ]
+  await page.route('**/api/component-library/**', route => route.fulfill({
+    json: items.map(item => ({
+      ...item, category: 'datastore', componentType: 'database', provider: 'generic',
+    })),
+  }))
+  await openSampleDiagram(page)
+  await page.getByRole('button', { name: 'Custom', exact: true }).click()
+  const canvas = page.locator('.react-flow__pane')
+  for (const [index, item] of items.entries()) {
+    await page.getByText(item.name, { exact: true }).dragTo(canvas, {
+      targetPosition: { x: 150 + index * 250, y: 180 },
+    })
+    const node = page.locator('.react-flow__node-datastore').last()
+    await expect(node.locator('textarea')).toHaveValue(item.name)
+    await expect(node).toHaveCSS('width', item.iconSvg ? '90px' : '170px')
+    await expect(node.locator('img')).toHaveCount(item.iconSvg ? 1 : 0)
+    await page.keyboard.press('Escape')
+  }
+})

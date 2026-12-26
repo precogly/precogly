@@ -229,7 +229,8 @@ export function useKeyboardShortcuts({
       // Deselect: Escape
       if (key === 'escape') {
         event.preventDefault()
-        ;(onDeselect || handleDeselect)()
+        handleDeselect()
+        onDeselect?.()
         return
       }
 

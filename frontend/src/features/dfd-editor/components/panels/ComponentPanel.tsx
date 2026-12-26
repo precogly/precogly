@@ -61,6 +61,7 @@ function handleComponentDragStart(event: React.DragEvent, item: ComponentLibrary
   event.dataTransfer.setData('application/reactflow-node-type', nodeType)
   event.dataTransfer.setData('application/reactflow-component-ref', item.slug || item.qualifiedSlug || '')
   event.dataTransfer.setData('application/reactflow-component-name', item.name)
+  if (item.iconSvg) event.dataTransfer.setData('application/reactflow-component-has-icon', 'true')
   event.dataTransfer.effectAllowed = 'move'
 }
 

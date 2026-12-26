@@ -212,7 +212,7 @@ docker compose exec backend python manage.py seed
 docker compose exec backend python -m pytest
 ```
 
-For direct local backend work, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run commands from `backend/`:
+For direct local backend work, install [uv](https://docs.astral.sh/uv/getting-started/installation/) and a C compiler. The pinned Pillow security fix builds from source and needs the [JPEG, zlib and WebP development libraries](https://pillow.readthedocs.io/en/stable/installation/building-from-source.html) for reference images. Run commands from `backend/`:
 
 ```bash
 cd backend

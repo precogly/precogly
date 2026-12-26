@@ -27,6 +27,62 @@ async function openFixture(page: import('@playwright/test').Page, name: string) 
 // ---------------------------------------------------------------------------
 
 test.describe('guest editor file', () => {
+  test('a selected actor does not dim the datastore connector in use', async ({ page }) => {
+    await stubFileSystemAccess(page)
+    await page.goto(GUEST_URL)
+    await openFixture(page, 'valid-diagram.cdx.json')
+    const actor = page.locator('.react-flow__node-humanActor')
+    const database = page.locator('.react-flow__node-datastore')
+    const handle = database.locator('[data-handleid="top-source"]')
+
+    await actor.click()
+    await expect(database).toHaveCSS('opacity', '0.45')
+    await page.locator('.react-flow__controls-fitview').click()
+    await database.hover()
+    await expect(handle).toHaveCSS('opacity', '1')
+    await handle.hover()
+    await expect(handle).toHaveCSS('opacity', '1')
+    await expect(database).toHaveCSS('opacity', '1')
+    await expect(actor).toHaveClass(/selected/)
+
+    await actor.hover()
+    await expect(database).toHaveCSS('opacity', '0.45')
+    await page.getByText('Flow', { exact: true }).click()
+    await expect(database).toHaveCSS('opacity', '1')
+    await expect(handle).toHaveCSS('opacity', '1')
+  })
+
+  test('Escape clears selection after Fit View and resize handles follow wrapped labels', async ({ page }) => {
+    await stubFileSystemAccess(page)
+    await page.goto(GUEST_URL)
+    await openFixture(page, 'valid-diagram.cdx.json')
+    const actor = page.locator('.react-flow__node-humanActor')
+    const database = page.locator('.react-flow__node-datastore')
+    await actor.click()
+    await expect(database).toHaveCSS('opacity', '0.45')
+    await page.locator('.react-flow__controls-fitview').click()
+    await page.keyboard.press('Escape')
+    await expect(database).toHaveCSS('opacity', '1')
+
+    await actor.click()
+    const corner = actor.locator('.react-flow__resize-control.handle.bottom.right')
+    await corner.hover()
+    const box = (await corner.boundingBox())!
+    await page.mouse.down()
+    await page.mouse.move(box.x + 35, box.y + 15, { steps: 10 })
+    await page.mouse.up()
+    await expect.poll(async () => (await corner.boundingBox())!.x).toBeGreaterThan(box.x)
+    await actor.dblclick()
+    const editor = actor.locator('textarea')
+    await editor.fill('Customer contact from the regional payment operations support team')
+    await editor.press('Control+Enter')
+    await expect(editor).toHaveCount(0)
+    await actor.click()
+    const connector = actor.locator('[data-handleid="bottom-source"]')
+    await expect.poll(async () => (await corner.boundingBox())!.y - (await connector.boundingBox())!.y)
+      .toBeGreaterThan(0)
+  })
+
   test('opens a guest file and shows its threats with numbers and targets', async ({ page }) => {
     await stubFileSystemAccess(page)
     await page.goto(GUEST_URL)
