@@ -49,6 +49,7 @@
 }
 
 .react-flow__node:hover .react-flow__handle,
+.react-flow__node .react-flow__handle.connectingto,
 .react-flow__node.selected .react-flow__handle,
 .react-flow__node:focus-visible .react-flow__handle,
 .connection-mode .react-flow .react-flow__handle {
@@ -91,7 +92,12 @@
  * Edge labels render in a separate layer from their paths. */
 .dfd-selection-emphasis:not([data-dfd-export]):has(.react-flow__node.selected, .react-flow__edge.selected .react-flow__edge-path)
   :is(
-    .react-flow__node:not(.selected, :focus-visible),
+    /* A handle cannot overcome opacity on its parent, even at opacity 1. */
+    .react-flow__node:not(
+      .selected, :focus-visible,
+      :is(:hover, .connection-mode *):has(.react-flow__handle),
+      :has(.react-flow__handle.connectingto)
+    ),
     .react-flow__edge:not(.selected, :focus-visible),
     [data-edge-selected="false"]:not(:focus-within)
   ) {

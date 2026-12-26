@@ -27,6 +27,31 @@ async function openFixture(page: import('@playwright/test').Page, name: string) 
 // ---------------------------------------------------------------------------
 
 test.describe('guest editor file', () => {
+  test('a selected actor does not dim the datastore connector in use', async ({ page }) => {
+    await stubFileSystemAccess(page)
+    await page.goto(GUEST_URL)
+    await openFixture(page, 'valid-diagram.cdx.json')
+    const actor = page.locator('.react-flow__node-humanActor')
+    const database = page.locator('.react-flow__node-datastore')
+    const handle = database.locator('[data-handleid="top-source"]')
+
+    await actor.click()
+    await expect(database).toHaveCSS('opacity', '0.45')
+    await page.locator('.react-flow__controls-fitview').click()
+    await database.hover()
+    await expect(handle).toHaveCSS('opacity', '1')
+    await handle.hover()
+    await expect(handle).toHaveCSS('opacity', '1')
+    await expect(database).toHaveCSS('opacity', '1')
+    await expect(actor).toHaveClass(/selected/)
+
+    await actor.hover()
+    await expect(database).toHaveCSS('opacity', '0.45')
+    await page.getByText('Flow', { exact: true }).click()
+    await expect(database).toHaveCSS('opacity', '1')
+    await expect(handle).toHaveCSS('opacity', '1')
+  })
+
   test('Escape clears selection after Fit View and resize handles follow wrapped labels', async ({ page }) => {
     await stubFileSystemAccess(page)
     await page.goto(GUEST_URL)
