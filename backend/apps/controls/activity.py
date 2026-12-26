@@ -46,13 +46,16 @@ def changed_values(before: dict, after) -> dict:
     }
 
 
-def save_edits(subject, values: dict, actor) -> dict:
-    """Save edited fields and say in Activity what changed."""
+def save_edits(subject, values: dict, actor, *, keep=()) -> dict:
+    """Save edited fields and return what changed. Activity gets the fields in
+    ``keep``: ratings and statuses, not rewording."""
     before = {name: getattr(subject, name) for name in values}
     for name, value in values.items():
         setattr(subject, name, value)
     changed = changed_values(before, subject)
     if changed:
         subject.save()
-        add_activity(subject, actor, Kind.EDITED, details=changed)
+        kept = {name: change for name, change in changed.items() if name in keep}
+        if kept:
+            add_activity(subject, actor, Kind.EDITED, details=kept)
     return changed

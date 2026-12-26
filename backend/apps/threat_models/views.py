@@ -28,7 +28,7 @@ from apps.organizations.presets import Area
 from apps.systems.models import PortfolioItem
 
 from . import lifecycle, versions
-from .changes import LogsChangesMixin, log_change
+from .changes import MarksEditsMixin, log_change, mark_edited
 from .models import (
     AbuseCase,
     Assumption,
@@ -140,19 +140,8 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             for name in serializer.validated_data
         }
         threat_model = serializer.save()
-        changed = [
-            name.replace("_", " ")
-            for name, value in before.items()
-            if getattr(threat_model, name) != value
-        ]
-        if changed:
-            log_change(
-                threat_model.pk,
-                actor_of(self.request),
-                f"changed the {' and '.join(changed)} of the threat model",
-                object_type="threat-model",
-                object_label=threat_model.name,
-            )
+        if any(getattr(threat_model, name) != value for name, value in before.items()):
+            mark_edited(threat_model.pk)
 
     def destroy(self, request, *args, **kwargs):
         """The portfolio item keeps every control. ``new_main`` picks the next
@@ -331,9 +320,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
         except RelationshipError as error:
             return Response({"error": str(error)}, status=status.HTTP_400_BAD_REQUEST)
         if created:
-            log_change(
-                threat_model.pk, actor_of(request), f"linked {target_model.name}"
-            )
+            mark_edited(threat_model.pk)
         return Response(
             {
                 "status": "reference added",
@@ -364,9 +351,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
         deleted = remove_relationship(threat_model, target_model_id, relation_type)
 
         if deleted:
-            log_change(
-                threat_model.pk, actor_of(request), "removed a related threat model"
-            )
+            mark_edited(threat_model.pk)
             return Response({"status": "reference removed"}, status=status.HTTP_200_OK)
         return Response(
             {"error": "Reference not found"},
@@ -512,7 +497,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
 
 
 class ThreatModelReferenceImageViewSet(
-    LogsChangesMixin,
+    MarksEditsMixin,
     mixins.RetrieveModelMixin,
     mixins.UpdateModelMixin,
     mixins.DestroyModelMixin,
@@ -523,7 +508,6 @@ class ThreatModelReferenceImageViewSet(
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = ThreatModelReferenceImage.objects.none()
-    logged_as = "reference image"
     permission_classes = [IsAuthenticated, HasItemAccess]
     serializer_class = ThreatModelReferenceImageSerializer
 
@@ -564,7 +548,7 @@ class ThreatModelReferenceImageViewSet(
         serializer.is_valid(raise_exception=True)
         with transaction.atomic():
             image = serializer.save(threat_model=threat_model, uploaded_by=request.user)
-            self._log("added", image)
+            mark_edited(image.threat_model_id)
         return Response(self.get_serializer(image).data, status=status.HTTP_201_CREATED)
 
 
@@ -600,16 +584,15 @@ class _ThreatModelNestedViewSet(viewsets.ModelViewSet):
         serializer.save(**self.parents_of_new_row(serializer))
 
 
-class _LoggedNestedViewSet(LogsChangesMixin, _ThreatModelNestedViewSet):
-    """The same, with its creates, edits and deletes in the change log."""
+class _EditedNestedViewSet(MarksEditsMixin, _ThreatModelNestedViewSet):
+    """The same, and its creates, edits and deletes count as edits of the model."""
 
 
-class OutOfScopeItemViewSet(_LoggedNestedViewSet):
+class OutOfScopeItemViewSet(_EditedNestedViewSet):
     """What the threat model leaves out, and why."""
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = OutOfScopeItem.objects.none()
-    logged_as = "out-of-scope item"
     serializer_class = OutOfScopeItemSerializer
 
     def get_queryset(self):
@@ -623,12 +606,11 @@ class OutOfScopeItemViewSet(_LoggedNestedViewSet):
         return {"blueprint": self.threat_model.default_blueprint}
 
 
-class AssumptionViewSet(_LoggedNestedViewSet):
+class AssumptionViewSet(_EditedNestedViewSet):
     """``/api/threat-models/{id}/assumptions/``; filter ``blueprint``."""
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Assumption.objects.none()
-    logged_as = "assumption"
     serializer_class = AssumptionSerializer
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ["blueprint", "validity", "topic"]
@@ -648,12 +630,11 @@ _TARGET_PREFETCH = (
 )
 
 
-class UseCaseViewSet(_LoggedNestedViewSet):
+class UseCaseViewSet(_EditedNestedViewSet):
     """``/api/threat-models/{id}/use-cases/``: create, read, update, delete."""
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = UseCase.objects.none()
-    logged_as = "use case"
     serializer_class = UseCaseSerializer
 
     def get_queryset(self):
@@ -666,12 +647,11 @@ class UseCaseViewSet(_LoggedNestedViewSet):
         )
 
 
-class AbuseCaseViewSet(_LoggedNestedViewSet):
+class AbuseCaseViewSet(_EditedNestedViewSet):
     """``/api/threat-models/{id}/abuse-cases/``: create, read, update, delete."""
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = AbuseCase.objects.none()
-    logged_as = "abuse case"
     serializer_class = AbuseCaseSerializer
 
     def get_queryset(self):
@@ -723,7 +703,7 @@ class AbuseCaseViewSet(_LoggedNestedViewSet):
         return self._linked_reply(abuse_case)
 
 
-class BlueprintViewSet(_LoggedNestedViewSet):
+class BlueprintViewSet(_EditedNestedViewSet):
     """Blueprint CRUD, nested under a threat model.
 
     A model always keeps at least one blueprint. `delete_preview` says what a
@@ -733,7 +713,6 @@ class BlueprintViewSet(_LoggedNestedViewSet):
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Blueprint.objects.none()
-    logged_as = "blueprint"
     serializer_class = BlueprintSerializer
 
     def get_queryset(self):
@@ -754,6 +733,8 @@ class BlueprintViewSet(_LoggedNestedViewSet):
         if not self.threat_model.blueprints.exclude(pk=blueprint.pk).exists():
             raise ValidationError("A threat model keeps at least one blueprint.")
         told = before_deleting_rows(
+            self.threat_model.pk,
+            actor_of(request),
             component_ids=blueprint.components.values_list("id", flat=True),
             flow_ids=blueprint.flows.values_list("id", flat=True),
             zone_ids=blueprint.zones.values_list("id", flat=True),

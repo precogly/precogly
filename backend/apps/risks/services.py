@@ -12,7 +12,8 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from apps.controls.activity import Kind, add_activity, save_edits
 from apps.controls.models import Control
 from apps.controls.services import available_controls
-from apps.organizations.access import approve_as
+from apps.organizations.access import approve_as, record_access_change
+from apps.organizations.models import AccessChange
 from apps.organizations.presets import Area
 from apps.organizations.trees import ids_above, ids_below
 from apps.systems.models import PortfolioItem
@@ -157,18 +158,15 @@ def edit_risk(risk, values: dict, actor) -> None:
     objectives = values.pop("business_objectives", None)
     if any(name in values for name in RATING_FIELDS):
         values.update(_rating_values(risk, values))
-    save_edits(risk, values, actor)
-    changed = []
-    if threats is not None and set_threats(risk, threats):
-        changed.append("threats")
-    if objectives is not None and set_objectives(risk, objectives):
-        changed.append("business objectives")
-    if changed:
-        add_activity(risk, actor, Kind.EDITED, text=" and ".join(changed).capitalize())
+    save_edits(risk, values, actor, keep=("status", "target_level", *RATING_FIELDS))
+    if threats is not None:
+        set_threats(risk, threats)
+    if objectives is not None:
+        set_objectives(risk, objectives)
 
 
 @transaction.atomic
-def delete_risk(risk) -> None:
+def delete_risk(risk, actor) -> None:
     submitted = risk.assessment_rows.filter(
         assessment__status__in=RiskAssessment.FROZEN_STATUSES
     )
@@ -177,6 +175,13 @@ def delete_risk(risk) -> None:
             f"'{risk.name}' is part of an assessment, so it can't be deleted. Retire "
             "it instead."
         )
+    # Its Activity goes with it.
+    record_access_change(
+        AccessChange.Kind.RISK,
+        changed_by=actor.user,
+        item=risk.portfolio_item,
+        before={"name": risk.name},
+    )
     risk.delete()
 
 
@@ -207,7 +212,7 @@ def _set_controls(response, controls) -> None:
 def _is_treated(risk, actor) -> None:
     """Choosing a response treats the risk."""
     if risk.status in (Risk.Status.IDENTIFIED, Risk.Status.ASSESSED):
-        save_edits(risk, {"status": Risk.Status.TREATED}, actor)
+        save_edits(risk, {"status": Risk.Status.TREATED}, actor, keep=("status",))
 
 
 @transaction.atomic

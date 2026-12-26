@@ -543,7 +543,7 @@ class ThreatControlLinkViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def partial_update(self, request, *args, **kwargs):
         """Change where the control applies, or what implements it."""
-        from apps.threat_models.changes import log_change
+        from apps.threat_models.changes import mark_edited
 
         link = self.get_object()
         serializer = self.get_serializer(link, data=request.data, partial=True)
@@ -556,14 +556,7 @@ class ThreatControlLinkViewSet(viewsets.ModelViewSet):
             )
         if "implemented_by" in values:
             control_services.set_link_components(fresh, values["implemented_by"])
-        log_change(
-            fresh.threat.threat_model_id,
-            actor_of(request),
-            f"changed where {fresh.control.display_number} applies on "
-            f"{fresh.threat.display_number}",
-            object_type="threat",
-            object_label=str(fresh.threat),
-        )
+        mark_edited(fresh.threat.threat_model_id)
         return Response(self.get_serializer(self.get_queryset().get(pk=link.pk)).data)
 
     def _may_delete_control(self, link) -> bool:

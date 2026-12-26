@@ -12,9 +12,15 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
+from apps.organizations.access import record_access_change
+from apps.organizations.models import AccessChange
 from apps.organizations.trees import ids_above, path_to
 from apps.systems.models import PortfolioItem
-from apps.threat_models.changes import log_change, log_control_change
+from apps.threat_models.changes import (
+    log_change,
+    log_control_change,
+    mark_control_edited,
+)
 from apps.threats.models import (
     CountermeasureLibrary,
     ThreatControlLink,
@@ -206,8 +212,7 @@ def apply_status(control, status, actor, *, reason="") -> None:
 def update_control(control, values: dict, actor) -> dict:
     changed = save_edits(control, values, actor)
     if changed:
-        names = ", ".join(name.replace("_", " ") for name in changed)
-        log_control_change(control, actor, f"edited {control.display_number}: {names}")
+        mark_control_edited(control)
     return changed
 
 
@@ -223,7 +228,16 @@ def delete_control(control, actor) -> None:
         raise ValidationError(
             f"{control.display_number} is in a verification plan. Remove its test first."
         )
-    log_control_change(control, actor, f"deleted {control.display_number}")
+    log_control_change(
+        control, actor, f"deleted {control.display_number} {control.name}"
+    )
+    # Its Activity goes with it.
+    record_access_change(
+        AccessChange.Kind.CONTROL,
+        changed_by=actor.user,
+        item=control.portfolio_item,
+        before={"name": f"{control.display_number} {control.name}"},
+    )
     # Its evidence only describes this control, and nobody reviewed it.
     records = EvidenceRecord.objects.filter(
         targets__control=control, plan__isnull=True

@@ -73,7 +73,6 @@ describe('labels', () => {
     const signOff: SignOff = {
       state: 'draft',
       changedSince: false,
-      changesSince: 0,
       lastVersion: null,
       waitingVersion: null,
       lastReview: null,
@@ -94,7 +93,7 @@ describe('labels', () => {
     ).toBe('Approved, changed since')
   })
 
-  it('counts the changes each note covers since the last signed version', () => {
+  it('keeps the notes written since the last signed version', () => {
     const entry = (id: number, kind: 'change' | 'note') => ({
       id,
       kind,
@@ -105,10 +104,8 @@ describe('labels', () => {
     })
     const log = [entry(7, 'change'), entry(6, 'note'), entry(5, 'change'), entry(4, 'change'),
       entry(3, 'note'), entry(2, 'change'), entry(1, 'change')]
-    expect(notesSince(log, 1).map((row) => [row.note.id, row.changes])).toEqual([
-      [6, 2],
-      [3, 1],
-    ])
+    expect(notesSince(log, null).map((note) => note.id)).toEqual([6, 3])
+    expect(notesSince(log, 4).map((note) => note.id)).toEqual([6])
   })
 })
 

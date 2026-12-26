@@ -98,7 +98,12 @@ def edit_evidence(record, actor, *, text, links) -> EvidenceRecord:
         return record
     if record.added_by_id != actor.user.pk:
         raise ValidationError("Only the person who added this can edit it.")
-    save_edits(record, {"text": text, "links": list(links)}, actor)
+    save_edits(
+        record,
+        {"text": text, "links": list(links)},
+        actor,
+        keep=("text", "links"),
+    )
     return record
 
 

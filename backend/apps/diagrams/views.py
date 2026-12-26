@@ -15,7 +15,7 @@ from apps.ai.providers.base import AIDisabledError, AIProviderError
 from apps.ai.resolver import resolve_config
 from apps.core.actors import actor_of
 from apps.core.permissions import HasItemAccess, check_write_access
-from apps.threat_models.changes import log_change
+from apps.threat_models.changes import mark_edited
 from apps.threat_models.models import Blueprint, ThreatModel
 from apps.threats.services import before_deleting_rows
 
@@ -141,7 +141,10 @@ class DFDViewSet(viewsets.ModelViewSet):
         self._sync_told = {}
         if dfd.is_primary:
             result = sync_dfd_nodes_to_components(
-                dfd, dfd.blueprint, old_canvas_data=old_canvas_data
+                dfd,
+                dfd.blueprint,
+                old_canvas_data=old_canvas_data,
+                actor=actor_of(self.request),
             )
             self._sync_told = {
                 "sync_warnings": result["warnings"],
@@ -150,13 +153,7 @@ class DFDViewSet(viewsets.ModelViewSet):
                 "threats_flagged": result["threats_flagged"],
             }
         if normalize_canvas(old_canvas_data) != normalize_canvas(dfd.canvas_data or {}):
-            log_change(
-                dfd.blueprint.threat_model_id,
-                actor_of(self.request),
-                f"edited the diagram {dfd.name}",
-                object_type="diagram",
-                object_label=dfd.name,
-            )
+            mark_edited(dfd.blueprint.threat_model_id)
 
     def update(self, request, *args, **kwargs):
         """The answer names the threats that went with a deleted component or
@@ -429,13 +426,18 @@ class DFDViewSet(viewsets.ModelViewSet):
                             id__in=orphaned_component_ids
                         ).values_list("id", flat=True)
                     )
-                    told = before_deleting_rows(component_ids=orphaned_component_ids)
+                    told = before_deleting_rows(
+                        blueprint.threat_model_id,
+                        actor_of(request),
+                        component_ids=orphaned_component_ids,
+                    )
                     orphaned_deleted_count, _ = OrgsystemComponent.objects.filter(
                         id__in=orphaned_component_ids, blueprint=blueprint
                     ).delete()
 
         # Delete the DFD (cascades via FK)
         dfd.delete()
+        mark_edited(blueprint.threat_model_id)
 
         # Auto-promote the next DFD of the blueprint if the deleted one was primary
         if was_primary:

@@ -47,7 +47,7 @@ async function exportVersion(model: ListedThreatModel, number: number) {
 export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
   const versions = useThreatModelVersions(model.id)
   const changes = useThreatModelChanges(model.id)
-  const [showsAll, setShowsAll] = useState(false)
+  const [showsLog, setShowsLog] = useState(false)
 
   const rows = (versions.data ?? [])
     .filter((version) => version.state !== 'replaced')
@@ -76,15 +76,10 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
               .map((version) => (
                 <VersionRow key={version.id} version={version} />
               ))}
-            {notes.map(({ note, changes: count }) => (
-              <li key={note.id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>
-                  Note: "{note.summary}" · {formatDay(note.createdAt)}
-                  {note.actor && ` · ${personName(note.actor)}`}
-                </span>
-                <span className="text-muted-foreground">
-                  {count} {count === 1 ? 'change' : 'changes'}
-                </span>
+            {notes.map((note) => (
+              <li key={note.id} className="py-2">
+                Note: "{note.summary}" · {formatDay(note.createdAt)}
+                {note.actor && ` · ${personName(note.actor)}`}
               </li>
             ))}
             {signed.map((version) => (
@@ -96,10 +91,10 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
           <Button
             variant="outline"
             size="sm"
-            aria-expanded={showsAll}
-            onClick={() => setShowsAll(!showsAll)}
+            aria-expanded={showsLog}
+            onClick={() => setShowsLog(!showsLog)}
           >
-            {showsAll ? 'Hide changes' : 'Show all changes'}
+            {showsLog ? 'Hide change log' : 'Show change log'}
           </Button>
           {lastSigned?.number != null && (
             <>
@@ -119,17 +114,17 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
             </>
           )}
         </div>
-        {showsAll && <AllChanges threatModelId={model.id} />}
+        {showsLog && <ChangeLog threatModelId={model.id} />}
       </CardContent>
     </Card>
   )
 }
 
-function AllChanges({ threatModelId }: { threatModelId: number }) {
+function ChangeLog({ threatModelId }: { threatModelId: number }) {
   const changes = useAllThreatModelChanges(threatModelId)
   return (
     <ChangeList
-      label="All changes"
+      label="Change log"
       query={changes}
       lines={changes.data?.pages
         .flatMap((page) => page.results)

@@ -11,13 +11,14 @@ from rest_framework.exceptions import ValidationError
 
 from apps.core.scope import belongs_to_threat_model
 from apps.systems.models import Boundary, Flow, OrgsystemComponent, Zone
-from apps.threat_models.changes import log_change
+from apps.threat_models.changes import log_change, mark_edited
 from apps.threat_models.numbering import allocate_threat_numbers
 
 from .models import (
     InstanceThreat,
     InstanceThreatTarget,
     InstanceThreatTaxonomyEntry,
+    Severity,
     TaxonomyEntry,
     ThreatModelVulnerability,
     ThreatSourceLink,
@@ -61,6 +62,10 @@ def _log_threat(threat, actor, summary) -> None:
         object_type="threat",
         object_label=str(threat),
     )
+
+
+def _severity_word(severity) -> str:
+    return dict(Severity.choices).get(severity, "Not rated")
 
 
 # ---------------------------------------------------------------------------
@@ -156,13 +161,26 @@ def threats_going_with(**row_ids):
     ).order_by("number")
 
 
-def before_deleting_rows(**row_ids) -> dict:
+def before_deleting_rows(threat_model_id, actor, **row_ids) -> dict:
     """What to tell the person who deletes these rows, worked out before the
     delete: the threats that go with them, the requirements that stay open, and
-    the controls that lose the only place they were set to apply."""
+    the controls that lose the only place they were set to apply.
+
+    The threats that go are logged, because nothing else keeps them.
+    """
     from .models import ThreatControlTarget
 
-    going_threats = list(threats_going_with(**row_ids))
+    # The ids may come from a canvas, so another model's rows are left out.
+    going_threats = list(
+        threats_going_with(**row_ids).filter(threat_model_id=threat_model_id)
+    )
+    for threat in going_threats:
+        _log_threat(
+            threat,
+            actor,
+            f"deleted {threat.display_number} {threat.name}, with the part of the "
+            "diagram it applied to",
+        )
     losing = ThreatControlTarget.objects.filter(_going(**row_ids))
     candidates = set(losing.values_list("link_id", flat=True))
     staying = set(
@@ -173,7 +191,9 @@ def before_deleting_rows(**row_ids) -> dict:
     from .models import ThreatControlLink
 
     widened = (
-        ThreatControlLink.objects.filter(pk__in=candidates - staying)
+        ThreatControlLink.objects.filter(
+            pk__in=candidates - staying, threat__threat_model_id=threat_model_id
+        )
         .exclude(threat__in=going_threats)
         .select_related("control", "threat")
     )
@@ -392,6 +412,7 @@ def edit_threat(threat, values: dict, actor) -> dict:
     whole_system = values.pop("whole_system", None)
     links = {name: values.pop(name) for name in LINK_SETTERS if name in values}
 
+    severity_before = threat.shown_severity
     changed = [name for name, value in values.items() if getattr(threat, name) != value]
     for name, value in values.items():
         setattr(threat, name, value)
@@ -403,9 +424,16 @@ def edit_threat(threat, values: dict, actor) -> dict:
     for name, linked in links.items():
         LINK_SETTERS[name](threat, linked)
         changed.append(name)
-    if changed:
-        names = ", ".join(name.replace("_", " ") for name in changed)
-        _log_threat(threat, actor, f"edited {threat.display_number}: {names}")
+    if threat.shown_severity != severity_before:
+        _log_threat(
+            threat,
+            actor,
+            f"changed the severity of {threat.display_number} from "
+            f"{_severity_word(severity_before)} to "
+            f"{_severity_word(threat.shown_severity)}",
+        )
+    elif changed:
+        mark_edited(threat.threat_model_id)
     return triage(threat, triage_status, rationale, actor)
 
 
@@ -440,13 +468,13 @@ def triage(threat, status, rationale, actor) -> dict:
     if fields:
         threat.save(update_fields=[*fields, "updated_at"])
         words = dict(TriageStatus.choices)
-        _log_threat(
-            threat,
-            actor,
+        what = (
             f"triaged {threat.display_number} {words[status]}"
             if status != before
-            else f"edited the decision on {threat.display_number}",
+            else f"changed the reason for {threat.display_number}"
         )
+        reason = (threat.decision_rationale or "").strip()
+        _log_threat(threat, actor, f"{what}: {reason}" if reason else what)
     if status == before:
         return told
     if status == TriageStatus.MITIGATE:

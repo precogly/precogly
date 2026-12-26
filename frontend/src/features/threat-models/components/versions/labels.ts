@@ -28,7 +28,7 @@ export function signOffStatus(signOff: SignOff | undefined): string {
   if (!signOff) return ''
   const label = STATE_LABELS[signOff.state]
   if (!signOff.changedSince) return label
-  return `${label}, changed since · ${signOff.changesSince} change${signOff.changesSince === 1 ? '' : 's'}`
+  return `${label}, changed since`
 }
 
 /** "approved 30 Oct 2026 by S. Haddad" */

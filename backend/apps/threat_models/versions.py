@@ -20,6 +20,7 @@ from apps.organizations.presets import Area
 
 from .compare import compare_documents, content_digest
 from .models import (
+    ThreatModel,
     ThreatModelChange,
     ThreatModelState,
     ThreatModelVersion,
@@ -43,10 +44,10 @@ def last_change_id(threat_model_id) -> int | None:
     )["latest"]
 
 
-def _working_digest(threat_model) -> str:
-    """The digest of the working copy. Every change is logged, so it holds
-    until the log grows."""
-    key = f"threat-model-digest:{threat_model.pk}:{last_change_id(threat_model.pk)}"
+def _working_digest(threat_model, edited_at) -> str:
+    """The digest of the working copy. Every edit moves ``updated_at``, so it
+    holds until then."""
+    key = f"threat-model-digest:{threat_model.pk}:{edited_at.isoformat()}"
     digest = cache.get(key)
     if digest is None:
         digest = content_digest(working_document(threat_model))
@@ -97,27 +98,26 @@ def sign_off_summaries(threat_models) -> dict[int, dict]:
         .order_by("-pk")
     ):
         versions[version.threat_model_id].append(version)
+    # Asked for again: the rows given here may be older than the last edit.
+    edited = dict(
+        ThreatModel.objects.filter(pk__in=versions).values_list("pk", "updated_at")
+    )
     summaries = {}
     for threat_model in threat_models:
         rows = versions[threat_model.pk]
         signed = next((row for row in rows if row.is_signed), None)
         latest = rows[0] if rows else None
-        changes = 0
-        if signed is not None:
-            changes = ThreatModelChange.objects.filter(
-                threat_model=threat_model,
-                kind=ThreatModelChange.Kind.CHANGE,
-                pk__gt=signed.last_change_id or 0,
-            ).count()
+        edited_at = edited[threat_model.pk]
         # Undone changes, and progress on a control, leave the content the same.
-        changed = bool(changes) and _working_digest(threat_model) != (
-            signed.content_digest
+        changed = (
+            signed is not None
+            and edited_at > signed.created_at
+            and _working_digest(threat_model, edited_at) != signed.content_digest
         )
         review = signed.reviews.all()[::-1][:1] if signed is not None else []
         summaries[threat_model.pk] = {
             "state": latest.state if latest is not None else "draft",
             "changed_since": changed,
-            "changes_since": changes if changed else 0,
             "last_version": _version_line(signed) if signed is not None else None,
             "waiting_version": _version_line(latest)
             if latest is not None and not latest.is_signed

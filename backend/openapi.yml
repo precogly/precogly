@@ -16,11 +16,13 @@ paths:
           type: string
           enum:
           - admin
+          - control
           - membership
           - org-unit-access
           - organization-setting
           - password-reset-link
           - portfolio-item
+          - risk
           - threat-model
         description: |-
           * `membership` - Membership
@@ -30,6 +32,8 @@ paths:
           * `password-reset-link` - Password reset link
           * `portfolio-item` - Portfolio item
           * `threat-model` - Threat model
+          * `control` - Control
+          * `risk` - Risk
       - name: ordering
         required: false
         in: query
@@ -12956,6 +12960,8 @@ components:
       - password-reset-link
       - portfolio-item
       - threat-model
+      - control
+      - risk
       type: string
       description: |-
         * `membership` - Membership
@@ -12965,6 +12971,8 @@ components:
         * `password-reset-link` - Password reset link
         * `portfolio-item` - Portfolio item
         * `threat-model` - Threat model
+        * `control` - Control
+        * `risk` - Risk
     AccessLevelEnum:
       enum:
       - none

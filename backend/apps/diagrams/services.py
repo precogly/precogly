@@ -106,7 +106,7 @@ def _extract_backend_ids_from_canvas(canvas_data):
     }
 
 
-def _cleanup_orphaned_records(old_canvas_data, new_canvas_data, blueprint):
+def _cleanup_orphaned_records(old_canvas_data, new_canvas_data, blueprint, actor):
     """
     Delete backend records whose canvas nodes/edges were removed between saves.
 
@@ -139,6 +139,8 @@ def _cleanup_orphaned_records(old_canvas_data, new_canvas_data, blueprint):
     # Worked out before the delete: the threats that lose their last target go
     # too, and their requirements stay open for a person to close.
     told = before_deleting_rows(
+        blueprint.threat_model_id,
+        actor,
         component_ids=orphaned_component_ids,
         flow_ids=orphaned_flow_ids,
         zone_ids=orphaned_zone_ids,
@@ -278,7 +280,7 @@ NODE_TYPE_TO_CATEGORY = {
 }
 
 
-def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
+def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None, actor=None):
     """
     Sync DFD canvas nodes and edges to backend records.
 
@@ -336,7 +338,7 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
         if old_canvas_data:
             with transaction.atomic():
                 cleanup = _cleanup_orphaned_records(
-                    old_canvas_data, canvas_data, blueprint
+                    old_canvas_data, canvas_data, blueprint, actor
                 )
                 empty_result.update((cleanup or {}).get("told", {}))
         return empty_result
@@ -523,7 +525,7 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
         told = {"warnings": [], "deleted_threats": [], "requirements_left_open": []}
         if old_canvas_data:
             cleanup = _cleanup_orphaned_records(
-                old_canvas_data, dfd.canvas_data or {}, blueprint
+                old_canvas_data, dfd.canvas_data or {}, blueprint, actor
             )
             told = (cleanup or {}).get("told", told)
 

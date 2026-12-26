@@ -50,6 +50,9 @@ describe('access change words', () => {
     expect(words('threat-model', { ...gone, before: { name: 'Checkout flow' } })).toBe(
       'deleted the threat model Checkout flow of a deleted item'
     )
+    expect(words('control', { before: { name: 'C7 Rate limiting' } })).toBe(
+      'deleted the control C7 Rate limiting of Card authorization'
+    )
   })
 
   it('uses the labels of the settings page', () => {

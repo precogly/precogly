@@ -62,7 +62,7 @@ Someone who signs up by themselves sees nothing until an Admin adds them to an O
 
 ## Change history
 
-**Settings > Change history** shows Admins who changed access and organization settings, who created, renamed or deleted portfolio items, and who deleted threat models. The rows stay after the thing itself is deleted.
+**Settings > Change history** shows Admins who changed access and organization settings, who created, renamed or deleted portfolio items, and who deleted threat models, controls and risks. The rows stay after the thing itself is deleted.
 
 It is not a full audit log. Sign-ins, for example, are not in it.
 

@@ -257,7 +257,7 @@ class RiskViewSet(RiskRowsMixin, viewsets.ModelViewSet):
 
     def perform_destroy(self, risk):
         self.need(risk.portfolio_item_id, RISKS)
-        services.delete_risk(risk)
+        services.delete_risk(risk, self.actor)
 
     @extend_schema(responses=OpenApiTypes.OBJECT)
     @action(detail=False, methods=["get"], url_path="owasp-factors")

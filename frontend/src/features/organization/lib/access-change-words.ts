@@ -49,6 +49,10 @@ export function accessChangeWords(change: AccessChange): string {
       return `renamed the portfolio item ${before.name} to ${after.name}`
     case 'threat-model':
       return `deleted the threat model ${before.name} of ${item}`
+    case 'control':
+      return `deleted the control ${before.name} of ${item}`
+    case 'risk':
+      return `deleted the risk ${before.name} of ${item}`
     default:
       return 'made a change'
   }

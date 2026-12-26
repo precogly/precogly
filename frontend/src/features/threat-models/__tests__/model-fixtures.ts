@@ -19,7 +19,6 @@ export function threatModel(changes: Partial<ThreatModel> = {}): ThreatModel {
     signOff: {
       state: 'draft',
       changedSince: false,
-      changesSince: 0,
       lastVersion: null,
       waitingVersion: null,
       lastReview: null,

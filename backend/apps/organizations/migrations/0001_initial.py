@@ -165,7 +165,7 @@ class Migration(migrations.Migration):
             name='AccessChange',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('kind', models.CharField(choices=[('membership', 'Membership'), ('org-unit-access', 'OU access'), ('admin', 'Admin setting'), ('organization-setting', 'Organization setting'), ('password-reset-link', 'Password reset link'), ('portfolio-item', 'Portfolio item'), ('threat-model', 'Threat model')], max_length=30)),
+                ('kind', models.CharField(choices=[('membership', 'Membership'), ('org-unit-access', 'OU access'), ('admin', 'Admin setting'), ('organization-setting', 'Organization setting'), ('password-reset-link', 'Password reset link'), ('portfolio-item', 'Portfolio item'), ('threat-model', 'Threat model'), ('control', 'Control'), ('risk', 'Risk')], max_length=30)),
                 ('before', models.JSONField(blank=True, null=True)),
                 ('after', models.JSONField(blank=True, null=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),

@@ -13,8 +13,10 @@ from rest_framework import filters, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from apps.core.actors import actor_of
 from apps.core.permissions import HasItemAccess, WritableParentsMixin
-from apps.threat_models.changes import LogsChangesMixin
+from apps.core.scope import threat_model_id_of
+from apps.threat_models.changes import MarksEditsMixin
 from apps.threat_models.models import ThreatModel
 from apps.threats.services import before_deleting_rows
 from apps.threats.suggestions import flag_threats_after_type_change
@@ -88,7 +90,9 @@ class TellWhatGoesMixin:
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
-        told = before_deleting_rows(**self.going_ids(instance))
+        told = before_deleting_rows(
+            threat_model_id_of(instance), actor_of(request), **self.going_ids(instance)
+        )
         self.perform_destroy(instance)
         return Response(told)
 
@@ -140,14 +144,13 @@ def zone_subtree_ids(zone):
 
 class ZoneViewSet(
     TellWhatGoesMixin,
-    LogsChangesMixin,
+    MarksEditsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for Zone CRUD operations."""
 
-    logged_as = "zone"
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Zone.objects.none()
     serializer_class = ZoneSerializer
@@ -165,14 +168,13 @@ class ZoneViewSet(
 
 class BoundaryViewSet(
     TellWhatGoesMixin,
-    LogsChangesMixin,
+    MarksEditsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for Boundary CRUD operations."""
 
-    logged_as = "boundary"
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Boundary.objects.none()
     serializer_class = BoundarySerializer
@@ -212,14 +214,13 @@ class ComponentLibraryViewSet(viewsets.ReadOnlyModelViewSet):
 
 class OrgsystemComponentViewSet(
     TellWhatGoesMixin,
-    LogsChangesMixin,
+    MarksEditsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for OrgsystemComponent CRUD operations."""
 
-    logged_as = "component"
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = OrgsystemComponent.objects.none()
     serializer_class = OrgsystemComponentSerializer
@@ -246,10 +247,9 @@ class OrgsystemComponentViewSet(
                 flag_threats_after_type_change(serializer.instance, "component")
 
 
-class DataAssetViewSet(LogsChangesMixin, BlueprintScopedMixin, viewsets.ModelViewSet):
+class DataAssetViewSet(MarksEditsMixin, BlueprintScopedMixin, viewsets.ModelViewSet):
     """ViewSet for DataAsset CRUD operations."""
 
-    logged_as = "data asset"
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = DataAsset.objects.none()
     serializer_class = DataAssetSerializer
@@ -265,14 +265,13 @@ class DataAssetViewSet(LogsChangesMixin, BlueprintScopedMixin, viewsets.ModelVie
 
 class FlowViewSet(
     TellWhatGoesMixin,
-    LogsChangesMixin,
+    MarksEditsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for Flow CRUD operations."""
 
-    logged_as = "flow"
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Flow.objects.none()
     serializer_class = FlowSerializer
@@ -301,11 +300,10 @@ class FlowViewSet(
 
 
 class ComponentDataAssetViewSet(
-    LogsChangesMixin, BlueprintScopedMixin, viewsets.ModelViewSet
+    MarksEditsMixin, BlueprintScopedMixin, viewsets.ModelViewSet
 ):
     """ViewSet for ComponentDataAsset CRUD operations."""
 
-    logged_as = "data asset link"
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = ComponentDataAsset.objects.none()
     serializer_class = ComponentDataAssetSerializer
@@ -322,10 +320,9 @@ class ComponentDataAssetViewSet(
         )
 
 
-class FlowAssetViewSet(LogsChangesMixin, BlueprintScopedMixin, viewsets.ModelViewSet):
+class FlowAssetViewSet(MarksEditsMixin, BlueprintScopedMixin, viewsets.ModelViewSet):
     """ViewSet for FlowAsset CRUD operations."""
 
-    logged_as = "data asset link"
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = FlowAsset.objects.none()
     serializer_class = FlowAssetSerializer

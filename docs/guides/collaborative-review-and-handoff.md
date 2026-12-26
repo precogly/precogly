@@ -46,7 +46,15 @@ A threat model with a signed version cannot be deleted. **Retire** it instead.
 
 ## Reassessment
 
-When the system changes, update the working copy and sign the next version. History on the item's **Threat Models** tab shows versions and notes. **Show all changes** lists every change with its date and person.
+When the system changes, update the working copy and sign the next version. History on the item's **Threat Models** tab shows versions and notes. **Show change log** lists who did what, and when:
+
+- threats added or deleted, and changes of severity
+- decisions on threats, with the reason
+- controls added, removed, deleted, or changed in status
+- the threat model created, imported, retired or brought back
+- notes
+
+Other edits, such as moving a component or rewording a threat, are not listed. The threat model still shows as "changed since" its last version. Compare it with that version to see what changed.
 
 ## Hand off to testers
 

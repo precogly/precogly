@@ -287,7 +287,6 @@ export interface VersionLine {
 export interface SignOff {
   state: 'draft' | VersionState
   changedSince: boolean
-  changesSince: number
   lastVersion: VersionLine | null
   waitingVersion: VersionLine | null
   lastReview: { kind: ReviewKind; reviewer: string | null; reviewedAt: string } | null

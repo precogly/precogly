@@ -413,7 +413,7 @@ class AccessChange(models.Model):
     """Who changed access or an organization setting, and when. Only added to.
 
     It also keeps who created, renamed or deleted a portfolio item, and who
-    deleted a threat model. Those rows hold the name in ``before`` or ``after``,
+    deleted a threat model, a control or a risk. Those rows hold the name in ``before`` or ``after``,
     because they outlive what they are about.
     """
 
@@ -425,6 +425,8 @@ class AccessChange(models.Model):
         PASSWORD_RESET_LINK = "password-reset-link", "Password reset link"
         PORTFOLIO_ITEM = "portfolio-item", "Portfolio item"
         THREAT_MODEL = "threat-model", "Threat model"
+        CONTROL = "control", "Control"
+        RISK = "risk", "Risk"
 
     organization = models.ForeignKey(
         Organization, on_delete=models.CASCADE, related_name="access_changes"

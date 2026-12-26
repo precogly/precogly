@@ -13,7 +13,7 @@ export function ChangeHistorySettings() {
     <div className="space-y-4">
       <SettingsPageHeader
         title="Change history"
-        description="Who changed access and settings, who created, renamed or deleted portfolio items, and who deleted threat models."
+        description="Who changed access and settings, who created, renamed or deleted portfolio items, and who deleted threat models, controls and risks."
       />
       <Card>
         <CardContent>
