@@ -933,11 +933,12 @@ function buildTrustBoundaries(
 
 /** Drop refs in kept content that point at nothing any more (plan 9.2, K2). */
 function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void {
-  const refs = collectRefs(document, new Set<string>())
+  let refs = collectRefs(document, new Set<string>())
   const resolves = (value: unknown) => typeof value !== 'string' || value === '' || value.startsWith('urn:cdx:') || refs.has(value)
   const describe = (node: JsonObject) => asString(node.name) || asString(node['bom-ref']) || 'an entry'
 
-  const repairList = (list: JsonObject[], required: (entry: JsonObject) => string[], context: string) => {
+  const repairList = (list: JsonObject[], required: (entry: JsonObject) => string[], context: string): boolean => {
+    let removed = false
     for (let index = list.length - 1; index >= 0; index -= 1) {
       const entry = list[index]
       if (!isObject(entry)) continue
@@ -947,8 +948,10 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
       if (missing.length > 0 || (context === 'boundaries' && zones !== null && zones < 2)) {
         warnings.push(`${context}: ${describe(entry)} was left out of the file because what it refers to is gone.`)
         list.splice(index, 1)
+        removed = true
       }
     }
+    return removed
   }
 
   const walk = (node: unknown) => {
@@ -979,13 +982,18 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
     }
   }
 
-  for (const blueprint of document.blueprints ?? []) {
-    if (Array.isArray(blueprint.flows)) repairList(blueprint.flows as JsonObject[], () => ['source', 'destination'], 'flows')
-    if (Array.isArray(blueprint.boundaries)) repairList(blueprint.boundaries as JsonObject[], () => [], 'boundaries')
-    if (Array.isArray(blueprint.relationships)) repairList(blueprint.relationships as JsonObject[], () => ['ref'], 'relationships')
-  }
-  if (Array.isArray(document.threats?.trustBoundaries)) {
-    repairList(document.threats.trustBoundaries as JsonObject[], () => ['boundary'], 'trust boundaries')
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const blueprint of document.blueprints ?? []) {
+      if (Array.isArray(blueprint.flows) && repairList(blueprint.flows as JsonObject[], () => ['source', 'destination'], 'flows')) changed = true
+      if (Array.isArray(blueprint.boundaries) && repairList(blueprint.boundaries as JsonObject[], () => [], 'boundaries')) changed = true
+      if (Array.isArray(blueprint.relationships) && repairList(blueprint.relationships as JsonObject[], () => ['ref'], 'relationships')) changed = true
+    }
+    if (Array.isArray(document.threats?.trustBoundaries) && repairList(document.threats.trustBoundaries as JsonObject[], () => ['boundary'], 'trust boundaries')) {
+      changed = true
+    }
+    if (changed) refs = collectRefs(document, new Set<string>())
   }
   walk(document)
 }
