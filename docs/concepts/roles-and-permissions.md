@@ -1,79 +1,75 @@
 # Roles and Permissions
 
-Precogly uses role-based access control at two levels — **organization** and **team** — to determine who can view, edit, and manage threat models and members.
+What you can do depends on two things:
 
-## Organization roles
+1. Which portfolio items your OUs can reach.
+2. Your **level** in each of three areas.
 
-Every organization member has one of two roles:
+## Areas and levels
 
-- **Security Team** — full administrative access across the entire organization. Can manage all teams, business units, threat models, and members regardless of team membership.
-- **Member** — standard access. Can only view and edit within teams they explicitly belong to.
+The areas are **Threat Models**, **Risk Assessments** and **Verifications** (requirements, controls, evidence and plans).
 
-Organization members are managed in **Settings > Members**. Only Security Team members can change roles or remove members.
+| Level | You can |
+| --- | --- |
+| **Invisible** | Not see the area |
+| **Read** | View |
+| **Write** | Create and edit |
+| **Approve** | Also approve what others submit |
 
-Organization roles are intended to be scoped to the organization where the membership exists. If a user belongs to multiple organizations, their Security Team role in one organization should not be treated as administrative authority in another organization. When reviewing API behavior or debugging permissions, always check both the user's organization membership and the organization that owns the object being modified.
+Levels are set per person on an OU. They cover that OU and the OUs below it. If you are in several OUs, the highest level wins.
 
-![Organization members settings page](../assets/images/roles-and-permissions-settings.png)
+## Presets
 
-## Team roles
+A preset fills in the three levels at once.
 
-Within a team, each member has a role that controls what they can do with that team's threat models:
+| Preset | Threat Models | Risk Assessments | Verifications |
+| --- | --- | --- | --- |
+| **Engineer** | Write | Invisible | Write |
+| **Security** | Approve | Read | Approve |
+| **GRC** | Read | Approve | Read |
+| **Auditor** | Read | Read | Read |
 
-|                                           | Lead | Member | Viewer |
-| ----------------------------------------- | ---- | ------ | ------ |
-| View team's threat models                 | Yes  | Yes    | Yes    |
-| Create/edit threat models                 | Yes  | Yes    | No     |
-| Edit components, threats, countermeasures | Yes  | Yes    | No     |
-| Invite and remove team members            | Yes  | Yes    | No     |
-| Change team member roles                  | Yes  | Yes    | No     |
+Any other mix shows as **Custom**.
 
-**Security Team** (org-level role) bypasses all team-level checks — they get unconditional write access across the entire organization regardless of team membership.
+For example, Sam has the Engineer preset on the Payments OU. Payments owns "Payment API". Sam can edit its threat models and add evidence, and does not see its risks.
 
-Team roles apply only inside the team where they are assigned. A Lead in one team does not automatically manage another team unless they also hold the Security Team organization role. Member-management actions should be evaluated against the team being changed, while organization-level member actions should be evaluated against the organization being changed.
+## Admin
 
-## Threat model visibility
+**Admin** is a separate switch, not a level. An Admin manages the OU tree, the portfolio tree, people, OU access, organization settings, AI providers, library packs and frameworks. Admin alone does not let you open items. There is always at least one active Admin.
 
-Who can see which threat models depends on the user's org role:
+## Approvals
 
-- **Security Team** members see all threat models in the organization.
-- **Regular members** see threat models owned by teams they belong to, plus any unassigned threat models (no owning team).
+Some actions need Approve, for example reviewing evidence, approving a risk assessment, or rejecting a control that was already in use.
 
-The **Dashboard** and **Threat Models** pages show all accessible threat models across all teams, with Team and Business Unit columns for context.
+**Settings > Organization** decides:
 
-## Inviting members
+| Setting | Choices |
+| --- | --- |
+| **Threat model sign-off** | **Team attests** (default): one click by someone with Write. **Security approves**: submit, then an approver decides |
+| **Second approver** | **Off**: you may approve your own. **On, Admin may override** (default): you may not; an Admin can, with a reason. **Strict**: nobody may |
 
-### Team invitations
+Risk assessments can be switched off for the whole organization.
 
-Team members can invite others via **Settings > Teams > Manage** or from the threat model detail page.
+## People
 
-![Invite member from threat model detail page](../assets/images/roles-and-permissions-threat-model-detail.png)
+Under **Settings > People and access**, an Admin:
 
-The invite flow works by email:
+- **Adds a member** by email, with an OU and levels. Someone without an account gets an invitation link that works for 14 days. Copy it, or send it by email.
+- Changes levels, removes someone from an OU, or deactivates an account.
+- Gets a password reset link for someone.
 
-- **Existing user** — added to the team immediately.
-- **New user** — a pending invitation is created and an invite link is shown. Copy the link and share it directly (e.g., via Slack or email). Invitations expire after **7 days**.
+Nobody can sign up without an invitation.
 
-When an invited user signs up or logs in using the invite link, any pending invitations for their email are **automatically accepted** — they're added to the team and organization without needing to click an accept button.
+A new password signs the person out everywhere and disconnects their apps. So does deactivating an account.
 
-In local development, invitation email delivery may use Django's console backend. In that setup the application creates the invitation and prints or returns the link, but no real email is delivered to the recipient. Copy the generated invite link and share it manually when testing team onboarding locally.
+## Change history
 
-### Organization members
+**Settings > Change history** shows Admins who changed access and organization settings, who created, renamed or deleted portfolio items, and who deleted threat models, controls and risks. The rows stay after the thing itself is deleted.
 
-Organization membership is typically managed automatically:
+It is not a full audit log. Sign-ins, for example, are not in it.
 
-- **On signup** — new users are added to the primary organization and its default team.
-- **On team invite** — accepting a team invitation also adds the user to the organization if they aren't already a member.
+## Links
 
-To manually add organization-level members or change org roles, use the Django admin panel or **Settings > Members**.
+Every item, threat model, threat, control, requirement, plan and risk has its own link. Use **Copy link**. Only people with access can open it. Others see "This page doesn't exist, or you don't have access to it."
 
-## Read-only sharing via magic links
-
-Threat models can be shared externally using **magic links** — tokenized URLs that grant read-only access without requiring team membership.
-
-- Links expire after **30 days** and can be revoked at any time.
-- No authentication is required to view a shared threat model.
-- If a logged-in user accesses a magic link, the threat model appears in their **Shared with Me** section on the Threat Models page.
-
-See [Magic Links](magic-links.md) for full details on creating and managing shared links.
-
-Magic links are intentionally different from organization and team membership. They grant read-only access to a single shared threat model and do not add the recipient to the owning organization or team. Use team invitations when the recipient should become a collaborator, and use magic links when the recipient only needs read-only review access.
+There are no public or anonymous links. To let an outside reviewer in, add them to an OU with Read levels.

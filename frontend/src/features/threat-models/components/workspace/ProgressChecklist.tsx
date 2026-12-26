@@ -15,22 +15,19 @@ import { cn } from '@/lib/utils'
 import type {
   CompletionStatus,
   CoverageItem,
-  ProgressChecklistItem,
   QualitySignal,
   SystemDefinitionItem,
-} from '@/features/dfd-editor/types/threat-analysis'
+} from '../../types/completion'
 
 interface CompletionStatusCardProps {
   completionStatus?: CompletionStatus
-  progressChecklist?: ProgressChecklistItem[]
 }
 
-export function CompletionStatusCard({ completionStatus, progressChecklist }: CompletionStatusCardProps) {
+export function CompletionStatusCard({ completionStatus }: CompletionStatusCardProps) {
   const [crossCheckOpen, setCrossCheckOpen] = useState(false)
 
-  // Fall back to legacy rendering if no completionStatus available
   if (!completionStatus) {
-    return <LegacyChecklist items={progressChecklist || []} />
+    return <p className="text-sm text-muted-foreground">No completion data yet.</p>
   }
 
   return (
@@ -130,7 +127,7 @@ function PackCrossCheckSummary({
         {flaggedCount === 0 ? (
           <>
             <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
-            <span className="text-sm text-green-700 dark:text-green-300">All entries match installed packs</span>
+            <span className="text-sm text-green-700 dark:text-green-300">All entries match the item's library packs</span>
           </>
         ) : (
           <>
@@ -159,11 +156,11 @@ function PackCrossCheckModal({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Pack Cross-Check</DialogTitle>
           <DialogDescription>
-            Entries cross-checked against installed library packs
+            Entries cross-checked against the item's library packs
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[60vh]">
@@ -211,44 +208,3 @@ function QualitySignalRow({ signal }: { signal: QualitySignal }) {
     </div>
   )
 }
-
-/** Legacy fallback rendering using the old ProgressChecklistItem format */
-function LegacyChecklist({ items }: { items: ProgressChecklistItem[] }) {
-  const midpoint = Math.ceil(items.length / 2)
-  const leftColumn = items.slice(0, midpoint)
-  const rightColumn = items.slice(midpoint)
-
-  return (
-    <div className="grid grid-cols-2 gap-x-8 gap-y-2">
-      <div className="space-y-2">
-        {leftColumn.map((item) => (
-          <div key={item.id} className="flex items-center gap-2">
-            {item.checked ? (
-              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
-            ) : (
-              <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
-            )}
-            <span className={cn('text-sm', !item.checked && 'text-muted-foreground')}>
-              {item.label}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="space-y-2">
-        {rightColumn.map((item) => (
-          <div key={item.id} className="flex items-center gap-2">
-            {item.checked ? (
-              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
-            ) : (
-              <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
-            )}
-            <span className={cn('text-sm', !item.checked && 'text-muted-foreground')}>
-              {item.label}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-

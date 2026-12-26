@@ -20,7 +20,7 @@ export function CatalogPackCard({
   onValidate,
   isImporting,
   isValidating,
-  isSecurityTeam,
+  isAdmin,
   fullVersionPack = null,
   onShowFullVersion,
   catalogSource = null,
@@ -31,7 +31,7 @@ export function CatalogPackCard({
   onValidate?: (pack: UnifiedPack) => void
   isImporting: boolean
   isValidating?: boolean
-  isSecurityTeam: boolean
+  isAdmin: boolean
   /** For a demo pack: its full version, when the list offers it. */
   fullVersionPack?: UnifiedPack | null
   onShowFullVersion?: (fullPack: UnifiedPack) => void
@@ -40,9 +40,6 @@ export function CatalogPackCard({
 }) {
   // Imported earlier, but no copy of its files is offered any more.
   const sourceUnavailable = pack.isInDatabase && !pack.relativePath
-  // The versions differ; which one is newer is for the user to judge, since a
-  // pinned older catalog can offer a lower version than the installed one.
-  const updateAvailable = pack.isImported && pack.needsUpdate
   return (
     <div className="border rounded-lg p-4 space-y-3 hover:border-primary/50 transition-colors">
       <div className="flex items-start justify-between gap-2">
@@ -52,6 +49,7 @@ export function CatalogPackCard({
           </div>
           <div>
             <h3 className="font-semibold">{pack.name}</h3>
+            <p className="text-xs text-muted-foreground">{pack.version}</p>
             <div className="flex items-center gap-1">
               <Badge
                 variant="secondary"
@@ -93,9 +91,9 @@ export function CatalogPackCard({
         </p>
       )}
 
-      {updateAvailable && (
-        <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="pack-versions">
-          Installed {pack.databaseVersion}, library has {pack.version}
+      {pack.isImported && (
+        <p className="text-xs text-muted-foreground" data-testid="imported-versions">
+          Imported: {pack.importedVersions.join(', ')}
         </p>
       )}
 
@@ -129,7 +127,7 @@ export function CatalogPackCard({
             <Eye className="h-4 w-4 mr-1" />
             Preview
           </Button>
-          {isSecurityTeam && onValidate && (
+          {isAdmin && onValidate && (
             <Button
               size="sm"
               variant="ghost"
@@ -147,42 +145,24 @@ export function CatalogPackCard({
           )}
         </div>
         <div className="flex items-center gap-2">
-          {pack.isImported ? (
-            <>
-              {updateAvailable && (
-                <Badge variant="outline" className="text-amber-700 border-amber-600 dark:text-amber-300" data-testid="update-available-badge">
-                  Update available
-                </Badge>
-              )}
-              <Badge variant="outline" className="text-green-600 border-green-600 dark:text-green-400">
-                <Check className="mr-1 h-3 w-3" />
-                Imported
-              </Badge>
-              {updateAvailable && isSecurityTeam && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onImport(pack)}
-                  disabled={isImporting}
-                  data-testid="install-version-button"
-                >
-                  {isImporting ? (
-                    <Loader2 className="mr-2 h-3 w-3 animate-spin" />
-                  ) : (
-                    <Download className="mr-2 h-3 w-3" />
-                  )}
-                  Install {pack.version}
-                </Button>
-              )}
-            </>
-          ) : isSecurityTeam ? (
-            <Button size="sm" onClick={() => onImport(pack)} disabled={isImporting}>
+          {pack.isNewer && (
+            <Badge variant="outline" className="text-amber-700 border-amber-600 dark:text-amber-300" data-testid="newer-version-badge">
+              Newer version
+            </Badge>
+          )}
+          {pack.isInDatabase ? (
+            <Badge variant="outline" className="text-green-600 border-green-600 dark:text-green-400">
+              <Check className="mr-1 h-3 w-3" />
+              Imported
+            </Badge>
+          ) : isAdmin ? (
+            <Button size="sm" onClick={() => onImport(pack)} disabled={isImporting} data-testid="import-button">
               {isImporting ? (
                 <Loader2 className="mr-2 h-3 w-3 animate-spin" />
               ) : (
                 <Download className="mr-2 h-3 w-3" />
               )}
-              Import
+              {isImporting ? 'Importing...' : pack.isImported ? `Import ${pack.version}` : 'Import'}
             </Button>
           ) : null}
         </div>

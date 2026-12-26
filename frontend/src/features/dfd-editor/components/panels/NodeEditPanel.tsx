@@ -30,7 +30,7 @@ import { TechnologyCombobox } from '../technology-combobox'
 import { SuggestionCombobox } from '../suggestion-combobox'
 import { AdvancedSection } from './AdvancedSection'
 import { useDataAssets } from '@/features/threat-models/api/data-assets'
-import { useSystems } from '@/features/threat-models/api/threat-models'
+import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
 import {
   COMPONENT_KINDS,
   ZONE_TYPES,
@@ -90,7 +90,7 @@ const nodeTypeConfig: Record<
 /** The "use the default" item of the kind select; Radix Select refuses an empty value. */
 const DEFAULT_KIND_CHOICE = '__default__'
 /** The "not linked" item of the inventory system select. */
-const NO_SYSTEM_CHOICE = 'none'
+const NO_ITEM_CHOICE = 'none'
 
 const NODE_TYPES_WITH_KIND: DiagramNodeType[] = ['process', 'datastore', 'humanActor', 'systemActor']
 
@@ -150,50 +150,49 @@ function ComponentKindSection({
 }
 
 /**
- * The system scope's inventory link (plan F20): an optional pick from the
- * organization's systems. Sync links the system asset to it and never
- * creates or deletes inventory rows.
+ * The system scope's portfolio link: an optional pick from the items the
+ * person can reach. Sync links the system asset to it and never creates or
+ * deletes items.
  */
-function LinkedInventorySystemField({
+function LinkedPortfolioItemField({
   node,
   updateNodeData,
 }: {
   node: DiagramNode
   updateNodeData: (updates: Partial<DiagramNode['data']>) => void
 }) {
-  const { data: systems = [], isLoading } = useSystems()
-  const linkedSystemId = (node.data as { orgsystemId?: number }).orgsystemId
-  const linkedSystemMissing =
-    linkedSystemId !== undefined && !systems.some((system) => system.id === linkedSystemId)
+  const { data: items = [], isLoading } = usePortfolioItems()
+  const linkedItemId = (node.data as { portfolioItemId?: number }).portfolioItemId
+  const linkedItemMissing = linkedItemId !== undefined && !items.some((item) => item.id === linkedItemId)
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="node-orgsystem">Linked inventory system (optional)</Label>
+      <Label htmlFor="node-portfolio-item">Linked portfolio item (optional)</Label>
       <Select
-        value={linkedSystemId !== undefined ? String(linkedSystemId) : NO_SYSTEM_CHOICE}
+        value={linkedItemId !== undefined ? String(linkedItemId) : NO_ITEM_CHOICE}
         onValueChange={(value) =>
-          updateNodeData({ orgsystemId: value === NO_SYSTEM_CHOICE ? undefined : parseInt(value, 10) })
+          updateNodeData({ portfolioItemId: value === NO_ITEM_CHOICE ? undefined : parseInt(value, 10) })
         }
       >
-        <SelectTrigger id="node-orgsystem" data-testid="linked-system-select">
-          <SelectValue placeholder={isLoading ? 'Loading systems...' : 'Not linked'} />
+        <SelectTrigger id="node-portfolio-item" data-testid="linked-item-select">
+          <SelectValue placeholder={isLoading ? 'Loading items...' : 'Not linked'} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={NO_SYSTEM_CHOICE}>
+          <SelectItem value={NO_ITEM_CHOICE}>
             <span className="text-muted-foreground">Not linked</span>
           </SelectItem>
-          {linkedSystemMissing && linkedSystemId !== undefined && (
-            <SelectItem value={String(linkedSystemId)}>System #{linkedSystemId}</SelectItem>
+          {linkedItemMissing && linkedItemId !== undefined && (
+            <SelectItem value={String(linkedItemId)}>Item #{linkedItemId}</SelectItem>
           )}
-          {systems.map((system) => (
-            <SelectItem key={system.id} value={String(system.id)}>
-              {system.name}
+          {items.map((item) => (
+            <SelectItem key={item.id} value={String(item.id)}>
+              {item.name}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
       <p className="text-xs text-muted-foreground">
-        Drawing or deleting this scope does not add or remove systems in the inventory. It only links to one.
+        Drawing or deleting this scope does not add or remove portfolio items. It only links to one.
       </p>
     </div>
   )
@@ -1034,7 +1033,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
             </div>
 
             {threatModelId && (
-              <LinkedInventorySystemField node={node} updateNodeData={updateNodeData} />
+              <LinkedPortfolioItemField node={node} updateNodeData={updateNodeData} />
             )}
 
             <div className="space-y-2">
@@ -1062,7 +1061,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                 id="node-owner"
                 value={(node.data as { owner?: string }).owner || ''}
                 onChange={(e) => updateNodeData({ owner: e.target.value })}
-                placeholder="Team or person responsible..."
+                placeholder="Who is responsible..."
               />
             </div>
           </>

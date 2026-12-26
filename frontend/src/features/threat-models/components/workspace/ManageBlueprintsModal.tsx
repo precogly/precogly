@@ -49,7 +49,7 @@ import {
   sortBlueprints,
   type BlueprintFormErrors,
 } from './blueprint-utils'
-import { apiErrorMessage } from './risk/risk-utils'
+import { errorMessage } from '@/lib/error-message'
 
 export type ManageBlueprintsMode = 'list' | 'add'
 
@@ -96,7 +96,7 @@ export function ManageBlueprintsModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl" data-testid="manage-blueprints">
+        <DialogContent className="sm:max-w-2xl" data-testid="manage-blueprints">
           <DialogHeader>
             <DialogTitle>Manage blueprints</DialogTitle>
             <DialogDescription>
@@ -254,7 +254,7 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
     }
     const options = {
       onSuccess: () => resetForm(),
-      onError: (error: Error) => toast.error(apiErrorMessage(error, 'Could not save the blueprint')),
+      onError: (error: Error) => toast.error(errorMessage(error, 'Could not save the blueprint')),
     }
     if (editingBlueprint) {
       updateMutation.mutate({ blueprintId: editingBlueprint.id, data }, options)

@@ -1,15 +1,20 @@
 """
-Systems models - Orgsystems, components, data flows.
+The portfolio tree, and what is drawn in a threat model: components, zones,
+boundaries, flows and data assets.
 """
 
+import uuid
+
+from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from apps.core.models import TimestampedModel
-from apps.core.tenancy import Tenancy
-from apps.organizations.models import Organization
+from apps.core.links import validate_links
+from apps.core.models import OwnedModel, RefIdModel, TimestampedModel, new_ref_id
+from apps.organizations.models import NodeType, Organization, OrgUnit
+from apps.packs.models import LibraryEntry
 from apps.systems.crossing import (
     ASSET_TYPES,
     BOUNDARY_TYPES,
@@ -19,16 +24,42 @@ from apps.systems.crossing import (
 )
 
 
-class Orgsystem(TimestampedModel):
-    """Organizational system being modeled."""
+class PortfolioItemType(NodeType):
+    """A level of the portfolio tree. Types only name levels: any item, at any
+    level, can hold threat models, controls and risks."""
 
-    tenancy = Tenancy.TENANT_OWNED
+    STARTER_SET = ("Product line", "Product", "System")
+
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="portfolio_item_types"
+    )
+
+    class Meta(NodeType.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "name"], name="unique_portfolio_item_type_name"
+            ),
+            # Checked at the end of the transaction, so types can swap places.
+            models.UniqueConstraint(
+                fields=["organization", "position"],
+                name="unique_portfolio_item_type_position",
+                deferrable=models.Deferrable.DEFERRED,
+            ),
+        ]
+
+
+class PortfolioItem(OwnedModel, TimestampedModel):
+    """A product line, product or system: what the organization builds and runs.
+
+    The root item is the organization itself. Everything an item inherits is
+    worked out on read, so a move takes effect at once.
+    """
 
     class Criticality(models.TextChoices):
-        LOW = "low", "Low"
-        MEDIUM = "medium", "Medium"
-        HIGH = "high", "High"
         CRITICAL = "critical", "Critical"
+        HIGH = "high", "High"
+        MODERATE = "moderate", "Medium"
+        LOW = "low", "Low"
 
     class LifecycleState(models.TextChoices):
         DEVELOPMENT = "development", "Development"
@@ -36,80 +67,155 @@ class Orgsystem(TimestampedModel):
         DECOMMISSIONED = "decommissioned", "Decommissioned"
 
     organization = models.ForeignKey(
-        Organization,
-        on_delete=models.CASCADE,
-        related_name="orgsystems",
+        Organization, on_delete=models.CASCADE, related_name="portfolio_items"
+    )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="children",
+    )
+    type = models.ForeignKey(
+        PortfolioItemType,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="portfolio_items",
+    )
+    owning_org_unit = models.ForeignKey(
+        OrgUnit, on_delete=models.RESTRICT, related_name="owned_items"
     )
     name = models.CharField(max_length=255)
-    owner = models.CharField(max_length=255, blank=True)
+    description = models.TextField(
+        blank=True, default="", help_text="What the system is"
+    )
     criticality = models.CharField(
-        max_length=20,
-        choices=Criticality.choices,
-        default=Criticality.MEDIUM,
+        max_length=20, choices=Criticality.choices, blank=True, default=""
     )
     lifecycle_state = models.CharField(
-        max_length=20,
-        choices=LifecycleState.choices,
-        default=LifecycleState.DEVELOPMENT,
+        max_length=20, choices=LifecycleState.choices, blank=True, default=""
     )
-    description = models.TextField(blank=True, default="")
+    data_handled = ArrayField(
+        models.CharField(max_length=100), default=list, blank=True
+    )
+    data_classification = models.CharField(max_length=100, blank=True, default="")
+    certifications = models.JSONField(
+        default=list, blank=True, help_text="A list of {standard, ...}"
+    )
+    links = models.JSONField(default=list, blank=True, validators=[validate_links])
+    ref_id = models.CharField(max_length=255, unique=True, default=new_ref_id)
+    risk_serial_number = models.UUIDField(
+        default=uuid.uuid4, unique=True, editable=False
+    )
     format_metadata = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["name"]
+        constraints = [
+            *OwnedModel.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["organization"],
+                condition=models.Q(parent__isnull=True),
+                name="one_root_portfolio_item",
+            ),
+            models.UniqueConstraint(
+                fields=["parent", "name"],
+                name="unique_portfolio_item_name_among_siblings",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(parent__isnull=True) | models.Q(type__isnull=False),
+                name="only_the_root_item_has_no_type",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        is_new = self._state.adding
+        super().save(*args, **kwargs)
+        if is_new:
+            PortfolioItemState.objects.get_or_create(portfolio_item=self)
+
+
+class BusinessObjective(RefIdModel, OwnedModel, TimestampedModel):
+    """What the business needs from an item. It applies to the item and every
+    item below it, so threat models and risks there can point to it."""
+
+    class Criticality(models.TextChoices):
+        MINIMAL = "minimal", "Minimal"
+        LOW = "low", "Low"
+        MODERATE = "moderate", "Moderate"
+        HIGH = "high", "High"
+        CRITICAL = "critical", "Critical"
+
+    portfolio_item = models.ForeignKey(
+        PortfolioItem, on_delete=models.CASCADE, related_name="business_objectives"
+    )
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    criticality = models.CharField(
+        max_length=20, choices=Criticality.choices, blank=True, default=""
+    )
+    display_order = models.PositiveIntegerField(default=0)
+    format_metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta(OwnedModel.Meta):
+        ordering = ["display_order", "id"]
 
     def __str__(self):
         return self.name
 
 
-class IntegrationSource(TimestampedModel):
-    """External integration source for component discovery."""
+class PortfolioItemState(models.Model):
+    """The version of an item's risk document. See ``OrganizationState``."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
-    class SourceType(models.TextChoices):
-        GITHUB = "github", "GitHub"
-        CSPM = "cspm", "CSPM"
-        TERRAFORM = "terraform", "Terraform"
-        SBOM = "sbom", "SBOM"
-        MANUAL = "manual", "Manual"
-
-    class Status(models.TextChoices):
-        ACTIVE = "active", "Active"
-        INACTIVE = "inactive", "Inactive"
-        ERROR = "error", "Error"
-
-    orgsystem = models.ForeignKey(
-        Orgsystem,
-        on_delete=models.CASCADE,
-        related_name="integration_sources",
+    portfolio_item = models.OneToOneField(
+        PortfolioItem, on_delete=models.CASCADE, related_name="state"
     )
-    name = models.CharField(max_length=255)
-    source_type = models.CharField(max_length=20, choices=SourceType.choices)
-    connection_details = models.JSONField(default=dict, blank=True)
-    status = models.CharField(
-        max_length=20,
-        choices=Status.choices,
-        default=Status.ACTIVE,
-    )
-    last_sync_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ["name"]
+    document_version = models.PositiveIntegerField(default=0)
+    document_digest = models.CharField(max_length=64, blank=True, default="")
 
     def __str__(self):
-        return f"{self.name} ({self.source_type})"
+        return f"Risk document of {self.portfolio_item}"
 
 
-class Zone(TimestampedModel):
+class OrgUnitAccess(TimestampedModel):
+    """Another OU that can reach an item. The owning OU needs no row."""
+
+    org_unit = models.ForeignKey(
+        OrgUnit, on_delete=models.CASCADE, related_name="given_items"
+    )
+    portfolio_item = models.ForeignKey(
+        PortfolioItem, on_delete=models.CASCADE, related_name="given_org_units"
+    )
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["org_unit", "portfolio_item"], name="unique_org_unit_access"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.org_unit} can reach {self.portfolio_item}"
+
+
+class Zone(RefIdModel, TimestampedModel):
     """Trust zone (named security region)."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
-    # A zone belongs to exactly one blueprint. The organization is reached
-    # through `blueprint.threat_model.organization`, a chain with no nullable
-    # step, which is what #404 and #406 needed (an unscoped reverse lookup
-    # through `components` read and wrote across tenants).
+    # A zone belongs to exactly one blueprint, and through it to one threat
+    # model and portfolio item. No step can be empty, so nothing is ever read
+    # without a permission check (#404, #406).
     blueprint = models.ForeignKey(
         "threat_models.Blueprint",
         on_delete=models.CASCADE,
@@ -148,10 +254,8 @@ class Zone(TimestampedModel):
         return self.name
 
 
-class Boundary(TimestampedModel):
+class Boundary(RefIdModel, TimestampedModel):
     """Security boundary between two trust zones."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     # Carries its own blueprint rather than reading it off `zone_a`: the two zones
     # are separate rows and this column, with the same-blueprint validation in the
@@ -230,12 +334,8 @@ class Boundary(TimestampedModel):
         return self.label or f"{self.zone_a} <-> {self.zone_b}"
 
 
-class ComponentLibrary(TimestampedModel):
+class ComponentLibrary(LibraryEntry):
     """Reusable component templates."""
-
-    # `customization_status` records one tenant's edits to a shipped row, and every
-    # tenant then reads the edited row.
-    tenancy = Tenancy.MIXED
 
     class Category(models.TextChoices):
         PROCESS = "process", "Process"
@@ -243,36 +343,6 @@ class ComponentLibrary(TimestampedModel):
         EXTERNAL_HUMAN_ACTOR = "external_human_actor", "External Human Actor"
         EXTERNAL_SYSTEM_ACTOR = "external_system_actor", "External System Actor"
 
-    class CustomizationStatus(models.TextChoices):
-        ORIGINAL = "original", "Original (from pack)"
-        CUSTOMIZED = "customized", "Customized (user edited)"
-        DETACHED = "detached", "Detached (unlinked from pack)"
-
-    source_pack = models.ForeignKey(
-        "packs.LibraryPack",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="components",
-        help_text="Pack this item came from (null = custom or legacy)",
-    )
-    slug = models.SlugField(
-        max_length=100,
-        blank=True,
-        help_text="Unique identifier within pack, e.g., 'aws-s3'",
-    )
-    # `null=True` is required by `unique_component_qualified_slug` below. Postgres
-    # treats NULLs as distinct under a unique index, so any number of rows may carry no
-    # qualified slug; `blank=True` with `""` would make the second such row collide
-    # with the first. DJ001 cannot see the constraint.
-    qualified_slug = models.CharField(  # noqa: DJ001
-        max_length=200,
-        null=True,
-        blank=True,
-        db_index=True,
-        help_text="Namespace-safe identifier, e.g., 'aws-technologies/s3'",
-    )
-    name = models.CharField(max_length=255)
     category = models.CharField(max_length=30, choices=Category.choices)
     kind = models.CharField(
         max_length=30,
@@ -284,27 +354,6 @@ class ComponentLibrary(TimestampedModel):
     component_type = models.CharField(max_length=100)
     provider = models.CharField(max_length=100, blank=True)
     icon_svg = models.TextField(blank=True, default="")
-
-    # Customization tracking (for update vs fork handling)
-    customization_status = models.CharField(
-        max_length=20,
-        choices=CustomizationStatus.choices,
-        default=CustomizationStatus.ORIGINAL,
-    )
-    base_item_qualified_slug = models.CharField(
-        max_length=200,
-        blank=True,
-        db_index=True,
-        help_text="Original item this was forked/customized from",
-    )
-
-    # Backward compatibility for renamed slugs
-    aliases = ArrayField(
-        models.CharField(max_length=100),
-        default=list,
-        blank=True,
-        help_text="Previous slugs for backward compatibility",
-    )
 
     # Parent component hierarchy (process-only, max 3 levels)
     parent = models.ForeignKey(
@@ -318,15 +367,9 @@ class ComponentLibrary(TimestampedModel):
 
     MAX_HIERARCHY_DEPTH = 3
 
-    class Meta:
+    class Meta(LibraryEntry.Meta):
         verbose_name_plural = "Component libraries"
         ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["qualified_slug"],
-                name="unique_component_qualified_slug",
-            ),
-        ]
 
     def __str__(self):
         return f"{self.name} ({self.category})"
@@ -393,42 +436,27 @@ class ComponentLibrary(TimestampedModel):
     def effective_kind(self) -> str:
         return self.kind or kind_for_category(self.category)
 
-    def save(self, *args, **kwargs):
-        # Auto-generate qualified_slug if not set
-        if not self.qualified_slug and self.slug:
-            if self.source_pack:
-                self.qualified_slug = f"{self.source_pack.slug}/{self.slug}"
-            else:
-                self.qualified_slug = f"custom/{self.slug}"
-        super().save(*args, **kwargs)
 
+class OrgsystemComponent(RefIdModel, TimestampedModel):
+    """A component drawn in a blueprint."""
 
-class OrgsystemComponent(TimestampedModel):
-    """Component instance, optionally linked to an orgsystem."""
-
-    # The organization is reached through `blueprint.threat_model`; `orgsystem` is
-    # an optional inventory link, not a tenancy path (it was the nullable key that
-    # made #227 possible).
-    tenancy = Tenancy.TENANT_OWNED
-
-    # Set only on system and subsystem assets: "this asset stands for that
-    # inventory system" (section 4.9). Not a tenancy path. SET_NULL, so deleting
-    # an inventory system unlinks the assets and never deletes components (H5).
-    orgsystem = models.ForeignKey(
-        Orgsystem,
+    # "This component stands for another system in the portfolio." SET_NULL, so
+    # deleting an item unlinks the component and never deletes it.
+    portfolio_item = models.ForeignKey(
+        PortfolioItem,
         on_delete=models.SET_NULL,
         related_name="components",
         null=True,
         blank=True,
-        help_text="The inventory system a system or subsystem asset stands for",
+        help_text="The portfolio item this component stands for",
     )
     component_library = models.ForeignKey(
         ComponentLibrary,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="instances",
-        help_text="Null means orphaned/custom component (library item was removed)",
+        help_text="Empty for a custom component",
     )
     name = models.CharField(max_length=255)
     zone = models.ForeignKey(
@@ -437,13 +465,6 @@ class OrgsystemComponent(TimestampedModel):
         null=True,
         blank=True,
         related_name="components",
-    )
-    source_integration = models.ForeignKey(
-        IntegrationSource,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="discovered_components",
     )
     blueprint = models.ForeignKey(
         "threat_models.Blueprint",
@@ -504,10 +525,8 @@ class OrgsystemComponent(TimestampedModel):
         return self.kind or kind_for_category(self.category)
 
 
-class DataAsset(TimestampedModel):
+class DataAsset(RefIdModel, TimestampedModel):
     """Data asset with classification."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     class Sensitivity(models.TextChoices):
         LOW = "low", "Low"
@@ -563,8 +582,6 @@ class DataAsset(TimestampedModel):
 class ComponentDataAsset(TimestampedModel):
     """Association between component and data asset."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
     class DataState(models.TextChoices):
         AT_REST = "at_rest", "At Rest"
         PROCESSED = "processed", "Processed"
@@ -594,10 +611,8 @@ class ComponentDataAsset(TimestampedModel):
         return f"{self.component} - {self.data_asset}"
 
 
-class Flow(TimestampedModel):
+class Flow(RefIdModel, TimestampedModel):
     """Data flow between components."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     blueprint = models.ForeignKey(
         "threat_models.Blueprint",
@@ -683,8 +698,6 @@ class Flow(TimestampedModel):
 
 class FlowAsset(TimestampedModel):
     """Data assets transported in a data flow."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     class ProtectionMethod(models.TextChoices):
         ENCRYPTED = "encrypted", "Encrypted"

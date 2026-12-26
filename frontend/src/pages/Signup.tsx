@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Shield, Loader2, Eye, EyeOff } from 'lucide-react'
 import type { ApiError } from '@/lib/api'
+import { safeRedirect } from '@/features/organization/lib/redirect'
 
 export function Signup() {
   const { register } = useAuth()
@@ -14,15 +15,15 @@ export function Signup() {
   const location = useLocation()
   const [searchParams] = useSearchParams()
 
-  // Check for redirect and pre-filled email from invitation
+  // An invitation link sends its address along, and the way back to it
   const redirectParam = searchParams.get('redirect')
   const invitedEmail = searchParams.get('email')
-  const isFromInvitation = redirectParam?.startsWith('/invite/')
+  const invitation = redirectParam?.startsWith('/invite/')
+    ? decodeURIComponent(redirectParam.slice('/invite/'.length))
+    : ''
+  const from = safeRedirect(redirectParam || (location.state as { from?: string })?.from)
 
-  // If coming from invitation, redirect to dashboard (invitation is auto-accepted on signup)
-  // Otherwise use the redirect param or default to home
-  const from = isFromInvitation ? '/' : (redirectParam || (location.state as { from?: string })?.from || '/')
-
+  const [name, setName] = useState('')
   const [email, setEmail] = useState(invitedEmail || '')
   const [password1, setPassword1] = useState('')
   const [password2, setPassword2] = useState('')
@@ -48,7 +49,7 @@ export function Signup() {
     setIsLoading(true)
 
     try {
-      await register({ email, password1, password2 })
+      await register({ email, password1, password2, name: name.trim(), invitation })
       navigate(from, { replace: true })
     } catch (err) {
       const apiError = err as ApiError
@@ -68,7 +69,27 @@ export function Signup() {
   }
 
   // Build login URL preserving redirect
-  const loginUrl = redirectParam ? `/login?redirect=${encodeURIComponent(redirectParam)}` : '/login'
+  const loginUrl = redirectParam ? `/login?${searchParams}` : '/login'
+
+  if (!invitation) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <CardTitle>You need an invitation</CardTitle>
+            <CardDescription>
+              Ask an Admin of your organization to invite you, then open the link they send.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Link to="/login" className="text-sm text-primary hover:underline">
+              Go to sign in
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
@@ -92,6 +113,17 @@ export function Signup() {
             )}
 
             <div className="space-y-2">
+              <Label htmlFor="name">Name (optional)</Label>
+              <Input
+                id="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={255}
+                autoComplete="name"
+              />
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
@@ -104,9 +136,9 @@ export function Signup() {
                 readOnly={!!invitedEmail}
                 className={invitedEmail ? 'bg-muted' : ''}
               />
-              {isFromInvitation && invitedEmail && (
+              {invitedEmail && (
                 <p className="text-xs text-muted-foreground">
-                  This email matches your team invitation. Use this email to automatically join the team.
+                  Your invitation was sent to this address.
                 </p>
               )}
             </div>

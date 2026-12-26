@@ -14,7 +14,7 @@ Requires **Podman 4.0+** and **podman-compose 1.0+** (for `userns_mode:
 
 !!! note "Docker users"
     If you have Docker Desktop or Docker Engine with normal permissions, use
-    the [Installation](installation.md) guide instead — none of the
+    the [Installation](installation.md) guide instead. None of the
     workarounds here are needed.
 
 ## Symptoms of missing subuid/subgid delegation
@@ -89,7 +89,7 @@ the small
 [podman-compose.override.yml](https://github.com/precogly/precogly/blob/main/podman-compose.override.yml)
 overlay on top of it. The overlay adds only:
 
-- **`db.userns_mode: "keep-id:uid=70,gid=70"`** — maps the container's
+- **`db.userns_mode: "keep-id:uid=70,gid=70"`**: maps the container's
   postgres user (uid 70) to the host user. Without this, the postgres
   entrypoint's `chown` on `/var/lib/postgresql/data` fails inside the
   restricted user namespace.
@@ -139,7 +139,7 @@ podman volume rm precogly_postgres_data     # optional: wipe database
 | `insufficient UIDs or GIDs available` during pull | Add `ignore_chown_errors = "true"` to `storage.conf`, then `podman system reset`. |
 | `chown: /var/lib/postgresql/data: Invalid argument` | Ensure the compose service has `userns_mode: "keep-id:uid=70,gid=70"`. |
 | `write to /proc/sys/net/ipv4/ping_group_range: Invalid argument` | Add `default_sysctls = []` under `[containers]` in `containers.conf`. |
-| Container starts then exits with no logs | Usually the postgres `chown` failure — check `podman inspect <name> --format '{{.State.ExitCode}}'` and re-verify `userns_mode`. |
+| Container starts then exits with no logs | Usually the postgres `chown` failure: check `podman inspect <name> --format '{{.State.ExitCode}}'` and re-verify `userns_mode`. |
 | Warnings `Additional gid=N is not present in the user namespace` | Harmless; they're the postgres entrypoint's supplementary groups the single-UID mapping cannot represent. |
 
 ## When to switch to full Podman rootless

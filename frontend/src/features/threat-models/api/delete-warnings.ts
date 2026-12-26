@@ -1,28 +1,33 @@
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
+import type { LeftRequirement } from '../types/threat'
 
-/**
- * Warnings from a DELETE. The backend answers 204 (no body) normally, or 200
- * with `{"warnings": [...]}` when the delete removed the last target of a
- * scoped control. Anything unreadable counts as none.
- */
-export function parseDeleteWarnings(body: unknown): string[] {
-  if (typeof body !== 'object' || body === null) return []
-  const warnings = (body as { warnings?: unknown }).warnings
-  return Array.isArray(warnings)
-    ? warnings.filter((item): item is string => typeof item === 'string')
-    : []
+interface DeleteAnswer {
+  deletedThreats?: string[]
+  requirementsLeftOpen?: LeftRequirement[]
+  warnings?: string[]
 }
 
-/** DELETE an endpoint and return the warnings the backend sent (empty on 204). */
+/** What else went or changed with a delete, one line each. */
+export function deleteWarnings(answer: DeleteAnswer | undefined): string[] {
+  if (!answer) return []
+  return [
+    ...(answer.deletedThreats ?? []).map((threat) => `${threat} was deleted with it.`),
+    ...(answer.requirementsLeftOpen ?? []).map(
+      ({ code, name }) => `${code} ${name} stays open. Close it if nobody needs it any more.`
+    ),
+    ...(answer.warnings ?? []),
+  ]
+}
+
 export async function deleteWithWarnings(endpoint: string): Promise<string[]> {
-  return parseDeleteWarnings(await api.delete<unknown>(endpoint))
+  return deleteWarnings(await api.delete<DeleteAnswer | undefined>(endpoint))
 }
 
 /** Show delete warnings in one toast; does nothing when there are none. */
 export function showDeleteWarnings(warnings: string[]): void {
   if (warnings.length === 0) return
-  toast.warning('Some controls changed scope', {
+  toast.warning('This changed too', {
     description: warnings.join('\n'),
   })
 }

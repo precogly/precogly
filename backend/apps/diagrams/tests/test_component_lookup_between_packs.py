@@ -13,10 +13,11 @@ from django.test import TestCase
 from apps.diagrams.ai.generate import _validate_and_resolve
 from apps.diagrams.models import DFD, DFDTemplatesLibrary
 from apps.diagrams.services import sync_dfd_nodes_to_components
-from apps.organizations.models import Organization
-from apps.packs.models import LibraryPack
+from apps.organizations.testing import make_organization, root_item
+from apps.packs.models import ItemPack, LibraryPack
+from apps.packs.placement import set_pack
 from apps.systems.models import ComponentLibrary, OrgsystemComponent
-from apps.threat_models.models import ThreatModel, ThreatModelLibraryPack
+from apps.threat_models.models import ThreatModel
 
 User = get_user_model()
 
@@ -33,7 +34,6 @@ class ComponentLookupBetweenPacksTests(TestCase):
         ComponentLibrary.objects.create(
             source_pack=library_pack,
             slug="s3",
-            qualified_slug=f"{pack_slug}/s3",
             name="Amazon S3",
             category="datastore",
             component_type="Object Storage",
@@ -42,7 +42,6 @@ class ComponentLookupBetweenPacksTests(TestCase):
         DFDTemplatesLibrary.objects.create(
             source_pack=library_pack,
             slug="serverless",
-            qualified_slug=f"{pack_slug}/serverless",
             name=f"{pack_slug} serverless",
             category="webApplication",
             diagram_type="level1",
@@ -51,26 +50,23 @@ class ComponentLookupBetweenPacksTests(TestCase):
         return library_pack
 
     def _import_packs(self, pack_slugs: list[str]) -> None:
-        """Create the packs in this order and connect all of them, as import does."""
+        """Create the packs in this order and set all of them on the item."""
         for pack_slug in pack_slugs:
-            library_pack = self._make_pack(pack_slug)
-            ThreatModelLibraryPack.objects.create(
-                threat_model=self.threat_model, library_pack=library_pack
+            set_pack(
+                self.threat_model.portfolio_item, self._make_pack(pack_slug), self.user
             )
 
     def setUp(self):
-        organization = Organization.objects.create(name="Org", domain="org.test")
-        self.user = User.objects.create_user(
-            username="u", email="u@org.test", password="x"
-        )
+        organization = make_organization("Org")
+        self.user = User.objects.create_user(email="u@org.test", password="x")
         self.threat_model = ThreatModel.objects.create(
-            name="TM", organization=organization
+            name="TM", portfolio_item=root_item(organization)
         )
 
     def _bound_pack_slug(self, node_data: dict, template_qualified_slug=None) -> str:
         """Sync one datastore node and return the pack its component came from."""
         template = (
-            DFDTemplatesLibrary.objects.get(qualified_slug=template_qualified_slug)
+            DFDTemplatesLibrary.objects.qualified(template_qualified_slug).get()
             if template_qualified_slug
             else None
         )
@@ -126,9 +122,10 @@ class ComponentLookupBetweenPacksTests(TestCase):
                 )
 
                 DFD.objects.all().delete()
+                OrgsystemComponent.objects.all().delete()
                 ComponentLibrary.objects.all().delete()
                 DFDTemplatesLibrary.objects.all().delete()
-                ThreatModelLibraryPack.objects.all().delete()
+                ItemPack.objects.all().delete()
                 LibraryPack.objects.all().delete()
 
     def test_only_the_demo_pack_imported(self):
@@ -141,8 +138,8 @@ class ComponentLookupBetweenPacksTests(TestCase):
         self.assertEqual(self._bound_pack_slug({"component_ref": "s3"}), "demo-aws")
         self.assertEqual(self._bound_pack_slug({"technology": "Amazon S3"}), "demo-aws")
 
-    def test_a_connected_pack_wins_over_an_unconnected_one(self):
-        self._make_pack("aws")  # imported, but not connected to this model
+    def test_a_pack_set_on_the_item_wins_over_one_that_is_not(self):
+        self._make_pack("aws")  # imported, but not set on the item
         self._import_packs(["demo-aws"])
 
         self.assertEqual(self._bound_pack_slug({"component_ref": "s3"}), "demo-aws")
@@ -168,5 +165,5 @@ class ComponentLookupBetweenPacksTests(TestCase):
 
                 ComponentLibrary.objects.all().delete()
                 DFDTemplatesLibrary.objects.all().delete()
-                ThreatModelLibraryPack.objects.all().delete()
+                ItemPack.objects.all().delete()
                 LibraryPack.objects.all().delete()

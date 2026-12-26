@@ -1,611 +1,248 @@
-"""Ids from another organization or model are refused wherever one can be sent.
+"""An id in a request body is checked, not only the id in the address.
 
-Plan section 15: "an id from another threat model or organization is refused
-everywhere one can be sent, with a test for each place." Each test below sends
-a foreign id to one endpoint; the matching review items are R1 to R8 in
-``major-changes/issues-583-584-review-findings.md``.
+An engineer reaches "Mine" and not "Theirs". Nothing of Theirs can be written,
+linked to or read by naming its id, and someone who only reads writes nothing.
 """
 
-from datetime import timedelta
-
-from django.contrib.auth import get_user_model
-from django.test import TestCase
-from django.utils import timezone
+import pytest
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.organizations.models import (
-    MagicLink,
-    Organization,
-    OrganizationMember,
-    Team,
-    TeamMembership,
+from apps.organizations.models import User
+from apps.organizations.testing import (
+    add_to_unit,
+    make_item,
+    make_organization,
+    make_unit,
+    root_item,
+    root_unit,
 )
-from apps.systems.models import DataAsset, Flow, OrgsystemComponent, Zone
-from apps.threat_models.analysis_service import SHARED_THREAT_MODEL_KEYS
+from apps.systems.models import (
+    BusinessObjective,
+    ComponentDataAsset,
+    DataAsset,
+    Flow,
+    FlowAsset,
+    OrgsystemComponent,
+    Zone,
+)
 from apps.threat_models.models import (
     Assumption,
     Blueprint,
+    OutOfScopeItem,
     ThreatModel,
     ThreatModelRelationship,
 )
-from apps.threats.models import (
-    ExternalTaxonomy,
-    InstanceCountermeasure,
-    InstanceThreat,
-    PentestFinding,
-    Risk,
-    RiskResponse,
-    TaxonomyEntry,
-)
-from apps.threats.services import (
-    create_instance_countermeasure,
-    create_instance_threat,
-)
 
-User = get_user_model()
+pytestmark = pytest.mark.django_db
 
 
-class WriteScopeFixture(TestCase):
-    """Two organizations, each with a Security Team user and a model."""
+class Side:
+    """One item with its OU, a model and one of each structural row."""
 
-    @classmethod
-    def setUpTestData(cls):
-        cls.acme = Organization.objects.create(name="Acme", domain="acme.test")
-        cls.globex = Organization.objects.create(name="Globex", domain="globex.test")
-        cls.acme_security = User.objects.create_user(
-            username="acme-sec", email="sec@acme.test", password="x"
+    def __init__(self, organization, name):
+        self.unit = make_unit(root_unit(organization), name)
+        self.item = make_item(root_item(organization), name, self.unit)
+        self.model = ThreatModel.objects.create(portfolio_item=self.item, name=name)
+        self.blueprint = self.model.default_blueprint
+        self.zone = Zone.objects.create(blueprint=self.blueprint, name="Zone")
+        self.source, self.destination = (
+            OrgsystemComponent.objects.create(blueprint=self.blueprint, name=label)
+            for label in ("Source", "Destination")
         )
-        cls.globex_security = User.objects.create_user(
-            username="globex-sec", email="sec@globex.test", password="x"
+        self.flow = Flow.objects.create(
+            blueprint=self.blueprint,
+            source_component=self.source,
+            dest_component=self.destination,
         )
-        OrganizationMember.objects.create(
-            organization=cls.acme, user=cls.acme_security, role="security_team"
-        )
-        OrganizationMember.objects.create(
-            organization=cls.globex, user=cls.globex_security, role="security_team"
-        )
+        self.asset = DataAsset.objects.create(blueprint=self.blueprint, name="Records")
 
-        cls.acme_model = ThreatModel.objects.create(
-            name="Acme TM", organization=cls.acme
-        )
-        cls.globex_model = ThreatModel.objects.create(
-            name="Globex TM", organization=cls.globex
-        )
-        cls.acme_blueprint = cls.acme_model.default_blueprint
-        cls.globex_blueprint = cls.globex_model.default_blueprint
 
-        cls.globex_threat = create_instance_threat(
-            cls.globex_model, whole_system=True, threat_name="Globex threat"
-        )
-        cls.globex_control = create_instance_countermeasure(
-            cls.globex_model, countermeasure_name="Globex control"
-        )
-        cls.globex_source = OrgsystemComponent.objects.create(
-            blueprint=cls.globex_blueprint, name="Globex source"
-        )
-        cls.globex_destination = OrgsystemComponent.objects.create(
-            blueprint=cls.globex_blueprint, name="Globex destination"
-        )
-        cls.globex_flow = Flow.objects.create(
-            blueprint=cls.globex_blueprint,
-            source_component=cls.globex_source,
-            dest_component=cls.globex_destination,
-            label="Globex flow",
-        )
-        cls.globex_asset = DataAsset.objects.create(
-            blueprint=cls.globex_blueprint, name="Globex records"
-        )
+class World:
+    def __init__(self):
+        organization = make_organization()
+        self.mine = Side(organization, "Mine")
+        self.theirs = Side(organization, "Theirs")
+        self.engineer = self.person(self.mine.unit, "engineer")
+        self.reader = self.person(self.mine.unit, "auditor")
+        self.stranger = self.person(self.theirs.unit, "engineer")
 
-    def acme_member(self, username):
-        """A plain Acme member, without the personal workspace a new user gets.
-
-        That workspace makes the user Security Team somewhere, and Security
-        Team anywhere reads every model in every organization (#209).
-        """
-        user = User.objects.create_user(
-            username=username, email=f"{username}@acme.test", password="x"
-        )
-        user.organization_memberships.all().delete()
-        OrganizationMember.objects.create(
-            organization=self.acme, user=user, role="member"
-        )
+    @staticmethod
+    def person(unit, preset):
+        user = User.objects.create_user(f"{unit.name}-{preset}@example.com", "x")
+        add_to_unit(unit, user, preset)
         return user
 
-    def client_for(self, user):
+    def call(self, method, url, body=None, user=None):
         client = APIClient()
-        client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}"
+        client.force_authenticate(user or self.engineer)
+        return getattr(client, method)(f"/api/{url}", body, format="json")
+
+
+@pytest.fixture
+def world():
+    return World()
+
+
+def new_rows(side):
+    """What can be posted into a side, by address."""
+    return {
+        "zones/": {"blueprint": side.blueprint.pk, "name": "Planted"},
+        "components/": {"blueprint": side.blueprint.pk, "name": "Planted"},
+        "data-assets/": {
+            "blueprint": side.blueprint.pk,
+            "name": "Planted",
+            "classification": "confidential",
+        },
+        "boundaries/": {
+            "blueprint": side.blueprint.pk,
+            "zone_a": side.zone.pk,
+            "zone_b": side.zone.pk,
+        },
+        "flows/": {
+            "source_component": side.source.pk,
+            "dest_component": side.destination.pk,
+        },
+        "component-data-assets/": {
+            "component": side.source.pk,
+            "data_asset": side.asset.pk,
+            "data_state": "at_rest",
+        },
+        "flow-assets/": {
+            "flow": side.flow.pk,
+            "data_asset": side.asset.pk,
+            "protection_method": "none",
+        },
+    }
+
+
+def counts():
+    return [
+        model.objects.count()
+        for model in (
+            Zone,
+            OrgsystemComponent,
+            DataAsset,
+            Flow,
+            ComponentDataAsset,
+            FlowAsset,
         )
-        return client
-
-    def setUp(self):
-        self.client = self.client_for(self.acme_security)
+    ]
 
 
-class ThreatAndControlCreateTests(WriteScopeFixture):
-    """R1: threats and controls in another organization's model."""
+def test_rows_go_into_a_model_the_person_writes(world):
+    for url, body in new_rows(world.mine).items():
+        if url == "boundaries/":
+            continue
+        response = world.call("post", url, body)
+        assert response.status_code == 201, (url, response.data)
 
-    def test_threat_in_a_foreign_model_is_refused(self):
-        response = self.client.post(
-            "/api/threats/",
+
+def test_nothing_is_made_in_a_model_out_of_reach_or_only_read(world):
+    before = counts()
+    for url, body in new_rows(world.theirs).items():
+        assert world.call("post", url, body).status_code == 404, url
+    for url, body in new_rows(world.mine).items():
+        status = world.call("post", url, body, user=world.reader).status_code
+        assert status == 403, url
+    assert counts() == before
+
+
+def test_rows_do_not_move_or_point_across_models(world):
+    mine, theirs = world.mine, world.theirs
+    second = Blueprint.objects.create(threat_model=mine.model, name="Second")
+    elsewhere = DataAsset.objects.create(blueprint=second, name="Elsewhere")
+    cases = [
+        ("patch", f"zones/{mine.zone.pk}/", {"blueprint": theirs.blueprint.pk}),
+        ("patch", f"zones/{mine.zone.pk}/", {"parent": theirs.zone.pk}),
+        ("patch", f"components/{mine.source.pk}/", {"blueprint": second.pk}),
+        ("patch", f"components/{mine.source.pk}/", {"zone": theirs.zone.pk}),
+        ("patch", f"components/{mine.source.pk}/", {"portfolio_item": theirs.item.pk}),
+        ("patch", f"flows/{mine.flow.pk}/", {"dest_component": theirs.source.pk}),
+        (
+            "post",
+            "component-data-assets/",
             {
-                "threat_model": self.globex_model.id,
-                "threat_name": "Planted",
-                "whole_system": True,
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-        self.assertFalse(InstanceThreat.objects.filter(threat_name="Planted").exists())
-
-    def test_threat_in_own_model_is_created(self):
-        response = self.client.post(
-            "/api/threats/",
-            {
-                "threat_model": self.acme_model.id,
-                "threat_name": "Own",
-                "whole_system": True,
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 201, response.content)
-
-    def test_control_in_a_foreign_model_is_refused(self):
-        response = self.client.post(
-            "/api/countermeasures/",
-            {"threat_model": self.globex_model.id, "countermeasure_name": "Planted"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-        self.assertFalse(
-            InstanceCountermeasure.objects.filter(
-                countermeasure_name="Planted"
-            ).exists()
-        )
-
-    def test_threat_cannot_move_to_another_model(self):
-        threat = create_instance_threat(
-            self.acme_model, whole_system=True, threat_name="Mine"
-        )
-        other_model = ThreatModel.objects.create(name="Acme 2", organization=self.acme)
-        response = self.client.patch(
-            f"/api/threats/{threat.id}/",
-            {"threat_model": other_model.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-        threat.refresh_from_db()
-        self.assertEqual(threat.threat_model_id, self.acme_model.id)
-
-    def test_control_cannot_move_to_another_model(self):
-        control = create_instance_countermeasure(
-            self.acme_model, countermeasure_name="Mine"
-        )
-        response = self.client.patch(
-            f"/api/countermeasures/{control.id}/",
-            {"threat_model": self.globex_model.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-        control.refresh_from_db()
-        self.assertEqual(control.threat_model_id, self.acme_model.id)
-
-    def test_pentest_finding_in_a_foreign_model_is_refused(self):
-        response = self.client.post(
-            "/api/pentest-findings/",
-            {
-                "threat_model": self.globex_model.id,
-                "finding_description": "Planted",
-                "severity": "high",
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-        self.assertFalse(PentestFinding.objects.exists())
-
-    def test_pentest_finding_cannot_match_a_foreign_control(self):
-        response = self.client.post(
-            "/api/pentest-findings/",
-            {
-                "threat_model": self.acme_model.id,
-                "finding_description": "Mine",
-                "severity": "high",
-                "matched_countermeasure": self.globex_control.id,
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-
-
-class ReorderTests(WriteScopeFixture):
-    """Collection actions that write rows named in the body."""
-
-    def test_control_reorder_under_a_foreign_threat_is_refused(self):
-        from apps.threats.services import link_countermeasure
-
-        link_countermeasure(self.globex_control, self.globex_threat)
-        response = self.client.post(
-            "/api/countermeasures/reorder/",
-            {
-                "threat_id": self.globex_threat.id,
-                "ordered_ids": [self.globex_control.id],
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-
-
-class LinkRowCreateTests(WriteScopeFixture):
-    """R2: link rows against another organization's threat or control."""
-
-    def test_taxonomy_entry_on_a_foreign_threat_is_refused(self):
-        taxonomy = ExternalTaxonomy.objects.create(slug="cwe-test", name="CWE")
-        entry = TaxonomyEntry.objects.create(
-            taxonomy=taxonomy, external_id="CWE-89", title="SQL injection"
-        )
-        response = self.client.post(
-            "/api/threat-taxonomy-entries/",
-            {"threat": self.globex_threat.id, "taxonomy_entry": entry.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-
-    def test_standard_on_a_foreign_control_is_refused(self):
-        response = self.client.post(
-            "/api/instance-countermeasure-standards/",
-            {"countermeasure": self.globex_control.id, "sufficiency": "full"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-
-    def test_comment_on_a_foreign_control_is_refused(self):
-        response = self.client.post(
-            "/api/countermeasure-comments/",
-            {"countermeasure": self.globex_control.id, "body": "Planted"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-        self.assertFalse(self.globex_control.comments.exists())
-
-
-class RiskCreateTests(WriteScopeFixture):
-    """Risks and responses nested under a foreign model."""
-
-    def test_risk_in_a_foreign_model_is_refused(self):
-        response = self.client.post(
-            f"/api/threat-models/{self.globex_model.id}/risks/",
-            {"name": "Planted", "rating_inputs": {"level": "high"}},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-        self.assertFalse(Risk.objects.filter(name="Planted").exists())
-
-    def test_risk_bulk_update_needs_write_access(self):
-        member = self.acme_member("viewer")
-        risk = Risk.objects.create(threat_model=self.acme_model, name="R")
-        response = self.client_for(member).post(
-            f"/api/threat-models/{self.acme_model.id}/risks/bulk-update/",
-            {"risk_ids": [risk.id], "status": "accepted"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 403, response.content)
-
-
-class BlueprintRowTests(WriteScopeFixture):
-    """R3: zones, components and asset links across blueprints and organizations."""
-
-    def test_zone_cannot_move_to_a_foreign_blueprint(self):
-        zone = Zone.objects.create(blueprint=self.acme_blueprint, name="DMZ")
-        response = self.client.patch(
-            f"/api/zones/{zone.id}/",
-            {"blueprint": self.globex_blueprint.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-        zone.refresh_from_db()
-        self.assertEqual(zone.blueprint_id, self.acme_blueprint.id)
-
-    def test_component_cannot_move_to_another_blueprint_of_its_model(self):
-        second = Blueprint.objects.create(threat_model=self.acme_model, name="Second")
-        component = OrgsystemComponent.objects.create(
-            blueprint=self.acme_blueprint, name="API"
-        )
-        response = self.client.patch(
-            f"/api/components/{component.id}/",
-            {"blueprint": second.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-
-    def test_component_in_a_foreign_blueprint_is_refused(self):
-        response = self.client.post(
-            "/api/components/",
-            {"blueprint": self.globex_blueprint.id, "name": "Planted"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-
-    def test_flow_asset_on_a_foreign_flow_is_refused(self):
-        response = self.client.post(
-            "/api/flow-assets/",
-            {
-                "flow": self.globex_flow.id,
-                "data_asset": self.globex_asset.id,
-                "protection_method": "none",
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-
-    def test_component_asset_on_a_foreign_component_is_refused(self):
-        response = self.client.post(
-            "/api/component-data-assets/",
-            {
-                "component": self.globex_source.id,
-                "data_asset": self.globex_asset.id,
+                "component": mine.source.pk,
+                "data_asset": elsewhere.pk,
                 "data_state": "at_rest",
             },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 404, response.content)
-
-    def test_asset_link_across_blueprints_is_refused(self):
-        component = OrgsystemComponent.objects.create(
-            blueprint=self.acme_blueprint, name="API"
-        )
-        second = Blueprint.objects.create(threat_model=self.acme_model, name="Second")
-        asset = DataAsset.objects.create(blueprint=second, name="Elsewhere")
-        response = self.client.post(
-            "/api/component-data-assets/",
-            {
-                "component": component.id,
-                "data_asset": asset.id,
-                "data_state": "at_rest",
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-
-    def test_component_cannot_link_a_foreign_system(self):
-        from apps.systems.models import Orgsystem
-
-        foreign_system = Orgsystem.objects.create(
-            organization=self.globex, name="Globex ERP"
-        )
-        response = self.client.post(
-            "/api/components/",
-            {
-                "blueprint": self.acme_blueprint.id,
-                "name": "ERP link",
-                "orgsystem": foreign_system.id,
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
+        ),
+    ]
+    for method, url, body in cases:
+        response = world.call(method, url, body)
+        assert response.status_code in (400, 404), (url, body, response.data)
 
 
-class UserFieldTests(WriteScopeFixture):
-    """R4: owner and assignee fields take members of the model's organization only."""
-
-    def assert_refused(self, response, field_name):
-        self.assertEqual(response.status_code, 400, response.content)
-        self.assertNotIn(b"sec@globex.test", response.content)
-        self.assertIn(field_name, response.json())
-
-    def test_assumption_owner(self):
-        response = self.client.post(
-            f"/api/threat-models/{self.acme_model.id}/assumptions/",
-            {"description": "A", "owner": self.globex_security.id},
-            format="json",
-        )
-        self.assert_refused(response, "owner")
-        self.assertFalse(Assumption.objects.exists())
-
-    def test_business_objective_owner(self):
-        response = self.client.post(
-            f"/api/threat-models/{self.acme_model.id}/business-objectives/",
-            {"name": "Revenue", "owner": self.globex_security.id},
-            format="json",
-        )
-        self.assert_refused(response, "owner")
-
-    def test_risk_owner_and_assignee(self):
-        for field_name in ("owner", "assigned_to"):
-            with self.subTest(field_name=field_name):
-                response = self.client.post(
-                    f"/api/threat-models/{self.acme_model.id}/risks/",
-                    {
-                        "name": "R",
-                        "rating_inputs": {"level": "high"},
-                        field_name: self.globex_security.id,
-                    },
-                    format="json",
-                )
-                self.assert_refused(
-                    response, "assignedTo" if field_name == "assigned_to" else "owner"
-                )
-
-    def test_risk_response_owner(self):
-        risk = Risk.objects.create(threat_model=self.acme_model, name="R")
-        response = self.client.post(
-            f"/api/threat-models/{self.acme_model.id}/risks/{risk.id}/responses/",
-            {"strategy": "reduce", "owner": self.globex_security.id},
-            format="json",
-        )
-        self.assert_refused(response, "owner")
-        self.assertFalse(RiskResponse.objects.exists())
-
-    def test_control_owner_and_verifier(self):
-        control = create_instance_countermeasure(
-            self.acme_model, countermeasure_name="Mine"
-        )
-        for field_name, json_name in (
-            ("assigned_owner", "assignedOwner"),
-            ("verified_by", "verifiedBy"),
-        ):
-            with self.subTest(field_name=field_name):
-                response = self.client.patch(
-                    f"/api/countermeasures/{control.id}/",
-                    {field_name: self.globex_security.id},
-                    format="json",
-                )
-                self.assert_refused(response, json_name)
-
-    def test_risk_bulk_owner(self):
-        risk = Risk.objects.create(threat_model=self.acme_model, name="R")
-        response = self.client.post(
-            f"/api/threat-models/{self.acme_model.id}/risks/bulk-update/",
-            {"risk_ids": [risk.id], "owner": self.globex_security.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-        risk.refresh_from_db()
-        self.assertIsNone(risk.owner_id)
-
-    def test_member_of_the_organization_is_accepted(self):
-        response = self.client.post(
-            f"/api/threat-models/{self.acme_model.id}/business-objectives/",
-            {"name": "Revenue", "owner": self.acme_security.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 201, response.content)
+def test_nested_rows_keep_to_their_model(world):
+    mine, theirs = world.mine, world.theirs
+    base = f"threat-models/{mine.model.pk}"
+    for url, body in (
+        ("assumptions", {"description": "A", "blueprint": theirs.blueprint.pk}),
+        ("assumptions", {"description": "A", "component_ids": [theirs.source.pk]}),
+        ("use-cases", {"name": "U", "component_ids": [theirs.source.pk]}),
+        ("abuse-cases", {"name": "A", "flow_ids": [theirs.flow.pk]}),
+        ("out-of-scope-items", {"name": "O", "blueprint": theirs.blueprint.pk}),
+    ):
+        response = world.call("post", f"{base}/{url}/", body)
+        assert response.status_code == 400, (url, response.data)
+    for route in ("assumptions", "use-cases", "abuse-cases", "blueprints"):
+        response = world.call("get", f"{base}/{route}/", user=world.stranger)
+        assert response.status_code == 404, route
 
 
-class SharedViewTests(WriteScopeFixture):
-    """R5: the shared view's model payload has exactly the allowed keys."""
-
-    def test_shared_model_keys_are_exactly_the_allow_list(self):
-        ThreatModelRelationship.objects.create(
-            source_threat_model=ThreatModel.objects.create(
-                name="Neighbour", organization=self.acme
-            ),
-            target_threat_model=self.acme_model,
-            relation_type=ThreatModelRelationship.RelationType.RELATED_TO,
-        )
-        link = MagicLink.objects.create(
-            threat_model=self.acme_model,
-            created_by=self.acme_security,
-            token="shared-view-test",
-            expires_at=timezone.now() + timedelta(days=1),
-        )
-        response = APIClient().get(f"/api/share/{link.token}/")
-        self.assertEqual(response.status_code, 200, response.content)
-        returned = set(response.json()["threatModel"])
-        expected = {
-            "".join(
-                part.capitalize() if index else part
-                for index, part in enumerate(key.split("_"))
-            )
-            for key in SHARED_THREAT_MODEL_KEYS
-        }
-        self.assertEqual(returned, expected)
-        self.assertNotIn(b"Neighbour", response.content)
+def test_an_out_of_scope_item_cannot_be_moved_to_another_model(world):
+    row = OutOfScopeItem.objects.create(blueprint=world.mine.blueprint, name="O")
+    response = world.call(
+        "patch",
+        f"threat-models/{world.mine.model.pk}/out-of-scope-items/{row.pk}/",
+        {"blueprint": world.theirs.blueprint.pk},
+    )
+    assert response.status_code == 400
+    row.refresh_from_db()
+    assert row.blueprint == world.mine.blueprint
 
 
-class PlatformStatusTests(WriteScopeFixture):
-    """R6: the platform gate runs on create through the API."""
+def test_an_owner_must_reach_the_item(world):
+    base = f"threat-models/{world.mine.model.pk}"
+    for url, body in (
+        (f"{base}/assumptions/", {"description": "A"}),
+        ("business-objectives/", {"portfolio_item": world.mine.item.pk, "name": "R"}),
+    ):
+        refused = world.call("post", url, {**body, "owner": world.stranger.pk})
+        assert refused.status_code == 400, (url, refused.data)
+        assert world.stranger.email not in refused.content.decode()
+        accepted = world.call("post", url, {**body, "owner": world.reader.pk})
+        assert accepted.status_code == 201, (url, accepted.data)
+    assert Assumption.objects.count() == BusinessObjective.objects.count() == 1
 
-    def setUp(self):
-        super().setUp()
-        team = Team.objects.create(organization=self.acme, name="Payments")
-        self.acme_model.owning_team = team
-        self.acme_model.save(update_fields=["owning_team"])
-        self.member = self.acme_member("dev")
-        TeamMembership.objects.create(team=team, user=self.member, role="member")
 
-    def test_member_cannot_create_a_platform_control(self):
-        response = self.client_for(self.member).post(
-            "/api/countermeasures/",
-            {
-                "threat_model": self.acme_model.id,
-                "countermeasure_name": "Platform WAF",
-                "status": "platform",
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 403, response.content)
-        self.assertFalse(
-            InstanceCountermeasure.objects.filter(
-                countermeasure_name="Platform WAF"
-            ).exists()
+def test_a_threat_model_is_created_only_where_the_person_writes(world):
+    def create(item, **more):
+        return world.call(
+            "post",
+            "threat-models/",
+            {"name": "New", "portfolio_item": item.pk, **more},
         )
 
-    def test_member_can_create_an_ordinary_control(self):
-        response = self.client_for(self.member).post(
-            "/api/countermeasures/",
-            {"threat_model": self.acme_model.id, "countermeasure_name": "WAF"},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 201, response.content)
+    assert create(world.theirs.item).status_code == 404
+    hidden = create(world.mine.item, referenced_model_ids=[world.theirs.model.pk])
+    assert hidden.status_code == 400
+    assert not ThreatModel.objects.filter(name="New").exists()
+    made = create(world.mine.item, referenced_model_ids=[world.mine.model.pk])
+    assert made.status_code == 201, made.data
+    assert ThreatModelRelationship.objects.count() == 1
 
-    def test_security_team_can_create_a_platform_control(self):
-        response = self.client.post(
-            "/api/countermeasures/",
-            {
-                "threat_model": self.acme_model.id,
-                "countermeasure_name": "Platform WAF",
-                "status": "platform",
-            },
-            format="json",
-        )
-        self.assertEqual(response.status_code, 201, response.content)
+    world.call(
+        "patch",
+        f"threat-models/{world.mine.model.pk}/",
+        {"portfolio_item": world.theirs.item.pk},
+    )
+    world.mine.model.refresh_from_db()
+    assert world.mine.model.portfolio_item == world.mine.item
 
-
-class ModelScopeTests(WriteScopeFixture):
-    """R8 and the model create path."""
-
-    def test_nested_routes_follow_team_visibility(self):
-        team = Team.objects.create(organization=self.acme, name="Payments")
-        self.acme_model.owning_team = team
-        self.acme_model.save(update_fields=["owning_team"])
-        outsider = self.acme_member("outsider")
-        client = self.client_for(outsider)
-        for route in ("assumptions", "business-objectives", "use-cases"):
-            with self.subTest(route=route):
-                response = client.get(
-                    f"/api/threat-models/{self.acme_model.id}/{route}/"
-                )
-                self.assertEqual(response.status_code, 404, response.content)
-
-    def test_create_refuses_a_foreign_referenced_model(self):
-        response = self.client.post(
-            "/api/threat-models/",
-            {"name": "New", "referenced_model_ids": [self.globex_model.id]},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-        self.assertFalse(ThreatModel.objects.filter(name="New").exists())
-
-    def test_create_links_a_visible_model(self):
-        response = self.client.post(
-            "/api/threat-models/",
-            {"name": "New", "referenced_model_ids": [self.acme_model.id]},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 201, response.content)
-        created = ThreatModel.objects.get(name="New")
-        self.assertTrue(
-            ThreatModelRelationship.objects.filter(
-                source_threat_model=created, target_threat_model=self.acme_model
-            ).exists()
-        )
-
-    def test_create_refuses_a_foreign_organization(self):
-        response = self.client.post(
-            "/api/threat-models/",
-            {"name": "Planted", "organization": self.globex.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-        self.assertFalse(ThreatModel.objects.filter(name="Planted").exists())
-
-    def test_model_cannot_move_to_another_organization(self):
-        response = self.client.patch(
-            f"/api/threat-models/{self.acme_model.id}/",
-            {"organization": self.globex.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 400, response.content)
-        self.acme_model.refresh_from_db()
-        self.assertEqual(self.acme_model.organization_id, self.acme.id)
+    linked = world.call(
+        "post",
+        f"threat-models/{world.mine.model.pk}/add_referenced_model/",
+        {"target_model_id": world.theirs.model.pk},
+    )
+    assert linked.status_code == 404

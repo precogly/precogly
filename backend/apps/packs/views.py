@@ -5,44 +5,58 @@ Views for packs app.
 from typing import assert_never
 
 from django.db import transaction
+from django.db.models import ProtectedError, RestrictedError
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, status, viewsets
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import filters, mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.core.permissions import IsSecurityTeam
-from apps.diagrams.models import DFDTemplatesLibrary
+from apps.compliance.models import ItemFramework, StandardRequirement
+from apps.core.permissions import IsAdmin, IsAdminOrReadOnly
+from apps.organizations.access import is_admin, levels_by_item
+from apps.organizations.trees import ids_above
+from apps.systems.models import ComponentLibrary, PortfolioItem
+from apps.threats.models import CountermeasureLibrary, ThreatLibrary
 
 from .catalog import CatalogPackError, catalog_source
-from .models import LibraryPack
+from .importing import (
+    DependencyImportStatus,
+    import_pack_with_dependencies,
+    waiting_framework_mappings,
+)
+from .models import ItemPack, LibraryPack
+from .placement import framework_size, pack_uses, set_framework, set_pack
 from .serializers import (
+    ByHandComponentSerializer,
+    ByHandCountermeasureSerializer,
+    ByHandRequirementSerializer,
+    ByHandThreatSerializer,
+    ItemFrameworkSerializer,
+    ItemPackSerializer,
     LibraryPackDetailSerializer,
     LibraryPackListSerializer,
+    PackUploadSerializer,
 )
 from .services import (
-    DependencyImportStatus,
     ValidationResult,
     discover_available_packs,
     get_available_overlays_for_pack,
     get_pack_preview_from_database,
     get_pack_preview_from_source,
-    import_pack_with_dependencies,
     open_pack,
-    sync_all_packs_from_source,
     validate_pack,
-    waiting_framework_mappings,
 )
+from .uploads import import_upload, preview_upload
 
 
 class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
     """
     ViewSet for browsing and installing library packs.
 
-    list: Browse all published packs
-    retrieve: Get pack details
-    install: Install a pack for the user's organization
-    check_dependencies: Check if dependencies are satisfied
+    Everyone reads. Importing, uploading and removing need the Admin setting.
     """
 
     permission_classes = [IsAuthenticated]
@@ -66,56 +80,13 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
         if tag:
             queryset = queryset.filter(tags__contains=[tag])
 
-        return queryset.prefetch_related("dependencies__depends_on_pack")
+        return queryset
 
     def get_serializer_class(self):
         """Return appropriate serializer."""
         if self.action == "list":
             return LibraryPackListSerializer
         return LibraryPackDetailSerializer
-
-    @action(detail=True, methods=["get"])
-    def check_dependencies(self, request, pk=None):
-        """
-        Check if all dependencies are satisfied for import.
-        Returns the dependency tree and any missing dependencies.
-        """
-        pack = self.get_object()
-
-        # Get imported packs (packs in database)
-        imported_pack_ids = set(LibraryPack.objects.values_list("id", flat=True))
-
-        # Build dependency tree
-        dependencies = []
-        missing_dependencies = []
-
-        for dep in pack.dependencies.all():
-            dep_pack = dep.depends_on_pack
-            is_imported = dep_pack.id in imported_pack_ids
-
-            dependencies.append(
-                {
-                    "pack_id": dep_pack.id,
-                    "slug": dep_pack.slug,
-                    "name": dep_pack.name,
-                    "version": dep_pack.version,
-                    "is_imported": is_imported,
-                }
-            )
-
-            if not is_imported:
-                missing_dependencies.append(dep_pack.slug)
-
-        response_data = {
-            "pack": LibraryPackDetailSerializer(
-                pack, context={"request": request}
-            ).data,
-            "dependencies": dependencies,
-            "missing_dependencies": missing_dependencies,
-            "all_satisfied": len(missing_dependencies) == 0,
-        }
-
-        return Response(response_data)
 
     @action(detail=False, methods=["get"])
     def available_from_source(self, request):
@@ -146,66 +117,14 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
                 "packs": [p.to_dict() for p in packs],
                 "total": len(packs),
                 "in_database": sum(1 for p in packs if p.is_in_database),
-                "needs_update": sum(
-                    1
-                    for p in packs
-                    if p.is_in_database and p.database_version != p.version
-                ),
+                "needs_update": sum(1 for p in packs if p.is_newer),
             }
         )
 
     @action(
         detail=False,
         methods=["post"],
-        permission_classes=[IsAuthenticated, IsSecurityTeam],
-    )
-    def sync_from_source(self, request):
-        """
-        Sync packs from the libraries folder to the database.
-
-        This imports/updates all packs found in the libraries/packs directory.
-        Set force=true to reimport all packs even if they already exist.
-        """
-        force = request.data.get("force", False)
-
-        results = sync_all_packs_from_source(force=force)
-
-        successful = [r for r in results if r.success]
-        failed = [r for r in results if not r.success]
-
-        # Auto-connect all successfully synced packs to all threat models
-        if successful:
-            from apps.threat_models.models import ThreatModel, ThreatModelLibraryPack
-
-            synced_slugs = [r.pack_slug for r in successful]
-            synced_packs = LibraryPack.objects.filter(slug__in=synced_slugs)
-            threat_models = ThreatModel.objects.all()
-            associations = [
-                ThreatModelLibraryPack(threat_model=tm, library_pack=pack)
-                for tm in threat_models
-                for pack in synced_packs
-            ]
-            if associations:
-                ThreatModelLibraryPack.objects.bulk_create(
-                    associations, ignore_conflicts=True
-                )
-
-        return Response(
-            {
-                "results": [r.to_dict() for r in results],
-                "summary": {
-                    "total": len(results),
-                    "successful": len(successful),
-                    "failed": len(failed),
-                },
-                "message": f"Synced {len(successful)} packs, {len(failed)} failed",
-            }
-        )
-
-    @action(
-        detail=False,
-        methods=["post"],
-        permission_classes=[IsAuthenticated, IsSecurityTeam],
+        permission_classes=[IsAuthenticated, IsAdminOrReadOnly],
     )
     def import_single(self, request):
         """
@@ -217,7 +136,7 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
         `not_imported`, and the requested pack is not imported.
 
         Provide the pack slug in the request body:
-        {"slug": "aws-technologies", "force": false, "selectedOverlays": ["owasp-2021", "nist-csf"]}
+        {"slug": "aws-technologies", "selectedOverlays": ["owasp-2021", "nist-csf"]}
 
         The selectedOverlays field is optional:
         - If omitted (null/undefined), all overlays will be loaded
@@ -225,7 +144,6 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
         - If list of framework IDs, only those overlays will be loaded
         """
         slug = request.data.get("slug")
-        force = request.data.get("force", False)
         selected_overlays = request.data.get(
             "selected_overlays"
         )  # camelCase auto-converted by middleware
@@ -240,7 +158,6 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
 
         outcome = import_pack_with_dependencies(
             slug,
-            force=force,
             selected_overlays=selected_overlays,
             accept_warnings=accept_warnings,
         )
@@ -300,16 +217,16 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             case DependencyImportStatus.IMPORTED:
-                # Connected to every threat model by import_pack_with_dependencies.
-                imported_pack = LibraryPack.objects.filter(slug=slug).first()
-                waiting_frameworks = (
-                    waiting_framework_mappings(imported_pack) if imported_pack else []
-                )
+                # It applies to nothing until an Admin says where.
+                imported_pack = LibraryPack.objects.get(pk=outcome.result.pack_id)
                 return Response(
                     {
                         **outcome.result.to_dict(),
                         **progress,
-                        "waiting_frameworks": waiting_frameworks,
+                        "waiting_frameworks": waiting_framework_mappings(imported_pack),
+                        "asks_where_to_apply": LibraryPackListSerializer().get_asks_where_to_apply(
+                            imported_pack
+                        ),
                     },
                     status=status.HTTP_201_CREATED,
                 )
@@ -318,30 +235,8 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=["get"])
     def preview(self, request, pk=None):
-        """
-        Get full pack contents for preview (database packs).
-
-        The contents come from the pack's files: bundled on this server, or
-        downloaded from the pack catalog. Returns pack metadata along with all
-        components, threats, and countermeasures; 404 when neither has the
-        pack; 502 when a catalog download fails.
-        """
-        pack = self.get_object()
-        try:
-            preview_data = get_pack_preview_from_database(pack)
-        except CatalogPackError as error:
-            return _download_failed(error)
-        if preview_data is None:
-            # Imported earlier, but its files are no longer on this server (for
-            # example a pack that moved to precogly/library-packs).
-            return Response(
-                {
-                    "error": f"Source files for pack '{pack.slug}' are not "
-                    "available on this server"
-                },
-                status=status.HTTP_404_NOT_FOUND,
-            )
-        return Response(preview_data)
+        """Everything in an imported version of a pack."""
+        return Response(get_pack_preview_from_database(self.get_object()))
 
     @action(detail=False, methods=["get"])
     def preview_from_source(self, request):
@@ -425,7 +320,7 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
     @action(
         detail=False,
         methods=["post"],
-        permission_classes=[IsAuthenticated, IsSecurityTeam],
+        permission_classes=[IsAuthenticated, IsAdminOrReadOnly],
     )
     def validate(self, request):
         """
@@ -474,106 +369,193 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(response_body)
 
     @action(
-        detail=True,
-        methods=["delete"],
-        permission_classes=[IsAuthenticated, IsSecurityTeam],
+        detail=True, methods=["delete"], permission_classes=[IsAuthenticated, IsAdmin]
     )
     def unimport(self, request, pk=None):
+        """Remove one version of a pack. Refused while anything uses it.
+
+        With ``?dry_run=true`` it only says what uses it.
         """
-        Unimport a pack by deleting all its library items and the pack record.
-
-        This will:
-        1. Delete all ComponentLibrary entries from this pack
-        2. Delete all ThreatLibrary entries from this pack
-        3. Delete all CountermeasureLibrary entries from this pack
-        4. Delete the LibraryPack record itself
-
-        Note: Instances (InstanceThreat targets, etc.) that reference the deleted
-        library items will have their library FK set to NULL but remain intact
-        with their copied metadata.
-
-        Query parameters:
-            dry_run: If "true", returns what would be deleted without actually deleting
-        """
-        from apps.compliance.models import StandardFramework
-        from apps.systems.models import ComponentLibrary
-        from apps.threats.models import (
-            CountermeasureLibrary,
-            ExternalTaxonomy,
-            ThreatLibrary,
-        )
-
         pack = self.get_object()
         dry_run = request.query_params.get("dry_run", "false").lower() == "true"
-
-        # Check if any other packs depend on this pack
-        dependent_packs = list(
-            pack.dependents.all()
-            .select_related("pack")
-            .values_list("pack__slug", flat=True)
+        used_by = (
+            ["the entries added by hand"]
+            if pack.source == LibraryPack.Source.BY_HAND
+            else pack_uses(pack)
         )
-        if dependent_packs:
-            return Response(
-                {
-                    "error": "Cannot unimport: other packs depend on this one",
-                    "dependent_packs": dependent_packs,
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Count what will be deleted
-        component_count = ComponentLibrary.objects.filter(source_pack=pack).count()
-        threat_count = ThreatLibrary.objects.filter(source_pack=pack).count()
-        countermeasure_count = CountermeasureLibrary.objects.filter(
-            source_pack=pack
-        ).count()
-        template_count = DFDTemplatesLibrary.objects.filter(source_pack=pack).count()
-        taxonomy_count = ExternalTaxonomy.objects.filter(source_pack=pack).count()
-        framework_count = StandardFramework.objects.filter(source_pack=pack).count()
-
         summary = {
             "pack": {
-                "id": pack.id,
+                "id": pack.pk,
                 "slug": pack.slug,
                 "name": pack.name,
                 "version": pack.version,
             },
-            "to_delete": {
-                "components": component_count,
-                "threats": threat_count,
-                "countermeasures": countermeasure_count,
-                "templates": template_count,
-                "taxonomies": taxonomy_count,
-                "frameworks": framework_count,
-            },
+            "to_delete": LibraryPackListSerializer().get_content_summary(pack),
+            "used_by": used_by,
             "dry_run": dry_run,
         }
-
         if dry_run:
-            summary["message"] = "Dry run - no changes made"
             return Response(summary)
-
-        # Perform the deletion within a transaction
+        if used_by:
+            return Response(
+                {
+                    **summary,
+                    "error": f"{pack} can't be removed. In use by: "
+                    f"{', '.join(used_by)}.",
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
         with transaction.atomic():
-            # Delete library items (order matters for FK constraints)
-            # Countermeasures reference threats via M2M, so delete them first
-            CountermeasureLibrary.objects.filter(source_pack=pack).delete()
-            # Threats can now be deleted
-            ThreatLibrary.objects.filter(source_pack=pack).delete()
-            # Components can now be deleted (ComponentLibraryThreat cascades)
-            ComponentLibrary.objects.filter(source_pack=pack).delete()
-            # Delete DFD templates from this pack
-            DFDTemplatesLibrary.objects.filter(source_pack=pack).delete()
-            # Delete taxonomy and compliance data from this pack
-            ExternalTaxonomy.objects.filter(source_pack=pack).delete()
-            StandardFramework.objects.filter(source_pack=pack).delete()
-            # Finally delete the pack itself
             pack.delete()
+        return Response({**summary, "message": f"Removed {pack.name}", "deleted": True})
 
-        summary["message"] = "Pack unimported successfully"
-        summary["deleted"] = True
+    @extend_schema(request=PackUploadSerializer, responses=dict)
+    @action(
+        detail=False, methods=["post"], permission_classes=[IsAuthenticated, IsAdmin]
+    )
+    def upload(self, request):
+        """Look into a ``.tar.gz`` pack, or import it with ``confirm``."""
+        sent = PackUploadSerializer(data=request.data)
+        sent.is_valid(raise_exception=True)
+        uploaded_file = sent.validated_data["file"]
+        if not sent.validated_data["confirm"]:
+            return Response(preview_upload(uploaded_file))
+        result, dependencies = import_upload(
+            uploaded_file, accept_warnings=sent.validated_data["accept_warnings"]
+        )
+        answer = {**result.to_dict(), "dependencies_imported": dependencies}
+        if isinstance(result, ValidationResult):
+            return Response(answer, status=422 if result.success else 400)
+        return Response(answer, status=201 if result.success else 400)
 
-        return Response(summary)
+
+class SetOnItemViewSet(
+    mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
+    """What an Admin set on portfolio items. ``?portfolio_item=`` lists what
+    applies to that item, its own and inherited. Posting another version of
+    something the item already has switches it."""
+
+    permission_classes = [IsAuthenticated, IsAdminOrReadOnly]
+    pagination_class = None
+    model = None
+    joins: tuple[str, ...] = ()
+
+    def get_queryset(self):
+        rows = self.model.objects.select_related("portfolio_item", *self.joins)
+        user = self.request.user
+        reachable = levels_by_item(user)
+        wanted = self.request.query_params.get("portfolio_item")
+        if wanted:
+            if not wanted.isdecimal() or not (
+                int(wanted) in reachable or is_admin(user)
+            ):
+                return rows.none()
+            # An inherited row shows even when its item can't be opened.
+            return rows.filter(
+                portfolio_item_id__in=ids_above(PortfolioItem, int(wanted))
+            )
+        return rows if is_admin(user) else rows.filter(portfolio_item__in=reachable)
+
+
+ITEM_PARAMETER = OpenApiParameter("portfolio_item", int)
+
+
+@extend_schema(parameters=[ITEM_PARAMETER])
+class ItemPackViewSet(SetOnItemViewSet):
+    queryset = ItemPack.objects.none()
+    model = ItemPack
+    joins = ("library_pack",)
+    serializer_class = ItemPackSerializer
+
+    def perform_create(self, serializer):
+        serializer.instance = set_pack(
+            serializer.validated_data["portfolio_item"],
+            serializer.validated_data["library_pack"],
+            self.request.user,
+        )
+
+
+@extend_schema(parameters=[ITEM_PARAMETER])
+class ItemFrameworkViewSet(SetOnItemViewSet):
+    queryset = ItemFramework.objects.none()
+    model = ItemFramework
+    joins = ("framework__source_pack",)
+    serializer_class = ItemFrameworkSerializer
+
+    def create(self, request, *args, **kwargs):
+        sent = self.get_serializer(data=request.data)
+        sent.is_valid(raise_exception=True)
+        chosen = sent.validated_data.get("requirements")
+        row, told = set_framework(
+            sent.validated_data["portfolio_item"],
+            sent.validated_data["framework"],
+            request.user,
+            None if chosen is None else [requirement.pk for requirement in chosen],
+        )
+        return Response({**self.get_serializer(row).data, **told}, status=201)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("requirements", int), ITEM_PARAMETER],
+        responses=dict,
+    )
+    @action(detail=False, methods=["get"])
+    def size(self, request):
+        """How much setting this many requirements on an item would ask for."""
+        item = PortfolioItem.objects.filter(
+            pk=request.query_params.get("portfolio_item") or 0
+        ).first()
+        count = request.query_params.get("requirements", "")
+        if item is None or not count.isdecimal():
+            raise ValidationError("Give a portfolio item and a number of requirements.")
+        return Response(framework_size(item, int(count)))
+
+
+class ByHandViewSet(viewsets.ModelViewSet):
+    """Entries of the organization's own library. Admins only."""
+
+    permission_classes = [IsAuthenticated, IsAdmin]
+    pagination_class = None
+
+    def get_queryset(self):
+        return self.queryset.filter(source_pack__source=LibraryPack.Source.BY_HAND)
+
+    def perform_destroy(self, instance):
+        try:
+            with transaction.atomic():
+                instance.delete()
+        except (ProtectedError, RestrictedError):
+            raise ValidationError(
+                f"{instance} is in use, so it can't be deleted."
+            ) from None
+
+
+class ByHandComponentViewSet(ByHandViewSet):
+    queryset = ComponentLibrary.objects.all()
+    serializer_class = ByHandComponentSerializer
+
+
+class ByHandThreatViewSet(ByHandViewSet):
+    queryset = ThreatLibrary.objects.all()
+    serializer_class = ByHandThreatSerializer
+
+
+class ByHandCountermeasureViewSet(ByHandViewSet):
+    queryset = CountermeasureLibrary.objects.all()
+    serializer_class = ByHandCountermeasureSerializer
+
+
+class ByHandRequirementViewSet(ByHandViewSet):
+    queryset = StandardRequirement.objects.all()
+    serializer_class = ByHandRequirementSerializer
+
+    def get_queryset(self):
+        return self.queryset.filter(
+            framework__source_pack__source=LibraryPack.Source.BY_HAND
+        )
 
 
 def _download_failed(error: CatalogPackError) -> Response:

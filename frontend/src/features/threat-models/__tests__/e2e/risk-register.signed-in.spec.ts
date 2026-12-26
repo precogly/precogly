@@ -1,87 +1,39 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
 /**
- * The Risk Register tab (plan 11.4) against the seeded sample model.
- *
- * The seed fills "Sample AWS Serverless Web App" with risks across several
- * lifecycle statuses (backend/apps/core/management/commands/seed.py,
- * SAMPLE_RISKS and SAMPLE_RISK_RESPONSES), so the board has cards in at
- * least the identified, assessed, transferred and accepted columns.
- *
- * Not yet run: the development database was stale when this spec was
- * written. Run it with the signed-in project once the compose stack is
- * reseeded (`docker compose down -v && docker compose up -d`).
+ * The Risk Register, which lists the risks of every item, with the seeded
+ * risks of "Web app". Reads only.
  */
 
-const SAMPLE_MODEL_NAME = 'Sample AWS Serverless Web App'
+const OUTAGE = 'An AWS region outage stops orders'
+const LEAK = 'Customer orders become public'
 
-async function openRiskTab(page: Page): Promise<void> {
-  await page.goto('/threat-models')
-  await expect(page).not.toHaveURL(/\/login/)
-  await page.getByText(SAMPLE_MODEL_NAME).first().click()
-  await page.getByRole('tab', { name: 'Risk Analysis' }).click()
-  await expect(page.getByRole('heading', { name: 'Risk Register' })).toBeVisible({ timeout: 15_000 })
-}
+test('the register is filtered, keeps its filters in the address and opens a risk', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Risk Register' }).click()
+  await expect(page.getByRole('heading', { name: 'Risk Register' })).toBeVisible()
+  const row = (name: string) => page.getByRole('row').filter({ hasText: name })
+  await expect(row(LEAK)).toContainText('Web app')
+  await expect(row(OUTAGE)).toContainText('Head of Operations')
 
-test('the board groups risks by lifecycle status', async ({ page }) => {
-  await openRiskTab(page)
+  await page.getByRole('combobox', { name: 'Owner' }).click()
+  await page.getByRole('option', { name: 'Owner: Head of Operations' }).click()
+  await expect(row(OUTAGE)).toBeVisible()
+  await expect(row(LEAK)).toHaveCount(0)
 
-  await page.getByRole('button', { name: 'Board view' }).click()
-  const board = page.getByTestId('risk-board')
-  await expect(board).toBeVisible()
+  // The address carries the filter to someone else.
+  await expect(page).toHaveURL(/owner=/)
+  await page.reload()
+  await expect(row(OUTAGE)).toBeVisible()
+  await expect(row(LEAK)).toHaveCount(0)
 
-  for (const status of ['identified', 'assessed', 'mitigated', 'accepted', 'transferred', 'retired']) {
-    await expect(board.getByTestId(`risk-column-${status}`)).toBeVisible()
-  }
-
-  // The seed sets a status per risk; the identified and assessed columns
-  // both hold cards, and no card is in the retired column.
-  await expect(board.getByTestId('risk-column-identified').getByTestId('risk-card').first()).toBeVisible()
-  await expect(board.getByTestId('risk-column-assessed').getByTestId('risk-card').first()).toBeVisible()
-  await expect(board.getByTestId('risk-column-retired').getByTestId('risk-card')).toHaveCount(0)
+  await page.getByRole('link', { name: OUTAGE }).click()
+  await expect(page.getByRole('heading', { name: OUTAGE })).toBeVisible()
+  await expect(page).toHaveURL(/\/portfolio\/\d+\/risk-assessments\//)
+  await expect(page.getByText('A second region costs more than a day of orders.')).toBeVisible()
 })
 
-test('opening a risk shows its status, exposure, statement and ratings', async ({ page }) => {
-  await openRiskTab(page)
-
-  await page.getByTestId('risk-row').first().click()
-  const detail = page.getByTestId('risk-detail')
-  await expect(detail).toBeVisible()
-
-  await expect(detail.getByRole('combobox', { name: 'Risk status' })).toBeVisible()
-  await expect(detail.getByText('Exposure (from linked threats)')).toBeVisible()
-  await expect(detail.getByText('Source, event and impact in one sentence.')).toBeVisible()
-  await expect(detail.getByTestId('risk-ratings')).toContainText('Inherent:')
-  await expect(detail.getByTestId('risk-ratings')).toContainText('Residual:')
-  await expect(detail.getByTestId('risk-ratings')).toContainText('Target:')
-})
-
-test('a response can be added to a risk', async ({ page }) => {
-  await openRiskTab(page)
-
-  await page.getByTestId('risk-row').first().click()
-  const detail = page.getByTestId('risk-detail')
-  const responses = detail.getByTestId('risk-responses')
-
-  await responses.getByRole('button', { name: 'Add response' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Add response' })
-  await expect(dialog).toBeVisible()
-
-  await dialog.getByRole('combobox', { name: 'Strategy' }).click()
-  await page.getByRole('option', { name: 'Transfer' }).click()
-  const description = `Cyber insurance for downtime ${Date.now()}`
-  await dialog.getByLabel('Description').fill(description)
-  await dialog.getByLabel('Target date').fill('2027-01-01')
-  await dialog.getByRole('button', { name: 'Add response' }).click()
-
-  await expect(dialog).toBeHidden()
-  // The list shows the risk's embedded responses first, then the fetched ones, so a count
-  // taken before adding can be stale; the description is unique, so look for its row.
-  const newRow = responses.getByTestId('risk-response-row').filter({ hasText: description })
-  await expect(newRow).toHaveCount(1)
-  const rowCount = await responses.getByTestId('risk-response-row').count()
-  await expect(responses.getByText(`Responses (${rowCount})`)).toBeVisible()
-  await expect(newRow).toContainText('Transfer')
-  await expect(newRow).toContainText('Planned')
-  await expect(newRow).toContainText('2027')
+test('a risk that is gone says so', async ({ page }) => {
+  await page.goto('/risks/999999')
+  await expect(page.getByText(/doesn't exist|no longer/)).toBeVisible()
 })

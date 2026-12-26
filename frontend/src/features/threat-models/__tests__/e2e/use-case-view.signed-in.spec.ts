@@ -1,88 +1,74 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+
+import { apiAs, createModelWithDiagram } from '../../../../../e2e/helpers'
 
 /**
- * The "By Use Case" view of threat analysis: four numbered columns that
- * follow the chain use case, abuse case, threat, countermeasure.
- *
- * Runs against the seeded compose stack (e2e/global-setup.ts) on "Sample AWS
- * Serverless Web App". Names carry a timestamp, so reruns do not collide.
+ * The "By Use Case" view of threat analysis: four numbered columns that follow
+ * the chain use case, abuse case, threat, control. On a model of the spec's own.
  */
 
-const SAMPLE_MODEL = 'Sample AWS Serverless Web App'
+test('the chain runs left to right: use case, abuse case, threat, control', async ({ page }) => {
+  const api = await apiAs('admin')
+  const { modelId } = await createModelWithDiagram(api)
+  await api.dispose()
+  await page.goto(`/threat-models/${modelId}/threat-analysis/components`)
+  await page.getByRole('tab', { name: 'By Use Case' }).click()
+  await expect(page).toHaveURL(/\/threat-analysis\/use-cases$/)
 
-async function openUseCaseView(page: Page) {
-  await page.goto('/threat-models')
-  await page.getByText(SAMPLE_MODEL).first().click()
-  await page.getByRole('tab', { name: /Threat Analysis/ }).click()
-  await expect(page.getByTestId('analysis-tree')).toBeVisible({ timeout: 15_000 })
-  await page.getByRole('button', { name: 'By Use Case' }).click()
-  await expect(page.getByTestId('use-case-column')).toBeVisible()
-}
+  const useCaseRow = page.getByTestId('use-case-column').getByRole('button', { name: /^Place order/ })
+  await test.step('add a use case', async () => {
+    await page.getByRole('button', { name: 'Add use case' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add use case' })
+    await dialog.getByLabel('Name').fill('Place order')
+    await dialog.getByRole('button', { name: 'Add use case' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(useCaseRow).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByTestId('abuse-case-column-label')).toHaveText(
+      'How Place order can be misused',
+    )
+  })
 
-test('the chain runs left to right: use case, abuse case, threat, countermeasures', async ({ page }) => {
-  await openUseCaseView(page)
-  const stamp = Date.now()
-  const useCaseName = `Place order ${stamp}`
-  const abuseCaseName = `Card testing ${stamp}`
-  const threatName = `Scripted checkout with stolen cards ${stamp}`
+  const abuseCaseRow = page
+    .getByTestId('abuse-case-column')
+    .getByRole('button', { name: /^Card testing/ })
+  await test.step('add an abuse case under it', async () => {
+    await page.getByRole('button', { name: 'Add abuse case' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add abuse case' })
+    await dialog.getByLabel('Name').fill('Card testing')
+    await dialog.getByRole('button', { name: 'Add abuse case' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(abuseCaseRow).toHaveAttribute('aria-pressed', 'true')
+    await expect(abuseCaseRow).toContainText('No threat')
+  })
 
-  // The four columns carry their step numbers.
-  for (const [step, title] of [
-    ['1', 'Use cases'],
-    ['2', 'Abuse cases'],
-    ['3', 'Threats'],
-    ['4', 'Countermeasures'],
-  ]) {
-    await expect(page.getByLabel(`Step ${step}`).locator('..')).toContainText(title)
-  }
+  await test.step('add the threat it leads to', async () => {
+    await page
+      .getByTestId('use-case-view-step-3')
+      .getByRole('button', { name: 'Add', exact: true })
+      .click()
+    const dialog = page.getByRole('dialog', { name: 'Add threat' })
+    await dialog.getByRole('tab', { name: 'Custom' }).click()
+    await dialog.getByRole('textbox', { name: /^Name/ }).fill('Scripted checkout with stolen cards')
+    const wholeSystem = dialog.getByRole('checkbox', { name: /whole system/i })
+    if (!(await wholeSystem.isChecked())) await wholeSystem.click()
+    await dialog.getByRole('button', { name: 'Add threat' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(abuseCaseRow).not.toContainText('No threat')
+  })
 
-  // Step 1: add a use case; it is selected and column 2 asks for its abuse cases.
+  await test.step('its controls fill the fourth column', async () => {
+    const threat = page.getByRole('article').filter({ hasText: 'Scripted checkout with stolen cards' })
+    await expect(threat).toContainText('Card testing')
+    await expect(page.getByText('No controls yet.')).toBeVisible()
+    await expect(page.getByTestId('use-case-view-step-4')).toContainText('For T1')
+  })
+
+  // Another use case starts the chain over.
   await page.getByTestId('use-case-view-step-1').getByRole('button', { name: 'Add', exact: true }).click()
-  const useCaseDialog = page.getByRole('dialog', { name: 'Add use case' })
-  await useCaseDialog.getByLabel('Name').fill(useCaseName)
-  await useCaseDialog.getByRole('button', { name: 'Add use case' }).click()
-  await expect(useCaseDialog).toBeHidden()
-  const useCaseRow = page.locator('[data-tree-key^="use-case-"]', { hasText: useCaseName })
-  await expect(useCaseRow).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByTestId('abuse-case-column-label')).toHaveText(`How ${useCaseName} can be misused`)
+  const dialog = page.getByRole('dialog', { name: 'Add use case' })
+  await dialog.getByLabel('Name').fill('Return an order')
+  await dialog.getByRole('button', { name: 'Add use case' }).click()
+  await expect(dialog).toBeHidden()
   await expect(page.getByTestId('selection-label')).toHaveText('Select an abuse case')
-
-  // Step 2: add an abuse case under it; it is linked to the use case and selected.
-  await page.getByTestId('use-case-view-step-2').getByRole('button', { name: 'Add', exact: true }).click()
-  const abuseCaseDialog = page.getByRole('dialog', { name: 'Add abuse case' })
-  await abuseCaseDialog.getByLabel('Name').fill(abuseCaseName)
-  await abuseCaseDialog.getByRole('button', { name: 'Add abuse case' }).click()
-  await expect(abuseCaseDialog).toBeHidden()
-  const abuseCaseRow = page.getByTestId('abuse-case-column').locator('[data-tree-key^="abuse-case-"]', { hasText: abuseCaseName })
-  await expect(abuseCaseRow).toHaveAttribute('aria-pressed', 'true')
-  await expect(abuseCaseRow.getByText('No threat')).toBeVisible()
-  await expect(useCaseRow).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByTestId('selection-label')).toHaveText(`${abuseCaseName} (abuse case)`)
-
-  // Step 3: add a threat to the abuse case.
-  await page.getByTestId('use-case-view-step-3').getByRole('button', { name: 'Add', exact: true }).click()
-  await page.getByRole('tab', { name: 'Custom threat' }).click()
-  await page.getByLabel('Threat name *').fill(threatName)
-  const wholeSystem = page.getByLabel('Applies to the whole system (no targets)')
-  if (!(await wholeSystem.isChecked())) await wholeSystem.check()
-  await page.getByRole('button', { name: 'Add custom threat' }).click()
-  const threatRow = page.locator('[data-threat-number]', { hasText: threatName })
-  await expect(threatRow).toBeVisible()
-  await expect(abuseCaseRow.getByText('No threat')).toHaveCount(0)
-
-  // Step 4: selecting the threat fills the countermeasures column.
-  const threatNumber = (await threatRow.getAttribute('data-threat-number')) ?? ''
-  await page.getByRole('button', { name: new RegExp(`^Open ${threatNumber} `) }).click()
-  const threatModal = page.getByTestId('threat-detail-dialog')
-  await expect(threatModal).toBeVisible()
-  await expect(threatModal.getByTestId('from-abuse-cases')).toContainText(abuseCaseName)
-  await page.keyboard.press('Escape')
-  await expect(threatModal).toBeHidden()
-  await expect(page.getByText('Select a threat')).toHaveCount(0)
-  await expect(page.getByText('No countermeasures linked to this threat.')).toBeVisible()
-
-  // Going back to step 1 clears the later steps.
-  await useCaseRow.click()
-  await expect(page.getByTestId('selection-label')).toHaveText('Select an abuse case')
-  await expect(page.locator('[data-threat-number]', { hasText: threatName })).toHaveCount(0)
+  await expect(page.getByRole('article')).toHaveCount(0)
 })

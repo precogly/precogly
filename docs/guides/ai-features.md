@@ -1,32 +1,28 @@
 # AI Features (Bring Your Own Model)
 
-Precogly can connect an organization to an OpenAI-compatible model endpoint. AI is optional and is disabled until an operator or an organization member configures a provider.
+Precogly can connect to an OpenAI-compatible model endpoint. AI is optional. It is off until an operator or an Admin sets up a provider.
 
 ## What the AI features do
 
 | Feature | What it does | What is saved |
 | --- | --- | --- |
-| AI Threat Suggestions | Ranks applicable threats from the component's installed library packs and explains why they may apply. | Nothing is saved until you select a suggestion and add it through the normal threat workflow. |
+| AI Threat Suggestions | Ranks the suggested threats from the library packs set on the portfolio item, and explains why they may apply. | Nothing is saved until you add a suggestion. |
 | AI-powered DFD generation | Reads an architecture image, extracts components, flows, zones, and boundaries, then proposes a diagram layout. | When generation succeeds, the generated nodes and edges are inserted into the editor for review and adjustment. |
-| AI Usage reporting | Shows organization-level token and cost totals, trends, and breakdowns by feature, model, and user. | Usage records are aggregated from completed AI calls. |
+| AI Usage reporting | Shows token and cost totals, trends, and breakdowns by feature, model, and user. | Usage records are aggregated from completed AI calls. |
 
-AI suggestions are grounded in the threat library already available to the component. The suggestion model chooses from that candidate list; it does not create arbitrary threat records.
+AI suggestions come from the threat library. The suggestion model chooses from that candidate list; it does not create arbitrary threat records.
 
 ## Set up an AI provider
 
-An organization member with access to organization settings can set up an AI provider for the organization:
+Only an Admin can set up a provider:
 
-1. Open **Settings → AI Providers**.
+1. Open **Settings > AI Providers**.
 2. Select **Add Provider**.
 3. Enter a name, the endpoint's OpenAI-compatible base URL, and the model identifier.
 4. Enter an API key if the endpoint requires one. Local servers such as LM Studio and Ollama commonly do not require a key.
 5. Set the request timeout if the model needs more or less than the default 60 seconds.
 6. Mark the provider as **Default** and **Enabled** when it should serve this organization's AI requests.
 7. Save the provider, then use **Test connection** in the provider row to check reachability.
-
-![AI provider settings page](../assets/images/ai-provider-settings.png)
-
-![Per-organization AI provider configuration in settings](../assets/images/ai-org-provider-config.png)
 
 Only one provider can be the organization's default. Other saved providers can remain enabled as alternatives. A disabled provider is retained but is not selected for AI requests.
 
@@ -56,7 +52,7 @@ An organization provider therefore overrides the deployment fallback for that or
 
 ## Operator-wide configuration
 
-Operators can configure a fallback provider with environment variables. This is useful when every organization should inherit one local or hosted endpoint, or when an organization has not configured its own provider.
+Operators can configure a fallback provider with environment variables. This is useful no provider has been saved in Settings.
 
 | Variable | Default | Description |
 | --- | --- | --- |
@@ -71,14 +67,12 @@ See [Configuration](../getting-started/configuration.md) for the complete operat
 
 ## AI Threat Suggestions
 
-1. Open a component's threat workflow in the DFD editor.
-2. In the threat picker, select **Rank** next to the owl icon.
+1. In **Threat Analysis**, pick a target and click **Add**.
+2. Under **From library**, click **Rank**.
 3. Review the ranked candidates, severity, rationale, and source pack.
 4. Select a relevant threat and add it using the normal workflow.
 
-If the ranked list is empty, check that the component is linked to a component library and that its applicable library threats have not already been added. If the request fails, use the retry action shown in the AI result panel.
-
-![The owl icon in the threat analysis workspace triggers AI suggestions](../assets/images/ai-owl-suggestion.png)
+If the list is empty, check that a library pack is set on the portfolio item, that the component has a technology from it, and that the threats are not already added. If the request fails, use the retry action shown in the AI result panel.
 
 The AI ranking is a review aid. You remain responsible for deciding whether a threat belongs in the model and for confirming its severity.
 
@@ -99,7 +93,7 @@ The generated diagram carries the same typed fields as one drawn by hand: zones 
 
 ## AI Usage reporting
 
-Open **Settings → AI Providers → Usage** to review the current organization's AI activity. The usage view supports **This month**, **Last month**, **Last 30 days**, and **All time** windows and includes:
+Open **Settings > AI Providers > Usage** to review the current organization's AI activity. The usage view supports **This month**, **Last month**, **Last 30 days**, and **All time** windows and includes:
 
 - total requests and tokens;
 - cost when the provider reports priced usage;
@@ -118,4 +112,4 @@ Self-hosted endpoints can report token counts without a dollar cost. A missing c
 - AI output is advisory. Review suggestions and generated diagrams before using them as threat-modeling or audit evidence.
 
 !!! note
-    If no provider is configured, Precogly does not make an AI request. The AI control remains available so it can direct you to **Settings → AI Providers**.
+    If no provider is configured, Precogly does not make an AI request. The AI control remains available so it can direct you to **Settings > AI Providers**.

@@ -1,15 +1,11 @@
 /**
  * Pick a threat's categories (taxonomy entries): the model's methodologies as
- * one-click chips (STRIDE's six categories by default), and every installed
- * taxonomy behind a search box, grouped by taxonomy. Several can be picked.
- *
- * Fixed categories are shown with a lock and are not edited here: the library
- * threat's own, and snapshot ones kept from a library that is not installed.
- * Fixed and picked badges are coloured by taxonomy and open the entry's
- * reference (cwe.mitre.org, attack.mitre.org) when it has one.
+ * one-click chips (STRIDE's six categories by default), and every taxonomy of
+ * the item's packs behind a search box. Several can be picked. Picked badges
+ * open the entry's reference (cwe.mitre.org, attack.mitre.org).
  */
 import { useMemo, useState } from 'react'
-import { Check, Lock, Plus, X } from 'lucide-react'
+import { Check, Plus, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -29,15 +25,13 @@ import {
   type TaxonomyEntry,
 } from '@/types/domain'
 import { referenceLinkProps } from '@/components/shared/taxonomy-reference-link'
-import { useTaxonomyEntries } from '@/features/libraries/api/libraries'
+import { useThreatTaxonomies } from '@/features/threat-models/api/threats'
 import { useThreatModel } from '@/features/threat-models/api/threat-models'
 import {
   chipGroups,
-  fixedEntryHint,
   groupTaxonomyEntries,
   methodologyTaxonomySlugs,
   orderedSearchGroups,
-  taxonomyEntryKey,
   taxonomyEntryLabel,
   taxonomyEntrySearchText,
   toggleEntryId,
@@ -58,8 +52,8 @@ interface TaxonomyCategoryPickerProps {
   /** Selected taxonomy entry ids. */
   value: number[]
   onChange: (entryIds: number[]) => void
-  /** Categories the library threat brings, and snapshot ones; shown, not editable. */
-  lockedEntries?: TaxonomyEntry[]
+  /** Those the threat has already, even when no pack of the item brings them. */
+  knownEntries?: TaxonomyEntry[]
   disabled?: boolean
   className?: string
 }
@@ -68,12 +62,12 @@ export function TaxonomyCategoryPicker({
   threatModelId,
   value,
   onChange,
-  lockedEntries = [],
+  knownEntries = [],
   disabled = false,
   className,
 }: TaxonomyCategoryPickerProps) {
   const [searchOpen, setSearchOpen] = useState(false)
-  const { data: allEntries = [] } = useTaxonomyEntries()
+  const { data: allEntries = [] } = useThreatTaxonomies(threatModelId)
   const { data: threatModel } = useThreatModel(threatModelId)
   const methodologies = threatModel?.methodologies ?? DEFAULT_METHODOLOGIES
 
@@ -82,33 +76,22 @@ export function TaxonomyCategoryPicker({
   const chips = useMemo(() => chipGroups(groups, quickSlugs), [groups, quickSlugs])
   const searchGroups = useMemo(() => orderedSearchGroups(groups, quickSlugs), [groups, quickSlugs])
 
-  const lockedIds = useMemo(
-    () => new Set(lockedEntries.map((entry) => entry.id).filter((id): id is number => id !== undefined)),
-    [lockedEntries]
-  )
-  // Snapshot entries have no id, so fixed entries are also matched by taxonomy and external id.
-  const lockedKeys = useMemo(() => new Set(lockedEntries.map(taxonomyEntryKey)), [lockedEntries])
-  const isLocked = (entry: TaxonomyEntry) =>
-    (entry.id !== undefined && lockedIds.has(entry.id)) || lockedKeys.has(taxonomyEntryKey(entry))
   const chipEntryIds = useMemo(
     () => new Set(chips.flatMap((group) => group.entries.map((entry) => entry.id))),
     [chips]
   )
-  const chipKeys = useMemo(
-    () => new Set(chips.flatMap((group) => group.entries.map(taxonomyEntryKey))),
-    [chips]
+  const entriesById = useMemo(
+    () => new Map([...knownEntries, ...allEntries].map((entry) => [entry.id, entry])),
+    [knownEntries, allEntries]
   )
-  const entriesById = useMemo(() => new Map(allEntries.map((entry) => [entry.id, entry])), [allEntries])
   // Picked entries that have no chip: listed as removable badges.
   const otherSelected = value
     .filter((entryId) => !chipEntryIds.has(entryId))
     .map((entryId) => entriesById.get(entryId))
     .filter((entry): entry is TaxonomyEntry => !!entry)
-  // Fixed categories with no chip: listed as fixed badges.
-  const otherLocked = lockedEntries.filter((entry) => !chipKeys.has(taxonomyEntryKey(entry)))
 
   const toggle = (entry: TaxonomyEntry) => {
-    if (disabled || entry.id === undefined || isLocked(entry)) return
+    if (disabled || entry.id === undefined) return
     onChange(toggleEntryId(value, entry.id))
   }
 
@@ -119,8 +102,7 @@ export function TaxonomyCategoryPicker({
           <p className="text-xs text-muted-foreground">{group.name}</p>
           <div className="flex flex-wrap gap-1">
             {group.entries.map((entry) => {
-              const locked = isLocked(entry)
-              const selected = locked || (entry.id !== undefined && value.includes(entry.id))
+              const selected = entry.id !== undefined && value.includes(entry.id)
               return (
                 <Button
                   key={entry.id ?? entry.externalId}
@@ -128,12 +110,11 @@ export function TaxonomyCategoryPicker({
                   size="sm"
                   variant={selected ? 'default' : 'outline'}
                   className="h-7 gap-1 px-2 text-xs"
-                  disabled={disabled || locked}
+                  disabled={disabled}
                   aria-pressed={selected}
-                  title={locked ? fixedEntryHint(entry) : entry.title}
+                  title={entry.title}
                   onClick={() => toggle(entry)}
                 >
-                  {locked && <Lock className="h-3 w-3" />}
                   {taxonomyEntryLabel(entry)}
                 </Button>
               )
@@ -142,28 +123,8 @@ export function TaxonomyCategoryPicker({
         </div>
       ))}
 
-      {(otherSelected.length > 0 || otherLocked.length > 0) && (
+      {otherSelected.length > 0 && (
         <div className="flex flex-wrap gap-1">
-          {otherLocked.map((entry) => {
-            const badgeColor = taxonomyBadgeColor(entry)
-            return (
-              <Badge
-                key={`locked-${taxonomyEntryKey(entry)}`}
-                variant="outline"
-                className={cn(
-                  'gap-1 text-xs font-normal',
-                  badgeColor.className,
-                  entry.referenceUrl && REFERENCE_LINK_CLASS
-                )}
-                style={badgeColor.style}
-                title={fixedEntryHint(entry)}
-                {...referenceLinkProps(entry)}
-              >
-                <Lock className="h-3 w-3" />
-                {taxonomyEntryLabel(entry)}
-              </Badge>
-            )
-          })}
           {otherSelected.map((entry) => {
             const badgeColor = taxonomyBadgeColor(entry)
             return (
@@ -211,14 +172,12 @@ export function TaxonomyCategoryPicker({
               {searchGroups.map((group) => (
                 <CommandGroup key={group.slug} heading={group.name}>
                   {group.entries.map((entry) => {
-                    const locked = isLocked(entry)
-                    const selected = locked || (entry.id !== undefined && value.includes(entry.id))
+                          const selected = entry.id !== undefined && value.includes(entry.id)
                     return (
                       <CommandItem
                         key={entry.id ?? entry.externalId}
                         // cmdk matches on the value; the id keeps equal titles apart.
                         value={`${taxonomyEntrySearchText(entry)} #${entry.id}`}
-                        disabled={locked}
                         onSelect={() => toggle(entry)}
                         className="text-xs"
                       >

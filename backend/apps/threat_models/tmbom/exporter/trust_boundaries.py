@@ -1,19 +1,21 @@
-"""``threats.trustBoundaries[]`` (step 6 slice, plan section 9.4).
+"""``threats.trustBoundaries[]``.
 
-One entry per boundary of type ``trust``, with its own ref. ``trustLevel`` is
+One entry per boundary of type ``trust``, with its own refId. ``trustLevel`` is
 written only when both zones have a level, and is then the lower of the two
-mapped by fixed ranges (H12). ``threatsAtBoundary`` and
-``controlsAtBoundary`` are derived from the scenarios and controls that
-target the boundary.
+mapped by fixed ranges. ``threatsAtBoundary`` and ``controlsAtBoundary`` come
+from the threats that target the boundary.
 """
+
+from django.db.models import Q
+
+from apps.threats.models import InstanceThreatTarget, ThreatControlLink
 
 from ..refs import RefRegistry
 from ..spec_values import trust_level_name
+from .use_cases import unique
 
 
 def export_trust_boundaries(threat_model, refs: RefRegistry) -> list[dict]:
-    from apps.threats.models import InstanceCountermeasureTarget, InstanceThreatTarget
-
     entries = []
     boundaries = (
         threat_model.boundaries.filter(boundary_type="trust")
@@ -22,8 +24,8 @@ def export_trust_boundaries(threat_model, refs: RefRegistry) -> list[dict]:
     )
     for boundary in boundaries:
         entry = {
-            "bom-ref": refs.fixed(f"trustboundary-{boundary.pk}"),
-            "boundary": refs.ref("boundary", boundary),
+            "refId": refs.part(boundary, "trust"),
+            "boundary": refs.ref(boundary),
         }
         if boundary.label:
             entry["name"] = boundary.label
@@ -33,7 +35,7 @@ def export_trust_boundaries(threat_model, refs: RefRegistry) -> list[dict]:
         if all(level is not None for level in levels):
             entry["trustLevel"] = trust_level_name(min(levels))
         threats = [
-            refs.ref("scenario", row.threat)
+            refs.ref(row.threat)
             for row in InstanceThreatTarget.objects.filter(boundary=boundary)
             .select_related("threat")
             .order_by("threat__number")
@@ -41,12 +43,15 @@ def export_trust_boundaries(threat_model, refs: RefRegistry) -> list[dict]:
         if threats:
             entry["threatsAtBoundary"] = threats
         controls = [
-            refs.ref("control", row.countermeasure)
-            for row in InstanceCountermeasureTarget.objects.filter(boundary=boundary)
-            .select_related("countermeasure")
-            .order_by("countermeasure__number")
+            refs.ref(link.control)
+            for link in ThreatControlLink.objects.filter(
+                Q(targets__isnull=True) | Q(targets__boundary=boundary),
+                threat__targets__boundary=boundary,
+            )
+            .select_related("control")
+            .order_by("control__number")
         ]
         if controls:
-            entry["controlsAtBoundary"] = controls
+            entry["controlsAtBoundary"] = unique(controls)
         entries.append(entry)
     return entries

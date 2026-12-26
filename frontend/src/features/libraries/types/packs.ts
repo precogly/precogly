@@ -1,15 +1,10 @@
-/**
- * Type definitions for Library Packs.
- */
+/** Library packs and what items use. backend/apps/packs/{serializers,views}.py */
+
+import type { FrameworkKind } from '@/features/compliance/types/compliance'
 
 export type PackType = 'technology' | 'threat' | 'countermeasure' | 'compliance' | 'template' | 'full' | 'taxonomy'
 
-export interface PackDependency {
-  id: number
-  dependsOnPack: number
-  dependsOnPackName: string
-  dependsOnPackSlug: string
-}
+export type PackSource = 'catalog' | 'uploaded' | 'by-hand'
 
 export interface PackContentSummary {
   components: number
@@ -17,36 +12,7 @@ export interface PackContentSummary {
   countermeasures: number
   templates: number
   taxonomies: number
-}
-
-export interface LibraryPack {
-  id: number
-  slug: string
-  name: string
-  description: string
-  version: string
-  packType: PackType
-  author: string
-  tags: string[]
-  isImported: boolean
-  dependencies?: PackDependency[]
-  contentSummary?: PackContentSummary
-  createdAt: string
-  updatedAt: string
-}
-
-export interface LibraryPackListItem {
-  id: number
-  slug: string
-  name: string
-  description: string
-  version: string
-  packType: PackType
-  author: string
-  tags: string[]
-  isImported: boolean
-  /** Frameworks this pack maps to that are not imported yet. Optional: older servers omit it. */
-  waitingFrameworks?: WaitingFramework[]
+  frameworks: number
 }
 
 /** A framework a pack has mappings for, not imported yet: the mappings are saved until it is. */
@@ -55,17 +21,38 @@ export interface WaitingFramework {
   mappingCount: number
 }
 
-export interface PackDependencyCheck {
-  pack: LibraryPackListItem
-  dependencies: {
-    packId: number
-    slug: string
-    name: string
-    version: string
-    isImported: boolean
-  }[]
-  missingDependencies: string[]
-  allSatisfied: boolean
+/** One imported version of a pack. */
+export interface LibraryPackListItem {
+  id: number
+  slug: string
+  name: string
+  description: string
+  /** Empty for the entries added by hand. */
+  version: string
+  source: PackSource
+  packType: PackType
+  author: string
+  tags: string[]
+  createdAt: string
+  waitingFrameworks: WaitingFramework[]
+  itemsUsing: number
+  isNewest: boolean
+  contentSummary: PackContentSummary
+  asksWhereToApply: boolean
+  taxonomyVersions: Array<{ name: string; version: string }>
+}
+
+export interface PackFramework {
+  id: number
+  slug: string
+  name: string
+  version: string
+  kind: FrameworkKind
+}
+
+export interface LibraryPack extends LibraryPackListItem {
+  dependencies: string[]
+  frameworks: PackFramework[]
 }
 
 export interface PackFilters {
@@ -101,4 +88,61 @@ export interface ValidationResult {
   warningCount: number
   /** From validate: dependencies listed but not imported yet. Import brings them in first. */
   pendingDependencies?: string[]
+}
+
+export interface RemovalCheck {
+  pack: { id: number; slug: string; name: string; version: string }
+  toDelete: PackContentSummary
+  /** In the server's words. Empty when the version can be removed. */
+  usedBy: string[]
+  dryRun: boolean
+  deleted?: boolean
+  message?: string
+}
+
+/** A pack version set on an item, or inherited from one above. */
+export interface ItemPack {
+  id: number
+  portfolioItem: number
+  portfolioItemName: string
+  libraryPack: number
+  slug: string
+  name: string
+  version: string
+  newerVersion: { id: number; version: string } | null
+}
+
+/** A framework set on an item, or inherited from one above. */
+export interface ItemFramework {
+  id: number
+  portfolioItem: number
+  portfolioItemName: string
+  framework: number
+  name: string
+  version: string
+  kind: FrameworkKind
+  packVersion: string
+  includesAll: boolean
+  /** The chosen ones; empty when it includes all. */
+  requirements: number[]
+  requirementCount: number
+  newerVersion: { id: number; version: string; packVersion: string } | null
+}
+
+export interface RequirementToDecide {
+  sectionCode: string
+  inNewVersion: boolean
+  /** Control numbers, such as C5. */
+  controls: string[]
+}
+
+export interface SetFrameworkResponse extends ItemFramework {
+  linksAdded: number
+  toDecideAgain: RequirementToDecide[]
+}
+
+export interface FrameworkSize {
+  requirements: number
+  items: number
+  toMeet: number
 }

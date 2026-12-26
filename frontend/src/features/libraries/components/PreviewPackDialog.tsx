@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { packTypeColors } from '../constants'
 import { serverErrorMessage } from './pack-list-helpers'
 import {
   usePackPreview,
@@ -242,9 +243,6 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
                     <span className="font-medium text-sm">{threat.name}</span>
                     <div className="flex gap-1">
                       <TaxonomyBadges entries={threat.taxonomyEntries} maxVisible={3} size="sm" />
-                      {threat.severity && (
-                        <SeverityBadge severity={threat.severity} />
-                      )}
                     </div>
                   </div>
                   {threat.description && (
@@ -271,16 +269,11 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-sm">{cm.name}</span>
                     <div className="flex gap-1">
-                      {cm.defaultStatus === 'platform' && (
-                        <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs dark:bg-blue-950 dark:text-blue-300">
-                          Platform
+                      {cm.category && (
+                        <Badge variant="secondary" className="text-xs capitalize">
+                          {cm.category}
                         </Badge>
                       )}
-                      {cm.controlFunctions?.map((fn) => (
-                        <Badge key={fn} variant="secondary" className="text-xs capitalize">
-                          {fn}
-                        </Badge>
-                      ))}
                       {cm.cost && <CostBadge cost={cm.cost} />}
                     </div>
                   </div>
@@ -306,7 +299,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
                   className="border rounded-lg p-3 space-y-1"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">{req.sectionCode}</span>
+                    <span className="font-medium text-sm">{req.sectionCode} {req.name}</span>
                     {req.frameworkName && (
                       <Badge variant="outline" className="text-xs">
                         {req.frameworkName}
@@ -337,32 +330,9 @@ function EmptyState({ text }: { text: string }) {
 }
 
 function PackTypeBadge({ type }: { type: string }) {
-  const colors: Record<string, string> = {
-    technology: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-    threat: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
-    countermeasure: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
-    compliance: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
-    template: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
-    full: 'bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300',
-    taxonomy: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300',
-  }
   return (
-    <Badge variant="secondary" className={colors[type] || ''}>
+    <Badge variant="secondary" className={packTypeColors[type] || ''}>
       {type}
-    </Badge>
-  )
-}
-
-function SeverityBadge({ severity }: { severity: string }) {
-  const colors: Record<string, string> = {
-    critical: 'bg-red-600 text-white',
-    high: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
-    medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
-    low: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
-  }
-  return (
-    <Badge variant="secondary" className={colors[severity] || ''}>
-      {severity}
     </Badge>
   )
 }

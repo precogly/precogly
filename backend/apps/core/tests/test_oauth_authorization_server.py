@@ -180,7 +180,7 @@ class TestTheGrant(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(
-            username="mcpuser", email="mcp@test.org", password="testpass123"
+            email="mcp@test.org", password="testpass123"
         )
 
     def setUp(self):
@@ -278,7 +278,7 @@ class TestRefreshTokenRotation(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(
-            username="rotator", email="rotate@test.org", password="testpass123"
+            email="rotate@test.org", password="testpass123"
         )
 
     def setUp(self):

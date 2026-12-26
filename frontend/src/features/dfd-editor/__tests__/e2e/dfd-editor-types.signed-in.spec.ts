@@ -19,12 +19,18 @@ import { SIGNED_IN_STORAGE_STATE } from '../../../../../e2e/global-setup'
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8000'
 const MODEL_NAME = 'E2E editor types (LNG canvas)'
+const ITEM_NAME = 'Web app'
 const FIXTURE_CANVAS = JSON.parse(
   fs.readFileSync(
     path.join(process.cwd(), 'src/features/dfd-editor/__tests__/e2e/fixtures/lng-process-control-canvas.json'),
     'utf-8',
   ),
 ) as Record<string, unknown>
+
+interface ItemRow {
+  id: number
+  name: string
+}
 
 let api: APIRequestContext
 let threatModelId: number | string
@@ -48,7 +54,16 @@ test.beforeAll(async () => {
     extraHTTPHeaders: { Authorization: `Bearer ${storedAccessToken()}` },
   })
 
-  const modelResponse = await api.post('/api/threat-models/', { data: { name: MODEL_NAME } })
+  const itemsResponse = await api.get('/api/portfolio-items/')
+  expect(itemsResponse.ok(), await itemsResponse.text()).toBe(true)
+  const itemsBody = (await itemsResponse.json()) as ItemRow[] | { results: ItemRow[] }
+  const items = Array.isArray(itemsBody) ? itemsBody : itemsBody.results
+  const portfolioItem = items.find((item) => item.name === ITEM_NAME)
+  if (!portfolioItem) throw new Error(`${ITEM_NAME} is not seeded`)
+
+  const modelResponse = await api.post('/api/threat-models/', {
+    data: { name: MODEL_NAME, portfolioItem: portfolioItem.id },
+  })
   expect(modelResponse.ok(), await modelResponse.text()).toBe(true)
   threatModelId = ((await modelResponse.json()) as { id: number | string }).id
 

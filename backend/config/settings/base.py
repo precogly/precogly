@@ -67,6 +67,8 @@ LOCAL_APPS = [
     "apps.threat_models",
     "apps.diagrams",
     "apps.compliance",
+    "apps.controls",
+    "apps.risks",
     "apps.packs",
     "apps.oauth",
 ]
@@ -170,8 +172,9 @@ LIBRARIES_PATH = Path(env("LIBRARIES_PATH", default=str(BASE_DIR.parent / "libra
 # every full pack. The Libraries page shows those packs next to the bundled demo
 # packs, and downloads one only to preview, validate or import it.
 #
-# The default follows the latest library-packs release, so a pack merged there
-# reaches this install without an app release. To freeze the packs, set this
+# The default follows the library-packs branch for v0.6, so a pack merged there
+# reaches this install without an app release. An older app reads its own
+# catalog, whose packs have the older format. To freeze the packs, set this
 # to one release: .../releases/download/<tag>/catalog.json. For an offline site,
 # host a release's catalog.json and archives in one folder on an internal web
 # server and point this at that catalog.json. Empty turns the catalog off. Any
@@ -179,7 +182,7 @@ LIBRARIES_PATH = Path(env("LIBRARIES_PATH", default=str(BASE_DIR.parent / "libra
 # apps/core/checks.py).
 PACK_CATALOG_URL = env(
     "PACK_CATALOG_URL",
-    default="https://github.com/precogly/library-packs/releases/latest/download/catalog.json",
+    default="https://github.com/precogly/library-packs/releases/download/catalog-v0.6/catalog.json",
 )
 # The largest pack archive the app downloads, in bytes. library-packs CI holds
 # every pack under the same 20 MB.
@@ -257,6 +260,9 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
+    # A new password ends every sign-in made with the old one. apps/core/sign_ins.py
+    # ends the rest.
+    "CHECK_REVOKE_TOKEN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
@@ -271,17 +277,36 @@ REST_AUTH = {
     "OLD_PASSWORD_FIELD_ENABLED": True,
     # Use custom serializer that generates frontend URLs for password reset
     "PASSWORD_RESET_SERIALIZER": "apps.core.serializers.CustomPasswordResetSerializer",
+    "PASSWORD_RESET_CONFIRM_SERIALIZER": (
+        "apps.core.serializers.EndingPasswordResetConfirmSerializer"
+    ),
+    "PASSWORD_CHANGE_SERIALIZER": (
+        "apps.core.serializers.EndingPasswordChangeSerializer"
+    ),
+    "REGISTER_SERIALIZER": "apps.core.serializers.SignUpSerializer",
 }
 
 
+# Precogly's own user model: the email address is the sign-in name.
+AUTH_USER_MODEL = "organizations.User"
+
+# The setup page starts with these, when they are set.
+SETUP_ORGANIZATION_NAME = env("SETUP_ORGANIZATION_NAME", default="")
+SETUP_ADMIN_EMAIL = env("SETUP_ADMIN_EMAIL", default="")
+
+
 # django-allauth settings
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
-ACCOUNT_EMAIL_VERIFICATION = "optional"
+# Email is used for invitations and password resets only. An account is made only
+# with an invitation link, for the address the invitation names, so there is
+# nothing left to verify.
+ACCOUNT_EMAIL_VERIFICATION = "none"
 
 # Authentication backends
 AUTHENTICATION_BACKENDS = [
-    # Needed to login by username in Django admin
+    # Signs in to the Django admin
     "django.contrib.auth.backends.ModelBackend",
     # allauth specific authentication methods, such as login by email
     "allauth.account.auth_backends.AuthenticationBackend",
@@ -305,9 +330,8 @@ OAUTH2_PROVIDER = {
             "organizations' members and settings"
         ),
         "write": (
-            "Create, edit and delete your threat models, diagrams, risks and "
-            "libraries, invite people to your teams, share by link, and change your "
-            "organizations' settings, on your behalf"
+            "Create, edit and delete your threat models, diagrams, controls and "
+            "risks, on your behalf. Not people, access or settings"
         ),
     },
     # The default is ["__all__"], which would hand every new client write access
@@ -454,7 +478,8 @@ CORS_ALLOW_CREDENTIALS = True
 
 # Email Settings
 # Console backend for development - prints emails to terminal
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# The mail server an Admin sets in Settings > Organization.
+EMAIL_BACKEND = "apps.organizations.mail.OrganizationEmailBackend"
 DEFAULT_FROM_EMAIL = "noreply@precogly.dev"
 
 # Frontend URL for password reset links

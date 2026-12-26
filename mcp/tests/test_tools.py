@@ -40,18 +40,10 @@ RESPONSES: dict[str, Any] = {
         "firstName": "Ana",
         "lastName": "Reyes",
     },
-    "/api/organizations/": {
-        "count": 1,
-        "next": None,
-        "previous": None,
-        "results": [
-            {
-                "id": 3,
-                "name": "Kestrel",
-                "plan": "team",
-                "businessUnitLabel": "Business unit",
-                "myRole": "security_team",
-            }
+    "/api/my-access/": {
+        "isAdmin": False,
+        "memberships": [
+            {"orgUnit": 3, "orgUnitName": "Cards", "threatModelsLevel": "write"}
         ],
     },
 }
@@ -101,7 +93,7 @@ async def call_whoami(request: FakeRequest) -> Any:
         return await client.call_tool("whoami", {})
 
 
-async def test_whoami_returns_the_user_their_organizations_and_scopes(
+async def test_whoami_returns_the_user_their_access_and_scopes(
     access_token: AccessToken,
 ) -> None:
     request = FakeRequest()
@@ -111,12 +103,12 @@ async def test_whoami_returns_the_user_their_organizations_and_scopes(
     assert not result.is_error, result.content
     assert json.loads(result.content[0].text) == {
         "user": RESPONSES["/api/auth/user/"],
-        "organizations": RESPONSES["/api/organizations/"]["results"],
+        "access": RESPONSES["/api/my-access/"],
         "scopes": ["read"],
     }
     assert request.calls == [
         (access_token, "GET", "/api/auth/user/", None, None),
-        (access_token, "GET", "/api/organizations/", None, None),
+        (access_token, "GET", "/api/my-access/", None, None),
     ]
 
 
@@ -241,14 +233,14 @@ def text(result: Any) -> str:
 
 async def test_execute_calls_the_api_as_the_caller(access_token: AccessToken) -> None:
     request = FakeRequest()
-    code = 'await request("GET", "/api/organizations/", params={"page": 1})'
+    code = 'await request("GET", "/api/my-access/", params={"page": 1})'
 
     result = await call_execute(code, request)
 
     assert not result.is_error, result.content
-    assert json.loads(text(result)) == RESPONSES["/api/organizations/"]
+    assert json.loads(text(result)) == RESPONSES["/api/my-access/"]
     assert request.calls == [
-        (access_token, "GET", "/api/organizations/", {"page": 1}, None)
+        (access_token, "GET", "/api/my-access/", {"page": 1}, None)
     ]
 
 

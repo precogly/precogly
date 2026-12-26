@@ -5,15 +5,15 @@ import {
   newDocumentState,
   type GuestExportInput,
 } from '../lib/cyclonedx-guest'
-import { removeDiagramElements, removeThreats, deriveThreatStatus } from '../lib/guest-model'
+import { removeDiagramElements, removeThreats } from '../lib/guest-model'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { GuestThreat, GuestCountermeasure, GuestSystemContext, GuestDocumentState } from '../types'
-import type { CycloneDxDocument } from '../lib/cyclonedx-types'
-import { BACKEND_AVAILABLE, assertValidTmBom, readReferenceFixture } from './tmbom-schema'
+import { BACKEND_AVAILABLE, assertValidTmBom, readBackendExport } from './tmbom-schema'
 import { canonical, canonicalLines } from './tmbom-canonical'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { LEGACY_FILE_WARNING } from '../lib/legacy-guest-file'
+import { OLDER_DRAFT_WARNING } from '../lib/draft-upgrade'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -68,6 +68,7 @@ function makeCountermeasure(overrides: Partial<GuestCountermeasure> & { name: st
   return {
     id: `cm-${overrides.name.toLowerCase().replace(/\s+/g, '-')}`,
     description: '',
+    status: 'proposed',
     controlFunction: ['preventive'],
     controlNature: 'technical',
     targets: [],
@@ -148,7 +149,7 @@ function sampleModel(): Partial<GuestExportInput> {
   const threats = [
     makeThreat({ name: 'SQL injection', description: 'Injected SQL', level: 'high', category: 'tampering', status: 'mitigate', targets: [{ id: 'api', type: 'component' }, { id: 'flow-query', type: 'flow' }] }),
     makeThreat({ name: 'Backup theft', level: 'critical', status: 'accept', decisionRationale: 'Accepted for now', wholeSystem: true }),
-    makeThreat({ name: 'Boundary crossing', level: 'info', targets: [{ id: 'boundary-edge', type: 'boundary' }, { id: 'zone-core', type: 'zone' }] }),
+    makeThreat({ name: 'Boundary crossing', level: 'negligible', targets: [{ id: 'boundary-edge', type: 'boundary' }, { id: 'zone-core', type: 'zone' }] }),
   ]
   const countermeasures = [
     makeCountermeasure({ name: 'Parameterised queries', description: 'Bind parameters', threatIds: [threats[0].id, threats[2].id], controlFunction: ['preventive', 'detective'], targets: [{ id: 'api', type: 'component' }] }),
@@ -242,13 +243,13 @@ describeWithBackend('export shape', () => {
 
     const dataSet = blueprint.dataSets![0]
     expect(dataSet).toMatchObject({ name: 'Card records', description: 'Card data' })
-    expect(dataSet.dataProfiles).toEqual([{ 'bom-ref': 'dataset-da-1-profile', name: 'Card records profile', classification: 'confidential', regulations: ['PCI DSS'] }])
+    expect(dataSet.dataProfiles).toEqual([{ refId: 'dataset-da-1-profile', name: 'Card records profile', classification: 'confidential', regulations: ['PCI DSS'] }])
     expect(dataSet.properties).toEqual([
       { name: 'precogly:confidentiality', value: 'high' },
       { name: 'precogly:availability', value: 'low' },
       { name: 'precogly:data-sensitivity-tags', value: '["pci","pii"]' },
     ])
-    expect(blueprint.assumptions).toEqual([{ 'bom-ref': 'assumption-a-1', description: 'TLS everywhere', validity: 'verified', topic: 'security' }])
+    expect(blueprint.assumptions).toEqual([{ refId: 'assumption-a-1', description: 'TLS everywhere', validity: 'verified', topic: 'security' }])
     expect(blueprint.scope).toEqual({
       name: 'Test Diagram scope',
       excludedComponents: ['asset-partner'],
@@ -264,59 +265,66 @@ describeWithBackend('export shape', () => {
     const canvas = JSON.parse(Buffer.from(visualization.attachment!.content, 'base64').toString('utf8'))
     expect(canvas.notation_style).toBe('dfd3')
     expect(canvas.nodes.find((node: { id: string }) => node.id === 'api').data).toEqual({
-      label: 'API', description: 'Public API', data_sensitivity: 'confidential', kind: 'service', bom_ref: 'asset-api',
+      label: 'API', description: 'Public API', data_sensitivity: 'confidential', kind: 'service', ref_id: 'asset-api',
     })
-    expect(canvas.edges.find((edge: { id: string }) => edge.id === 'boundary-edge').data.bom_ref).toBe('boundary-boundary-edge')
+    expect(canvas.edges.find((edge: { id: string }) => edge.id === 'boundary-edge').data.ref_id).toBe('boundary-boundary-edge')
 
     const threats = document.threats!
-    expect(threats.threats?.map((threat) => threat['bom-ref'])).toEqual(['threat-custom-threat-sql-injection', 'threat-custom-threat-backup-theft', 'threat-custom-threat-boundary-crossing'])
-    expect(threats.threats?.[0]).toMatchObject({ name: 'SQL injection', description: 'Injected SQL', categories: [{ taxonomy: 'STRIDE', category: 'tampering' }], mitigations: ['control-cm-parameterised-queries'] })
-    const scenario = threats.scenarios![0]
-    expect(scenario).toMatchObject({
-      'bom-ref': 'scenario-threat-sql-injection',
+    expect(threats.threats?.map((threat) => threat.refId)).toEqual(['threat-sql-injection', 'threat-backup-theft', 'threat-boundary-crossing'])
+    expect(threats.threats?.[0]).toEqual({
+      refId: 'threat-sql-injection',
       name: 'SQL injection',
-      threats: ['threat-custom-threat-sql-injection'],
-      affectedAssets: ['asset-api', 'flow-flow-query'],
-      riskScore: { level: 'high', methodology: { name: 'manual' } },
+      description: 'Injected SQL',
+      categories: [{ taxonomy: 'STRIDE', category: 'tampering' }],
+      mitigations: ['control-cm-parameterised-queries'],
+      properties: [{ name: 'precogly:severity', value: 'high' }],
     })
-    expect(scenario.properties).toEqual([
-      { name: 'precogly:number', value: '1' },
-      { name: 'precogly:threat-status', value: 'addressable' },
-      { name: 'precogly:triage-status', value: 'mitigate' },
-    ])
-    expect(threats.scenarios![1].affectedAssets).toEqual(['system-model-1'])
-    expect(threats.scenarios![1].properties).toContainEqual({ name: 'precogly:decision-rationale', value: 'Accepted for now' })
-    expect(threats.scenarios![2].affectedAssets).toEqual(['boundary-boundary-edge', 'zone-zone-core'])
-    expect(threats.scenarios![2].riskScore).toEqual({ level: 'info', methodology: { name: 'manual' } })
+    expect(threats.threatScenarios?.[0]).toEqual({
+      refId: 'threat-sql-injection-scenario',
+      name: 'SQL injection',
+      threats: ['threat-sql-injection'],
+      affects: ['asset-api', 'flow-flow-query'],
+      properties: [
+        { name: 'precogly:number', value: '1' },
+        { name: 'precogly:triage-status', value: 'mitigate' },
+      ],
+    })
+    expect(threats.threatScenarios![1].affects).toEqual(['system-model-1'])
+    expect(threats.threatScenarios![1].properties).toContainEqual({ name: 'precogly:decision-rationale', value: 'Accepted for now' })
+    expect(threats.threatScenarios![2].affects).toEqual(['boundary-boundary-edge', 'zone-zone-core'])
+    expect(threats.threats?.[2].properties).toEqual([{ name: 'precogly:severity', value: 'negligible' }])
     expect(threats.trustBoundaries).toEqual([
       {
-        'bom-ref': 'trustboundary-boundary-edge',
+        refId: 'boundary-boundary-edge-trust',
         boundary: 'boundary-boundary-edge',
         name: 'Edge',
         trustLevel: 'untrusted',
-        threatsAtBoundary: ['scenario-threat-boundary-crossing'],
+        threatsAtBoundary: ['threat-boundary-crossing'],
+        controlsAtBoundary: ['control-cm-security-training'],
       },
     ])
 
     const control = document.controls![0]
-    expect(control).toMatchObject({ name: 'Parameterised queries', category: 'preventive', status: 'recommended', appliesTo: ['asset-api'] })
+    expect(control).toMatchObject({ name: 'Parameterised queries', category: 'preventive', status: 'proposed', appliesTo: ['asset-api'] })
     expect(control.properties).toEqual([
-      { name: 'precogly:number', value: '1' },
-      { name: 'precogly:control-functions', value: '["preventive","detective"]' },
-      { name: 'precogly:control-nature', value: 'technical' },
-      { name: 'precogly:mitigates', value: '["scenario-threat-sql-injection","scenario-threat-boundary-crossing"]' },
+      { name: 'precogly:owning-item', value: 'system-model-1' },
+      { name: 'precogly-guest:control-number', value: '1' },
+      { name: 'precogly-guest:control-functions', value: '["preventive","detective"]' },
+      { name: 'precogly-guest:control-nature', value: 'technical' },
     ])
-    expect(document.controls![1].appliesTo).toBeUndefined()
+    // Without a scope of its own, a control applies where its threats do.
+    expect(document.controls![1].appliesTo).toEqual(['boundary-boundary-edge', 'zone-zone-core'])
 
-    expect(document.metadata?.component).toEqual({
+    expect(document.definitions?.components).toEqual([{
       type: 'application',
-      'bom-ref': 'system-model-1',
+      refId: 'system-model-1',
       name: 'Test Diagram',
       properties: [{ name: 'precogly:criticality', value: 'high' }],
-    })
+    }])
     expect(document.properties).toEqual([
+      { name: 'precogly:threat-model-name', value: 'Test Diagram' },
       { name: 'precogly:next-threat-number', value: '4' },
-      { name: 'precogly:next-countermeasure-number', value: '3' },
+      { name: 'precogly-guest:next-control-number', value: '3' },
       { name: 'precogly-guest:session', value: '{"facilitator":"Alice","meetingDate":"2026-01-15","participants":["Bob"]}' },
     ])
   })
@@ -334,7 +342,7 @@ describeWithBackend('guest round trip', () => {
     expect(loaded.notationStyle).toBe('dfd3')
     expect(loaded.nodes.map((node) => node.id)).toEqual(['zone-internet', 'zone-core', 'user', 'api', 'db', 'partner', 'note'])
     expect(loaded.nodes.find((node) => node.id === 'api')?.parentId).toBe('zone-core')
-    expect(loaded.nodes.find((node) => node.id === 'zone-core')?.data).toMatchObject({ zoneType: 'network', trustLevel: 80, bomRef: 'zone-zone-core' })
+    expect(loaded.nodes.find((node) => node.id === 'zone-core')?.data).toMatchObject({ zoneType: 'network', trustLevel: 80, refId: 'zone-zone-core' })
     expect(loaded.nodes.find((node) => node.id === 'db')?.data).toMatchObject({ dataStoreType: 'sql', technology: 'PostgreSQL' })
     const login = loaded.edges.find((edge) => edge.id === 'flow-login')!
     expect(login.data).toMatchObject({ label: 'Login', flowType: 'data', protocol: 'HTTPS', port: 443, encrypted: true, authentication: ['oauth2'], dataClassification: ['pii'], hasSensitiveData: true })
@@ -347,7 +355,7 @@ describeWithBackend('guest round trip', () => {
     expect(loaded.threats.map((threat) => [threat.number, threat.name, threat.level, threat.status])).toEqual([
       [1, 'SQL injection', 'high', 'mitigate'],
       [2, 'Backup theft', 'critical', 'accept'],
-      [3, 'Boundary crossing', 'info', 'open'],
+      [3, 'Boundary crossing', 'negligible', 'open'],
     ])
     expect(loaded.threats[0].targets).toEqual([{ id: 'api', type: 'component' }, { id: 'flow-query', type: 'flow' }])
     expect(loaded.threats[0].category).toBe('tampering')
@@ -428,108 +436,72 @@ describeWithBackend('identity', () => {
 })
 
 // ---------------------------------------------------------------------------
-// 4. The shared fixture: a backend export opens and round trips
+// 4. A real server export opens and saves back
 // ---------------------------------------------------------------------------
 
-/**
- * The guest editor fills the canvas nodes with the blueprint's values (kind,
- * description, trust level) so the user sees them. The fixture's canvas was
- * built by hand and lacks those keys, so the comparison keeps, on each
- * guest canvas node, only the data keys the fixture's node has.
- */
-function withCanvasKeysOf(guest: CycloneDxDocument, fixture: Record<string, unknown>): CycloneDxDocument {
-  const copy: CycloneDxDocument = JSON.parse(JSON.stringify(guest))
-  const decode = (document: Record<string, unknown>) => {
-    const blueprint = (document.blueprints as Record<string, unknown>[])[0]
-    const visualization = (blueprint.visualizations as Record<string, unknown>[]).find((entry) => (entry.attachment as { mediaType?: string } | undefined)?.mediaType === 'application/vnd.precogly.dfd+json')!
-    const attachment = visualization.attachment as { content: string }
-    return { attachment, canvas: JSON.parse(Buffer.from(attachment.content, 'base64').toString('utf8')) }
-  }
-  const fixtureCanvas = decode(fixture).canvas
-  const guestSide = decode(copy as unknown as Record<string, unknown>)
-  for (const node of guestSide.canvas.nodes) {
-    const original = fixtureCanvas.nodes.find((candidate: { id: string }) => candidate.id === node.id)
-    if (!original) continue
-    for (const key of Object.keys(node.data)) {
-      if (!(key in original.data)) delete node.data[key]
+function reopen(loaded: ReturnType<typeof deserializeCycloneDxToGuest>, overrides: Partial<GuestExportInput> = {}) {
+  return buildGuestDocument({ ...loaded, ...overrides })
+}
+
+/** What a save may add to or restate in a server export: its own tool entry, properties and canvas data. */
+function comparable(document: object): Record<string, unknown> {
+  const copy = JSON.parse(JSON.stringify(document))
+  delete copy.metadata.timestamp
+  delete copy.metadata.tools
+  const strip = (node: unknown): void => {
+    if (Array.isArray(node)) node.forEach(strip)
+    else if (node && typeof node === 'object') {
+      const entry = node as { properties?: { name: string }[]; attachment?: unknown }
+      if (entry.properties) entry.properties = entry.properties.filter((property) => !property.name.startsWith('precogly-guest:'))
+      delete entry.attachment
+      Object.values(node).forEach(strip)
     }
   }
-  guestSide.attachment.content = Buffer.from(JSON.stringify(guestSide.canvas), 'utf8').toString('base64')
+  strip(copy)
   return copy
 }
 
-describeWithBackend('shared fixture', () => {
-  it('opens the backend export with the right threats, targets and numbers', () => {
-    const fixture = readReferenceFixture()
-    const loaded = deserializeCycloneDxToGuest(JSON.stringify(fixture))
-    expect(loaded.title).toBe('Reference model')
-    expect(loaded.warnings.some((warning) => warning.startsWith('Schema'))).toBe(false)
-    // The fixture's canvas shows two of its elements; the rest travel hidden.
-    expect(loaded.nodes.map((node) => node.id)).toEqual(['z1', 'n1'])
-    // 4 assets, 1 data store, 2 zones, 2 boundaries, 3 flows
-    expect(loaded.hiddenElementCount).toBe(12)
-    expect(loaded.warnings.some((warning) => warning.includes('12 elements of the blueprint are not on the diagram'))).toBe(true)
+describeWithBackend('server export', () => {
+  const source = () => JSON.stringify(readBackendExport())
 
-    expect(loaded.threats.map((threat) => [threat.number, threat.name, threat.level, threat.status])).toEqual([
-      [1, 'SQL injection', 'high', 'accept'],
-      [2, 'Backup theft', 'high', 'open'],
-      [3, 'Boundary crossing', 'low', 'open'],
+  it('opens with its threats, controls and targets', () => {
+    const loaded = deserializeCycloneDxToGuest(source())
+    expect(loaded.title).toBe('Wallet API model')
+    expect(loaded.nodes.map((node) => node.id)).toEqual(['n1', 'note'])
+    expect(loaded.hiddenElementCount).toBe(8)
+    expect(loaded.threats.map((threat) => [threat.number, threat.name, threat.level, threat.status, threat.wholeSystem])).toEqual([
+      [1, 'SQL injection', 'critical', 'mitigate', false],
+      [2, 'Data centre fire', 'low', 'accept', true],
+      [3, 'Spoofed client', '', 'open', false],
     ])
-    expect(loaded.threats[0].targets).toEqual([{ id: 'n1', type: 'component' }])
-    expect(loaded.threats[0].hiddenTargetRefs).toEqual(['flow-2'])
-    expect(loaded.threats[0].category).toBe('tampering')
-    expect(loaded.threats[0].decisionRationale).toBe('Accepted for now')
-    expect(loaded.threats[1]).toMatchObject({ wholeSystem: true, targets: [], hiddenTargetRefs: [] })
-    expect(loaded.threats[2]).toMatchObject({ wholeSystem: false, targets: [], hiddenTargetRefs: ['boundary-1'] })
-    expect(loaded.countermeasures.map((countermeasure) => [countermeasure.number, countermeasure.name, countermeasure.threatIds.length])).toEqual([
-      [1, 'Parameterised queries', 1],
-      [2, 'Security training', 1],
+    expect(loaded.countermeasures.map((control) => [control.name, control.status, control.threatIds.length])).toEqual([
+      ['TLS everywhere', 'implemented', 2],
+      ['Parameterized queries', 'planned', 1],
     ])
-    expect(loaded.countermeasures[0].targets).toEqual([{ id: 'n1', type: 'component' }])
-    expect(loaded.countermeasures[0].hiddenTargetRefs).toEqual(['flow-2'])
-    expect(loaded.countermeasures[1]).toMatchObject({ controlFunction: [], controlNature: '' })
-    expect(loaded.documentState).toMatchObject({ serialNumber: fixture.serialNumber, version: 1, nextThreatNumber: 4, nextCountermeasureNumber: 3 })
-    expect(loaded.systemContext.systemInfo.criticality).toBe('medium')
-    expect(loaded.systemContext.dataAssets[0]).toMatchObject({ name: 'Card records', classification: 'confidential', confidentiality: 'high', availability: 'low', complianceTags: ['PCI DSS'] })
-    expect(loaded.systemContext.assumptions[0]).toMatchObject({ description: 'TLS everywhere', validity: 'verified', topic: 'security' })
-    expect(loaded.systemContext.outOfScopeItems).toEqual([{ id: expect.any(String), name: 'Mainframe', reason: 'Separate model' }])
+    expect(loaded.systemContext.dataAssets[0]).toMatchObject({ name: 'Balances', classification: 'confidential', complianceTags: ['GDPR'] })
   })
 
-  it('writes the fixture back as it came, with everything it does not model as passthrough', () => {
-    const fixture = readReferenceFixture()
-    const loaded = deserializeCycloneDxToGuest(JSON.stringify(fixture))
-    const result = buildGuestDocument({
-      title: loaded.title,
-      nodes: loaded.nodes,
-      edges: loaded.edges,
-      threats: loaded.threats,
-      countermeasures: loaded.countermeasures,
-      systemContext: loaded.systemContext,
-      notationStyle: loaded.notationStyle,
-      documentState: loaded.documentState,
-    })
-    assertValidTmBom(result.document, 'fixture re-export')
+  it('saves back as it came, with everything the guest editor only keeps', () => {
+    const loaded = deserializeCycloneDxToGuest(source())
+    const result = reopen(loaded)
+    assertValidTmBom(result.document, 'server export re-save')
     expect(result.warnings).toEqual([])
     expect(result.version).toBe(1)
-    const document = result.document
+    expect(comparable(result.document)).toEqual(comparable(readBackendExport()))
+  })
 
-    // Passthrough: risks, business objectives, standards, use cases, the review block, actors, relationships
-    expect(document.risks).toEqual(fixture.risks)
-    expect(document.definitions).toEqual(fixture.definitions)
-    const fixtureBlueprint = (fixture.blueprints as Record<string, unknown>[])[0]
-    const blueprint = document.blueprints![0]
-    expect(blueprint.metadata).toEqual(fixtureBlueprint.metadata)
-    expect(blueprint.actors).toEqual(fixtureBlueprint.actors)
-    expect(blueprint.relationships).toEqual(fixtureBlueprint.relationships)
-    expect(document.threats?.methodologies).toEqual((fixture.threats as Record<string, unknown>).methodologies)
-    expect(document.threats?.scenarios?.[1].likelihood).toEqual(((fixture.threats as Record<string, unknown>).scenarios as Record<string, unknown>[])[1].likelihood)
-    expect(document.threats?.scenarios?.[1].impact).toEqual(((fixture.threats as Record<string, unknown>).scenarios as Record<string, unknown>[])[1].impact)
-    expect(blueprint.assumptions?.[0]).toMatchObject({ owner: 'party-user-1', relatedAssets: ['asset-2'], validationMethod: 'Config review' })
-    expect(document.metadata?.component).toEqual((fixture.metadata as Record<string, unknown>).component)
-    expect(document.properties).toEqual(fixture.properties)
-
-    // The whole document, canonicalised as the backend compares two exports.
-    expect(canonicalLines(withCanvasKeysOf(document, fixture) as unknown as Record<string, unknown>)).toEqual(canonicalLines(fixture))
+  it('writes a changed severity and status, and drops the likelihood that no longer fits', () => {
+    const loaded = deserializeCycloneDxToGuest(source())
+    const result = reopen(loaded, {
+      threats: loaded.threats.map((threat) => (threat.number === 1 ? { ...threat, level: 'low' as const } : threat)),
+      countermeasures: loaded.countermeasures.map((control) => ({ ...control, status: 'rejected' as const })),
+    })
+    assertValidTmBom(result.document, 'edited server export')
+    expect(result.version).toBe(2)
+    const reopened = deserializeCycloneDxToGuest(result.json)
+    expect(reopened.threats[0].level).toBe('low')
+    expect(reopened.countermeasures.map((control) => control.status)).toEqual(['rejected', 'rejected'])
+    expect(result.document.threats?.threatScenarios?.[0].likelihood).toBeUndefined()
   })
 })
 
@@ -538,18 +510,25 @@ describeWithBackend('shared fixture', () => {
 // ---------------------------------------------------------------------------
 
 describeWithBackend('numbers', () => {
+  function scenario(refId: string, name: string, number: number | null) {
+    return {
+      refId,
+      name,
+      threats: ['threat-custom-1'],
+      affects: ['a1'],
+      properties: number === null ? [] : [{ name: 'precogly:number', value: String(number) }],
+    }
+  }
+
   function documentWithThreat(number: number, nextNumber?: number) {
     return {
       specFormat: 'CycloneDX',
       specVersion: '2.0',
       serialNumber: 'urn:uuid:11111111-2222-4333-8444-555555555555',
       version: 3,
-      metadata: { component: { type: 'application', 'bom-ref': 'sys', name: 'X' } },
-      blueprints: [{ 'bom-ref': 'bp', name: 'X', modelTypes: ['data-flow'], assets: [{ 'bom-ref': 'a1', name: 'Web', type: 'process' }] }],
-      threats: {
-        threats: [{ 'bom-ref': 'threat-custom-1', name: 'Seven' }],
-        scenarios: [{ 'bom-ref': 's1', name: 'Seven', threats: ['threat-custom-1'], affectedAssets: ['a1'], riskScore: { level: 'low' }, properties: [{ name: 'precogly:number', value: String(number) }] }],
-      },
+      definitions: { components: [{ type: 'application', refId: 'sys', name: 'X' }] },
+      blueprints: [{ refId: 'bp', name: 'X', modelTypes: ['data-flow'], assets: [{ refId: 'a1', name: 'Web', type: 'process' }] }],
+      threats: { threats: [{ refId: 'threat-custom-1', name: 'Seven' }], threatScenarios: [scenario('s1', 'Seven', number)] },
       ...(nextNumber !== undefined ? { properties: [{ name: 'precogly:next-threat-number', value: String(nextNumber) }] } : {}),
     }
   }
@@ -560,8 +539,8 @@ describeWithBackend('numbers', () => {
     expect(loaded.documentState.nextThreatNumber).toBe(8)
     expect(loaded.documentState.version).toBe(3)
     const result = buildGuestDocument({ title: loaded.title, nodes: loaded.nodes, edges: loaded.edges, threats: loaded.threats, countermeasures: [], systemContext: loaded.systemContext, documentState: loaded.documentState })
-    expect(result.document.threats?.scenarios?.[0].properties?.[0]).toEqual({ name: 'precogly:number', value: '7' })
-    expect(result.document.properties?.[0]).toEqual({ name: 'precogly:next-threat-number', value: '8' })
+    expect(result.document.threats?.threatScenarios?.[0].properties?.[0]).toEqual({ name: 'precogly:number', value: '7' })
+    expect(result.document.properties).toContainEqual({ name: 'precogly:next-threat-number', value: '8' })
   })
 
   it('takes the file counter when it is past the highest number', () => {
@@ -576,7 +555,7 @@ describeWithBackend('numbers', () => {
     // Delete the highest threat (T3) and save.
     const remaining = loaded.threats.filter((threat) => threat.number !== 3)
     const second = exportDocument({ ...model, nodes: loaded.nodes, edges: loaded.edges, threats: remaining, countermeasures: loaded.countermeasures.map((countermeasure) => ({ ...countermeasure, threatIds: countermeasure.threatIds.filter((id) => id !== loaded.threats[2].id) })).filter((countermeasure) => countermeasure.threatIds.length > 0), systemContext: loaded.systemContext, documentState: loaded.documentState })
-    expect(second.document.properties?.[0]).toEqual({ name: 'precogly:next-threat-number', value: '4' })
+    expect(second.document.properties).toContainEqual({ name: 'precogly:next-threat-number', value: '4' })
     const reopened = deserializeCycloneDxToGuest(second.json)
     expect(Math.max(...reopened.threats.map((threat) => threat.number))).toBe(2)
     expect(reopened.documentState.nextThreatNumber).toBe(4)
@@ -584,10 +563,7 @@ describeWithBackend('numbers', () => {
 
   it('renumbers a duplicate with a warning and numbers unnumbered scenarios in document order', () => {
     const base = documentWithThreat(2)
-    base.threats.scenarios.push(
-      { 'bom-ref': 's2', name: 'Dup', threats: ['threat-custom-1'], affectedAssets: ['a1'], riskScore: { level: 'low' }, properties: [{ name: 'precogly:number', value: '2' }] },
-      { 'bom-ref': 's3', name: 'None', threats: ['threat-custom-1'], affectedAssets: ['a1'], riskScore: { level: 'low' }, properties: [] },
-    )
+    base.threats.threatScenarios.push(scenario('s2', 'Dup', 2), scenario('s3', 'None', null))
     const loaded = deserializeCycloneDxToGuest(JSON.stringify(base))
     expect(loaded.threats.map((threat) => threat.number)).toEqual([2, 3, 4])
     expect(loaded.warnings.some((warning) => warning.includes('number 2 is taken'))).toBe(true)
@@ -601,20 +577,20 @@ describeWithBackend('numbers', () => {
 
 describeWithBackend('extra blueprints', () => {
   it('edits the first blueprint and writes the others back unchanged', () => {
-    const second = { 'bom-ref': 'bp-2', name: 'Plant network view', modelTypes: ['network'], assets: [{ 'bom-ref': 'plc', name: 'PLC', type: 'device' }] }
+    const second = { refId: 'bp-2', name: 'Plant network view', modelTypes: ['network'], assets: [{ refId: 'plc', name: 'PLC', type: 'device' }] }
     const base = {
       specFormat: 'CycloneDX',
       specVersion: '2.0',
       serialNumber: 'urn:uuid:11111111-2222-4333-8444-555555555555',
       version: 1,
-      metadata: { component: { type: 'application', 'bom-ref': 'sys', name: 'X' } },
+      definitions: { components: [{ type: 'application', refId: 'sys', name: 'X' }] },
       blueprints: [
-        { 'bom-ref': 'bp-1', name: 'Main', modelTypes: ['data-flow'], assets: [{ 'bom-ref': 'a1', name: 'Web', type: 'process' }] },
+        { refId: 'bp-1', name: 'Main', modelTypes: ['data-flow'], assets: [{ refId: 'a1', name: 'Web', type: 'process' }] },
         second,
       ],
       threats: {
-        threats: [{ 'bom-ref': 'threat-custom-1', name: 'Command injection' }],
-        scenarios: [{ 'bom-ref': 's1', name: 'Command injection', threats: ['threat-custom-1'], affectedAssets: ['a1', 'plc'], riskScore: { level: 'high' } }],
+        threats: [{ refId: 'threat-custom-1', name: 'Command injection' }],
+        threatScenarios: [{ refId: 's1', name: 'Command injection', threats: ['threat-custom-1'], affects: ['a1', 'plc'] }],
       },
     }
     const loaded = deserializeCycloneDxToGuest(JSON.stringify(base))
@@ -627,7 +603,7 @@ describeWithBackend('extra blueprints', () => {
     assertValidTmBom(result.document, 'two blueprints')
     expect(result.document.blueprints).toHaveLength(2)
     expect(result.document.blueprints![1]).toEqual(second)
-    expect(result.document.threats?.scenarios?.[0].affectedAssets).toEqual(['a1', 'plc'])
+    expect(result.document.threats?.threatScenarios?.[0].affects).toEqual(['a1', 'plc'])
   })
 })
 
@@ -663,13 +639,6 @@ describeWithBackend('deletion rule', () => {
     expect(result.countermeasures).toEqual([{ ...shared, threatIds: [other.id] }])
   })
 
-  it('derives the threat status from the linked controls as the backend does', () => {
-    const threat = makeThreat({ name: 'T', wholeSystem: true })
-    expect(deriveThreatStatus(threat, [])).toBe('exposed')
-    expect(deriveThreatStatus(threat, [makeCountermeasure({ name: 'new', threatIds: [threat.id] })])).toBe('addressable')
-    expect(deriveThreatStatus(threat, [makeCountermeasure({ name: 'done', threatIds: [threat.id], passthrough: { status: 'implemented' } })])).toBe('mitigated')
-    expect(deriveThreatStatus(threat, [makeCountermeasure({ name: 'gap', threatIds: [threat.id], passthrough: { status: { name: 'gap' } } })])).toBe('exposed')
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -686,19 +655,19 @@ describeWithBackend('lenient import', () => {
       blueprints: [{
         name: 'Other tool',
         modelTypes: ['data-flow'],
-        zones: [{ 'bom-ref': 'z1', name: 'Inside', type: { name: 'Blast radius' } }],
+        zones: [{ refId: 'z1', name: 'Inside', type: { name: 'Blast radius' } }],
         assets: [
-          { 'bom-ref': 'a1', name: 'Web', type: 'process', zone: 'z1' },
-          { 'bom-ref': 'a2', name: 'User', type: 'actor' },
+          { refId: 'a1', name: 'Web', type: 'process', zone: 'z1' },
+          { refId: 'a2', name: 'User', type: 'actor' },
         ],
-        dataStores: [{ 'bom-ref': 'd1', name: 'Store', type: 'relational', zone: 'z1' }],
-        flows: [{ 'bom-ref': 'f1', name: 'Browse', type: 'data', source: 'a2', destination: 'a1', authentication: ['none', 'basic'] }],
+        dataStores: [{ refId: 'd1', name: 'Store', type: 'relational', zone: 'z1' }],
+        flows: [{ refId: 'f1', name: 'Browse', type: 'data', source: 'a2', destination: 'a1', authentication: ['none', 'basic'] }],
       }],
       threats: {
-        threats: [{ 'bom-ref': 't1', name: 'Spoof', categories: [{ taxonomy: 'STRIDE', category: 'spoofing' }] }],
-        scenarios: [{ 'bom-ref': 's1', name: 'Spoof', threats: ['t1'], affectedAssets: ['a2', 'nowhere'], riskScore: { level: 'medium' } }],
+        threats: [{ refId: 't1', name: 'Spoof', categories: [{ taxonomy: 'STRIDE', category: 'spoofing' }] }],
+        threatScenarios: [{ refId: 's1', name: 'Spoof', threats: ['t1'], affects: ['a2', 'nowhere'] }],
       },
-      controls: [{ 'bom-ref': 'c1', name: 'MFA', category: 'preventive', status: 'implemented' }],
+      controls: [{ refId: 'c1', name: 'MFA', category: 'preventive', status: 'implemented' }],
     }
     const loaded = deserializeCycloneDxToGuest(JSON.stringify(document))
     expect(loaded.nodes.map((node) => node.type)).toEqual(['trustZone', 'process', 'humanActor', 'datastore'])
@@ -707,7 +676,6 @@ describeWithBackend('lenient import', () => {
     expect(loaded.edges).toHaveLength(1)
     expect(loaded.edges[0].data?.authentication).toEqual([])
     expect(loaded.threats[0]).toMatchObject({ number: 1, category: 'spoofing', targets: [{ id: loaded.nodes[2].id, type: 'component' }], hiddenTargetRefs: ['nowhere'] })
-    // The fallback from threat.mitigations applies when precogly:mitigates is absent: none here.
     expect(loaded.countermeasures[0]).toMatchObject({ number: 1, threatIds: [], controlFunction: ['preventive'], controlNature: '' })
     expect(loaded.warnings).toEqual(expect.arrayContaining([
       expect.stringContaining("Zone 'Inside': type 'Blast radius' is not a CycloneDX value"),
@@ -718,8 +686,8 @@ describeWithBackend('lenient import', () => {
     const result = buildGuestDocument({ title: loaded.title, nodes: loaded.nodes, edges: loaded.edges, threats: loaded.threats, countermeasures: loaded.countermeasures, systemContext: loaded.systemContext, documentState: loaded.documentState })
     expect(result.document.blueprints![0].zones![0].type).toEqual({ name: 'Blast radius' })
     // The ref that pointed at nothing is repaired on export, with a warning.
-    expect(result.document.threats?.scenarios?.[0].affectedAssets).toEqual(['a2'])
-    expect(result.warnings.some((warning) => warning.includes('affectedAssets'))).toBe(true)
+    expect(result.document.threats?.threatScenarios?.[0].affects).toEqual(['a2'])
+    expect(result.warnings.some((warning) => warning.includes('affects'))).toBe(true)
     expect(result.document.controls?.[0].status).toBe('implemented')
     assertValidTmBom(result.document, 'third-party round trip')
   })
@@ -764,8 +732,8 @@ describeWithBackend('error handling', () => {
   })
 
   it('canonical() tokenises refs in document order', () => {
-    const left = canonical({ blueprints: [{ 'bom-ref': 'a', zones: [{ 'bom-ref': 'z', parent: 'a' }] }] })
-    const right = canonical({ blueprints: [{ 'bom-ref': 'x', zones: [{ 'bom-ref': 'y', parent: 'x' }] }] })
+    const left = canonical({ blueprints: [{ refId: 'a', zones: [{ refId: 'z', parent: 'a' }] }] })
+    const right = canonical({ blueprints: [{ refId: 'x', zones: [{ refId: 'y', parent: 'x' }] }] })
     expect(left).toEqual(right)
   })
 })
@@ -819,5 +787,65 @@ describeWithBackend('files from the earlier guest editor', () => {
     expect(reopened.systemContext.session.facilitator).toBe('Alice')
     expect(reopened.systemContext.dataAssets[0].confidentiality).toBe('high')
     expect(reopened.nodes.find((node) => node.id === 'process-web')?.position).toEqual({ x: 80, y: 100 })
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 10. Files of Precogly 0.5
+// ---------------------------------------------------------------------------
+
+describeWithBackend('files of Precogly 0.5', () => {
+  const read = (name: string) => readFileSync(resolve(__dirname, 'fixtures', name), 'utf8')
+
+  function saveAndReopen(json: string) {
+    const loaded = deserializeCycloneDxToGuest(json)
+    const saved = buildGuestDocument(loaded)
+    assertValidTmBom(saved.document, 're-save of a 0.5 file')
+    expect(saved.json).not.toContain('"bom-ref"')
+    expect(saved.version).toBe(loaded.documentState.version + 1)
+    const reopened = deserializeCycloneDxToGuest(saved.json)
+    expect(reopened.warnings).not.toContain(OLDER_DRAFT_WARNING)
+    const content = (model: typeof loaded) => ({
+      threats: model.threats.map((threat) => [threat.number, threat.name, threat.description, threat.level, threat.status, threat.category, threat.decisionRationale, threat.targets, threat.hiddenTargetRefs, threat.wholeSystem]),
+      controls: model.countermeasures.map((control) => [control.number, control.name, control.description, control.status, control.controlFunction, control.controlNature, control.targets, control.hiddenTargetRefs, control.threatIds.length]),
+      nodes: model.nodes.map((node) => [node.id, node.data.label, node.position, node.parentId]),
+      edges: model.edges.map((edge) => [edge.id, edge.data?.label]),
+      session: model.systemContext.session,
+      systemInfo: model.systemContext.systemInfo,
+      dataAssets: model.systemContext.dataAssets.map((asset) => [asset.name, asset.classification, asset.complianceTags]),
+      assumptions: model.systemContext.assumptions.map((assumption) => [assumption.description, assumption.validity]),
+      outOfScope: model.systemContext.outOfScopeItems.map((item) => [item.name, item.reason]),
+    })
+    expect(content(reopened)).toEqual(content(loaded))
+    return { loaded, saved: saved.document }
+  }
+
+  it('opens a guest editor file with nothing lost', () => {
+    const { loaded } = saveAndReopen(read('v05-guest-export.cdx.json'))
+    expect(loaded.warnings).toEqual([OLDER_DRAFT_WARNING])
+    expect(loaded.threats.map((threat) => threat.level)).toEqual(['high', 'medium', 'negligible', 'low'])
+    expect(loaded.countermeasures.map((control) => [control.number, control.status, control.threatIds.length])).toEqual([
+      [1, 'recommended', 1],
+      [2, 'recommended', 2],
+    ])
+    expect(loaded.countermeasures[1].controlFunction).toEqual(['preventive', 'detective'])
+    expect(loaded.systemContext.session.participants).toEqual(['Alice', 'Bob'])
+  })
+
+  it('opens a server export with nothing lost', () => {
+    const source = JSON.parse(read('v05-backend-export.cdx.json'))
+    const { loaded, saved } = saveAndReopen(JSON.stringify(source))
+    expect(loaded.threats.map((threat) => [threat.name, threat.level, threat.status])).toEqual([
+      ['SQL injection', 'high', 'accept'],
+      ['Backup theft', 'medium', 'open'],
+      ['Boundary crossing', 'low', 'open'],
+    ])
+    expect(loaded.countermeasures.map((control) => [control.name, control.status])).toEqual([
+      ['Parameterised queries', 'planned'],
+      ['Security training', 'proposed'],
+    ])
+    expect(saved.controls?.[0]).toMatchObject({ effectiveness: { percentage: 0.6 }, owner: { ref: 'party-user-1' }, satisfies: source.controls[0].satisfies })
+    const risks = saved.risks as { risks: { name: string; responses: unknown[] }[] }
+    expect(risks.risks.map((risk) => [risk.name, risk.responses.length])).toEqual([['Customer data exposure', 1]])
   })
 })

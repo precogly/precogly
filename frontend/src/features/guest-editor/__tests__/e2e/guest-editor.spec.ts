@@ -57,7 +57,7 @@ test.describe('guest editor file', () => {
     await page.getByTestId('guest-whole-system').click()
     await expect(page.locator('text=No backup tested')).toBeVisible({ timeout: 5_000 })
 
-    // A countermeasure linked to two threats
+    // A control linked to two threats
     await page.locator('text=Web Server').first().click()
     await page.locator('text=SQL Injection').click()
     await expect(page.locator('text=Input Validation')).toBeVisible({ timeout: 5_000 })
@@ -109,23 +109,22 @@ test.describe('import error handling', () => {
 })
 
 // ---------------------------------------------------------------------------
-// 3. A backend export: the shared reference fixture opens on its canvas, with
-//    the elements it does not show reported on screen and kept for the file
+// 3. A server export: it opens on its canvas, with the elements it does not
+//    show reported on screen and kept for the file
 // ---------------------------------------------------------------------------
 
-test.describe('backend export import', () => {
-  test('opens the shared fixture and lists what is not on the diagram', async ({ page }) => {
+test.describe('server export import', () => {
+  test('opens a server export and lists what is not on the diagram', async ({ page }) => {
     await stubFileSystemAccess(page)
     await page.goto(GUEST_URL)
     await expect(page.locator('text=Components')).toBeVisible({ timeout: 10_000 })
 
     await openFixture(page, 'backend-export.cdx.json')
 
-    await expect(page.locator('.react-flow__node:has-text("API")').first()).toBeVisible({ timeout: 5_000 })
-    await expect(page.locator('.react-flow__node:has-text("DMZ")').first()).toBeVisible({ timeout: 5_000 })
+    await expect(page.locator('.react-flow__node:has-text("API server")').first()).toBeVisible({ timeout: 5_000 })
 
-    // Warnings are on screen, not in the console (plan 11.9)
-    await expect(page.getByTestId('guest-hidden-notice')).toContainText('12 elements of the blueprint are not on the diagram')
+    // Warnings are on screen, not in the console
+    await expect(page.getByTestId('guest-hidden-notice')).toContainText('8 elements of the blueprint are not on the diagram')
     await expect(page.getByTestId('guest-import-warnings')).toContainText('Some of this file could not be read as it was')
     await page.getByRole('button', { name: 'Dismiss file warnings' }).click()
     await expect(page.getByTestId('guest-import-warnings')).toHaveCount(0)
@@ -134,10 +133,9 @@ test.describe('backend export import', () => {
     await expect(page.getByTestId('guest-all-threats')).toBeVisible({ timeout: 10_000 })
     await expect(page.getByTestId('guest-threat-row')).toHaveCount(3)
 
-    await page.locator('text=API').first().click()
-    await expect(page.locator('text=SQL injection')).toBeVisible({ timeout: 5_000 })
-    await expect(page.locator('text=also targets 1 element not on the diagram')).toBeVisible()
-    await page.locator('text=SQL injection').click()
-    await expect(page.locator('text=Parameterised queries')).toBeVisible({ timeout: 5_000 })
+    const sqlInjection = page.getByTestId('guest-threat-row').filter({ hasText: 'SQL injection' })
+    await expect(sqlInjection).toContainText('also targets 2 elements not on the diagram')
+    await sqlInjection.click()
+    await expect(page.locator('text=Parameterized queries')).toBeVisible({ timeout: 5_000 })
   })
 })

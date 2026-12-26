@@ -78,7 +78,7 @@ ssh -i ~/Downloads/your-key.pem ubuntu@<your-elastic-ip>
 ## 5. Clone the repo
 
 ```bash
-git clone https://github.com/precogly/precogly.git
+git clone --branch v0.6.0 https://github.com/precogly/precogly.git
 cd precogly
 ```
 
@@ -122,11 +122,6 @@ precogly.example.com {
         }
     }
     handle /admin/* {
-        reverse_proxy backend:8000 {
-            header_up Host {host}
-        }
-    }
-    handle /media/* {
         reverse_proxy backend:8000 {
             header_up Host {host}
         }
@@ -190,8 +185,14 @@ services:
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      AI_SECRET_KEY: ${AI_SECRET_KEY:-}
+      SETUP_ORGANIZATION_NAME: ${SETUP_ORGANIZATION_NAME:-}
+      SETUP_ADMIN_EMAIL: ${SETUP_ADMIN_EMAIL:-}
       MCP_RESOURCE_URL: ${MCP_RESOURCE_URL}
       MCP_ISSUER_URL: ${MCP_ISSUER_URL}
+    volumes:
+      # Reference images uploaded to threat models
+      - media_data:/app/backend/media
     depends_on:
       db:
         condition: service_healthy
@@ -221,6 +222,7 @@ services:
 
 volumes:
   postgres_data:
+  media_data:
   caddy_data:
 EOF
 ```
@@ -243,33 +245,32 @@ EOF
 docker compose -f docker-compose.workshop.yml up --build -d
 ```
 
-Wait for all containers to start, then seed the database:
+Wait for all containers to start. Migrations run by themselves.
+
+## 11. Create the organization
+
+The backend prints a setup link in its log at every start until the organization exists. It works for 24 hours.
 
 ```bash
-docker compose -f docker-compose.workshop.yml exec backend python manage.py seed
+docker compose -f docker-compose.workshop.yml logs backend
+# or print a new link
+docker compose -f docker-compose.workshop.yml exec backend python manage.py admin_link
 ```
 
-Seed installs the demo accounts, the three demo packs (STRIDE, "Demo: OWASP ASVS subset" and "Demo: AWS") and two sample threat models. It does not install the full packs. The production image does not run seed on its own, so a fresh install has no packs until you run it or import packs on the Libraries page.
+Open the link, name the organization and create your account. You are the first Admin. Do not run `seed` on a public server: it creates accounts with a known password.
 
-The full packs come from the **Libraries** page. It reads the library-packs catalog, and each pack imports in one click together with its dependencies. See [Pack catalog](#pack-catalog) below.
+The same command later prints a password reset link for an Admin who is locked out. Add `--email` to choose which one.
 
-## 11. Verify
-
-Open `https://precogly.example.com` in a browser and log in:
-
-| Email | Password |
-| --- | --- |
-| `admin@precogly.dev` | `admin123` |
+The full packs come from the **Libraries** page. Import them, then set them on your portfolio items. See [Library Packs](../concepts/library-packs.md) and [Pack catalog](#pack-catalog).
 
 ## Pack catalog
 
 The Libraries page lists packs from the [library-packs](https://github.com/precogly/library-packs) catalog.
 
 - **Network.** The backend server needs outbound HTTPS to github.com and GitHub's release download hosts. Without it the page shows "The pack library could not be reached. Bundled and imported packs are shown."
-- **Default.** `PACK_CATALOG_URL` defaults to `https://github.com/precogly/library-packs/releases/latest/download/catalog.json`. That follows the latest library-packs release, so a pack merged there reaches your install within about 10 minutes.
+- **Default.** `PACK_CATALOG_URL` defaults to `https://github.com/precogly/library-packs/releases/download/catalog-v0.6/catalog.json`, the catalog for v0.6. A pack published there reaches your install within about 10 minutes.
 - **Freeze to one release.** Set `PACK_CATALOG_URL` to `https://github.com/precogly/library-packs/releases/download/<tag>/catalog.json`, using a release tag such as `v2026.11.26.1`.
 - **Turn it off.** Set `PACK_CATALOG_URL` to an empty value. No notice is shown, and only bundled and already imported packs are listed. Only `http://` and `https://` addresses are accepted. With any other address, such as `file://`, the backend does not start, and the error `precogly.E002` names the address.
-- **Update available.** An imported pack shows "Update available" when the catalog's version differs from the installed one. It means the versions differ, not that the library's version is newer. If you pin an older release, you see it too.
 - **Offline sites.** On another machine, download a release's `catalog.json` and every `.tar.gz` archive from [github.com/precogly/library-packs/releases](https://github.com/precogly/library-packs/releases). Put them in one folder on an internal web server and set `PACK_CATALOG_URL` to that `catalog.json`.
 - **Worker timeout.** The production image runs gunicorn with its default 30 second worker timeout. A large import with many dependencies on a slow server could hit it. Raise it with gunicorn's `--timeout` option.
 
@@ -282,7 +283,7 @@ The workshop compose file above does not pass `PACK_CATALOG_URL` to the backend,
 1. Go to **Settings > Connectors > Add custom connector**.
 2. Name: `Precogly`, URL: `https://precogly.example.com/mcp`.
 3. Keep the detected defaults (Sign in now, Register automatically).
-4. Authorize with `admin@precogly.dev` / `admin123`.
+4. Sign in with your Precogly account and approve access.
 
 ### Claude Code
 
@@ -313,13 +314,16 @@ Any client that supports the MCP remote transport can connect to `https://precog
 
 ## Updating
 
-After pushing changes to the repo, SSH in and pull:
+SSH in, move to the new release and rebuild:
 
 ```bash
 cd ~/precogly
-git pull
+git fetch --tags
+git checkout <release-tag>
 docker compose -f docker-compose.workshop.yml up --build -d
 ```
+
+Upgrading from v0.5 needs an empty database. Read [Upgrading to v0.6.0](../getting-started/upgrading.md) first.
 
 ## Stopping and cost management
 

@@ -164,7 +164,7 @@ export function OutOfScopeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Out of scope</DialogTitle>
           <DialogDescription>

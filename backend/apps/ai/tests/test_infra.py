@@ -24,6 +24,7 @@ from apps.ai.providers.base import (
 )
 from apps.ai.providers.openai_compat import OpenAICompatProvider
 from apps.ai.providers.registry import PROVIDER_TYPES, build_provider
+from apps.organizations.testing import make_organization
 
 CONFIG = ResolvedConfig(
     provider_type="openai_compat",
@@ -359,9 +360,8 @@ class ResolverOrgConfigTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         from apps.ai.models import AIProviderConfig
-        from apps.organizations.models import Organization
 
-        cls.org = Organization.objects.create(name="Acme")
+        cls.org = make_organization("Acme")
         cls.config = AIProviderConfig.objects.create(
             organization=cls.org,
             name="Acme local model",

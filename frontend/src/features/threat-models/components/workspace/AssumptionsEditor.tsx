@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { MultiSelectCombobox } from '@/components/ui/multi-select-combobox'
+import { OwnerField } from '@/components/shared/OwnerField'
 import {
   Select,
   SelectContent,
@@ -55,9 +56,12 @@ interface AssumptionsEditorProps {
   threatModelId: string
   /** The blueprint new assumptions go to and whose rows are listed; null lists every blueprint. */
   blueprintId: number | null
+  /** Who can be picked as an owner. */
+  portfolioItemId: number
+  canEdit: boolean
 }
 
-export function AssumptionsEditor({ threatModelId, blueprintId }: AssumptionsEditorProps) {
+export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId, canEdit }: AssumptionsEditorProps) {
   const { data: assumptions = [], isLoading } = useAssumptions(threatModelId, blueprintId ?? undefined)
   const { data: components = [] } = useAnalysisComponents(threatModelId)
   const createMutation = useCreateAssumption(threatModelId)
@@ -108,12 +112,27 @@ export function AssumptionsEditor({ threatModelId, blueprintId }: AssumptionsEdi
         <div className="border rounded-md p-4 bg-muted/30 text-sm text-muted-foreground">
           No assumptions yet. An assumption is something the model takes as true until it is checked.
         </div>
+      ) : !canEdit ? (
+        <ul className="space-y-2">
+          {assumptions.map((assumption) => (
+            <li key={assumption.id} className="border rounded-lg p-3 text-sm">
+              {assumption.description}
+              <span className="block text-xs text-muted-foreground">
+                {ASSUMPTION_VALIDITY.find((option) => option.value === assumption.validity)?.label}
+                {assumption.ownerName || assumption.ownerEmail
+                  ? ` · ${assumption.ownerName || assumption.ownerEmail}`
+                  : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
       ) : (
         <div className="space-y-2 max-h-[320px] overflow-y-auto pr-1">
           {assumptions.map((assumption) => (
             <AssumptionRow
               key={assumption.id}
               assumption={assumption}
+              portfolioItemId={portfolioItemId}
               components={components.filter((component) => component.blueprint === assumption.blueprint)}
               onUpdate={(data) => handleUpdate(assumption.id, data)}
               onDelete={() => handleDelete(assumption.id)}
@@ -123,7 +142,7 @@ export function AssumptionsEditor({ threatModelId, blueprintId }: AssumptionsEdi
         </div>
       )}
 
-      {isAdding ? (
+      {!canEdit ? null : isAdding ? (
         <div className="border rounded-md p-3 space-y-2 bg-muted/50">
           <Label htmlFor="new-assumption" className="text-xs">
             New assumption
@@ -177,15 +196,16 @@ export function AssumptionsEditor({ threatModelId, blueprintId }: AssumptionsEdi
 
 interface AssumptionRowProps {
   assumption: Assumption
+  portfolioItemId: number
   components: OrgsystemComponent[]
   onUpdate: (data: UpdateAssumptionInput) => void
   onDelete: () => void
   isDeleting: boolean
 }
 
-type AssumptionTextField = 'description' | 'impact' | 'ownerName' | 'validationMethod'
+type AssumptionTextField = 'description' | 'impact' | 'validationMethod'
 
-function AssumptionRow({ assumption, components, onUpdate, onDelete, isDeleting }: AssumptionRowProps) {
+function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDelete, isDeleting }: AssumptionRowProps) {
   const [moreOpen, setMoreOpen] = useState(false)
   // A field's draft exists only while it is being edited; the row shows the
   // saved value otherwise, so a save elsewhere never overwrites typing here.
@@ -203,11 +223,9 @@ function AssumptionRow({ assumption, components, onUpdate, onDelete, isDeleting 
 
   const description = fieldValue('description')
   const impact = fieldValue('impact')
-  const ownerName = fieldValue('ownerName')
   const validationMethod = fieldValue('validationMethod')
   const setDescription = (value: string) => setFieldDraft('description', value)
   const setImpact = (value: string) => setFieldDraft('impact', value)
-  const setOwnerName = (value: string) => setFieldDraft('ownerName', value)
   const setValidationMethod = (value: string) => setFieldDraft('validationMethod', value)
 
   const componentOptions = useMemo(
@@ -297,12 +315,10 @@ function AssumptionRow({ assumption, components, onUpdate, onDelete, isDeleting 
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Owner</Label>
-            <Input
-              className="h-8 text-xs"
-              value={ownerName}
-              onChange={(event) => setOwnerName(event.target.value)}
-              onBlur={() => saveText('ownerName', ownerName)}
-              placeholder="Who owns this assumption"
+            <OwnerField
+              portfolioItemId={portfolioItemId}
+              value={assumption}
+              onChange={onUpdate}
             />
           </div>
           <div className="space-y-1 col-span-2">

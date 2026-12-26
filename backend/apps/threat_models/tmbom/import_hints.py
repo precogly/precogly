@@ -18,10 +18,6 @@ STANDARD_REQUIREMENTS = "definitions.standards[].requirements"
 
 DATE_HINT = "Write the date as YYYY-MM-DD, for example 2026-12-31."
 DATE_TIME_HINT = "Write an ISO 8601 date-time, for example 2026-12-31T00:00:00Z."
-OWNER_HINT = (
-    "Invite the person to the organization with that email address, then assign "
-    "them in Precogly; the next import of the file matches them."
-)
 
 _REQUIRED = re.compile(r"^'(?P<name>[^']+)' is a required property$")
 _UNEXPECTED = re.compile(
@@ -33,7 +29,7 @@ _DATE_FORMAT = re.compile(r"is not a '(?P<format>date|date-time)'$")
 # Required fields whose bare name does not tell a newcomer what to write.
 _REQUIRED_EXAMPLES = {
     "modelTypes": 'Add "modelTypes" listing the kinds of model the blueprint holds, for example ["data-flow"].',
-    "bom-ref": 'Add a "bom-ref" that is unique in the document, so other elements can point at this one.',
+    "refId": 'Add a "refId" that is unique in the document, so other elements can point at this one.',
     "specVersion": 'Add "specVersion": "2.0".',
     "specFormat": 'Add "specFormat": "CycloneDX".',
 }
@@ -71,7 +67,7 @@ def schema_hint(error: SchemaError) -> str | None:
     ):
         return (
             "satisfies lists references: define each requirement under "
-            f"{STANDARD_REQUIREMENTS} with a bom-ref and put that bom-ref here."
+            f"{STANDARD_REQUIREMENTS} with a refId and put that refId here."
         )
 
     date_format = _DATE_FORMAT.search(message)
@@ -102,13 +98,14 @@ def custom_properties_warning(document: dict, limit: int = 8) -> str | None:
     say), so a value the team relies on would otherwise disappear from view
     without a word. Most are written back on export (``passthrough.keep_unknown``),
     but not those on objects rebuilt from Precogly's own fields, such as the
-    metadata component, the scope, threat actors and visualizations.
+    scope, threat actors and visualizations.
     """
     counts: Counter = Counter()
 
     def visit(node) -> None:
         if isinstance(node, dict):
-            for item in node.get("properties") or []:
+            properties = node.get("properties")
+            for item in properties if isinstance(properties, list) else []:
                 if isinstance(item, dict):
                     name = item.get("name")
                     if isinstance(name, str) and not _is_precogly_property(name):
@@ -128,7 +125,6 @@ def custom_properties_warning(document: dict, limit: int = 8) -> str | None:
         f"Custom properties Precogly does not read: {listed}{more}. "
         "Most are written back on export, but not those on objects Precogly rebuilds from its own fields "
         "(such as threat actors and visualizations). "
-        "To have Precogly use a value, write it in the spec's own field or as a precogly: property "
-        "(for a control's due date: a risk response's targetDate, or precogly:due-date); see "
-        "Importing and Exporting in the docs."
+        "To have Precogly use a value, write it in the spec's own field or as a precogly: property; "
+        "see Importing and Exporting in the docs."
     )

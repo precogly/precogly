@@ -27,12 +27,12 @@ const MAX_EXTRA_ZONE_HEIGHT = 1.6
 const SCOPE_HEIGHT = 0.08
 const COMPONENT_HEIGHT = 0.9
 
-export type ThreatLevel = 'info' | 'low' | 'medium' | 'high' | 'critical'
+export type ThreatLevel = 'negligible' | 'low' | 'medium' | 'high' | 'critical'
 
-export const THREAT_LEVEL_ORDER: ThreatLevel[] = ['info', 'low', 'medium', 'high', 'critical']
+export const THREAT_LEVEL_ORDER: ThreatLevel[] = ['negligible', 'low', 'medium', 'high', 'critical']
 
 export const THREAT_LEVEL_COLORS: Record<ThreatLevel, string> = {
-  info: '#94a3b8',
+  negligible: '#94a3b8',
   low: '#3b82f6',
   medium: '#eab308',
   high: '#f97316',
@@ -351,7 +351,7 @@ export function summarizeThreats(
   for (const threat of threats) {
     const level = (THREAT_LEVEL_ORDER as string[]).includes(threat.level)
       ? (threat.level as ThreatLevel)
-      : 'info'
+      : 'negligible'
     for (const target of threat.targets) {
       const current = summaries.get(target.id)
       if (!current) {

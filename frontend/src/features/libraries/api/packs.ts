@@ -7,8 +7,7 @@ import { api } from '@/lib/api'
 import type {
   LibraryPack,
   LibraryPackListItem,
-  PackDependencyCheck,
-  PackFilters,
+  RemovalCheck,
   ValidationResult,
   WaitingFramework,
 } from '@/features/libraries/types/packs'
@@ -16,13 +15,10 @@ import type {
 // Query keys
 export const packKeys = {
   all: ['packs'] as const,
-  lists: () => [...packKeys.all, 'list'] as const,
-  list: (filters: PackFilters) => [...packKeys.lists(), filters] as const,
-  details: () => [...packKeys.all, 'detail'] as const,
-  detail: (id: number) => [...packKeys.details(), id] as const,
-  dependencies: (id: number) => [...packKeys.all, 'dependencies', id] as const,
-  preview: (id: number) => [...packKeys.all, 'preview', id] as const,
-  previewFromSource: (packPath: string) => [...packKeys.all, 'preview-source', packPath] as const,
+  list: ['packs', 'list'] as const,
+  detail: (id: number) => ['packs', 'detail', id] as const,
+  preview: (id: number) => ['packs', 'preview', id] as const,
+  previewFromSource: (packPath: string) => ['packs', 'preview-source', packPath] as const,
   availableFromSource: ['packs', 'available-from-source'] as const,
 }
 
@@ -37,9 +33,12 @@ export interface SourcePackInfo {
   tags: string[]
   path: string
   relativePath: string
+  /** This very version is imported. */
   isInDatabase: boolean
-  databaseVersion: string | null
-  needsUpdate: boolean
+  /** Newest first. */
+  importedVersions: string[]
+  /** Another version is imported, and this one is newer. */
+  isNewer: boolean
   componentCount: number
   threatCount: number
   countermeasureCount: number
@@ -62,7 +61,6 @@ export interface AvailablePacksResponse {
   packs: SourcePackInfo[]
   total: number
   inDatabase: number
-  needsUpdate: number
   /** False when the server has the pack catalog turned off. */
   catalogEnabled?: boolean
   /** False when the catalog could not be fetched. */
@@ -94,6 +92,14 @@ export interface ImportResult {
   dependenciesImported?: string[]
   /** Frameworks the imported pack maps to that are not imported yet. */
   waitingFrameworks?: WaitingFramework[]
+  packId: number | null
+  asksWhereToApply?: boolean
+}
+
+export interface UploadPreview {
+  validation: ValidationResult
+  preview: PackPreviewResponse
+  dependenciesToImport: string[]
 }
 
 /**
@@ -110,16 +116,6 @@ export interface ImportFailureBody {
   validation?: ValidationResult
 }
 
-export interface SyncFromSourceResponse {
-  results: ImportResult[]
-  summary: {
-    total: number
-    successful: number
-    failed: number
-  }
-  message: string
-}
-
 // Types for pack preview
 export interface PackPreviewComponent {
   slug: string
@@ -133,22 +129,20 @@ export interface PackPreviewThreat {
   slug: string
   name: string
   taxonomyEntries: Array<{ taxonomySlug: string; externalId: string; title: string }>
-  severity: string
   description: string
 }
 
 export interface PackPreviewCountermeasure {
   slug: string
   name: string
-  controlFunctions: string[]
-  controlNature: string
+  category: string
   cost: string
-  defaultStatus?: string
   description: string
 }
 
 export interface PackPreviewRequirement {
   sectionCode: string
+  name: string
   description: string
   frameworkName: string
 }
@@ -162,6 +156,7 @@ export interface PackPreviewTaxonomyEntry {
 export interface PackPreviewTaxonomy {
   slug: string
   name: string
+  version: string
   description: string
   entryCount: number
   entries: PackPreviewTaxonomyEntry[]
@@ -198,50 +193,20 @@ export interface AvailableOverlaysResponse {
   availableCount: number
 }
 
-// Build query string from filters
-function buildQueryString(filters: PackFilters): string {
-  const params = new URLSearchParams()
-  if (filters.search) params.append('search', filters.search)
-  const query = params.toString()
-  return query ? `?${query}` : ''
-}
-
 // Query Hooks
 
-/**
- * Fetch list of available packs with optional filters.
- */
-export function usePacks(filters: PackFilters = {}) {
+/** Every imported version of every pack. */
+export function usePacks() {
   return useQuery({
-    queryKey: packKeys.list(filters),
-    queryFn: async () => {
-      const queryString = buildQueryString(filters)
-      const response = await api.get<{ results: LibraryPackListItem[] } | LibraryPackListItem[]>(
-        `/packs/${queryString}`
-      )
-      return Array.isArray(response) ? response : response.results
-    },
+    queryKey: packKeys.list,
+    queryFn: () => api.get<LibraryPackListItem[]>('/packs/'),
   })
 }
 
-/**
- * Fetch a single pack by ID with full details.
- */
 export function usePack(id: number | null) {
   return useQuery({
     queryKey: packKeys.detail(id!),
     queryFn: () => api.get<LibraryPack>(`/packs/${id}/`),
-    enabled: id !== null,
-  })
-}
-
-/**
- * Check dependencies for a pack before import.
- */
-export function usePackDependencies(id: number | null) {
-  return useQuery({
-    queryKey: packKeys.dependencies(id!),
-    queryFn: () => api.get<PackDependencyCheck>(`/packs/${id}/check_dependencies/`),
     enabled: id !== null,
   })
 }
@@ -263,25 +228,6 @@ export function useAvailablePacksFromSource() {
 }
 
 /**
- * Sync all packs from the libraries folder to the database.
- * This imports new packs and optionally updates existing ones.
- */
-export function useSyncPacksFromSource() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (options: { force?: boolean } = {}) =>
-      api.post<SyncFromSourceResponse>('/packs/sync_from_source/', {
-        force: options.force ?? false,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: packKeys.all })
-      queryClient.invalidateQueries({ queryKey: packKeys.availableFromSource })
-    },
-  })
-}
-
-/**
  * Import a bundled or catalog pack by slug. The server imports its missing
  * dependencies first. Optionally specify which framework overlays to load.
  */
@@ -291,29 +237,21 @@ export function useImportSinglePack() {
   return useMutation({
     mutationFn: ({
       slug,
-      force = false,
       selectedOverlays,
       skipValidation = false,
     }: {
       slug: string
-      force?: boolean
       selectedOverlays?: string[] | null
       skipValidation?: boolean
     }) =>
       api.post<ImportResult>('/packs/import_single/', {
         slug,
-        force,
         selectedOverlays,
         skipValidation,
       }),
     // onSettled, not onSuccess: a failed import may still have imported some
-    // dependencies, and the list has to show them.
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: packKeys.all })
-      queryClient.invalidateQueries({ queryKey: packKeys.availableFromSource })
-      // Also invalidate component library to refresh available technologies
-      queryClient.invalidateQueries({ queryKey: ['component-library'] })
-    },
+    // dependencies, and the lists have to show them.
+    onSettled: () => queryClient.invalidateQueries(),
   })
 }
 
@@ -375,55 +313,54 @@ export function useSourcePackPreview(packPath: string | null) {
 }
 
 // =============================================================================
-// Pack Unimport
+// Removing a version
 // =============================================================================
 
-export interface UnimportResult {
-  pack: {
-    id: number
-    slug: string
-    name: string
-    version: string
-  }
-  toDelete: {
-    components: number
-    threats: number
-    countermeasures: number
-    templates: number
-    taxonomies: number
-    frameworks: number
-  }
-  dryRun: boolean
-  deleted?: boolean
-  message: string
+/** What removing a version would delete, and what still uses it. */
+export function useRemovalCheck(packId: number) {
+  return useQuery({
+    queryKey: ['pack-removal', packId],
+    queryFn: () => api.delete<RemovalCheck>(`/packs/${packId}/unimport/?dry_run=true`),
+    gcTime: 0,
+  })
 }
 
-/**
- * Unimport a pack by deleting all its library items and the pack record.
- */
-export function useUnimportPack() {
+export function useRemovePackVersion() {
   const queryClient = useQueryClient()
-
   return useMutation({
-    mutationFn: async ({
-      packId,
-      dryRun = false,
-    }: {
-      packId: number
-      dryRun?: boolean
-    }) => {
-      const params = dryRun ? '?dry_run=true' : ''
-      return api.delete<UnimportResult>(`/packs/${packId}/unimport/${params}`)
+    mutationFn: (packId: number) => api.delete<RemovalCheck>(`/packs/${packId}/unimport/`),
+    onSuccess: (_, packId) => {
+      // Asking again about the removed version would only answer 404.
+      queryClient.removeQueries({ queryKey: packKeys.detail(packId) })
+      queryClient.removeQueries({ queryKey: packKeys.preview(packId) })
+      void queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] !== 'pack-removal',
+      })
     },
-    onSuccess: (_, { dryRun }) => {
-      // Only invalidate queries if this was not a dry run
-      if (!dryRun) {
-        queryClient.invalidateQueries({ queryKey: packKeys.all })
-        queryClient.invalidateQueries({ queryKey: packKeys.availableFromSource })
-        queryClient.invalidateQueries({ queryKey: ['component-library'] })
-        queryClient.invalidateQueries({ queryKey: ['threat-library'] })
-        queryClient.invalidateQueries({ queryKey: ['countermeasure-library'] })
-      }
-    },
+  })
+}
+
+// =============================================================================
+// Upload
+// =============================================================================
+
+export function usePreviewUpload() {
+  return useMutation({
+    mutationFn: (file: File) =>
+      api.uploadFile<UploadPreview>('/packs/upload/', file, undefined, 'file'),
+  })
+}
+
+export function useImportUpload() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ file, acceptWarnings }: { file: File; acceptWarnings: boolean }) =>
+      api.uploadFile<ImportResult>(
+        '/packs/upload/',
+        file,
+        { confirm: 'true', accept_warnings: String(acceptWarnings) },
+        'file'
+      ),
+    onSettled: () => queryClient.invalidateQueries(),
   })
 }

@@ -1,21 +1,13 @@
-/**
- * The blueprint switcher in the model header (plan J2).
- *
- * With one blueprint nothing changes on the page: "Add blueprint" and
- * "Manage blueprints" sit in a small menu. With more than one, the switcher
- * shows the selected blueprint and lists the others.
- */
+/** Picks a blueprint. Shown only when the threat model has more than one. */
 
-import { ChevronDown, Layers, MoreHorizontal, Plus, Settings2 } from 'lucide-react'
+import { ChevronDown, Layers } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Blueprint } from '@/features/threat-models/types/core'
@@ -25,45 +17,16 @@ interface BlueprintSwitcherProps {
   blueprints: Blueprint[]
   selectedBlueprintId: number | null
   onSelect: (blueprintId: number) => void
-  onAddBlueprint: () => void
-  onManageBlueprints: () => void
 }
 
 export function BlueprintSwitcher({
   blueprints,
   selectedBlueprintId,
   onSelect,
-  onAddBlueprint,
-  onManageBlueprints,
 }: BlueprintSwitcherProps) {
+  if (!showsBlueprintChoice(blueprints)) return null
   const ordered = sortBlueprints(blueprints)
   const selected = ordered.find((blueprint) => blueprint.id === selectedBlueprintId) ?? ordered[0]
-
-  const menuItems = (
-    <>
-      <DropdownMenuItem onClick={onAddBlueprint} className="text-xs gap-2">
-        <Plus className="h-3 w-3" />
-        Add blueprint
-      </DropdownMenuItem>
-      <DropdownMenuItem onClick={onManageBlueprints} className="text-xs gap-2">
-        <Settings2 className="h-3 w-3" />
-        Manage blueprints...
-      </DropdownMenuItem>
-    </>
-  )
-
-  if (!showsBlueprintChoice(blueprints)) {
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label="More actions">
-            <MoreHorizontal className="h-4 w-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">{menuItems}</DropdownMenuContent>
-      </DropdownMenu>
-    )
-  }
 
   return (
     <DropdownMenu>
@@ -87,8 +50,6 @@ export function BlueprintSwitcher({
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        {menuItems}
       </DropdownMenuContent>
     </DropdownMenu>
   )

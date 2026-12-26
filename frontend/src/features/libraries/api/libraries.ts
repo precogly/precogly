@@ -3,14 +3,12 @@
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, getPage } from '@/lib/api'
 import type {
   ComponentLibrary,
   ThreatLibrary,
   CountermeasureLibrary,
   DFDTemplate,
-  ExternalTaxonomy,
-  StandardRequirement,
 } from '@/features/libraries/types/libraries'
 import type { TaxonomyEntry } from '@/types/domain'
 
@@ -20,8 +18,6 @@ export const libraryKeys = {
   threats: ['threat-libraries'] as const,
   countermeasures: ['countermeasure-libraries'] as const,
   templates: ['dfd-templates'] as const,
-  requirements: ['standard-requirements'] as const,
-  taxonomies: ['taxonomies'] as const,
   taxonomyEntries: ['taxonomy-entries'] as const,
 }
 
@@ -86,33 +82,19 @@ export function useDFDTemplates(threatModelId?: string) {
   })
 }
 
-/**
- * Fetch standard requirements (compliance).
- */
-export function useRequirements() {
+/** The templates of one pack version. The list is paged and has no pack filter. */
+export function usePackTemplates(packId: number) {
   return useQuery({
-    queryKey: libraryKeys.requirements,
+    queryKey: [...libraryKeys.templates, 'all'],
     queryFn: async () => {
-      const response = await api.get<{ results: StandardRequirement[] } | StandardRequirement[]>(
-        '/requirements/'
-      )
-      return Array.isArray(response) ? response : response.results
+      const templates: DFDTemplate[] = []
+      for (let page = 1; ; page++) {
+        const response = await getPage<DFDTemplate>('/dfd-templates/', { page, pageSize: 100 })
+        templates.push(...response.results)
+        if (!response.next) return templates
+      }
     },
-  })
-}
-
-/**
- * Fetch external taxonomies.
- */
-export function useTaxonomies() {
-  return useQuery({
-    queryKey: libraryKeys.taxonomies,
-    queryFn: async () => {
-      const response = await api.get<{ results: ExternalTaxonomy[] } | ExternalTaxonomy[]>(
-        '/taxonomies/'
-      )
-      return Array.isArray(response) ? response : response.results
-    },
+    select: (templates) => templates.filter((template) => template.sourcePack === packId),
   })
 }
 

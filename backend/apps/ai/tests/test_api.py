@@ -22,7 +22,7 @@ from rest_framework.test import APITestCase
 
 from apps.ai.models import AIProviderConfig
 from apps.ai.providers.base import ProviderHealth
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization
 
 User = get_user_model()
 
@@ -31,20 +31,14 @@ User = get_user_model()
 class AIProviderConfigAPITests(APITestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.org = Organization.objects.create(name="Acme")
-        cls.other_org = Organization.objects.create(name="Globex")
+        cls.org = make_organization("Acme")
+        cls.other_org = make_organization("Globex")
 
-        cls.member = User.objects.create_user(
-            username="member", email="member@acme.test", password="pw"
-        )
-        OrganizationMember.objects.create(organization=cls.org, user=cls.member)
+        cls.member = User.objects.create_user(email="member@acme.test", password="pw")
+        add_member(cls.org, cls.member)
 
-        cls.outsider = User.objects.create_user(
-            username="outsider", email="out@globex.test", password="pw"
-        )
-        OrganizationMember.objects.create(
-            organization=cls.other_org, user=cls.outsider
-        )
+        cls.outsider = User.objects.create_user(email="out@globex.test", password="pw")
+        add_member(cls.other_org, cls.outsider)
 
     def setUp(self):
         self.client.force_authenticate(self.member)
@@ -76,7 +70,9 @@ class AIProviderConfigAPITests(APITestCase):
         self.assertEqual(config.api_key, "sk-secret")
 
     def test_create_without_key_reports_no_key(self):
-        response = self.client.post("/api/ai-providers/", self._payload(), format="json")
+        response = self.client.post(
+            "/api/ai-providers/", self._payload(), format="json"
+        )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertFalse(response.data["has_api_key"])
 
@@ -127,7 +123,9 @@ class AIProviderConfigAPITests(APITestCase):
             organization=self.org, name="incumbent", is_default=True
         )
         response = self.client.post(
-            "/api/ai-providers/", self._payload(name="challenger", isDefault=True), format="json"
+            "/api/ai-providers/",
+            self._payload(name="challenger", isDefault=True),
+            format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(
@@ -137,26 +135,12 @@ class AIProviderConfigAPITests(APITestCase):
             1,
         )
 
-    def test_list_is_scoped_to_member_orgs(self):
-        AIProviderConfig.objects.create(organization=self.org, name="mine")
-        AIProviderConfig.objects.create(organization=self.other_org, name="theirs")
-
+    def test_only_admins_reach_the_providers(self):
+        engineer = User.objects.create_user(email="dev@org.test", password="x")
+        add_member(self.org, engineer, "engineer")
+        self.client.force_authenticate(engineer)
         response = self.client.get("/api/ai-providers/")
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        results = response.data["results"] if "results" in response.data else response.data
-        names = {row["name"] for row in results}
-        self.assertEqual(names, {"mine"})
-
-    def test_cannot_create_for_non_member_org(self):
-        response = self.client.post(
-            "/api/ai-providers/",
-            self._payload(organization=self.other_org.id),
-            format="json",
-        )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-        self.assertFalse(
-            AIProviderConfig.objects.filter(organization=self.other_org).exists()
-        )
 
     @override_settings(AI_SECRET_KEY="")
     def test_saving_key_without_secret_returns_actionable_400(self):
@@ -166,7 +150,9 @@ class AIProviderConfigAPITests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("api_key", response.data)
         # Nothing is persisted when the key could not be stored.
-        self.assertFalse(AIProviderConfig.objects.filter(name="Local LM Studio").exists())
+        self.assertFalse(
+            AIProviderConfig.objects.filter(name="Local LM Studio").exists()
+        )
 
     @mock.patch("apps.ai.views.build_provider")
     def test_connection_action_reports_health(self, build_provider):

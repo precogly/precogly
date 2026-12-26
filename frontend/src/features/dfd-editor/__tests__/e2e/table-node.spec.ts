@@ -526,9 +526,11 @@ test('merging keeps the anchor text and discards the rest, undo restores it', as
   await cell(page, 0, 0).click()
 
   await cell(page, 0, 0).dblclick()
+  await expect(cell(page, 0, 0).locator('textarea')).toBeFocused()
   await page.keyboard.type('Navigation Apps')
   await page.keyboard.press('Escape')
   await cell(page, 0, 1).dblclick()
+  await expect(cell(page, 0, 1).locator('textarea')).toBeFocused()
   await page.keyboard.type('discard me')
   await page.keyboard.press('Escape')
 

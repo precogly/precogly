@@ -20,12 +20,12 @@
 Requires Docker with the Compose plugin. On macOS and Windows, install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Homebrew's `docker` package does not include Compose). Check with `docker compose version`.
 
 ```bash
-  git clone --branch v0.5.0 https://github.com/precogly/precogly.git
+  git clone --branch v0.6.0 https://github.com/precogly/precogly.git
   cd precogly
   docker compose up --build
 ```
 
-Open http://localhost:5173 and log in with admin@precogly.dev / admin123. Two further demo accounts are seeded so roles and multi-tenancy can be exercised locally; the seed prints all three when it finishes.
+Open http://localhost:5173 and log in with admin@precogly.dev / admin123. This is demo data for local use. A production install starts empty and prints a setup link. Coming from v0.5? Read [Upgrading to v0.6.0](docs/getting-started/upgrading.md).
 
 ### Documentation
 
@@ -43,36 +43,37 @@ Precogly bridges this gap and democratizes threat modeling for every org in the 
 
 ### Key Features
 
-- Import and export CycloneDX 2.0 Threat Modeling BOM (TM-BOM) files. Every export passes the schema, and imports from other tools never fail: anything Precogly cannot store becomes a warning and is written back on export.
-- A threat modeling workspace allows for team collaboration
-- An advanced DFD editor (allows for nested components, typed zones, boundaries and flows, and much more)
-- Use cases and abuse cases linked to threats and countermeasures, so you can analyze a system by what users do as well as by its diagram
-- A risk register with ratings, owners and responses, plus tracking of overdue countermeasures
-- Review and approval sign-off, with a clear flag when a model has changed since it was approved
-- Community library packs with links to taxonomies like MITRE ATT&CK, CAPEC, LINDDUN, STRIDE etc. - allows your team to quickly create high quality threat models. The packs live in the [library-packs](https://github.com/precogly/library-packs) repository and import in one click from the Libraries page; a fresh install bundles three small demo packs
-- An MCP server that lets AI agents like Claude use Precogly's API as you. With read access an agent sees what you can see; once you grant a client write access, its agent can also create and change what you can.
+- One organization per installation, with a tree of OUs for people and a tree of products and systems
+- An advanced DFD editor: nested components, typed zones, boundaries and flows
+- Threat analysis with use cases and abuse cases, and versions that are signed
+- Controls that items inherit, verified by evidence that someone else reviews
+- Requirements from frameworks, threats and tests, and verification plans for pentests
+- Risks and risk assessments with approval
+- Library packs with links to MITRE ATT&CK, CAPEC, CWE, STRIDE and more, from the [library-packs](https://github.com/precogly/library-packs) repository. A fresh install bundles three small demo packs
+- CycloneDX 2.0 TM-BOM import and export
+- An MCP server that lets AI agents use Precogly's API as you, with your access
 
 ### Who is Precogly for?
 
 - **Security architects** looking to scale threat modeling in their orgs.
 - **Vibe coding security engineers** who need a well-architected CRUD foundation on which they can build their AI threat modeling assistants.
-- **Threat modeling consultants and trainers** looking for a platform that supports reference images, team collaboration, and structured threat modeling programs.
+- **Threat modeling consultants and trainers** looking for a platform that supports reference images, collaboration and structured threat modeling programs.
 - **Compliance professionals** looking to link threat modeling with security requirements coming from standards like ASVS or laws like CRA and DORA
 
-Precogly is designed for enterprise workflows, but smaller organizations can also find value in the DFD editor, library packs, and collaborative workspace.
+Precogly is designed for enterprise workflows. Smaller organizations can use the DFD editor and library packs too.
 
 ### How is Precogly different?
 
-- **Compliance-aware** — Built-in traceability to DORA, CRA, ASVS, NIST CSF, SOC 2, and more. Threats can link to security taxonomies, while countermeasures map to framework requirements.
-- **Structured library packs** — Not just brainstorming. Curated packs with components, threats, countermeasures, and taxonomy links (MITRE ATT&CK, CAPEC, CWE, STRIDE) give your team a structured starting point.
-- **AI-agent ready architecture** — An MCP server and a clean REST API with full OpenAPI docs, designed to be a foundation for AI-powered threat modeling assistants. See [Self-hosting on AWS with remote MCP](docs/guides/self-hosting-aws.md) and [AI threat model generation](docs/guides/ai-threat-model-generation.md).
+- **Compliance-aware**: traceability to DORA, CRA, ASVS, NIST CSF, SOC 2 and more. Threats link to security taxonomies and controls to framework requirements.
+- **Structured library packs**: components, threats, controls and taxonomy links give you a starting point.
+- **AI-agent ready**: an MCP server and a REST API with OpenAPI docs. See [Self-hosting on AWS with remote MCP](docs/guides/self-hosting-aws.md) and [AI threat model generation](docs/guides/ai-threat-model-generation.md).
 - **Pack ecosystem**: Community and official packs for AWS, Azure, GCP, banking, and compliance frameworks, in the [library-packs](https://github.com/precogly/library-packs) repository. Extend or create your own.
 
 ### Our AI Philosophy
 
-1. **AI agents need CRUD scaffolding** — Before AI generates a single threat, the platform must let you create, store, update, and track its core objects.
-2. **Ahead-of-time AI > just-in-time AI** — You can point AI at a system during threat modeling, or use it ahead of time to build curated threat libraries linked to standards. The second wins. Fewer hallucinations, more consistency.
-3. **The journey of understanding is the threat model** — The value of the threat model lives in the shared comprehension that humans build along the way. That needs a common interface where humans and agents work from the same picture.
+1. **AI agents need CRUD scaffolding**: Before AI generates a single threat, the platform must let you create, store, update, and track its core objects.
+2. **Ahead-of-time AI > just-in-time AI**: You can point AI at a system during threat modeling, or use it ahead of time to build curated threat libraries linked to standards. The second wins. Fewer hallucinations, more consistency.
+3. **The journey of understanding is the threat model**: The value of the threat model lives in the shared comprehension that humans build along the way. That needs a common interface where humans and agents work from the same picture.
 
 ### Tech Stack
 
@@ -87,20 +88,10 @@ Precogly is designed for enterprise workflows, but smaller organizations can als
 - **0.5: TM-BOM Alignment and Library Packs Repository** (released December 2026)
   - Align Precogly's data model with the CycloneDX 2.0 TM-BOM (see the [changelog](docs/changelog.md))
   - Move library packs to a separate repository (see [library-packs](https://github.com/precogly/library-packs))
-- **0.6: Threat Modeling Program Management**
-  - See threat modeling coverage and risk management progress across the organization
-  - Report on risk ownership, treatment status and overdue actions by business unit, team and product
-  - Align program management with the [Threat Modeling Capabilities](https://www.threatmodelingmanifesto.org/capabilities/), especially the Measurement and Program Management areas
-- **0.7: Risk Management**
-  - Extend the risk register to record risks from vulnerabilities and assessments, alongside those from threat modeling
-  - Assign risk owners, record treatment decisions and track residual risk
-  - Run risk assessments and produce reports that support compliance, including the EU CRA
-- **0.8: Security Controls Management**
-  - Show auditors that security controls are in place and working
-  - Define verification steps and record evidence
-  - Maintain control libraries at product and organization levels
-  - Integrate with development and security tools, starting with GitHub and DefectDojo
-  - Apply ISO/IEC 27034 concepts across applications, infrastructure and devices
+- **0.6: Program, Risk and Control Management** (see the [changelog](docs/changelog.md))
+  - One organization with OU and portfolio trees, and access by area
+  - Risk assessments with approval
+  - Controls, requirements, evidence and verification plans
 
 See the [GitHub milestones](https://github.com/precogly/precogly/milestones) for current and upcoming release work.
 

@@ -1,400 +1,286 @@
-"""
-Serializers for organizations app.
-"""
+"""Serializers for the organization, its OUs and its people."""
 
 from rest_framework import serializers
 
 from .models import (
+    AccessChange,
+    AccessLevel,
+    EmailSettings,
+    Membership,
     Organization,
-    OrganizationMember,
-    BusinessUnit,
-    Team,
-    TeamMembership,
-    TeamInvitation,
-    MagicLink,
-    SharedWithMe,
+    OrgUnit,
+    OrgUnitInvitation,
+    User,
 )
+from .presets import preset_of
 
 
-class OrganizationSerializer(serializers.ModelSerializer):
-    """Serializer for Organization model."""
+class LevelField(serializers.ChoiceField):
+    """A level as a word: invisible, read, write or approve."""
 
-    member_count = serializers.SerializerMethodField()
-    my_role = serializers.SerializerMethodField()
+    def __init__(self, **kwargs):
+        super().__init__(
+            choices=[level.name.lower() for level in AccessLevel], **kwargs
+        )
 
-    class Meta:
-        model = Organization
-        fields = [
-            "id",
-            "name",
-            "domain",
-            "plan",
-            "business_unit_label",
-            "member_count",
-            "my_role",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = ["id", "created_at", "updated_at", "member_count", "my_role"]
+    def to_internal_value(self, data):
+        return int(AccessLevel[super().to_internal_value(data).upper()])
 
-    def get_member_count(self, obj):
-        """Return the number of members in the organization."""
-        return obj.members.count()
-
-    def get_my_role(self, obj):
-        """Return the current user's role in this organization."""
-        request = self.context.get("request")
-        if not request or not request.user.is_authenticated:
-            return None
-        membership = obj.members.filter(user=request.user).first()
-        return membership.role if membership else None
+    def to_representation(self, value):
+        return AccessLevel(value).name.lower()
 
 
-class OrganizationListSerializer(serializers.ModelSerializer):
-    """Lightweight serializer for organization listing."""
+class LevelsMixin(serializers.Serializer):
+    threat_models_level = LevelField()
+    risk_assessments_level = LevelField()
+    verifications_level = LevelField()
+    preset = serializers.SerializerMethodField()
 
-    my_role = serializers.SerializerMethodField()
+    def get_preset(self, row) -> str:
+        return preset_of(row)
+
+
+LEVEL_FIELDS = [
+    "threat_models_level",
+    "risk_assessments_level",
+    "verifications_level",
+    "preset",
+]
+
+
+class PersonSerializer(serializers.ModelSerializer):
+    """A person in a picker or next to something they did."""
 
     class Meta:
-        model = Organization
-        fields = ["id", "name", "plan", "business_unit_label", "my_role"]
-
-    def get_my_role(self, obj):
-        """Return the current user's role in this organization."""
-        request = self.context.get("request")
-        if not request or not request.user.is_authenticated:
-            return None
-        membership = obj.members.filter(user=request.user).first()
-        return membership.role if membership else None
+        model = User
+        fields = ["id", "name", "email"]
+        read_only_fields = fields
 
 
-class OrganizationMemberSerializer(serializers.ModelSerializer):
-    """Serializer for OrganizationMember model."""
+class OwnedSerializerMixin(serializers.Serializer):
+    """An owner: a person who can reach the item, or a name. Never both.
 
-    user_email = serializers.EmailField(source="user.email", read_only=True)
-    organization_name = serializers.CharField(
-        source="organization.name", read_only=True
-    )
+    A serializer says which item in ``owned_item_id(attrs)``.
+    """
 
-    class Meta:
-        model = OrganizationMember
-        fields = [
-            "id",
-            "organization",
-            "organization_name",
-            "user",
-            "user_email",
-            "role",
-            "joined_at",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = [
-            "id",
-            "joined_at",
-            "created_at",
-            "updated_at",
-            "user_email",
-            "organization_name",
-        ]
+    owner_person = PersonSerializer(source="owner", read_only=True)
+
+    def owned_item_id(self, attrs):
+        from apps.core.scope import portfolio_item_id_of
+
+        return portfolio_item_id_of(attrs.get("portfolio_item") or self.instance)
 
     def validate(self, attrs):
-        """Prevent removing the final security-team role from an organization."""
-        if not self.instance:
-            return attrs
+        from apps.core.scope import refuse_people_outside
 
-        new_role = attrs.get("role", self.instance.role)
-        if (
-            new_role != OrganizationMember.Role.SECURITY_TEAM
-            and self.instance.is_last_security_team_member()
-        ):
-            raise serializers.ValidationError({
-                "role": "At least one organization member must remain on the security team."
-            })
-
+        attrs = super().validate(attrs)
+        if attrs.get("owner") is not None:
+            if attrs["owner"] != getattr(self.instance, "owner", None):
+                refuse_people_outside(attrs, self.owned_item_id(attrs), "owner")
+            attrs["owner_name"] = ""
+        elif attrs.get("owner_name"):
+            attrs["owner"] = None
         return attrs
 
 
-class OrganizationMemberListSerializer(serializers.ModelSerializer):
-    """Lightweight serializer for member listing."""
+class OrganizationSerializer(serializers.ModelSerializer):
+    """The organization's settings. Everyone reads them; Admins change them."""
 
-    user_email = serializers.EmailField(source="user.email", read_only=True)
-
-    class Meta:
-        model = OrganizationMember
-        fields = ["id", "user", "user_email", "role", "joined_at"]
-        read_only_fields = ["id", "joined_at", "user_email"]
-
-
-class BusinessUnitSerializer(serializers.ModelSerializer):
-    """Serializer for BusinessUnit model."""
-
-    team_count = serializers.SerializerMethodField()
+    last_change = serializers.SerializerMethodField()
 
     class Meta:
-        model = BusinessUnit
+        model = Organization
         fields = [
             "id",
-            "organization",
             "name",
-            "code",
-            "description",
-            "parent",
-            "team_count",
+            "threat_model_signoff",
+            "second_approver",
+            "risk_assessments_enabled",
+            "last_change",
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at", "team_count"]
+        read_only_fields = ["id", "last_change", "created_at", "updated_at"]
 
-    def get_team_count(self, obj):
-        """Return the number of teams in the business unit."""
-        return obj.teams.count()
-
-
-class TeamSerializer(serializers.ModelSerializer):
-    """Serializer for Team model."""
-
-    member_count = serializers.SerializerMethodField()
-    business_unit_name = serializers.CharField(
-        source="business_unit.name", read_only=True, allow_null=True
-    )
-
-    class Meta:
-        model = Team
-        fields = [
-            "id",
-            "organization",
-            "business_unit",
-            "business_unit_name",
-            "name",
-            "code",
-            "description",
-            "member_count",
-            "is_default",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = [
-            "id",
-            "created_at",
-            "updated_at",
-            "member_count",
-            "business_unit_name",
-        ]
-        extra_kwargs = {
-            "code": {"required": False, "default": ""},
-            "description": {"required": False},
+    def get_last_change(self, organization) -> dict | None:
+        change = (
+            organization.access_changes.filter(
+                kind=AccessChange.Kind.ORGANIZATION_SETTING
+            )
+            .select_related("changed_by")
+            .first()
+        )
+        if change is None:
+            return None
+        who = change.changed_by
+        return {
+            "changed_by": (who.name or who.email) if who else "",
+            "created_at": change.created_at,
         }
 
-    def get_member_count(self, obj):
-        """Return the number of members in the team."""
-        return obj.memberships.count()
+
+class NodeTypeSerializer(serializers.Serializer):
+    """One row of the "Edit types" list. No id means a new type."""
+
+    id = serializers.IntegerField(required=False, allow_null=True)
+    name = serializers.CharField(max_length=100)
+    can_nest = serializers.BooleanField(default=False)
+    position = serializers.IntegerField(read_only=True)
 
 
-class TeamListSerializer(serializers.ModelSerializer):
-    """Lightweight serializer for team listing."""
-
-    member_count = serializers.SerializerMethodField()
-    business_unit_name = serializers.CharField(
-        source="business_unit.name", read_only=True, allow_null=True
+class OrgUnitSerializer(serializers.ModelSerializer):
+    type_name = serializers.CharField(source="type.name", read_only=True, default=None)
+    member_count = serializers.IntegerField(read_only=True, default=0)
+    items = serializers.SerializerMethodField(
+        help_text="The items the OU owns or was given. Items below are included."
     )
-    is_member = serializers.SerializerMethodField()
 
     class Meta:
-        model = Team
+        model = OrgUnit
         fields = [
             "id",
             "name",
             "code",
-            "business_unit_name",
+            "type",
+            "type_name",
+            "parent",
             "member_count",
-            "is_default",
-            "is_member",
+            "items",
         ]
+        read_only_fields = ["id"]
+        extra_kwargs = {
+            "parent": {"required": True, "allow_null": True},
+            "type": {"allow_null": True, "required": False},
+        }
+        # Names among siblings are checked by the view, with a plain message.
+        validators = []
 
-    def get_member_count(self, obj):
-        """Return the number of members in the team."""
-        return obj.memberships.count()
-
-    def get_is_member(self, obj):
-        """Return whether the requesting user is a member of this team."""
-        request = self.context.get("request")
-        if not request or not request.user.is_authenticated:
-            return False
-        return obj.memberships.filter(user=request.user).exists()
+    def get_items(self, unit) -> list[dict]:
+        if not self.context.get("with_items"):
+            return []
+        given = [access.portfolio_item for access in unit.given_items.all()]
+        items = {item.pk: item for item in [*unit.owned_items.all(), *given]}
+        return [{"id": item.pk, "name": item.name} for item in items.values()]
 
 
-class TeamMembershipSerializer(serializers.ModelSerializer):
-    """Serializer for TeamMembership model."""
-
-    user_email = serializers.EmailField(source="user.email", read_only=True)
-    user_name = serializers.SerializerMethodField()
-    team_name = serializers.CharField(source="team.name", read_only=True)
+class MembershipSerializer(LevelsMixin, serializers.ModelSerializer):
+    person = PersonSerializer(source="user", read_only=True)
+    org_unit_name = serializers.CharField(source="org_unit.name", read_only=True)
 
     class Meta:
-        model = TeamMembership
+        model = Membership
         fields = [
             "id",
-            "team",
-            "team_name",
-            "user",
-            "user_email",
-            "user_name",
-            "role",
-            "joined_at",
+            "person",
+            "org_unit",
+            "org_unit_name",
+            *LEVEL_FIELDS,
+            "source",
             "created_at",
-            "updated_at",
         ]
-        read_only_fields = [
-            "id",
-            "joined_at",
-            "created_at",
-            "updated_at",
-            "user_email",
-            "user_name",
-            "team_name",
-        ]
-
-    def get_user_name(self, obj):
-        """Return the user's full name or email."""
-        if obj.user.first_name or obj.user.last_name:
-            return f"{obj.user.first_name} {obj.user.last_name}".strip()
-        return obj.user.email
+        read_only_fields = ["id", "org_unit", "source", "created_at"]
 
 
-class TeamInvitationSerializer(serializers.ModelSerializer):
-    """Serializer for TeamInvitation model."""
+class AddMemberSerializer(LevelsMixin, serializers.Serializer):
+    email = serializers.EmailField(max_length=254)
+    org_unit = serializers.PrimaryKeyRelatedField(queryset=OrgUnit.objects.all())
 
-    team_name = serializers.CharField(source="team.name", read_only=True)
-    organization_name = serializers.CharField(
-        source="team.organization.name", read_only=True
-    )
-    invited_by_email = serializers.EmailField(
-        source="invited_by.email", read_only=True, allow_null=True
-    )
-    invite_url = serializers.SerializerMethodField()
+
+class InvitationSerializer(LevelsMixin, serializers.ModelSerializer):
+    org_unit_name = serializers.CharField(source="org_unit.name", read_only=True)
+    link = serializers.SerializerMethodField()
 
     class Meta:
-        model = TeamInvitation
+        model = OrgUnitInvitation
         fields = [
             "id",
-            "team",
-            "team_name",
-            "organization_name",
             "email",
-            "role",
-            "token",
-            "invite_url",
-            "invited_by",
-            "invited_by_email",
-            "status",
+            "org_unit",
+            "org_unit_name",
+            *LEVEL_FIELDS,
             "expires_at",
-            "accepted_at",
-            "created_at",
-            "updated_at",
+            "link",
         ]
-        read_only_fields = [
+        read_only_fields = ["id", "email", "org_unit", "expires_at"]
+
+    def get_link(self, invitation) -> str:
+        from .invitations import invitation_link
+
+        return invitation_link(invitation)
+
+
+class AccountSerializer(serializers.ModelSerializer):
+    """A person in People and access, whether they are in an OU or not."""
+
+    is_admin = serializers.SerializerMethodField()
+    has_signed_in = serializers.SerializerMethodField()
+    memberships = MembershipSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
             "id",
-            "token",
-            "invited_by",
-            "invited_by_email",
-            "status",
-            "accepted_at",
-            "created_at",
-            "updated_at",
-            "team_name",
-            "organization_name",
-            "invite_url",
+            "name",
+            "email",
+            "is_active",
+            "is_admin",
+            "has_signed_in",
+            "memberships",
+        ]
+        read_only_fields = ["id", "email"]
+
+    def get_is_admin(self, user) -> bool:
+        return any(member.is_admin for member in user.organization_memberships.all())
+
+    def get_has_signed_in(self, user) -> bool:
+        return user.last_login is not None
+
+
+class EmailSettingsSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(
+        write_only=True, required=False, allow_blank=True, trim_whitespace=False
+    )
+    has_password = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EmailSettings
+        fields = [
+            "host",
+            "port",
+            "security",
+            "username",
+            "password",
+            "has_password",
+            "from_address",
         ]
 
-    def get_invite_url(self, obj):
-        """Return the invitation URL."""
-        return f"/invite/{obj.token}"
+    def get_has_password(self, email_settings) -> bool:
+        return bool(email_settings.encrypted_password)
 
 
-class MagicLinkSerializer(serializers.ModelSerializer):
-    """Serializer for MagicLink model."""
-
-    url = serializers.SerializerMethodField()
-    threat_model_name = serializers.CharField(
-        source="threat_model.name", read_only=True
+class AccessChangeSerializer(serializers.ModelSerializer):
+    changed_by = PersonSerializer(read_only=True)
+    person = PersonSerializer(read_only=True)
+    org_unit_name = serializers.CharField(
+        source="org_unit.name", read_only=True, default=None
+    )
+    portfolio_item_name = serializers.CharField(
+        source="portfolio_item.name", read_only=True, default=None
     )
 
     class Meta:
-        model = MagicLink
+        model = AccessChange
         fields = [
             "id",
-            "threat_model",
-            "threat_model_name",
-            "token",
-            "url",
-            "expires_at",
-            "accessed_count",
-            "is_revoked",
+            "kind",
+            "changed_by",
+            "person",
+            "org_unit",
+            "org_unit_name",
+            "portfolio_item",
+            "portfolio_item_name",
+            "before",
+            "after",
             "created_at",
-            "updated_at",
-        ]
-        read_only_fields = [
-            "id",
-            "token",
-            "expires_at",
-            "accessed_count",
-            "is_revoked",
-            "created_at",
-            "updated_at",
-            "threat_model_name",
-            "url",
-        ]
-
-    def get_url(self, obj):
-        """Return the magic link URL."""
-        return f"/share/{obj.token}"
-
-
-class SharedWithMeSerializer(serializers.ModelSerializer):
-    """Serializer for SharedWithMe model - threat models shared via magic link."""
-
-    threat_model_id = serializers.IntegerField(source="threat_model.id", read_only=True)
-    threat_model_name = serializers.CharField(
-        source="threat_model.name", read_only=True
-    )
-    threat_model_description = serializers.CharField(
-        source="threat_model.description", read_only=True
-    )
-    organization_name = serializers.CharField(
-        source="threat_model.organization.name", read_only=True
-    )
-    shared_by = serializers.SerializerMethodField()
-    share_url = serializers.SerializerMethodField()
-
-    class Meta:
-        model = SharedWithMe
-        fields = [
-            "id",
-            "threat_model_id",
-            "threat_model_name",
-            "threat_model_description",
-            "organization_name",
-            "shared_by",
-            "share_url",
-            "first_accessed_at",
-            "last_accessed_at",
-            "access_count",
         ]
         read_only_fields = fields
-
-    def get_shared_by(self, obj):
-        """Return info about who shared the model (magic link creator)."""
-        if obj.magic_link and obj.magic_link.created_by:
-            return {
-                "email": obj.magic_link.created_by.email,
-                "name": obj.magic_link.created_by.get_full_name()
-                or obj.magic_link.created_by.email,
-            }
-        return None
-
-    def get_share_url(self, obj):
-        """Return the magic link URL to access the shared model."""
-        if obj.magic_link and obj.magic_link.is_valid():
-            return f"/share/{obj.magic_link.token}"
-        return None

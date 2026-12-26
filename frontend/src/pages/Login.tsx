@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { safeRedirect } from '@/features/organization/lib/redirect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -8,7 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Shield, Loader2, Eye, EyeOff } from 'lucide-react'
 
 export function Login() {
-  const [email, setEmail] = useState('')
+  const [searchParams] = useSearchParams()
+  // An invitation link sends its address along
+  const [email, setEmail] = useState(searchParams.get('email') ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
@@ -17,18 +20,17 @@ export function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [searchParams] = useSearchParams()
 
   // Check for redirect in query params first (from magic link), then location state
   const redirectParam = searchParams.get('redirect')
-  const from = redirectParam || (location.state as { from?: string })?.from || '/'
+  const from = safeRedirect(redirectParam || (location.state as { from?: string })?.from)
 
   // Signing in on the way to the consent page is the first step of granting an MCP
   // client access; without saying so, a signed-out user cannot tell why they are here.
   const connectingClient = redirectParam?.startsWith('/oauth/consent') ?? false
 
-  // Build signup URL preserving redirect
-  const signupUrl = redirectParam ? `/signup?redirect=${encodeURIComponent(redirectParam)}` : '/signup'
+  // Only an invitation makes an account
+  const signupUrl = redirectParam?.startsWith('/invite/') ? `/signup?${searchParams}` : null
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -125,10 +127,16 @@ export function Login() {
           </form>
 
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            Don't have an account?{' '}
-            <Link to={signupUrl} className="text-primary hover:underline">
-              Create one
-            </Link>
+            {signupUrl ? (
+              <>
+                Don't have an account?{' '}
+                <Link to={signupUrl} className="text-primary hover:underline">
+                  Create one
+                </Link>
+              </>
+            ) : (
+              'No account yet? Ask an Admin to invite you.'
+            )}
           </p>
 
           <p className="mt-2 text-center text-xs text-muted-foreground">

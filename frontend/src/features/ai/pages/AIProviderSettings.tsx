@@ -69,9 +69,9 @@ const EMPTY_FORM: ProviderForm = {
 }
 
 export function AIProviderSettings() {
-  const { currentOrganization, isLoading: workspaceLoading } = useWorkspace()
+  const { organization, isAdmin, isLoading: workspaceLoading } = useWorkspace()
   const { data: providers = [], isLoading: providersLoading } = useAIProviders(
-    currentOrganization?.id
+    organization?.id
   )
   const createMutation = useCreateAIProvider()
   const updateMutation = useUpdateAIProvider()
@@ -89,8 +89,12 @@ export function AIProviderSettings() {
     return <div>Loading...</div>
   }
 
-  if (!currentOrganization) {
-    return <div>No organization selected.</div>
+  if (!organization) {
+    return <div>You are not part of an organization yet.</div>
+  }
+
+  if (!isAdmin) {
+    return <div>Only Admins can manage AI providers.</div>
   }
 
   const openCreate = () => {
@@ -148,7 +152,7 @@ export function AIProviderSettings() {
     } else {
       createMutation.mutate(
         {
-          organization: currentOrganization.id,
+          organization: organization.id,
           name: form.name,
           baseUrl: form.baseUrl,
           model: form.model,
@@ -205,7 +209,7 @@ export function AIProviderSettings() {
             <div>
               <CardTitle>AI Providers</CardTitle>
               <CardDescription>
-                Connect {currentOrganization.name} to your own AI model endpoint. The
+                Connect {organization.name} to your own AI model endpoint. The
                 provider marked <span className="font-medium">Default</span> is used by
                 AI features; if none is set, the deployment-wide default applies.
               </CardDescription>
@@ -416,7 +420,7 @@ export function AIProviderSettings() {
       </TabsContent>
 
       <TabsContent value="usage">
-        <AIUsageReport organizationId={currentOrganization.id} />
+        <AIUsageReport organizationId={organization.id} />
       </TabsContent>
     </Tabs>
   )

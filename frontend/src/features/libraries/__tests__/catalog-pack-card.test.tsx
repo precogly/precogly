@@ -7,7 +7,7 @@ import { makePack } from './pack-fixtures'
 
 function renderCard(
   pack: UnifiedPack,
-  { isSecurityTeam = true, fullVersionPack = null }: { isSecurityTeam?: boolean; fullVersionPack?: UnifiedPack | null } = {},
+  { isAdmin = true, fullVersionPack = null }: { isAdmin?: boolean; fullVersionPack?: UnifiedPack | null } = {},
 ): string {
   return renderToStaticMarkup(
     <CatalogPackCard
@@ -15,7 +15,7 @@ function renderCard(
       onImport={() => {}}
       onPreview={() => {}}
       isImporting={false}
-      isSecurityTeam={isSecurityTeam}
+      isAdmin={isAdmin}
       fullVersionPack={fullVersionPack}
       onShowFullVersion={() => {}}
     />,
@@ -25,7 +25,7 @@ function renderCard(
 describe('CatalogPackCard', () => {
   it('marks a pack imported earlier whose files are gone as source not available', () => {
     const markup = renderCard(
-      makePack({ relativePath: '', source: undefined, isInDatabase: true, isImported: true }),
+      makePack({ relativePath: '', source: undefined, isInDatabase: true, isImported: true, importedVersions: ['1.0.0'] }),
     )
     expect(markup).toContain('data-testid="source-not-available"')
     expect(markup).not.toContain('pack-source-badge')
@@ -54,28 +54,27 @@ describe('CatalogPackCard', () => {
     expect(markup).toContain('Bundled')
   })
 
-  it('shows both versions and the install button for the security team when the versions differ', () => {
-    const outdated = makePack({
-      isInDatabase: true,
+  it('marks a newer version, lists the imported ones and offers the import to Admins', () => {
+    const newer = makePack({
       isImported: true,
-      needsUpdate: true,
-      version: '2.1.0',
-      databaseVersion: '2.0.0',
+      isNewer: true,
+      version: '2026.03.01.1',
+      importedVersions: ['2026.02.01.1', '2026.01.01.1'],
     })
-    const markup = renderCard(outdated)
-    expect(markup).toContain('data-testid="update-available-badge"')
-    expect(markup).toContain('Installed 2.0.0, library has 2.1.0')
-    expect(markup).toContain('Install 2.1.0')
+    const markup = renderCard(newer)
+    expect(markup).toContain('data-testid="newer-version-badge"')
+    expect(markup).toContain('Imported: 2026.02.01.1, 2026.01.01.1')
+    expect(markup).toContain('Import 2026.03.01.1')
 
-    expect(renderCard(outdated, { isSecurityTeam: false })).not.toContain('install-version-button')
+    expect(renderCard(newer, { isAdmin: false })).not.toContain('import-button')
   })
 
-  it("names the library's version on the button even when it is the lower one", () => {
+  it('offers no import of a version that is already imported', () => {
     const markup = renderCard(
-      makePack({ isInDatabase: true, isImported: true, needsUpdate: true, version: '1.0.0', databaseVersion: '2.0.0' }),
+      makePack({ isInDatabase: true, isImported: true, importedVersions: ['1.0.0'] }),
     )
-    expect(markup).toContain('Installed 2.0.0, library has 1.0.0')
-    expect(markup).toContain('Install 1.0.0')
+    expect(markup).not.toContain('import-button')
+    expect(markup).not.toContain('newer-version-badge')
   })
 
   it('has a Full version link only when the full pack is offered', () => {

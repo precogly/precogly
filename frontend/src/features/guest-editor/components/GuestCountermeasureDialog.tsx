@@ -22,6 +22,8 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useGuestEditor } from '../context/GuestEditorContext'
+import { CONTROL_STATUS_LABELS, type ControlStatus } from '@/types/verification'
+import { NEW_CONTROL_STATUS } from '../lib/guest-model'
 import { GUEST_CONTROL_FUNCTIONS, GUEST_CONTROL_NATURES, countermeasureDisplayNumber, threatDisplayNumber } from '../types'
 import type { GuestCountermeasure, GuestTargetRef, ControlFunction, ControlNature } from '../types'
 import { GuestTargetPicker } from './GuestTargetPicker'
@@ -56,6 +58,7 @@ function GuestCountermeasureDialogForm({
     editCountermeasure && editCountermeasure.controlFunction.length > 0 ? editCountermeasure.controlFunction : ['preventive']
   )
   const [controlNature, setControlNature] = useState<ControlNature>(editCountermeasure?.controlNature || 'technical')
+  const [status, setStatus] = useState<ControlStatus>(editCountermeasure?.status ?? NEW_CONTROL_STATUS)
   const [threatIds, setThreatIds] = useState<string[]>(editCountermeasure ? editCountermeasure.threatIds : initialThreatId ? [initialThreatId] : [])
   const [targets, setTargets] = useState<GuestTargetRef[]>(editCountermeasure?.targets ?? [])
 
@@ -86,6 +89,7 @@ function GuestCountermeasureDialogForm({
       guestEditor.updateCountermeasure(editCountermeasure.id, {
         name: name.trim(),
         description: description.trim(),
+        status,
         controlFunction,
         controlNature,
         threatIds,
@@ -95,6 +99,7 @@ function GuestCountermeasureDialogForm({
       guestEditor.addCountermeasure({
         name: name.trim(),
         description: description.trim(),
+        status,
         controlFunction,
         controlNature,
         threatIds,
@@ -112,12 +117,12 @@ function GuestCountermeasureDialogForm({
     <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? `Edit Countermeasure ${countermeasureDisplayNumber(editCountermeasure)}` : 'Add Countermeasure'}
+            {isEditMode ? `Edit Control ${countermeasureDisplayNumber(editCountermeasure)}` : 'Add Control'}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? 'Change the countermeasure, the threats it mitigates and what it applies to.'
-              : 'A countermeasure can mitigate several threats and apply to part of the system or all of it.'}
+              ? 'Change the control, the threats it mitigates and what it applies to.'
+              : 'A control can mitigate several threats and apply to some of the places they apply to, or all of them.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -126,7 +131,7 @@ function GuestCountermeasureDialogForm({
             <Label htmlFor="countermeasure-name">Name *</Label>
             <Input
               id="countermeasure-name"
-              placeholder="Enter countermeasure name..."
+              placeholder="Enter control name..."
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
@@ -139,7 +144,7 @@ function GuestCountermeasureDialogForm({
             <Label htmlFor="countermeasure-description">Description</Label>
             <Textarea
               id="countermeasure-description"
-              placeholder="Describe the countermeasure..."
+              placeholder="Describe the control..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -147,8 +152,24 @@ function GuestCountermeasureDialogForm({
           </div>
 
           <div className="space-y-2">
+            <Label htmlFor="countermeasure-status">Status</Label>
+            <Select value={status} onValueChange={(value) => setStatus(value as ControlStatus)}>
+              <SelectTrigger id="countermeasure-status">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(CONTROL_STATUS_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
             <Label>Mitigates *</Label>
-            <p className="text-xs text-muted-foreground">The threats this countermeasure is linked to. Pick one or more.</p>
+            <p className="text-xs text-muted-foreground">The threats this control is linked to. Pick one or more.</p>
             <div className="rounded-md border p-2 max-h-40 overflow-y-auto space-y-1" data-testid="countermeasure-threats">
               {allThreats.length === 0 && (
                 <p className="text-xs text-muted-foreground px-1 py-2">No threats yet.</p>
@@ -171,7 +192,7 @@ function GuestCountermeasureDialogForm({
 
           <div className="space-y-2">
             <Label>Applies to</Label>
-            <p className="text-xs text-muted-foreground">Leave empty when the countermeasure applies to the whole system.</p>
+            <p className="text-xs text-muted-foreground">Leave empty when the control applies wherever its threats do.</p>
             <GuestTargetPicker
               nodes={guestEditor?.nodes ?? []}
               edges={guestEditor?.edges ?? []}

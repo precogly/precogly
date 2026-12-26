@@ -1,12 +1,12 @@
 """
-Services for diagrams app - DFD node synchronization and threat generation.
+Diagrams: turning the nodes and edges of a saved canvas into rows.
 """
 
 import copy
 
 from django.db import transaction
 
-from apps.packs.demo_packs import is_demo_pack
+from apps.organizations.access import levels_by_item
 from apps.systems.crossing import (
     ASSET_TYPES,
     BOUNDARY_TYPES,
@@ -21,20 +21,15 @@ from apps.systems.models import (
     Boundary,
     ComponentLibrary,
     Flow,
-    Orgsystem,
     OrgsystemComponent,
+    PortfolioItem,
     Zone,
 )
-from apps.threats.models import Risk
-from apps.threats.services import (
-    ensure_generated_threats,
-    recalculate_residual,
-    remove_threats_that_stopped_applying,
-    risk_ids_citing_targets,
-    scope_loss_warnings,
-)
+from apps.threats.services import before_deleting_rows
+from apps.threats.suggestions import flag_threats_after_type_change
 
 from .canvas import normalize_canvas
+from .library import ComponentFinder
 
 ANALYZABLE_NODE_TYPES = ("process", "datastore", "humanActor", "systemActor")
 
@@ -111,7 +106,7 @@ def _extract_backend_ids_from_canvas(canvas_data):
     }
 
 
-def _cleanup_orphaned_records(old_canvas_data, new_canvas_data, blueprint):
+def _cleanup_orphaned_records(old_canvas_data, new_canvas_data, blueprint, actor):
     """
     Delete backend records whose canvas nodes/edges were removed between saves.
 
@@ -141,16 +136,17 @@ def _cleanup_orphaned_records(old_canvas_data, new_canvas_data, blueprint):
     if not has_orphans:
         return None
 
-    # Controls scoped only to rows about to go keep their status and links
-    # but read as "applies to the whole system" afterwards; the editor is
-    # told (plan section 4.3).
-    warnings = scope_loss_warnings(
+    # Worked out before the delete: the threats that lose their last target go
+    # too, and their requirements stay open for a person to close.
+    told = before_deleting_rows(
+        blueprint.threat_model_id,
+        actor,
         component_ids=orphaned_component_ids,
         flow_ids=orphaned_flow_ids,
         zone_ids=orphaned_zone_ids,
         boundary_ids=orphaned_boundary_ids,
     )
-    deleted_counts = {"warnings": warnings}
+    deleted_counts = {"told": told}
 
     # 1. Boundaries (FK zone_a/zone_b -> CASCADE, delete before zones)
     if orphaned_boundary_ids:
@@ -158,14 +154,6 @@ def _cleanup_orphaned_records(old_canvas_data, new_canvas_data, blueprint):
             id__in=orphaned_boundary_ids, blueprint=blueprint
         ).delete()
         deleted_counts["boundaries"] = count
-
-    # The risks citing threats on the rows about to go lose those links with the
-    # cascade, so their ids are captured first and recalculated after.
-    affected_risk_ids = set()
-    if orphaned_flow_ids or orphaned_component_ids:
-        affected_risk_ids = risk_ids_citing_targets(
-            component_ids=orphaned_component_ids, flow_ids=orphaned_flow_ids
-        )
 
     # 2. Flows (FK source/dest component -> CASCADE, delete before components)
     if orphaned_flow_ids:
@@ -182,11 +170,6 @@ def _cleanup_orphaned_records(old_canvas_data, new_canvas_data, blueprint):
             blueprint=blueprint,
         ).delete()
         deleted_counts["components"] = count
-
-    for risk in Risk.objects.filter(id__in=affected_risk_ids).select_related(
-        "inherent"
-    ):
-        recalculate_residual(risk)
 
     # 4. Zones
     if orphaned_zone_ids:
@@ -297,7 +280,7 @@ NODE_TYPE_TO_CATEGORY = {
 }
 
 
-def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
+def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None, actor=None):
     """
     Sync DFD canvas nodes and edges to backend records.
 
@@ -307,15 +290,12 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
     3. Creates or updates OrgsystemComponent records for each
     4. Links to ComponentLibrary based on technology if available
     5. Stores the component_id back in the node data
-    6. Generates library threats for new components and for components whose
-       library changed (never on an ordinary save, plan section 4.1)
-    7. Syncs edges to Flow records, generating threats for new flows and for
-       flows whose ends changed (M7)
+    6. Syncs edges to Flow records
 
-    A technology change updates the component in place (L6): it keeps its row,
-    its flows, its data asset links and its edited threats, gets the new
-    library's fields, and the generation rules add what now applies and drop
-    the untouched generated threats that no longer do.
+    No threat is added: Precogly suggests them, and a person picks. A
+    technology change updates the component in place: it keeps its row, its
+    flows, its data asset links and its threats. Library threats that no longer
+    fit are flagged for someone to decide.
 
     Every row this creates belongs to ``blueprint``, and every canvas id it
     looks up is scoped to that blueprint, so a canvas that names another
@@ -340,16 +320,17 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
     empty_result = {
         "synced_count": 0,
         "created_count": 0,
-        "threats_generated": 0,
         "node_component_map": {},
         "flows_synced": 0,
         "flows_created": 0,
-        "flow_threats_generated": 0,
+        "threats_flagged": 0,
         "zones_synced": 0,
         "zones_created": 0,
         "boundaries_synced": 0,
         "boundaries_created": 0,
         "warnings": [],
+        "deleted_threats": [],
+        "requirements_left_open": [],
     }
 
     if not nodes:
@@ -357,24 +338,21 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
         if old_canvas_data:
             with transaction.atomic():
                 cleanup = _cleanup_orphaned_records(
-                    old_canvas_data, canvas_data, blueprint
+                    old_canvas_data, canvas_data, blueprint, actor
                 )
-                empty_result["warnings"] = (cleanup or {}).get("warnings", [])
+                empty_result.update((cleanup or {}).get("told", {}))
         return empty_result
 
     analyzable_nodes = [
         node for node in nodes if node.get("type") in ANALYZABLE_NODE_TYPES
     ]
     template_pack = dfd.template_library.source_pack if dfd.template_library else None
-    template_pack_slug = template_pack.slug if template_pack else None
-    connected_pack_ids = _connected_pack_ids(blueprint.threat_model_id)
+    finder = ComponentFinder(blueprint.threat_model, template_pack)
 
     synced_count = 0
     created_count = 0
-    threats_generated = 0
     node_component_map = {}
-    # (component, library_changed): what the generation rules run on
-    components_to_generate = []
+    changed_components = []
 
     with transaction.atomic():
         # Sync trust zone nodes first (zones must exist before component assignment)
@@ -415,15 +393,11 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
                     id=component_library_id
                 ).first()
             if not component_library:
-                component_library = _resolve_component_ref(
-                    node_data.get("component_ref"),
-                    template_pack_slug,
-                    connected_pack_ids,
-                )
+                component_library = finder.by_ref(node_data.get("component_ref"))
             if not component_library:
-                technology = node_data.get("technology", "")
-                component_library = _find_component_library(
-                    technology, node_type, connected_pack_ids
+                component_library = finder.by_technology(
+                    node_data.get("technology", ""),
+                    NODE_TYPE_TO_CATEGORY.get(node_type),
                 )
             new_library_id = component_library.id if component_library else None
 
@@ -447,7 +421,6 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
                 )
                 created_count += 1
                 synced_count += 1
-                components_to_generate.append((component, False))
             else:
                 before = _row_values(component)
                 library_changed = component.component_library_id != new_library_id
@@ -464,7 +437,7 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
                 _save_if_changed(component, before)
                 synced_count += 1
                 if library_changed:
-                    components_to_generate.append((component, True))
+                    changed_components.append(component)
 
             node_component_map[node_id] = component.id
 
@@ -531,17 +504,7 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
                 parent_component_id=parent_component_db_id or system_id,
             )
 
-        # Generation runs only on its triggers: a new component, or one whose
-        # library changed. An ordinary save generates nothing, so a generated
-        # threat the user deleted stays deleted.
-        for component, library_changed in components_to_generate:
-            component.refresh_from_db()
-            if library_changed:
-                remove_threats_that_stopped_applying(component)
-            if component.component_library_id:
-                threats_generated += ensure_generated_threats(component)
-
-        # Sync edges to Flow records and generate flow threats
+        # Sync edges to Flow records
         flow_result = _sync_edges_to_flows(dfd, edges, node_component_map, blueprint)
 
         # Sync trust boundary edges to Boundary DB records
@@ -550,140 +513,35 @@ def sync_dfd_nodes_to_components(dfd, blueprint, old_canvas_data=None):
         )
         update_crosses_boundary(blueprint)
 
+        threats_flagged = 0
+        for component in changed_components:
+            component.refresh_from_db()
+            threats_flagged += flag_threats_after_type_change(component, "component")
+        for flow in flow_result["changed_flows"]:
+            flow.refresh_from_db()
+            threats_flagged += flag_threats_after_type_change(flow, "flow")
+
         # Clean up orphaned records (nodes/edges removed since last save)
-        warnings = []
+        told = {"warnings": [], "deleted_threats": [], "requirements_left_open": []}
         if old_canvas_data:
             cleanup = _cleanup_orphaned_records(
-                old_canvas_data, dfd.canvas_data or {}, blueprint
+                old_canvas_data, dfd.canvas_data or {}, blueprint, actor
             )
-            warnings = (cleanup or {}).get("warnings", [])
+            told = (cleanup or {}).get("told", told)
 
     return {
-        "warnings": warnings,
+        **told,
+        "threats_flagged": threats_flagged,
         "synced_count": synced_count,
         "created_count": created_count,
-        "threats_generated": threats_generated,
         "node_component_map": node_component_map,
         "flows_synced": flow_result["synced_count"],
         "flows_created": flow_result["created_count"],
-        "flow_threats_generated": flow_result["threats_generated"],
         "zones_synced": zone_result["synced_count"],
         "zones_created": zone_result["created_count"],
         "boundaries_synced": boundary_result["synced_count"],
         "boundaries_created": boundary_result["created_count"],
     }
-
-
-def _connected_pack_ids(threat_model_id) -> set[int]:
-    """The ids of the library packs connected to a threat model."""
-    from apps.threat_models.models import ThreatModelLibraryPack
-
-    if not threat_model_id:
-        return set()
-    return set(
-        ThreatModelLibraryPack.objects.filter(
-            threat_model_id=threat_model_id
-        ).values_list("library_pack_id", flat=True)
-    )
-
-
-def _pick_component_library(candidates, connected_pack_ids: set[int]):
-    """One ComponentLibrary row when several match, the same one every time.
-
-    Two packs can hold a component with the same short name and display name,
-    for example `s3` "Amazon S3" in both demo-aws and the full aws. The pick:
-    a pack connected to the threat model first, then a pack that is not a demo
-    pack, then the lowest id. Without it the row came from the model's ordering
-    by name, which leaves rows with one name in no fixed order.
-    """
-    rows = list(candidates.select_related("source_pack"))
-    if not rows:
-        return None
-    return min(
-        rows,
-        key=lambda row: (
-            row.source_pack_id not in connected_pack_ids,
-            is_demo_pack(row.source_pack.slug if row.source_pack else None),
-            row.id,
-        ),
-    )
-
-
-def _resolve_component_ref(
-    component_ref: str | None,
-    template_pack_slug: str | None,
-    connected_pack_ids: set[int],
-):
-    """The ComponentLibrary row a node's component_ref names, or None.
-
-    1. A diagram made from a template looks in the template's own pack first,
-       the same way the template `resolved` endpoint does.
-    2. A ref that is already qualified (`aws/s3`) is looked up as it is.
-    3. A bare ref (`s3`) matches every pack; _pick_component_library decides.
-    """
-    if not component_ref:
-        return None
-    if template_pack_slug:
-        component_library = ComponentLibrary.objects.filter(
-            qualified_slug=f"{template_pack_slug}/{component_ref}"
-        ).first()
-        if component_library:
-            return component_library
-    if "/" in component_ref:
-        component_library = ComponentLibrary.objects.filter(
-            qualified_slug=component_ref
-        ).first()
-        if component_library:
-            return component_library
-    return _pick_component_library(
-        ComponentLibrary.objects.filter(slug=component_ref), connected_pack_ids
-    )
-
-
-def _find_component_library(
-    technology: str, node_type: str, connected_pack_ids: set[int] | None = None
-):
-    """
-    Find a ComponentLibrary entry matching the technology.
-
-    Args:
-        technology: Technology string from node data (e.g., "aws-s3", "PostgreSQL")
-        node_type: The node type ("process", "datastore", "humanActor", or "systemActor")
-        connected_pack_ids: Packs connected to the threat model, preferred when
-            several rows match (see _pick_component_library)
-
-    Returns:
-        ComponentLibrary instance or None
-    """
-    connected_pack_ids = connected_pack_ids or set()
-    if not technology:
-        return None
-
-    node_type_to_category = {
-        "process": "process",
-        "datastore": "datastore",
-        "humanActor": "external_human_actor",
-        "systemActor": "external_system_actor",
-    }
-    category = node_type_to_category.get(node_type)
-
-    base_qs = ComponentLibrary.objects.all()
-    if category:
-        base_qs = base_qs.filter(category=category)
-
-    # Try exact match on slug first, then the name (case-insensitive), then a
-    # partial name match.
-    for lookup in (
-        {"slug": technology},
-        {"name__iexact": technology},
-        {"name__icontains": technology},
-    ):
-        component = _pick_component_library(
-            base_qs.filter(**lookup), connected_pack_ids
-        )
-        if component:
-            return component
-    return None
 
 
 def _update_canvas_with_component_ids(dfd, node_component_map):
@@ -755,19 +613,18 @@ def _flow_fields_from_edge(edge_data) -> dict:
 
 def _sync_edges_to_flows(dfd, edges, node_component_map, blueprint):
     """
-    Sync DFD edges to Flow records and generate threats.
+    Sync DFD edges to Flow records.
 
     Only creates Flow records for edges where BOTH source and dest nodes have
-    been synced to components. Threats are generated for new flows and for
-    flows whose ends changed (M7); an ordinary save generates nothing.
+    been synced to components.
 
     Returns:
-        dict with synced_count, created_count, threats_generated
+        dict with synced_count, created_count, changed_flows (those with other
+        ends or another type than before)
     """
     synced_count = 0
     created_count = 0
-    threats_generated = 0
-    flows_to_generate = []  # (flow, ends_changed)
+    changed_flows = []
     edge_flow_map = {}
 
     for edge in edges:
@@ -803,7 +660,6 @@ def _sync_edges_to_flows(dfd, edges, node_component_map, blueprint):
             )
             created_count += 1
             synced_count += 1
-            flows_to_generate.append((flow, False))
         else:
             before = _row_values(flow)
             ends_changed = (
@@ -819,23 +675,17 @@ def _sync_edges_to_flows(dfd, edges, node_component_map, blueprint):
             _save_if_changed(flow, before)
             synced_count += 1
             if ends_changed:
-                flows_to_generate.append((flow, True))
+                changed_flows.append(flow)
 
         edge_flow_map[edge_id] = flow.id
 
     # Update canvas_data with dataflow_ids
     _update_canvas_with_dataflow_ids(dfd, edge_flow_map)
 
-    for flow, ends_changed in flows_to_generate:
-        flow.refresh_from_db()
-        if ends_changed:
-            remove_threats_that_stopped_applying(flow)
-        threats_generated += ensure_generated_threats(flow)
-
     return {
         "synced_count": synced_count,
         "created_count": created_count,
-        "threats_generated": threats_generated,
+        "changed_flows": changed_flows,
     }
 
 
@@ -958,18 +808,38 @@ def _update_canvas_with_zone_ids(dfd, node_zone_map):
         dfd.save(update_fields=["canvas_data"])
 
 
+def _linkable_portfolio_item(dfd, item_id):
+    """The item a scope names, when the person who saved the diagram can see it.
+
+    A link that is already stored stays, whoever saves next.
+    """
+    try:
+        item_id = int(item_id)
+    except (TypeError, ValueError):
+        return None
+    item = PortfolioItem.objects.filter(id=item_id).first()
+    if item is None:
+        return None
+    already_linked = OrgsystemComponent.objects.filter(
+        blueprint=dfd.blueprint, portfolio_item=item
+    ).exists()
+    if already_linked or (
+        dfd.updated_by is not None and item.pk in levels_by_item(dfd.updated_by)
+    ):
+        return item
+    return None
+
+
 def _sync_scope_nodes_to_system_components(dfd, nodes, blueprint, node_lookup):
     """A ``systemScope`` node is a system asset: an ``OrgsystemComponent`` with
     ``kind`` system, or subsystem when drawn inside another scope (F20). The
     panel's own choice (``kind`` of system or subsystem on the node) wins over
     the nesting rule when it is set.
 
-    Its optional ``orgsystem_id`` links the asset to an inventory row of the
-    same organization that the user picked; sync never creates or deletes
-    ``Orgsystem`` rows. Returns ``{node id: component id}``.
+    Its optional ``portfolio_item_id`` links the asset to the portfolio item
+    the user picked; sync never creates or deletes portfolio items. Returns ``{node id: component id}``.
     """
     scope_nodes = [node for node in nodes if node.get("type") == "systemScope"]
-    organization_id = blueprint.threat_model.organization_id
     node_system_map = {}
     created_count = 0
     synced_count = 0
@@ -986,18 +856,16 @@ def _sync_scope_nodes_to_system_components(dfd, nodes, blueprint, node_lookup):
                 if parent is not None and parent.get("type") == "systemScope"
                 else "system"
             )
-        orgsystem = None
-        orgsystem_id = node_data.get("orgsystem_id")
-        if orgsystem_id:
-            orgsystem = Orgsystem.objects.filter(
-                id=orgsystem_id, organization_id=organization_id
-            ).first()
+        portfolio_item = None
+        portfolio_item_id = node_data.get("portfolio_item_id")
+        if portfolio_item_id:
+            portfolio_item = _linkable_portfolio_item(dfd, portfolio_item_id)
         fields = {
             "name": node_data.get("label", "Unnamed System"),
             "description": node_data.get("description", ""),
             "category": "process",
             "kind": kind,
-            "orgsystem": orgsystem,
+            "portfolio_item": portfolio_item,
         }
         component = None
         existing_id = node_data.get("component_id")

@@ -25,7 +25,8 @@ export function GuestTerrainView({ view, nodes, edges, selected, onSelect, onEdi
   const threats = useMemo<TerrainThreat[]>(
     () =>
       (guestThreats ?? []).map((threat) => ({
-        level: threat.level,
+        // The 3D view's scale calls the lowest step "info".
+        level: threat.level || ('negligible' as const),
         status: threat.status,
         targetIds: threat.targets.map((target) => target.id),
       })),

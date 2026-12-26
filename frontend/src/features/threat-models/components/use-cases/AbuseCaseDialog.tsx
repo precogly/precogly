@@ -15,7 +15,7 @@ import {
   useUpdateAbuseCase,
   useUseCases,
 } from '@/features/threat-models/api/threat-models'
-import { useThreatPersonas } from '@/features/threat-models/api/threats'
+import { useThreatPersonas } from '@/features/threat-models/api/personas'
 import type { AbuseCase } from '@/features/threat-models/types/core'
 import { ComponentFlowPicker } from './ComponentFlowPicker'
 import { FlowStepsEditor } from './FlowStepsEditor'

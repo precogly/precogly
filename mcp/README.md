@@ -13,7 +13,7 @@ how the server works and how to develop it.
 
 | Tool | What it does |
 | --- | --- |
-| `whoami` | Returns the connected user, their organizations and role in each, and the connection's scopes. |
+| `whoami` | Returns the connected user, whether they are an Admin, their OUs with a level per area, and the connection's scopes. |
 | `search` | Runs Python the model writes over Precogly's OpenAPI schema, to find the endpoints and fields it needs. |
 | `execute` | Runs Python the model writes against the API, through an async `request()` that calls it as the user. |
 
@@ -96,7 +96,7 @@ A result over its limit is cut while staying valid JSON, and the cut is marked.
 | `mcp/src/precogly_mcp/truncate.py` | Cuts a JSON result to a character budget and keeps it valid. |
 | `backend/config/mcp_mount.py` | Serves this ASGI app from Precogly's WSGI application. |
 | `backend/apps/core/mcp/` | Precogly's side: the token verifier, `request()`, the schema and the errors the model sees. |
-| `backend/apps/oauth/` | The consent flow and the Authorized applications settings API. |
+| `backend/apps/oauth/` | The consent flow and the Authorized apps settings API. |
 
 ## Development
 

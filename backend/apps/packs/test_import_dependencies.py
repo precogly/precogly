@@ -13,11 +13,10 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization
 from apps.packs.fake_catalog import CATALOG_URL, FakeCatalog, write_pack_folder
+from apps.packs.importing import import_pack_with_dependencies
 from apps.packs.models import LibraryPack
-from apps.packs.services import import_pack_with_dependencies
-from apps.threat_models.models import ThreatModel, ThreatModelLibraryPack
 
 User = get_user_model()
 
@@ -80,16 +79,9 @@ class ImportWithDependenciesTests(TestCase):
             mock.patch.object(tempfile, "tempdir", str(self.temporary_root))
         )
 
-        organization = Organization.objects.create(name="Org", domain="org.test")
-        self.user = User.objects.create_user(username="lead", email="lead@org.test")
-        OrganizationMember.objects.create(
-            organization=organization,
-            user=self.user,
-            role=OrganizationMember.Role.SECURITY_TEAM,
-        )
-        self.threat_model = ThreatModel.objects.create(
-            name="TM", organization=organization
-        )
+        organization = make_organization("Org")
+        self.user = User.objects.create_user(email="lead@org.test")
+        add_member(organization, self.user)
 
     def add(self, slug, depends_on=(), files=None, **pack_meta):
         self.catalog.add_pack(
@@ -119,12 +111,6 @@ class ImportWithDependenciesTests(TestCase):
         self.assertEqual(outcome.status, "imported", outcome.message)
         self.assertEqual(outcome.dependencies_imported, ["base", "middle"])
         self.assertEqual(self.imported_slugs(), {"base", "middle", "top"})
-        connected = set(
-            ThreatModelLibraryPack.objects.filter(
-                threat_model=self.threat_model
-            ).values_list("library_pack__slug", flat=True)
-        )
-        self.assertEqual(connected, {"base", "middle", "top"})
         self.assert_no_download_left()
 
     def test_a_dependency_already_imported_is_not_imported_again(self):

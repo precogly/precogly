@@ -1,57 +1,46 @@
-# Org Hierarchy
+# Organization and Portfolio
 
-Precogly organizes work in a three-level hierarchy: **organizations**, **business units**, and **teams**. Teams are the unit that owns threat models.
+One Precogly installation serves **one organization**. Inside it there are two trees.
 
-![Organization hierarchy — Org contains Business Units, which contain Teams](../assets/images/org-hierarchy-diagram.png)
+| Tree | Answers | Example |
+| --- | --- | --- |
+| **OU tree** | Who are the people? | Engineering > Payments |
+| **Portfolio tree** | What do we build and run? | Online shop > Checkout > Payment API |
 
-## Organizations
+Both are edited under **Settings** by an Admin.
 
-An organization is the top-level tenant. All business units, teams, threat models, and library packs belong to an organization. Users can belong to multiple organizations.
+## OU tree
 
-One organization can be marked as the **primary organization**. When new users sign up, they are automatically added to the primary organization and its default team — no invitation needed.
+OUs (organizational units) hold people. The root is the organization itself.
 
-## Business units
+- You name the levels yourself, for example Department and Squad. Use **Edit types**. A lower level comes later in the list of types. A type can be allowed to contain itself.
+- A person can be in several OUs.
+- Being in an OU also covers the OUs below it.
+- An OU cannot be deleted while it has children, members or owned items.
 
-Business units are an optional grouping layer between the organization and its teams. Use them to mirror your company structure — departments, divisions, product areas, or however you organize internally.
+## Portfolio tree
 
-Business units are flexible:
+Portfolio items are your products, systems and services. Threat models, controls, requirements, plans and risks all sit on an item.
 
-- **Optional** — teams can exist directly under an organization without a business unit.
-- **Nestable** — a business unit can have sub-units (e.g., Engineering > Backend > API).
+A new installation has the types **Product line**, **Product** and **System**. Change them with **Portfolio types**.
 
-Business units are managed in **Settings > Business Units**. Security Team members can create, edit, and delete business units. Each business unit has a name, an optional code, a description, and an optional parent for nesting.
+Each item has:
 
-![Business Units settings page](../assets/images/org-hierarchy-settings-business-units.png)
+- A name, type and parent.
+- An **owning OU**.
+- Optional details: description, criticality, lifecycle, owner, data handled and data classification.
 
-## Teams
+Controls, library packs and frameworks set on an item also apply to the items below it.
 
-Teams are where work happens. Every threat model is owned by exactly one team, and team membership determines who can view and edit it. Teams can optionally belong to a business unit, but they don't have to — a team can sit directly under the organization.
+## How the two trees meet
 
-A team can be marked as the **default team**. New members added to the organization are automatically assigned to the default team, giving them immediate access to shared threat models.
+An OU gets access to an item in two ways:
 
-Users can belong to multiple teams within an organization. A security analyst might be on both the Platform team and the Payments team, seeing threat models from both.
+- It **owns** the item.
+- An Admin gives it access under **Settings > OU access**. For example, give the Security OU access to "Online shop".
 
-### Team switcher
+Access to an item includes every item below it. What a person can then do depends on their levels. See [Roles and Permissions](roles-and-permissions.md).
 
-When a user belongs to multiple teams, a team switcher appears in the navigation bar. The switcher shows each team with its business unit name underneath for context. Switching teams controls which team new threat models are created under.
+## Portfolio page
 
-![Team switcher dropdown showing teams with business unit names](../assets/images/org-hierarchy-team-switcher.png)
-
-The **Dashboard** and **Threat Models** pages always show all threat models across all your teams, with Team and Business Unit columns for cross-team visibility. The team switcher only affects which team is pre-selected when creating new threat models.
-
-![Dashboard table showing threat models across teams](../assets/images/org-hierarchy-cross-team-table.png)
-
-### Team roles
-
-Each team member has a role — **Lead**, **Member**, or **Viewer** — that controls what they can do with the team's threat models.
-
-|                                                    | Lead | Member | Viewer |
-| -------------------------------------------------- | ---- | ------ | ------ |
-| View team's threat models                          | Yes  | Yes    | Yes    |
-| Create/edit threat models                          | Yes  | Yes    | No     |
-| Edit components, threats, countermeasures          | Yes  | Yes    | No     |
-| Manage team members (invite, remove, change roles) | Yes  | No     | No     |
-
-Additionally, **Security Team** (org-level role) bypasses all team-level checks — they get unconditional write access across the entire organization regardless of team membership.
-
-See [Roles and Permissions](roles-and-permissions.md) for the full access control model.
+**Portfolio** is the home page. It lists the items you can reach, with their figures and what is waiting for your review. Open an item to see its tabs: **Overview**, **Threat Models**, **Risk Assessments** and **Verifications**. A tab is hidden if you have no access to that area.

@@ -24,9 +24,6 @@ if DEBUG_TOOLBAR:
 # More permissive CORS for development
 CORS_ALLOW_ALL_ORIGINS = True
 
-# Email backend for development (print to console)
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-
 # Logging
 LOGGING = {
     "version": 1,

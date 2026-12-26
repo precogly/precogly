@@ -1,14 +1,16 @@
 """
-Threats models - threat library, countermeasures, instances.
+Threats: the library (threats, countermeasures, taxonomies) and the threats of
+a threat model.
+
+A threat's status is worked out from its controls when it is read, and so is a
+severity that comes from likelihood and impact. Neither is stored.
 """
 
 from django.conf import settings
-from django.contrib.postgres.fields import ArrayField
-from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
-from apps.core.models import TimestampedModel
-from apps.core.tenancy import Tenancy
+from apps.core.models import RefIdModel, TimestampedModel, exactly_one_set
+from apps.packs.models import LibraryEntry, LibraryPack
 from apps.systems.models import (
     Boundary,
     ComponentLibrary,
@@ -18,126 +20,126 @@ from apps.systems.models import (
 )
 
 
-class ThreatLibrary(TimestampedModel):
-    """Threat template/definition."""
+class Severity(models.TextChoices):  # CycloneDX riskScore.level
+    NEGLIGIBLE = "negligible", "Negligible"
+    LOW = "low", "Low"
+    MEDIUM = "medium", "Medium"
+    HIGH = "high", "High"
+    CRITICAL = "critical", "Critical"
 
-    tenancy = Tenancy.MIXED
 
-    class CustomizationStatus(models.TextChoices):
-        ORIGINAL = "original", "Original (from pack)"
-        CUSTOMIZED = "customized", "Customized (user edited)"
-        DETACHED = "detached", "Detached (unlinked from pack)"
+class ControlCategory(models.TextChoices):  # CycloneDX control.category
+    PREVENTIVE = "preventive", "Preventive"
+    DETECTIVE = "detective", "Detective"
+    CORRECTIVE = "corrective", "Corrective"
+    COMPENSATING = "compensating", "Compensating"
+    DETERRENT = "deterrent", "Deterrent"
+    RECOVERY = "recovery", "Recovery"
+
+
+# ---------------------------------------------------------------------------
+# Library
+# ---------------------------------------------------------------------------
+
+
+class ThreatLibrary(LibraryEntry):
+    """A threat in a library pack."""
+
+    class Meta(LibraryEntry.Meta):
+        verbose_name_plural = "Threat library"
+        ordering = ["name"]
+
+
+class CountermeasureLibrary(LibraryEntry):
+    """A countermeasure in a library pack. Adding it to an item creates a control."""
+
+    class Cost(models.TextChoices):
+        LOW = "low", "Low"
+        MEDIUM = "medium", "Medium"
+        HIGH = "high", "High"
+
+    category = models.CharField(
+        max_length=20, choices=ControlCategory.choices, blank=True, default=""
+    )
+    cost = models.CharField(max_length=20, choices=Cost.choices, blank=True, default="")
+    applicable_threats = models.ManyToManyField(
+        ThreatLibrary,
+        blank=True,
+        related_name="applicable_countermeasures",
+        through="CountermeasureLibraryThreat",
+    )
+
+    class Meta(LibraryEntry.Meta):
+        verbose_name_plural = "Countermeasure library"
+        ordering = ["name"]
+
+
+class LibraryLink(models.Model):
+    """A link between two library entries, and the pack that declares it. The
+    entries can belong to other packs, so a link counts only where the declaring
+    pack is set, and goes when that pack is removed."""
 
     source_pack = models.ForeignKey(
-        "packs.LibraryPack",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="threats",
-        help_text="Pack this item came from (null = custom or legacy)",
-    )
-    slug = models.SlugField(
-        max_length=100,
-        blank=True,
-        help_text="Unique identifier within pack, e.g., 'sql-injection'",
-    )
-    # `null=True` is required by `unique_threat_qualified_slug` below. Postgres treats
-    # NULLs as distinct under a unique index, so any number of rows may carry no
-    # qualified slug; `blank=True` with `""` would make the second such row collide
-    # with the first. DJ001 cannot see the constraint.
-    qualified_slug = models.CharField(  # noqa: DJ001
-        max_length=200,
-        null=True,
-        blank=True,
-        db_index=True,
-        help_text="Namespace-safe identifier, e.g., 'owasp-top10/sql-injection'",
-    )
-    name = models.CharField(max_length=255)
-    description = models.TextField()
-
-    # Customization tracking (for update vs fork handling)
-    customization_status = models.CharField(
-        max_length=20,
-        choices=CustomizationStatus.choices,
-        default=CustomizationStatus.ORIGINAL,
-    )
-    base_item_qualified_slug = models.CharField(
-        max_length=200,
-        blank=True,
-        db_index=True,
-        help_text="Original item this was forked/customized from",
-    )
-
-    # Backward compatibility for renamed slugs
-    aliases = ArrayField(
-        models.CharField(max_length=100),
-        default=list,
-        blank=True,
-        help_text="Previous slugs for backward compatibility",
+        LibraryPack, on_delete=models.CASCADE, related_name="%(class)s_links"
     )
 
     class Meta:
-        verbose_name_plural = "Threat library"
-        ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["qualified_slug"],
-                name="unique_threat_qualified_slug",
-            ),
-        ]
+        abstract = True
+
+
+class CountermeasureLibraryThreat(LibraryLink):
+    """A library countermeasure stops a library threat."""
+
+    countermeasure_library = models.ForeignKey(
+        CountermeasureLibrary, on_delete=models.CASCADE, related_name="threat_links"
+    )
+    threat_library = models.ForeignKey(
+        ThreatLibrary, on_delete=models.CASCADE, related_name="countermeasure_links"
+    )
+
+    class Meta:
+        unique_together = ["source_pack", "countermeasure_library", "threat_library"]
 
     def __str__(self):
-        return self.name
-
-    def save(self, *args, **kwargs):
-        # Auto-generate qualified_slug if not set
-        if not self.qualified_slug and self.slug:
-            if self.source_pack:
-                self.qualified_slug = f"{self.source_pack.slug}/{self.slug}"
-            else:
-                self.qualified_slug = f"custom/{self.slug}"
-        super().save(*args, **kwargs)
+        return f"{self.countermeasure_library} -> {self.threat_library}"
 
 
 class ExternalTaxonomy(TimestampedModel):
-    """External threat classification taxonomy (STRIDE, CAPEC, CWE, etc.)."""
-
-    tenancy = Tenancy.SHARED_REFERENCE
+    """A list of categories kept by someone else, such as STRIDE or CWE."""
 
     source_pack = models.ForeignKey(
-        "packs.LibraryPack",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="taxonomies",
+        LibraryPack, on_delete=models.CASCADE, related_name="taxonomies"
     )
-    slug = models.SlugField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=100)
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     source_url = models.URLField(blank=True)
-    version = models.CharField(max_length=20, blank=True)
+    version = models.CharField(
+        max_length=50, blank=True, help_text="The source's own edition: ATT&CK v19"
+    )
 
     class Meta:
         verbose_name_plural = "External taxonomies"
         ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source_pack", "slug"], name="unique_taxonomy_slug_in_pack"
+            )
+        ]
 
     def __str__(self):
         return self.name
 
 
 class TaxonomyEntry(TimestampedModel):
-    """Single entry within a taxonomy (e.g., STRIDE:tampering, CAPEC:66)."""
-
-    tenancy = Tenancy.SHARED_REFERENCE
+    """One category: STRIDE tampering, CWE-319. Entries count as the same when
+    taxonomy slug and external id match, whatever the pack version."""
 
     taxonomy = models.ForeignKey(
-        ExternalTaxonomy,
-        on_delete=models.CASCADE,
-        related_name="entries",
+        ExternalTaxonomy, on_delete=models.CASCADE, related_name="entries"
     )
     external_id = models.CharField(
-        max_length=100,
-        help_text="Normalized ID: 'tampering', '66', 'CWE-89', 'T1059'",
+        max_length=100, help_text="Normalized ID: 'tampering', 'CWE-89', 'T1059'"
     )
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True)
@@ -151,33 +153,25 @@ class TaxonomyEntry(TimestampedModel):
         return f"{self.taxonomy.slug}:{self.external_id}"
 
 
-class ThreatLibraryTaxonomyEntry(TimestampedModel):
-    """M2M join: links a ThreatLibrary to one or more TaxonomyEntry records."""
-
-    tenancy = Tenancy.SHARED_REFERENCE
+class ThreatLibraryTaxonomyEntry(LibraryLink):
+    """A category or weakness of a library threat."""
 
     threat_library = models.ForeignKey(
-        ThreatLibrary,
-        on_delete=models.CASCADE,
-        related_name="taxonomy_entries",
+        ThreatLibrary, on_delete=models.CASCADE, related_name="taxonomy_entries"
     )
     taxonomy_entry = models.ForeignKey(
-        TaxonomyEntry,
-        on_delete=models.CASCADE,
-        related_name="threat_libraries",
+        TaxonomyEntry, on_delete=models.CASCADE, related_name="threat_libraries"
     )
 
     class Meta:
-        unique_together = ["threat_library", "taxonomy_entry"]
+        unique_together = ["source_pack", "threat_library", "taxonomy_entry"]
 
     def __str__(self):
         return f"{self.threat_library} -> {self.taxonomy_entry}"
 
 
-class ComponentLibraryThreat(TimestampedModel):
-    """Association between component library and threats."""
-
-    tenancy = Tenancy.SHARED_REFERENCE
+class ComponentLibraryThreat(LibraryLink):
+    """A library component is exposed to a library threat."""
 
     class AppliesTo(models.TextChoices):
         COMPONENT = "component", "Component"
@@ -185,31 +179,19 @@ class ComponentLibraryThreat(TimestampedModel):
         BOTH = "both", "Both"
 
     component_library = models.ForeignKey(
-        ComponentLibrary,
-        on_delete=models.CASCADE,
-        related_name="threats",
+        ComponentLibrary, on_delete=models.CASCADE, related_name="threats"
     )
     threat_library = models.ForeignKey(
-        ThreatLibrary,
-        on_delete=models.CASCADE,
-        related_name="component_associations",
+        ThreatLibrary, on_delete=models.CASCADE, related_name="component_associations"
     )
     default_level = models.CharField(
         max_length=20,
-        choices=[
-            ("info", "Info"),
-            ("low", "Low"),
-            ("medium", "Medium"),
-            ("high", "High"),
-            ("critical", "Critical"),
-        ],
-        default="medium",
-        help_text="Level of the generated scenario (CycloneDX riskScore.level)",
+        choices=Severity.choices,
+        default=Severity.MEDIUM,
+        help_text="The severity a new threat starts with",
     )
     applies_to = models.CharField(
-        max_length=20,
-        choices=AppliesTo.choices,
-        default=AppliesTo.COMPONENT,
+        max_length=20, choices=AppliesTo.choices, default=AppliesTo.COMPONENT
     )
     flow_types = models.JSONField(
         default=list,
@@ -218,117 +200,15 @@ class ComponentLibraryThreat(TimestampedModel):
     )
 
     class Meta:
-        unique_together = ["component_library", "threat_library"]
+        unique_together = ["source_pack", "component_library", "threat_library"]
 
     def __str__(self):
         return f"{self.component_library} - {self.threat_library}"
 
 
-class CountermeasureLibrary(TimestampedModel):
-    """Countermeasure/control template."""
-
-    tenancy = Tenancy.MIXED
-
-    class Cost(models.TextChoices):
-        LOW = "low", "Low"
-        MEDIUM = "medium", "Medium"
-        HIGH = "high", "High"
-
-    class CustomizationStatus(models.TextChoices):
-        ORIGINAL = "original", "Original (from pack)"
-        CUSTOMIZED = "customized", "Customized (user edited)"
-        DETACHED = "detached", "Detached (unlinked from pack)"
-
-    source_pack = models.ForeignKey(
-        "packs.LibraryPack",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="countermeasures",
-        help_text="Pack this item came from (null = custom or legacy)",
-    )
-    slug = models.SlugField(
-        max_length=100,
-        blank=True,
-        help_text="Unique identifier within pack, e.g., 'encryption-at-rest'",
-    )
-    # `null=True` is required by `unique_countermeasure_qualified_slug` below, for the
-    # same reason as `ThreatLibrary.qualified_slug`.
-    qualified_slug = models.CharField(  # noqa: DJ001
-        max_length=200,
-        null=True,
-        blank=True,
-        db_index=True,
-        help_text="Namespace-safe identifier, e.g., 'security-controls/encryption-at-rest'",
-    )
-    name = models.CharField(max_length=255)
-    description = models.TextField()
-    control_functions = models.JSONField(
-        default=list,
-        blank=True,
-        help_text="List of control functions, e.g. ['preventive', 'detective']",
-    )
-    control_nature = models.CharField(
-        max_length=20,
-        blank=True,
-        default="",
-        help_text="Control nature: technical, administrative, or physical",
-    )
-    default_status = models.CharField(
-        max_length=20,
-        choices=[("gap", "Gap"), ("platform", "Platform")],
-        default="gap",
-    )
-    cost = models.CharField(max_length=20, choices=Cost.choices, default=Cost.MEDIUM)
-    applicable_threats = models.ManyToManyField(
-        "ThreatLibrary",
-        blank=True,
-        related_name="applicable_countermeasures",
-        help_text="Threats this countermeasure can mitigate",
-    )
-
-    # Customization tracking (for update vs fork handling)
-    customization_status = models.CharField(
-        max_length=20,
-        choices=CustomizationStatus.choices,
-        default=CustomizationStatus.ORIGINAL,
-    )
-    base_item_qualified_slug = models.CharField(
-        max_length=200,
-        blank=True,
-        db_index=True,
-        help_text="Original item this was forked/customized from",
-    )
-
-    # Backward compatibility for renamed slugs
-    aliases = ArrayField(
-        models.CharField(max_length=100),
-        default=list,
-        blank=True,
-        help_text="Previous slugs for backward compatibility",
-    )
-
-    class Meta:
-        verbose_name_plural = "Countermeasure library"
-        ordering = ["name"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["qualified_slug"],
-                name="unique_countermeasure_qualified_slug",
-            ),
-        ]
-
-    def __str__(self):
-        return self.name
-
-    def save(self, *args, **kwargs):
-        # Auto-generate qualified_slug if not set
-        if not self.qualified_slug and self.slug:
-            if self.source_pack:
-                self.qualified_slug = f"{self.source_pack.slug}/{self.slug}"
-            else:
-                self.qualified_slug = f"custom/{self.slug}"
-        super().save(*args, **kwargs)
+# ---------------------------------------------------------------------------
+# Threats of a threat model
+# ---------------------------------------------------------------------------
 
 
 class ThreatIntent(models.TextChoices):
@@ -351,7 +231,7 @@ class ThreatAccessLevel(models.TextChoices):
 
 
 class TriageStatus(models.TextChoices):
-    """Threat triage decision status."""
+    """What the team decided about a threat."""
 
     OPEN = "open", "Open"
     ACCEPT = "accept", "Accept"
@@ -360,11 +240,12 @@ class TriageStatus(models.TextChoices):
     ELIMINATE = "eliminate", "Eliminate"
 
 
+# A threat triaged any other way is set aside: it has no status.
 ACTIVE_TRIAGE_STATUSES = (TriageStatus.OPEN, TriageStatus.MITIGATE)
 
 
 class TargetRefMixin(models.Model):
-    """Exactly one of component, flow, zone or boundary (plan section 4.1).
+    """Exactly one of component, flow, zone or boundary.
 
     Four real foreign keys instead of a generic relation, so joins, filters and
     integrity all work. Concrete subclasses name their owner field and call
@@ -409,16 +290,10 @@ class TargetRefMixin(models.Model):
 
     @classmethod
     def target_constraints(cls, owner_field: str, prefix: str):
-        exactly_one = models.Q()
-        for kind in cls.TARGET_KINDS:
-            clause = models.Q(**{f"{kind}__isnull": False})
-            for other in cls.TARGET_KINDS:
-                if other != kind:
-                    clause &= models.Q(**{f"{other}__isnull": True})
-            exactly_one |= clause
+        exactly_one = exactly_one_set(cls.TARGET_KINDS)
         constraints = [
             models.CheckConstraint(
-                check=exactly_one, name=f"{prefix}_exactly_one_target"
+                condition=exactly_one, name=f"{prefix}_exactly_one_target"
             )
         ]
         for kind in cls.TARGET_KINDS:
@@ -449,163 +324,51 @@ class TargetRefMixin(models.Model):
         return getattr(self, f"{kind}_id") if kind else None
 
 
-class Rating(TimestampedModel):
-    """One rating, shaped on the CycloneDX ``rating`` object (#31 comment, 2.1).
+class InstanceThreat(RefIdModel, TimestampedModel):
+    """One threat of a threat model: what can go wrong, where, and how bad.
 
-    Holds a threat's rating and a risk's inherent, residual and target
-    ratings. ``level`` is the one value comparable across methods; ``score``
-    stays on the method's native scale and is null for level-only ratings.
-    ``organization`` is set by ``apply_rating`` from the owner's threat model,
-    never from a request body.
+    It has one or more targets through ``InstanceThreatTarget``. With
+    ``whole_system`` set it has none and applies to the whole system. The flag
+    is explicit, so losing targets never turns a threat into a whole-system
+    one by accident.
     """
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Level(models.TextChoices):  # CycloneDX riskScore.level
-        INFO = "info", "Info"
-        LOW = "low", "Low"
-        MEDIUM = "medium", "Medium"
-        HIGH = "high", "High"
-        CRITICAL = "critical", "Critical"
-
-    class LikelihoodLevel(models.TextChoices):  # CycloneDX likelihood.level
-        VERY_LOW = "very-low", "Very low"
-        LOW = "low", "Low"
-        MEDIUM = "medium", "Medium"
-        HIGH = "high", "High"
-        VERY_HIGH = "very-high", "Very high"
-        CERTAIN = "certain", "Certain"
-
-    class ImpactLevel(models.TextChoices):  # CycloneDX impact.level
-        NEGLIGIBLE = "negligible", "Negligible"
-        LOW = "low", "Low"
-        MODERATE = "moderate", "Moderate"
-        MAJOR = "major", "Major"
-        CATASTROPHIC = "catastrophic", "Catastrophic"
-
-    organization = models.ForeignKey(
-        "organizations.Organization", on_delete=models.CASCADE, related_name="+"
-    )
-    methodology = models.CharField(
-        max_length=40, help_text="CycloneDX methodology value, or a custom name"
-    )
-    level = models.CharField(max_length=10, choices=Level.choices, db_index=True)
-    score = models.FloatField(null=True, blank=True, db_index=True)
-
-    likelihood_level = models.CharField(
-        max_length=10, choices=LikelihoodLevel.choices, blank=True
-    )
-    likelihood_score = models.FloatField(null=True, blank=True)
-    likelihood_factors = models.JSONField(default=list, blank=True)
-    likelihood_extra = models.JSONField(default=dict, blank=True)
-
-    impact_level = models.CharField(
-        max_length=12, choices=ImpactLevel.choices, blank=True
-    )
-    impact_score = models.FloatField(null=True, blank=True)
-    impact_factors = models.JSONField(default=list, blank=True)
-    impact_extra = models.JSONField(default=dict, blank=True)
-
-    rationale = models.TextField(blank=True)
-
-    LEVEL_RANK = {"info": 0, "low": 1, "medium": 2, "high": 3, "critical": 4}
-
-    class Meta:
-        ordering = ["id"]
-
-    def __str__(self):
-        score = f" {self.score:g}" if self.score is not None else ""
-        return f"{self.level}{score} ({self.methodology})"
-
-
-class InstanceThreat(TimestampedModel):
-    """A threat scenario of a threat model: the attack story on its targets.
-
-    One table for every scenario, whatever it targets (plan section 4.1). A
-    scenario has zero or many targets through ``InstanceThreatTarget``; with
-    ``whole_system`` set it has none and applies to the whole system. The two
-    states are exclusive and the flag is explicit, so losing targets can never
-    turn a scenario into a whole-system one by accident (H9).
-    """
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Status(models.TextChoices):
-        EXPOSED = "exposed", "Exposed"
-        ADDRESSABLE = "addressable", "Addressable"
-        MITIGATED = "mitigated", "Mitigated"
 
     threat_model = models.ForeignKey(
-        "threat_models.ThreatModel",
-        on_delete=models.CASCADE,
-        related_name="threats",
+        "threat_models.ThreatModel", on_delete=models.CASCADE, related_name="threats"
     )
     number = models.PositiveIntegerField(
-        help_text="Unique within the threat model, assigned once, never reused (T7 is 7)"
-    )
-    whole_system = models.BooleanField(
-        default=False,
-        help_text="True: applies to the whole system and has no targets",
-    )
-    auto_generated = models.BooleanField(
-        default=False,
-        help_text="Set by library generation, cleared on the first user edit",
+        help_text="Unique within the threat model, never reused (T7 is 7)"
     )
     threat_library = models.ForeignKey(
         ThreatLibrary,
-        on_delete=models.SET_NULL,
+        on_delete=models.PROTECT,
         null=True,
         blank=True,
         related_name="instances",
-        help_text="Null means orphaned/custom threat (library item was removed)",
+        help_text="Empty for a custom threat",
     )
-    # The scenario's one rating (section 4.2, K1): RESTRICT, so a rating a
-    # scenario points at cannot be deleted on its own, while an organization
-    # delete that takes both in one operation goes through.
-    rating = models.OneToOneField(Rating, on_delete=models.RESTRICT, related_name="+")
-    status = models.CharField(
-        max_length=20,
-        choices=Status.choices,
-        default=Status.EXPOSED,
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
+    whole_system = models.BooleanField(
+        default=False, help_text="Applies to the whole system and has no targets"
     )
 
-    # Triage decision
     triage_status = models.CharField(
+        max_length=20, choices=TriageStatus.choices, default=TriageStatus.OPEN
+    )
+    decision_rationale = models.TextField(blank=True, default="")
+
+    likelihood = models.PositiveSmallIntegerField(null=True, blank=True)
+    impact = models.PositiveSmallIntegerField(null=True, blank=True)
+    severity = models.CharField(
         max_length=20,
-        choices=TriageStatus.choices,
-        default=TriageStatus.OPEN,
-    )
-    decision_rationale = models.TextField(
+        choices=Severity.choices,
         blank=True,
         default="",
-        help_text="Rationale for triage decision (recommended for accept/delegate/eliminate)",
+        help_text="Used unless likelihood and impact are both set. Empty: not rated",
     )
 
-    format_metadata = models.JSONField(default=dict, blank=True)
-    display_order = models.PositiveIntegerField(default=0)
-
-    # Metadata copied from library on creation (for self-sufficiency if orphaned)
-    threat_name = models.CharField(
-        max_length=255,
-        blank=True,
-        help_text="Copied from ThreatLibrary.name on creation",
-    )
-    threat_description = models.TextField(
-        blank=True,
-        help_text="Copied from ThreatLibrary.description on creation",
-    )
-    taxonomy_snapshot = models.JSONField(
-        blank=True,
-        default=list,
-        help_text="Snapshot of taxonomy entries at creation time",
-    )
-
-    impact_description = models.TextField(
-        blank=True,
-        default="",
-        help_text="Narrative description of what the attacker achieves",
-    )
-    # The scenario's actor: a persona of this model, or free text, never both (K3).
+    # The attacker: a persona of this model or a few words, never both.
     actor_persona = models.ForeignKey(
         "ThreatPersona",
         on_delete=models.SET_NULL,
@@ -613,26 +376,33 @@ class InstanceThreat(TimestampedModel):
         blank=True,
         related_name="threats",
     )
-    threat_actor_text = models.CharField(
-        max_length=100,
-        blank=True,
-        default="",
-        help_text="Free-text threat actor (e.g. 'state actor', 'hacktivist')",
-    )
+    threat_actor_text = models.CharField(max_length=100, blank=True, default="")
     intent = models.CharField(
-        max_length=20,
-        choices=ThreatIntent.choices,
-        blank=True,
-        default="",
-        help_text="Attacker intent: accidental, opportunistic, targeted, or persistent",
+        max_length=20, choices=ThreatIntent.choices, blank=True, default=""
     )
     access_level = models.CharField(
-        max_length=20,
-        choices=ThreatAccessLevel.choices,
-        blank=True,
-        default="",
-        help_text="Access level required: none, external, internal, privileged, or physical",
+        max_length=20, choices=ThreatAccessLevel.choices, blank=True, default=""
     )
+    impact_description = models.TextField(
+        blank=True, default="", help_text="What the attacker achieves"
+    )
+    data_at_stake = models.ManyToManyField(
+        "systems.DataAsset", blank=True, related_name="threats"
+    )
+    business_objectives = models.ManyToManyField(
+        "systems.BusinessObjective", blank=True, related_name="threats"
+    )
+    taxonomy_entries = models.ManyToManyField(
+        TaxonomyEntry, through="InstanceThreatTaxonomyEntry", related_name="threats"
+    )
+    flagged_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="Set when its component changed type and it no longer matches",
+    )
+
+    display_order = models.PositiveIntegerField(default=0)
+    format_metadata = models.JSONField(default=dict, blank=True)
 
     class Meta:
         ordering = ["display_order", "created_at", "id"]
@@ -640,45 +410,57 @@ class InstanceThreat(TimestampedModel):
             models.UniqueConstraint(
                 fields=["threat_model", "number"], name="unique_threat_number_per_model"
             ),
+            models.UniqueConstraint(
+                fields=["threat_model", "ref_id"], name="unique_threat_ref_per_model"
+            ),
             models.CheckConstraint(
-                check=models.Q(actor_persona__isnull=True)
+                condition=models.Q(actor_persona__isnull=True)
                 | models.Q(threat_actor_text=""),
                 name="threat_actor_persona_or_text",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(likelihood__isnull=True)
+                | models.Q(likelihood__range=(1, 5)),
+                name="threat_likelihood_1_to_5",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(impact__isnull=True)
+                | models.Q(impact__range=(1, 5)),
+                name="threat_impact_1_to_5",
             ),
         ]
 
     def __str__(self):
-        return f"T{self.number} {self.threat_name or self.threat_library or ''}".strip()
+        return f"{self.display_number} {self.name}"
 
     def save(self, *args, **kwargs):
         if self.number is None and self.threat_model_id:
-            from apps.threat_models.numbering import THREATS, allocate_numbers
+            from apps.threat_models.numbering import allocate_threat_numbers
 
-            self.number = allocate_numbers(self.threat_model_id, THREATS, 1)[0]
-        if self.rating_id is None and self.threat_model_id:
-            # A direct create (admin, a test) gets a level-only medium rating;
-            # the service is the normal path and rates from the inputs.
-            self.rating = Rating.objects.create(
-                organization_id=self.threat_model.organization_id,
-                methodology="manual",
-                level=Rating.Level.MEDIUM,
-            )
+            self.number = allocate_threat_numbers(self.threat_model_id, 1)[0]
         super().save(*args, **kwargs)
 
     @property
     def display_number(self) -> str:
         return f"T{self.number}"
 
+    @property
+    def is_active(self) -> bool:
+        return self.triage_status in ACTIVE_TRIAGE_STATUSES
+
+    @property
+    def shown_severity(self) -> str:
+        """Likelihood times impact when both are set, else the stored one."""
+        from .severity import severity_of
+
+        return severity_of(self.likelihood, self.impact) or self.severity
+
 
 class InstanceThreatTarget(TargetRefMixin):
-    """One target of a scenario: a component, flow, zone or boundary."""
-
-    tenancy = Tenancy.TENANT_OWNED
+    """One target of a threat: a component, flow, zone or boundary."""
 
     threat = models.ForeignKey(
-        InstanceThreat,
-        on_delete=models.CASCADE,
-        related_name="targets",
+        InstanceThreat, on_delete=models.CASCADE, related_name="targets"
     )
 
     class Meta:
@@ -689,510 +471,180 @@ class InstanceThreatTarget(TargetRefMixin):
         return f"{self.threat} -> {self.target_kind} {self.target_id}"
 
 
-class InstanceCountermeasure(TimestampedModel):
-    """Unified countermeasure instance scoped to a threat model, linked to threats via junction table."""
+class InstanceThreatTaxonomyEntry(TimestampedModel):
+    """A category or weakness of a threat. Copied from the library threat when
+    the threat is added, then editable."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Status(models.TextChoices):
-        GAP = "gap", "Gap"
-        PLANNED = "planned", "Planned"
-        IN_PROGRESS = "in_progress", "In Progress"
-        IMPLEMENTED = "implemented", "Implemented"
-        VERIFIED = "verified", "Verified"
-        WAIVED = "waived", "Waived"
-        PLATFORM = "platform", "Platform"
-        DECOMMISSIONED = "decommissioned", "Decommissioned"
-
-    threat_model = models.ForeignKey(
-        "threat_models.ThreatModel",
-        on_delete=models.CASCADE,
-        related_name="countermeasures",
+    threat = models.ForeignKey(
+        InstanceThreat, on_delete=models.CASCADE, related_name="taxonomy_links"
     )
-    countermeasure_library = models.ForeignKey(
-        CountermeasureLibrary,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="instances",
-        help_text="Null means orphaned/custom countermeasure (library item was removed)",
-    )
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.GAP)
-    verified_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="verified_countermeasures",
-    )
-    evidence_url = models.URLField(blank=True)
-    # Why a waived control is waived; a UI rule asks for it, the API does not.
-    waiver_reason = models.TextField(blank=True, default="")
-    required_for_release = models.BooleanField(default=False)
-    assigned_owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="assigned_countermeasures",
-    )
-
-    # Metadata copied from library on creation (for self-sufficiency if orphaned)
-    countermeasure_name = models.CharField(
-        max_length=255,
-        blank=True,
-        help_text="Copied from CountermeasureLibrary.name on creation",
-    )
-    countermeasure_description = models.TextField(
-        blank=True,
-        help_text="Copied from CountermeasureLibrary.description on creation",
-    )
-    control_functions = models.JSONField(
-        default=list,
-        blank=True,
-        help_text="Copied from CountermeasureLibrary.control_functions on creation",
-    )
-    control_nature = models.CharField(
-        max_length=20,
-        blank=True,
-        default="",
-        help_text="Copied from CountermeasureLibrary.control_nature on creation",
-    )
-    effectiveness = models.FloatField(
-        null=True,
-        blank=True,
-        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)],
-        help_text="User-assessed control effectiveness (0.0-1.0). Null = not yet assessed.",
-    )
-    priority = models.CharField(max_length=10, default="none", blank=True)
-    due_date = models.DateField(
-        null=True, blank=True, help_text="Target completion date"
-    )
-    external_ticket_url = models.URLField(
-        blank=True, help_text="Link to Jira/GitHub/etc. ticket"
-    )
-    format_metadata = models.JSONField(default=dict, blank=True)
-    auto_generated = models.BooleanField(
-        default=False,
-        help_text="Set by library generation, cleared on the first user edit",
-    )
-    number = models.PositiveIntegerField(
-        help_text="Unique within the threat model, assigned once, never reused (C3 is 3)"
-    )
-    implemented_by_party = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        help_text="The provider that implements the control, as text (until a party model exists)",
-    )
-    source = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        help_text="Where the control came from: a compliance tool, a pentest, a vendor list",
+    taxonomy_entry = models.ForeignKey(
+        TaxonomyEntry, on_delete=models.PROTECT, related_name="threat_links"
     )
 
     class Meta:
-        ordering = ["created_at"]
+        ordering = ["taxonomy_entry__taxonomy__name", "taxonomy_entry__external_id"]
         constraints = [
             models.UniqueConstraint(
-                fields=["threat_model", "number"],
-                name="unique_countermeasure_number_per_model",
+                fields=["threat", "taxonomy_entry"], name="unique_taxonomy_threat"
             ),
         ]
 
     def __str__(self):
-        return f"CM:{self.countermeasure_name or self.countermeasure_library}"
-
-    def save(self, *args, **kwargs):
-        # The service allocates numbers; a direct create (admin, a test) gets
-        # one here so a row can never be saved without its number.
-        if self.number is None and self.threat_model_id:
-            from apps.threat_models.numbering import COUNTERMEASURES, allocate_numbers
-
-            self.number = allocate_numbers(self.threat_model_id, COUNTERMEASURES, 1)[0]
-        super().save(*args, **kwargs)
-
-    @property
-    def display_number(self) -> str:
-        return f"C{self.number}"
-
-    @property
-    def days_overdue(self) -> int | None:
-        """Days past ``due_date`` for a control that is not yet in effect, else None.
-
-        From PR #559: a POA&M scheduled completion date and the due date are
-        the same thing under different vocabulary, so one field serves both.
-        """
-        if self.due_date and self.status not in (
-            self.Status.IMPLEMENTED,
-            self.Status.VERIFIED,
-            self.Status.PLATFORM,
-        ):
-            from datetime import date
-
-            delta = (date.today() - self.due_date).days
-            return delta if delta > 0 else None
-        return None
+        return f"{self.taxonomy_entry} -> {self.threat}"
 
 
-class InstanceCountermeasureTarget(TargetRefMixin):
-    """Where a control applies (``appliesTo``). No rows means the whole system.
+class ThreatControlLink(TimestampedModel):
+    """This control mitigates this threat.
 
-    Targets say scope; they never change a threat's status (plan section 4.3,
-    L4). Coverage is only ever by explicit threat links.
+    Where it applies and which components implement it sit on the link, because
+    a control is shared and components belong to one threat model.
     """
 
-    tenancy = Tenancy.TENANT_OWNED
+    threat = models.ForeignKey(
+        InstanceThreat, on_delete=models.CASCADE, related_name="control_links"
+    )
+    control = models.ForeignKey(
+        "controls.Control", on_delete=models.CASCADE, related_name="threat_links"
+    )
+    implemented_by = models.ManyToManyField(
+        OrgsystemComponent, blank=True, related_name="implemented_control_links"
+    )
+    display_order = models.PositiveIntegerField(default=0)
 
-    countermeasure = models.ForeignKey(
-        InstanceCountermeasure,
-        on_delete=models.CASCADE,
-        related_name="targets",
+    class Meta:
+        ordering = ["display_order", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["threat", "control"], name="unique_threat_control"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.control} -> {self.threat}"
+
+
+class ThreatControlTarget(TargetRefMixin):
+    """Where a control applies for one threat. No rows: all the threat's targets."""
+
+    link = models.ForeignKey(
+        ThreatControlLink, on_delete=models.CASCADE, related_name="targets"
     )
 
     class Meta:
         ordering = ["display_order", "id"]
-        constraints = TargetRefMixin.target_constraints(
-            "countermeasure", "countermeasure_target"
-        )
+        constraints = TargetRefMixin.target_constraints("link", "control_target")
 
     def __str__(self):
-        return f"{self.countermeasure} applies to {self.target_kind} {self.target_id}"
+        return f"{self.link} on {self.target}"
 
 
-class InstanceCountermeasureProvider(TimestampedModel):
-    """A component that implements a control (``implementedBy``, G10)."""
+class ThreatModelVulnerability(RefIdModel, TimestampedModel):
+    """A known vulnerability behind one or more threats. Not a tracker: it has
+    no status, owner or due date, and goes with its last threat."""
 
-    tenancy = Tenancy.TENANT_OWNED
+    class ReportedSeverity(models.TextChoices):
+        CRITICAL = "critical", "Critical"
+        HIGH = "high", "High"
+        MEDIUM = "medium", "Medium"
+        LOW = "low", "Low"
+        INFO = "info", "Info"
 
-    countermeasure = models.ForeignKey(
-        InstanceCountermeasure,
+    threat_model = models.ForeignKey(
+        "threat_models.ThreatModel",
         on_delete=models.CASCADE,
-        related_name="provider_links",
+        related_name="vulnerabilities",
+    )
+    vulnerability_id = models.CharField(
+        max_length=100, blank=True, default="", help_text="CVE-2026-1234"
+    )
+    description = models.TextField(blank=True, default="")
+    severity = models.CharField(
+        max_length=10, choices=ReportedSeverity.choices, blank=True, default=""
+    )
+    url = models.URLField(max_length=500, blank=True, default="")
+    threats = models.ManyToManyField(
+        InstanceThreat, blank=True, related_name="vulnerabilities"
+    )
+
+    class Meta:
+        ordering = ["vulnerability_id", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["threat_model", "vulnerability_id"],
+                condition=~models.Q(vulnerability_id=""),
+                name="unique_vulnerability_per_model",
+            ),
+            models.UniqueConstraint(
+                fields=["threat_model", "ref_id"],
+                name="unique_vulnerability_ref_per_model",
+            ),
+        ]
+
+    def __str__(self):
+        return self.vulnerability_id or self.description[:60]
+
+
+class DismissedSuggestion(TimestampedModel):
+    """ "Not relevant": a library threat for a component or flow, or a library
+    countermeasure for a threat. Slugs, not a link, so it holds in every version
+    of the pack. Deleting the row brings the suggestion back."""
+
+    threat_model = models.ForeignKey(
+        "threat_models.ThreatModel",
+        on_delete=models.CASCADE,
+        related_name="dismissed_suggestions",
     )
     component = models.ForeignKey(
         OrgsystemComponent,
         on_delete=models.CASCADE,
-        related_name="implemented_countermeasure_links",
+        null=True,
+        blank=True,
+        related_name="dismissed_suggestions",
     )
-    display_order = models.PositiveIntegerField(default=0)
-
-    class Meta:
-        ordering = ["display_order", "id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["countermeasure", "component"],
-                name="unique_countermeasure_provider",
-            ),
-        ]
-
-    def __str__(self):
-        return f"{self.countermeasure} implemented by {self.component}"
-
-
-class CountermeasureThreatLink(TimestampedModel):
-    """A countermeasure explicitly linked to a threat scenario."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    countermeasure = models.ForeignKey(
-        InstanceCountermeasure,
+    flow = models.ForeignKey(
+        Flow,
         on_delete=models.CASCADE,
-        related_name="threat_links",
+        null=True,
+        blank=True,
+        related_name="dismissed_suggestions",
     )
     threat = models.ForeignKey(
         InstanceThreat,
         on_delete=models.CASCADE,
-        related_name="countermeasure_links",
+        null=True,
+        blank=True,
+        related_name="dismissed_suggestions",
     )
-    display_order = models.PositiveIntegerField(default=0)
+    pack_slug = models.SlugField(max_length=100)
+    entry_slug = models.SlugField(max_length=100)
+    dismissed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(
-                fields=["countermeasure", "threat"],
-                name="unique_cm_threat_link",
+            models.CheckConstraint(
+                condition=exactly_one_set(("component", "flow", "threat")),
+                name="dismissed_suggestion_one_subject",
             ),
-        ]
-        ordering = ["display_order", "created_at"]
-
-    def __str__(self):
-        return f"{self.countermeasure} -> {self.threat}"
-
-
-class VerificationTest(TimestampedModel):
-    """Verification test for countermeasures."""
-
-    # Tenant-owned despite reading like a template: `last_run_at`, `passed`, and
-    # `evidence` are one organization's test result, not a definition. Like Zone it
-    # carries no foreign key saying so — it is reached only through
-    # `InstanceCountermeasureTest` — and `/api/verification-tests/` serves it. Suspected
-    # to leak the same way #404 does; unverified.
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Method(models.TextChoices):
-        PENTEST = "pentest", "Penetration Test"
-        AUTO = "auto", "Automated Scan"
-        CODE_REVIEW = "code_review", "Code Review"
-
-    name = models.CharField(max_length=255)
-    method = models.CharField(max_length=20, choices=Method.choices)
-    last_run_at = models.DateTimeField(null=True, blank=True)
-    passed = models.BooleanField(default=False)
-    evidence = models.TextField(blank=True)
-
-    class Meta:
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
-
-
-class InstanceCountermeasureTest(TimestampedModel):
-    """Association between countermeasure and verification test."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    countermeasure = models.ForeignKey(
-        InstanceCountermeasure,
-        on_delete=models.CASCADE,
-        related_name="tests",
-    )
-    verification_test = models.ForeignKey(
-        VerificationTest,
-        on_delete=models.CASCADE,
-        related_name="countermeasure_tests",
-    )
-    tested_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        unique_together = ["countermeasure", "verification_test"]
-        ordering = ["-tested_at"]
-
-    def __str__(self):
-        return f"{self.countermeasure} - {self.verification_test}"
-
-
-class CountermeasureComment(TimestampedModel):
-    """Comment/history log entry for a countermeasure instance."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    author = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="countermeasure_comments",
-    )
-    countermeasure = models.ForeignKey(
-        InstanceCountermeasure,
-        on_delete=models.CASCADE,
-        related_name="comments",
-    )
-    body = models.TextField()
-    # Optional: record what changed (e.g., "status: gap → planned")
-    change_summary = models.CharField(max_length=255, blank=True)
-
-    class Meta:
-        ordering = ["created_at"]
-
-    def __str__(self):
-        return f"Comment on {self.countermeasure} by {self.author}"
-
-
-class PentestFinding(TimestampedModel):
-    """Pentest finding for reconciliation."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    class ReconciliationStatus(models.TextChoices):
-        MATCHED = "matched", "Matched"
-        UNPREDICTED = "unpredicted", "Unpredicted"
-        FALSE_POSITIVE = "false_positive", "False Positive"
-
-    threat_model = models.ForeignKey(
-        "threat_models.ThreatModel",
-        on_delete=models.CASCADE,
-        related_name="pentest_findings",
-    )
-    finding_description = models.TextField()
-    severity = models.CharField(max_length=20)
-    matched_threat_library = models.ForeignKey(
-        ThreatLibrary,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="matched_pentest_findings",
-    )
-    matched_countermeasure = models.ForeignKey(
-        InstanceCountermeasure,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="pentest_findings",
-    )
-    reconciliation_status = models.CharField(
-        max_length=20,
-        choices=ReconciliationStatus.choices,
-        default=ReconciliationStatus.UNPREDICTED,
-    )
-
-    class Meta:
-        ordering = ["-created_at"]
-
-    def __str__(self):
-        return f"Finding: {self.finding_description[:50]}..."
-
-
-class InstanceCountermeasureStandard(TimestampedModel):
-    """Instance-level compliance mapping for countermeasures.
-
-    Allows overriding library-level compliance mappings for specific countermeasure instances.
-    Instance mappings take precedence over library mappings for the same requirement.
-    """
-
-    # The override belongs to whoever made it, even though both things it names —
-    # a library countermeasure and a published requirement — are shared.
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Sufficiency(models.TextChoices):
-        FULL = "full", "Full"
-        PARTIAL = "partial", "Partial"
-
-    countermeasure = models.ForeignKey(
-        InstanceCountermeasure,
-        on_delete=models.CASCADE,
-        related_name="instance_standard_mappings",
-    )
-    requirement = models.ForeignKey(
-        "compliance.StandardRequirement",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="instance_countermeasure_mappings",
-    )
-    sufficiency = models.CharField(
-        max_length=10,
-        choices=Sufficiency.choices,
-        default=Sufficiency.PARTIAL,
-    )
-
-    # Snapshot fields — populated on creation, used as fallback when requirement is NULL
-    section_code = models.CharField(max_length=50, blank=True, default="")
-    framework_name = models.CharField(max_length=255, blank=True, default="")
-    requirement_description = models.TextField(blank=True, default="")
-
-    class Meta:
-        unique_together = ["countermeasure", "requirement"]
-        verbose_name = "Countermeasure compliance mapping"
-        verbose_name_plural = "Countermeasure compliance mappings"
-
-    def __str__(self):
-        return f"{self.countermeasure} - {self.requirement} ({self.sufficiency})"
-
-
-def build_taxonomy_snapshot(threat_library):
-    """Build a snapshot list of taxonomy entries for a threat library."""
-    if not threat_library:
-        return []
-    return [
-        {
-            "taxonomy_slug": join.taxonomy_entry.taxonomy.slug,
-            "external_id": join.taxonomy_entry.external_id,
-            "title": join.taxonomy_entry.title,
-        }
-        for join in threat_library.taxonomy_entries.select_related(
-            "taxonomy_entry__taxonomy"
-        ).all()
-    ]
-
-
-class Risk(TimestampedModel):
-    """Business-level risk that aggregates multiple threat instances."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Status(models.TextChoices):  # CycloneDX risk.status
-        IDENTIFIED = "identified", "Identified"
-        ASSESSED = "assessed", "Assessed"
-        MITIGATED = "mitigated", "Mitigated"
-        ACCEPTED = "accepted", "Accepted"
-        TRANSFERRED = "transferred", "Transferred"
-        RETIRED = "retired", "Retired"
-
-    threat_model = models.ForeignKey(
-        "threat_models.ThreatModel",
-        on_delete=models.CASCADE,
-        related_name="risks",
-    )
-    name = models.CharField(max_length=255)
-    description = models.TextField(blank=True)
-    # Where the risk is in its lifecycle (section 4.7). The derived `exposure`
-    # (what the threats look like) is a different question and is not stored.
-    status = models.CharField(
-        max_length=20, choices=Status.choices, default=Status.IDENTIFIED
-    )
-    statement = models.TextField(
-        blank=True, default="", help_text="Source, event and impact in one sentence"
-    )
-    # The three ratings of the CycloneDX risk (section 4.2). Inherent is
-    # RESTRICT for the same reason as the scenario's rating (K1).
-    inherent = models.OneToOneField(Rating, on_delete=models.RESTRICT, related_name="+")
-    residual = models.OneToOneField(
-        Rating, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
-    )
-    target = models.OneToOneField(
-        Rating, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
-    )
-    domains = models.JSONField(
-        default=list,
-        blank=True,
-        help_text="Risk domains, e.g. ['security', 'compliance']",
-    )
-    owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="owned_risks",
-    )
-    assigned_to = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="assigned_risks",
-    )
-    format_metadata = models.JSONField(default=dict)
-
-    class Meta:
-        ordering = ["-created_at"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["threat_model", "name"],
-                name="unique_risk_per_threat_model",
+            *(
+                models.UniqueConstraint(
+                    fields=[subject, "pack_slug", "entry_slug"],
+                    condition=models.Q(**{f"{subject}__isnull": False}),
+                    name=f"unique_dismissed_for_{subject}",
+                )
+                for subject in ("component", "flow", "threat")
             ),
         ]
 
-    def __str__(self):
-        return f"{self.name} ({self.inherent.level})"
 
-    def save(self, *args, **kwargs):
-        if self.inherent_id is None and self.threat_model_id:
-            self.inherent = Rating.objects.create(
-                organization_id=self.threat_model.organization_id,
-                methodology="manual",
-                level=Rating.Level.MEDIUM,
-            )
-        super().save(*args, **kwargs)
-
-
-class ThreatPersona(TimestampedModel):
+class ThreatPersona(RefIdModel, TimestampedModel):
     """Threat persona scoped to a specific threat model."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     threat_model = models.ForeignKey(
         "threat_models.ThreatModel",
@@ -1233,8 +685,6 @@ class ThreatPersona(TimestampedModel):
 class ThreatSource(TimestampedModel):
     """Global reference table for threat sources (e.g., NIST SP 800-30r1)."""
 
-    tenancy = Tenancy.SHARED_REFERENCE
-
     slug = models.SlugField(max_length=50, unique=True)
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True, default="")
@@ -1247,20 +697,13 @@ class ThreatSource(TimestampedModel):
 
 
 class ThreatSourceLink(TimestampedModel):
-    """A threat source cited by a threat scenario."""
-
-    # The source is shared; which threat instance cites it is not.
-    tenancy = Tenancy.TENANT_OWNED
+    """A threat source cited by a threat."""
 
     source = models.ForeignKey(
-        ThreatSource,
-        on_delete=models.CASCADE,
-        related_name="threat_links",
+        ThreatSource, on_delete=models.CASCADE, related_name="threat_links"
     )
     threat = models.ForeignKey(
-        InstanceThreat,
-        on_delete=models.CASCADE,
-        related_name="source_links",
+        InstanceThreat, on_delete=models.CASCADE, related_name="source_links"
     )
 
     class Meta:
@@ -1272,212 +715,3 @@ class ThreatSourceLink(TimestampedModel):
 
     def __str__(self):
         return f"{self.source.name} -> {self.threat}"
-
-
-class InstanceThreatTaxonomyEntry(TimestampedModel):
-    """Instance-level taxonomy entry on a threat scenario.
-
-    Supplements library-level taxonomy associations (ThreatLibraryTaxonomyEntry)
-    with user-added entries on individual scenarios.
-    """
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    taxonomy_entry = models.ForeignKey(
-        TaxonomyEntry,
-        on_delete=models.CASCADE,
-        related_name="instance_threat_links",
-    )
-    threat = models.ForeignKey(
-        InstanceThreat,
-        on_delete=models.CASCADE,
-        related_name="instance_taxonomy_links",
-    )
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["taxonomy_entry", "threat"], name="unique_taxonomy_threat"
-            ),
-        ]
-
-    def __str__(self):
-        return f"{self.taxonomy_entry} -> {self.threat}"
-
-
-class RiskResponse(TimestampedModel):
-    """Structured risk response (CycloneDX 2.0 TM-BOM)."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Strategy(models.TextChoices):
-        AVOID = "avoid", "Avoid"
-        REDUCE = "reduce", "Reduce"
-        TRANSFER = "transfer", "Transfer"
-        ACCEPT = "accept", "Accept"
-
-    class Status(models.TextChoices):
-        PLANNED = "planned", "Planned"
-        IN_PROGRESS = "in_progress", "In Progress"
-        IMPLEMENTED = "implemented", "Implemented"
-        VERIFIED = "verified", "Verified"
-
-    risk = models.ForeignKey(
-        Risk,
-        on_delete=models.CASCADE,
-        related_name="responses",
-    )
-    strategy = models.CharField(max_length=20, choices=Strategy.choices)
-    description = models.TextField(blank=True)
-    status = models.CharField(
-        max_length=20,
-        choices=Status.choices,
-        default=Status.PLANNED,
-    )
-    effectiveness = models.FloatField(
-        null=True,
-        blank=True,
-        validators=[MinValueValidator(0.0), MaxValueValidator(1.0)],
-    )
-
-    class Cost(models.TextChoices):
-        TRIVIAL = "trivial", "Trivial"
-        LOW = "low", "Low"
-        MEDIUM = "medium", "Medium"
-        HIGH = "high", "High"
-        EXTREME = "extreme", "Extreme"
-
-    class Priority(models.TextChoices):
-        NONE = "none", "None"
-        LOW = "low", "Low"
-        MEDIUM = "medium", "Medium"
-        HIGH = "high", "High"
-        CRITICAL = "critical", "Critical"
-
-    cost = models.CharField(max_length=20, choices=Cost.choices, blank=True, default="")
-    priority = models.CharField(
-        max_length=20, choices=Priority.choices, blank=True, default=""
-    )
-    owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="owned_risk_responses",
-    )
-    target_date = models.DateTimeField(null=True, blank=True)
-    format_metadata = models.JSONField(default=dict, blank=True)
-
-    class Meta:
-        ordering = ["created_at"]
-
-    def __str__(self):
-        return f"{self.risk.name} - {self.strategy}"
-
-
-class InstanceThreatBusinessObjective(TimestampedModel):
-    """A business objective a scenario puts at risk (spec
-    ``threat.relatedBusinessObjectives``, M13)."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    threat = models.ForeignKey(
-        InstanceThreat,
-        on_delete=models.CASCADE,
-        related_name="business_objective_links",
-    )
-    business_objective = models.ForeignKey(
-        "threat_models.BusinessObjective",
-        on_delete=models.CASCADE,
-        related_name="threat_links",
-    )
-    display_order = models.PositiveIntegerField(default=0)
-
-    class Meta:
-        ordering = ["display_order", "id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["threat", "business_objective"],
-                name="unique_threat_business_objective",
-            ),
-        ]
-
-
-class RiskBusinessObjective(TimestampedModel):
-    """A business objective a risk puts at risk (spec ``risk.relatedBusinessObjectives``)."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    risk = models.ForeignKey(
-        Risk, on_delete=models.CASCADE, related_name="business_objective_links"
-    )
-    business_objective = models.ForeignKey(
-        "threat_models.BusinessObjective",
-        on_delete=models.CASCADE,
-        related_name="risk_links",
-    )
-    display_order = models.PositiveIntegerField(default=0)
-
-    class Meta:
-        ordering = ["display_order", "id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["risk", "business_objective"],
-                name="unique_risk_business_objective",
-            ),
-        ]
-
-
-class RiskResponseCountermeasure(TimestampedModel):
-    """A control a risk response relies on (spec ``riskResponse.controls``, D6, M13)."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    response = models.ForeignKey(
-        RiskResponse, on_delete=models.CASCADE, related_name="countermeasure_links"
-    )
-    countermeasure = models.ForeignKey(
-        InstanceCountermeasure,
-        on_delete=models.CASCADE,
-        related_name="risk_response_links",
-    )
-    display_order = models.PositiveIntegerField(default=0)
-
-    class Meta:
-        ordering = ["display_order", "id"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["response", "countermeasure"],
-                name="unique_risk_response_countermeasure",
-            ),
-        ]
-
-    def __str__(self):
-        return f"{self.response} relies on {self.countermeasure}"
-
-
-class RiskThreat(TimestampedModel):
-    """Junction table linking a Risk to threat scenarios."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    risk = models.ForeignKey(
-        Risk,
-        on_delete=models.CASCADE,
-        related_name="risk_threats",
-    )
-    threat = models.ForeignKey(
-        InstanceThreat,
-        on_delete=models.CASCADE,
-        related_name="risk_links",
-    )
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(
-                fields=["risk", "threat"], name="unique_risk_threat"
-            ),
-        ]
-
-    def __str__(self):
-        return f"{self.risk.name} <- {self.threat}"

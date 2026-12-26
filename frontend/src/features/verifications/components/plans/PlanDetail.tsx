@@ -1,0 +1,246 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
+import { Plus } from 'lucide-react'
+import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
+import { NotFoundNotice } from '@/components/shared/NotFoundNotice'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { useAuth } from '@/contexts/AuthContext'
+import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
+import { FormDialog } from '@/features/organization/components/FormDialog'
+import { ListState } from '@/features/organization/components/ListState'
+import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
+import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
+import { ApiError } from '@/lib/api'
+import { errorMessage } from '@/lib/error-message'
+import { useEvidenceList } from '../../api/evidence'
+import {
+  useAddTests,
+  useClosePlan,
+  useDeletePlan,
+  usePlan,
+  useRemoveTest,
+} from '../../api/plans'
+import type { Evidence } from '../../types/evidence'
+import { PLAN_TYPE_LABELS, type Plan } from '../../types/plan'
+import { AddEvidenceDialog } from '../evidence/AddEvidenceDialog'
+import { ReviewEvidenceDialog } from '../evidence/ReviewEvidenceDialog'
+import { formatDay, personName } from '../format'
+import { RequirementFormDialog } from '../requirements/RequirementFormDialog'
+import { AddTestDialog, EditPlanDialog } from './PlanDialogs'
+import { retestOf, type TestAction } from './plan-tests'
+import { PlanTestTable } from './PlanTestTable'
+
+export function PlanDetail({
+  planId,
+  item,
+  listPath,
+  onDeleted,
+}: {
+  planId: number
+  item: PortfolioItem
+  listPath: string
+  onDeleted: () => void
+}) {
+  const { data: plan, error } = usePlan(planId)
+
+  return (
+    <div className="space-y-4">
+      <Link className="text-sm text-primary underline-offset-4 hover:underline" to={listPath}>
+        ‹ All plans
+      </Link>
+      {plan ? (
+        <PlanBody plan={plan} item={item} onDeleted={onDeleted} />
+      ) : error instanceof ApiError && error.status === 404 ? (
+        <NotFoundNotice />
+      ) : (
+        <ListState error={error} />
+      )}
+    </div>
+  )
+}
+
+type OpenDialog =
+  | { kind: 'edit-plan' | 'add-test' | 'close' | 'delete' }
+  | { kind: 'record' | 'edit' | 'review' | 'requirement' | 'remove'; test: Evidence }
+  | null
+
+function PlanBody({
+  plan,
+  item,
+  onDeleted,
+}: {
+  plan: Plan
+  item: PortfolioItem
+  onDeleted: () => void
+}) {
+  const { user } = useAuth()
+  const { data: items = [] } = usePortfolioItems()
+  const { data: tests, error } = useEvidenceList(`plan=${plan.id}`)
+  const [dialog, setDialog] = useState<OpenDialog>(null)
+  const addTests = useAddTests()
+  const close = useClosePlan()
+  const remove = useDeletePlan()
+  const removeTest = useRemoveTest()
+  const done = () => setDialog(null)
+
+  const levelOn = (itemId: number) =>
+    (itemId === item.id ? item : items.find((candidate) => candidate.id === itemId))?.myLevels
+      ?.verifications
+  const writes = (itemId: number) => ['write', 'approve'].includes(levelOn(itemId) ?? '')
+  const isClosed = !!plan.closedAt
+  const canWrite = writes(plan.portfolioItem)
+  const { counts } = plan
+  const unreviewed = counts.tests - counts.reviewed
+
+  const rightsOn = (itemId: number) => ({
+    userId: user?.pk,
+    canWrite: writes(itemId),
+    canApprove: levelOn(itemId) === 'approve',
+    canManage: plan.canManage,
+    isClosed,
+  })
+
+  const act = (action: TestAction, test: Evidence) => {
+    if (action !== 'retest') {
+      setDialog({ kind: action, test })
+      return
+    }
+    addTests.mutate(
+      { planId: plan.id, tests: [retestOf(test)] },
+      {
+        onSuccess: () => toast.success('Retest added'),
+        onError: (failure) => toast.error(errorMessage(failure)),
+      }
+    )
+  }
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-semibold">{plan.name}</h2>
+        <Badge variant="secondary">{PLAN_TYPE_LABELS[plan.type]}</Badge>
+        {isClosed && <Badge variant="outline">Closed {formatDay(plan.closedAt)}</Badge>}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <CopyLinkButton path={`/plans/${plan.id}`} />
+          {plan.canManage && !isClosed && (
+            <>
+              <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'edit-plan' })}>
+                Edit
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={unreviewed > 0}
+                title={unreviewed > 0 ? 'Review or remove every test first' : undefined}
+                onClick={() => setDialog({ kind: 'close' })}
+              >
+                Close plan
+              </Button>
+            </>
+          )}
+          {plan.canManage && counts.reviewed === 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'delete' })}>
+              Delete
+            </Button>
+          )}
+          {canWrite && !isClosed && (
+            <Button size="sm" onClick={() => setDialog({ kind: 'add-test' })}>
+              <Plus className="mr-1 h-4 w-4" />
+              Test
+            </Button>
+          )}
+        </div>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {[
+          plan.itemName,
+          plan.ownerPerson && `Owner ${personName(plan.ownerPerson)}`,
+          plan.dueDate && `due ${formatDay(plan.dueDate)}`,
+          `${counts.reviewed} of ${counts.tests} reviewed`,
+          counts.awaitingReview > 0 && `${counts.awaitingReview} waiting for review`,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      {plan.description && <p className="whitespace-pre-wrap text-sm">{plan.description}</p>}
+      {!tests ? (
+        <ListState error={error} />
+      ) : tests.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">No tests yet.</p>
+      ) : (
+        <PlanTestTable tests={tests} rightsOn={rightsOn} onAction={act} />
+      )}
+
+      {dialog?.kind === 'edit-plan' && <EditPlanDialog plan={plan} onClose={done} />}
+      {dialog?.kind === 'add-test' && <AddTestDialog plan={plan} onClose={done} />}
+      {(dialog?.kind === 'record' || dialog?.kind === 'edit') && (
+        <AddEvidenceDialog
+          portfolioItemId={dialog.test.portfolioItem}
+          test={dialog.test.id}
+          onClose={done}
+        />
+      )}
+      {dialog?.kind === 'review' && (
+        <ReviewEvidenceDialog evidenceId={dialog.test.id} onClose={done} />
+      )}
+      {dialog?.kind === 'requirement' && (
+        <RequirementFormDialog
+          portfolioItemId={dialog.test.portfolioItem}
+          fromTest={dialog.test}
+          onClose={done}
+        />
+      )}
+      {dialog?.kind === 'remove' && (
+        <ConfirmDialog
+          title="Remove the test"
+          description={`"${dialog.test.name}" and anything recorded on it is removed from the plan.`}
+          confirmLabel="Remove"
+          isPending={removeTest.isPending}
+          error={removeTest.error}
+          onConfirm={() => removeTest.mutate(dialog.test.id, { onSuccess: done })}
+          onClose={done}
+        />
+      )}
+      {dialog?.kind === 'close' && (
+        <FormDialog
+          title={`Close ${plan.name}`}
+          description={`${counts.reviewed} of ${counts.tests} tests reviewed · ${counts.passed} passed · ${counts.failed} failed · ${counts.exploratory} exploratory. A closed plan stays as a record.`}
+          submitLabel="Close plan"
+          isPending={close.isPending}
+          error={close.error}
+          onSubmit={() =>
+            close.mutate(plan.id, {
+              onSuccess: () => {
+                toast.success('Plan closed')
+                done()
+              },
+            })
+          }
+          onClose={done}
+        >
+          {null}
+        </FormDialog>
+      )}
+      {dialog?.kind === 'delete' && (
+        <ConfirmDialog
+          title={`Delete ${plan.name}`}
+          description="The plan and its tests are removed."
+          confirmLabel="Delete"
+          isPending={remove.isPending}
+          error={remove.error}
+          onConfirm={() =>
+            remove.mutate(plan.id, {
+              onSuccess: () => {
+                toast.success('Plan deleted')
+                onDeleted()
+              },
+            })
+          }
+          onClose={done}
+        />
+      )}
+    </>
+  )
+}

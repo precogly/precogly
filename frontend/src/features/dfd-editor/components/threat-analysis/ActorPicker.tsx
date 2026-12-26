@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useCreateThreatPersona, type ThreatPersona } from '@/features/threat-models/api/threats'
+import { useCreateThreatPersona, type ThreatPersona } from '@/features/threat-models/api/personas'
 import { ManagePersonasDialog } from './ManagePersonasDialog'
 import {
   NO_ACTOR,

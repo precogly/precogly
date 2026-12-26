@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, fetchAllPages } from '@/lib/api'
 
 export interface ComponentDataAsset {
   id: number
@@ -18,10 +18,7 @@ export function useComponentDataAssets(componentId: number | undefined) {
   return useQuery({
     queryKey: ['component-data-assets', componentId],
     queryFn: async () => {
-      const response = await api.get<{ results: ComponentDataAsset[] } | ComponentDataAsset[]>(
-        `/component-data-assets/?component=${componentId}`
-      )
-      return Array.isArray(response) ? response : response.results
+      return fetchAllPages<ComponentDataAsset>(`/component-data-assets/?component=${componentId}`)
     },
     enabled: !!componentId,
   })

@@ -7,11 +7,8 @@ from unittest.mock import patch
 import yaml
 from django.test import SimpleTestCase
 
-from apps.packs.services import (
-    ValidationResult,
-    import_pack_from_path,
-    validate_pack,
-)
+from apps.packs.importing import import_pack_from_path
+from apps.packs.services import ValidationResult, validate_pack
 
 
 def _write(root: Path, name: str, data) -> None:
@@ -63,13 +60,6 @@ class KeyValidationTests(SimpleTestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
-        for target in (
-            "apps.packs.services._resolve_threat_reference_exists",
-            "apps.packs.services._resolve_component_reference_exists",
-        ):
-            patcher = patch(target, return_value=False)
-            patcher.start()
-            self.addCleanup(patcher.stop)
         # The validator reads the installed taxonomies and packs; this is a
         # SimpleTestCase, so both are stubbed as empty.
         for target in (

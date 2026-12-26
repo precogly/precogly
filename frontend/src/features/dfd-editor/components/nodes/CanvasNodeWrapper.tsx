@@ -2,9 +2,8 @@
 import { memo, type ComponentType } from 'react'
 import { useParams } from 'react-router-dom'
 import { EdgeLabelRenderer, type EdgeProps, type NodeProps } from '@xyflow/react'
-import { useThreatModelThreats } from '@/features/threat-models/api/threats'
-import { threatTargetsCanvasId } from '../../types/threat-analysis'
-import { isActiveThreat } from '@/types/triage'
+import { useThreatAnalysis } from '@/features/threat-models/api/threats'
+import { countActiveOnCanvas } from '../../lib/canvas-threats'
 
 // Import original node components
 import { ProcessNode } from './ProcessNode'
@@ -36,13 +35,8 @@ function ThreatBadge({ count }: { count: number }) {
 
 function useThreatCount(canvasElementId: string): number {
   const { id: threatModelId } = useParams<{ id: string }>()
-  const { data: threatData } = useThreatModelThreats(threatModelId)
-
-  if (!threatData?.analysisThreats) return 0
-
-  return threatData.analysisThreats.filter(
-    (t) => threatTargetsCanvasId(t, canvasElementId) && isActiveThreat(t.triageStatus)
-  ).length
+  const { data: analysis } = useThreatAnalysis(threatModelId)
+  return countActiveOnCanvas(analysis?.threats, canvasElementId)
 }
 
 function withThreatBadge<P extends NodeProps>(NodeComponent: ComponentType<P>) {

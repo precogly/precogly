@@ -21,8 +21,7 @@ describe('packContentsSummary', () => {
 
   it('a compliance standard counts frameworks and requirements', () => {
     expect(packContentsSummary(makePack({ packType: 'compliance', frameworkCount: 1, requirementCount: 28 }))).toBe(
-      '1 framework with 28 requirements. They appear in compliance reports, ' +
-        'and packs that map to them link their countermeasures to them.',
+      '1 framework with 28 requirements. Set them on items in Settings, Portfolio tree.',
     )
     expect(packContentsSummary(makePack({ packType: 'compliance', frameworkCount: 2, requirementCount: 38 }))).toMatch(
       /^2 frameworks with 38 requirements\./,

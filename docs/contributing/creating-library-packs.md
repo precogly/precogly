@@ -102,7 +102,7 @@ pack:
 
 Key points:
 
-- `schema_version` declares the pack format version. Always use `1` (the current version). This is checked at import time — packs with an unsupported version are rejected.
+- `schema_version` declares the pack format version. Always use `1` (the current version). This is checked at import time: packs with an unsupported version are rejected.
 - `slug` must be unique, lowercase, hyphens only.
 - `depends_on` lists taxonomy packs (using path-format strings) whose entries the join files reference. Without these, taxonomy mappings won't resolve on import.
 
@@ -208,8 +208,7 @@ canvas_data:
 The `aws` pack demonstrates several important patterns:
 
 - **Threat-per-component granularity**: Each threat targets a specific component (e.g., `s3-public-exposure` for S3) rather than being generic. This ensures threats are actionable.
-- **Cross-component countermeasure sharing**: A countermeasure like `lambda-input-validation` can appear in multiple threat mappings, so one control can be linked to several threats and scoped to a zone or boundary (see [Platform Controls](../concepts/platform-controls.md)).
-- **Platform countermeasures**: Some controls use `default_status: platform` to indicate infrastructure-level controls managed by the security team. See [Platform Controls](../concepts/platform-controls.md).
+- **Cross-component countermeasure sharing**: A countermeasure like `lambda-input-validation` can appear in multiple threat mappings, so one control can be linked to several threats.
 - **Multiple taxonomy mappings**: Each threat maps to STRIDE, CWE, CAPEC, and ATT&CK, giving users rich classification data.
 
 ### Content ratios
@@ -339,7 +338,7 @@ LLM-generated content needs careful human review. Check each area:
 
 ### Automatic validation on import
 
-Validation runs automatically when you click **Import** in the UI. If your pack has structural issues (wrong key names, invalid enum values, missing fields), you will see a dialog listing each problem with a suggested fix. Errors block import and must be fixed. Warnings pause the import for review; if they are acceptable, click **Import Anyway** to continue.
+Validation runs automatically when an Admin clicks **Import** on the Libraries page. If your pack has structural issues (wrong key names, invalid enum values, missing fields), you will see a dialog listing each problem with a suggested fix. Errors block import and must be fixed. Warnings pause the import for review; if they are acceptable, click **Import Anyway** to continue.
 
 **Warnings** identify issues that would cause data loss (e.g., using `id` instead of `slug` for frameworks):
 
@@ -358,7 +357,7 @@ POST /api/packs/validate/
 {"slug": "your-pack-slug"}
 ```
 
-This endpoint requires **Security Team** role. It checks structural issues (metadata, enums, key names) and reference issues (broken joins, missing components).
+This endpoint is for Admins. It checks structural issues (metadata, enums, key names) and reference issues (broken joins, missing components).
 
 ### Common validation issues
 
@@ -410,7 +409,7 @@ Precogly reads packs from a catalog, so to try your pack you build a catalog fro
     PACK_CATALOG_URL=http://host.docker.internal:8080/catalog.json docker compose up
     ```
 
-4. Open **Library Packs** in the sidebar.
+4. Open **Libraries**.
 5. Find your pack in the list ("Library repo") and click to preview it.
 6. Verify:
     - Components appear with correct names, categories, and descriptions
@@ -419,7 +418,7 @@ Precogly reads packs from a catalog, so to try your pack you build a catalog fro
     - Compliance mappings appear if you included them
 7. Click **Import**. Validation runs automatically. Fix any reported issues.
 8. Verify the pack imports successfully (success toast appears).
-9. Create a test threat model, add a component from your pack, and confirm threats and countermeasures propagate correctly.
+9. Set the pack on a portfolio item. In a threat model there, add a component from your pack and check that its threats and controls are suggested.
 
 ---
 

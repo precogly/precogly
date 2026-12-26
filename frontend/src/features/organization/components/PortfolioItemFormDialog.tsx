@@ -1,0 +1,171 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { useCreatePortfolioItem, useUpdatePortfolioItem } from '@/features/portfolio/api/portfolio'
+import {
+  CRITICALITY_LABELS,
+  LIFECYCLE_LABELS,
+  type ItemCriticality,
+  type ItemLifecycleState,
+  type PortfolioItem,
+} from '@/features/portfolio/types/portfolio'
+import {
+  itemFormFrom,
+  itemInputFrom,
+  type ItemForm,
+} from '@/features/organization/lib/item-form'
+import { parentChoices, typesUnderParent } from '@/features/organization/lib/tree-choices'
+import type { NodeType, OrgUnit } from '@/features/organization/types/organization'
+import { treeRows } from '@/lib/tree'
+import { ChoiceField, NONE, type Choice } from './ChoiceField'
+import { FormDialog } from './FormDialog'
+import { PortfolioDetailsFields } from './PortfolioDetailsFields'
+import { TextField } from './TextField'
+
+function labelledChoices(labels: Record<string, string>): Choice[] {
+  return [
+    { value: NONE, label: 'Not set' },
+    ...Object.entries(labels).map(([value, label]) => ({ value, label })),
+  ]
+}
+
+/** Adds an item, or edits `item`. The root item has no parent and no type. */
+export function PortfolioItemFormDialog({
+  item,
+  items,
+  types,
+  units,
+  onAdded,
+  onClose,
+}: {
+  item?: PortfolioItem
+  items: PortfolioItem[]
+  types: NodeType[]
+  units: OrgUnit[]
+  onAdded: (item: PortfolioItem) => void
+  onClose: () => void
+}) {
+  const createItem = useCreatePortfolioItem()
+  const updateItem = useUpdatePortfolioItem()
+  const saving = item ? updateItem : createItem
+  const isRoot = item !== undefined && item.parent === null
+  const rootId = items.find((other) => other.parent === null)?.id ?? null
+  const ownerOf = (itemId: number | null) =>
+    items.find((other) => other.id === itemId)?.owningOrgUnit ?? null
+
+  const [form, setForm] = useState<ItemForm>(() => {
+    const initial = itemFormFrom(item, rootId)
+    return item ? initial : { ...initial, owningOrgUnit: ownerOf(rootId) }
+  })
+  // A new item follows its parent's owner until someone picks another.
+  const [ownerPicked, setOwnerPicked] = useState(false)
+  const change = (changes: Partial<ItemForm>) => setForm((current) => ({ ...current, ...changes }))
+
+  const changeParent = (value: string) => {
+    const parent = Number(value)
+    const allowed = typesUnderParent(types, items, parent)
+    change({
+      parent,
+      type: allowed.some((type) => type.id === form.type) ? form.type : null,
+      ...(!item && !ownerPicked && { owningOrgUnit: ownerOf(parent) }),
+    })
+  }
+
+  const submit = () => {
+    const input = itemInputFrom(form, item)
+    if (item) {
+      updateItem.mutate(
+        { id: item.id, data: input },
+        {
+          onSuccess: () => {
+            toast.success('Item saved')
+            onClose()
+          },
+        }
+      )
+      return
+    }
+    createItem.mutate(input, {
+      onSuccess: (added) => {
+        toast.success(`Added ${added.name}`)
+        onAdded(added)
+      },
+    })
+  }
+
+  const parents = parentChoices(items, types, item ? { id: item.id, type: null } : undefined)
+
+  return (
+    <FormDialog
+      title={item ? `Edit ${item.name}` : 'Add portfolio item'}
+      submitLabel={item ? 'Save' : 'Add item'}
+      isPending={saving.isPending}
+      canSubmit={Boolean(form.name.trim()) && (isRoot || form.type !== null)}
+      error={saving.error}
+      className="sm:max-w-2xl"
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <TextField
+        label="Name"
+        value={form.name}
+        onChange={(event) => change({ name: event.target.value })}
+        maxLength={255}
+        required
+      />
+      {!isRoot && (
+        <>
+          <ChoiceField
+            label="Type"
+            value={form.type === null ? '' : String(form.type)}
+            placeholder="Choose a type"
+            choices={typesUnderParent(types, items, form.parent).map((type) => ({
+              value: String(type.id),
+              label: type.name,
+            }))}
+            onChange={(value) => change({ type: Number(value) })}
+          />
+          <ChoiceField
+            label="Parent"
+            value={String(form.parent)}
+            choices={parents.map(({ node, depth }) => ({
+              value: String(node.id),
+              label: node.name,
+              depth,
+            }))}
+            onChange={changeParent}
+          />
+        </>
+      )}
+      <ChoiceField
+        label="Owning OU"
+        value={String(form.owningOrgUnit)}
+        choices={treeRows(units).map(({ node, depth }) => ({
+          value: String(node.id),
+          label: node.name,
+          depth,
+        }))}
+        onChange={(value) => {
+          setOwnerPicked(true)
+          change({ owningOrgUnit: Number(value) })
+        }}
+      />
+      <ChoiceField
+        label="Criticality"
+        value={form.criticality || NONE}
+        choices={labelledChoices(CRITICALITY_LABELS)}
+        onChange={(value) =>
+          change({ criticality: value === NONE ? '' : (value as ItemCriticality) })
+        }
+      />
+      <ChoiceField
+        label="Lifecycle"
+        value={form.lifecycleState || NONE}
+        choices={labelledChoices(LIFECYCLE_LABELS)}
+        onChange={(value) =>
+          change({ lifecycleState: value === NONE ? '' : (value as ItemLifecycleState) })
+        }
+      />
+      {item && <PortfolioDetailsFields item={item} form={form} onChange={change} />}
+    </FormDialog>
+  )
+}

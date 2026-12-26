@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, fetchAllPages } from '@/lib/api'
 
 export interface DataAsset {
   id: number
@@ -24,10 +24,7 @@ export function useDataAssets(threatModelId: string | undefined) {
   return useQuery({
     queryKey: ['data-assets', threatModelId],
     queryFn: async () => {
-      const response = await api.get<{ results: DataAsset[] } | DataAsset[]>(
-        `/data-assets/?threat_model=${threatModelId}`
-      )
-      return Array.isArray(response) ? response : response.results
+      return fetchAllPages<DataAsset>(`/data-assets/?threat_model=${threatModelId}`)
     },
     enabled: !!threatModelId,
   })

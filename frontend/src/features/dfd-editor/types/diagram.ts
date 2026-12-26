@@ -101,7 +101,7 @@ export interface SystemScopeNodeData extends BaseNodeData, ComponentNodeDataFiel
   classification?: string
   technology?: string
   // The inventory system this scope stands for (optional, plan F20)
-  orgsystemId?: number
+  portfolioItemId?: number
 }
 
 export type StickyNoteColor = 'yellow' | 'blue' | 'green' | 'pink' | 'orange'

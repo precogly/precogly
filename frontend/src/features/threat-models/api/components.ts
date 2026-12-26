@@ -4,7 +4,8 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, fetchAllPages } from '@/lib/api'
+import { deleteWithWarnings } from './delete-warnings'
 import type { ComponentKind, ZoneType } from '@/types/domain'
 
 // Types
@@ -54,12 +55,11 @@ export interface OrgsystemComponent {
   actorType: string
   dataStoreType: string
   dataSensitivityLevel?: string
-  /** The inventory system this system asset stands for (H5). */
-  orgsystem: number | null
+  /** The portfolio item this system asset stands for. */
+  portfolioItem: number | null
   componentLibrary: number | null
   componentLibraryName: string | null
   zone: number | null
-  sourceIntegration: number | null
   blueprint: number
   threatModel: number | null
   parentComponent: number | null
@@ -77,7 +77,7 @@ export interface CreateComponentInput {
   blueprint: number
   zone?: number | null
   parentComponent?: number | null
-  orgsystem?: number | null
+  portfolioItem?: number | null
 }
 
 // Query keys
@@ -105,10 +105,7 @@ export function useComponentLibrary(threatModelId?: string) {
     queryKey: [...componentKeys.library, threatModelId],
     queryFn: async () => {
       const params = threatModelId ? `?threat_model=${threatModelId}` : ''
-      const response = await api.get<{ results: ComponentLibraryItem[] } | ComponentLibraryItem[]>(
-        `/component-library/${params}`
-      )
-      return Array.isArray(response) ? response : response.results
+      return fetchAllPages<ComponentLibraryItem>(`/component-library/${params}`)
     },
   })
 }
@@ -120,10 +117,7 @@ export function useAnalysisComponents(threatModelId: string | null) {
   return useQuery({
     queryKey: componentKeys.analysisComponents(threatModelId ?? ''),
     queryFn: async () => {
-      const response = await api.get<{ results: OrgsystemComponent[] } | OrgsystemComponent[]>(
-        `/components/?threat_model=${threatModelId}`
-      )
-      return Array.isArray(response) ? response : response.results
+      return fetchAllPages<OrgsystemComponent>(`/components/?threat_model=${threatModelId}`)
     },
     enabled: !!threatModelId,
   })
@@ -143,8 +137,7 @@ export function useZones(scope: { blueprint?: number; threatModel?: string | nul
       if (blueprint !== undefined) params.set('blueprint', String(blueprint))
       else if (threatModel) params.set('threat_model', threatModel)
       const query = params.toString()
-      const response = await api.get<{ results: Zone[] } | Zone[]>(query ? `/zones/?${query}` : '/zones/')
-      return Array.isArray(response) ? response : response.results
+      return fetchAllPages<Zone>(query ? `/zones/?${query}` : '/zones/')
     },
     enabled: blueprint !== undefined || !!threatModel,
   })
@@ -160,16 +153,9 @@ export function useCreateAnalysisComponent() {
 
   return useMutation({
     mutationFn: (data: CreateComponentInput) => api.post<OrgsystemComponent>('/components/', data),
-    onSuccess: (created) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: componentKeys.all })
-      if (created.threatModel !== null) {
-        queryClient.invalidateQueries({
-          queryKey: componentKeys.analysisComponents(String(created.threatModel)),
-        })
-        queryClient.invalidateQueries({
-          queryKey: ['threat-model-threats', String(created.threatModel)],
-        })
-      }
+      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
     },
   })
 }
@@ -182,7 +168,20 @@ export function useUpdateComponent() {
       api.patch<OrgsystemComponent>(`/components/${componentId}/`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: componentKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['threat-model-threats'] })
+      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
+    },
+  })
+}
+
+/** The answer names the controls that changed where they apply. */
+export function useDeleteComponent() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (componentId: number) => deleteWithWarnings(`/components/${componentId}/`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: componentKeys.all })
+      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
     },
   })
 }

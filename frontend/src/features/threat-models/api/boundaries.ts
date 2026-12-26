@@ -4,7 +4,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, fetchAllPages } from '@/lib/api'
 import type { AuthenticationType, AuthorizationType, BoundaryType } from '@/types/domain'
 
 /** The spec's sessionManagement object, keys as stored (camelCase). */
@@ -83,10 +83,7 @@ export function useBoundaries(scope: { blueprint?: number; threatModel?: string 
       if (blueprint !== undefined) params.set('blueprint', String(blueprint))
       else if (threatModel) params.set('threat_model', threatModel)
       const query = params.toString()
-      const response = await api.get<{ results: Boundary[] } | Boundary[]>(
-        query ? `/boundaries/?${query}` : '/boundaries/'
-      )
-      return Array.isArray(response) ? response : response.results
+      return fetchAllPages<Boundary>(query ? `/boundaries/?${query}` : '/boundaries/')
     },
     enabled: blueprint !== undefined || !!threatModel,
   })

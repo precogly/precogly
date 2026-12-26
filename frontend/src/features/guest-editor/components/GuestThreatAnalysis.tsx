@@ -40,7 +40,6 @@ import { GuestThreatDialog } from './GuestAddThreatDialog'
 import { GuestCountermeasureDialog } from './GuestCountermeasureDialog'
 import type { GuestThreat, GuestCountermeasure, GuestTargetRef, ControlFunction, ControlNature } from '../types'
 import {
-  LEVEL_COLORS,
   STATUS_COLORS,
   getThreatWarning,
   GUEST_THREAT_STATUS_OPTIONS,
@@ -48,6 +47,8 @@ import {
   countermeasureDisplayNumber,
 } from '../types'
 import { STRIDE_CONFIG } from '@/types/domain'
+import { SEVERITIES } from '@/types/severity'
+import { ControlStatusBadge, SeverityBadge } from '@/components/shared/StatusBadges'
 import { targetLabel } from '../lib/guest-model'
 import { hiddenTargetsNote, targetOptions } from '../lib/guest-targets'
 
@@ -111,8 +112,9 @@ const STATUS_SORT_ORDER: Record<string, number> = {
   open: 0, mitigate: 1, accept: 2, delegate: 3, eliminate: 4,
 }
 
-const LEVEL_SORT_ORDER: Record<string, number> = {
-  critical: 0, high: 1, medium: 2, low: 3, info: 4,
+/** Worst first; not rated last. */
+function severityOrder(level: GuestThreat['level']): number {
+  return level ? SEVERITIES.indexOf(level) : SEVERITIES.length
 }
 
 /** What the left column lists: a diagram element, the whole system, or every threat. */
@@ -167,7 +169,7 @@ export function GuestThreatAnalysis() {
         case 'status':
           return (STATUS_SORT_ORDER[a.status] ?? 99) - (STATUS_SORT_ORDER[b.status] ?? 99)
         case 'level':
-          return (LEVEL_SORT_ORDER[a.level] ?? 99) - (LEVEL_SORT_ORDER[b.level] ?? 99)
+          return severityOrder(a.level) - severityOrder(b.level)
         case 'name':
           return a.name.localeCompare(b.name)
       }
@@ -224,7 +226,7 @@ export function GuestThreatAnalysis() {
 
   const describeScope = (countermeasure: GuestCountermeasure): string => {
     const parts: string[] = []
-    if (countermeasure.targets.length === 0 && countermeasure.hiddenTargetRefs.length === 0) return 'whole system'
+    if (countermeasure.targets.length === 0 && countermeasure.hiddenTargetRefs.length === 0) return 'where its threats apply'
     if (countermeasure.targets.length > 0) parts.push(countermeasure.targets.map((target) => targetLabel(target, nodes, edges)).join(', '))
     if (countermeasure.hiddenTargetRefs.length > 0) {
       parts.push(`${countermeasure.hiddenTargetRefs.length} element${countermeasure.hiddenTargetRefs.length === 1 ? '' : 's'} not on the diagram`)
@@ -387,12 +389,7 @@ export function GuestThreatAnalysis() {
                                 >
                                   {threat.status}
                                 </Badge>
-                                <Badge
-                                  variant="secondary"
-                                  className={cn('shrink-0 text-xs capitalize', LEVEL_COLORS[threat.level])}
-                                >
-                                  {threat.level}
-                                </Badge>
+                                <SeverityBadge severity={threat.level} className="shrink-0" />
                                 {threat.category && STRIDE_CONFIG[threat.category] && (
                                   <Badge
                                     variant="outline"
@@ -476,12 +473,12 @@ export function GuestThreatAnalysis() {
                 <div>
                   <h3 className="text-sm font-medium">
                     {selectedThreat
-                      ? `Countermeasures: ${threatDisplayNumber(selectedThreat)} ${selectedThreat.name}`
-                      : 'Countermeasures'}
+                      ? `Controls: ${threatDisplayNumber(selectedThreat)} ${selectedThreat.name}`
+                      : 'Controls'}
                   </h3>
                   {selectedThreat && (
                     <p className="text-xs text-muted-foreground">
-                      {countermeasuresForThreat.length} countermeasure
+                      {countermeasuresForThreat.length} control
                       {countermeasuresForThreat.length !== 1 ? 's' : ''}
                     </p>
                   )}
@@ -505,17 +502,17 @@ export function GuestThreatAnalysis() {
                     <div className="flex items-start gap-2 p-2 mb-2 rounded-md bg-muted/50 border text-xs text-muted-foreground">
                       <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                       <span>
-                        This threat&apos;s status is &ldquo;{GUEST_THREAT_STATUS_OPTIONS.find((o) => o.value === selectedThreat.status)?.label ?? selectedThreat.status}&rdquo;. Countermeasures are optional.
+                        This threat&apos;s status is &ldquo;{GUEST_THREAT_STATUS_OPTIONS.find((o) => o.value === selectedThreat.status)?.label ?? selectedThreat.status}&rdquo;. Controls are optional.
                       </span>
                     </div>
                   )}
                   {!selectedThreat ? (
                     <p className="text-xs text-muted-foreground px-2 py-4 text-center">
-                      Select a threat to view its countermeasures.
+                      Select a threat to view its controls.
                     </p>
                   ) : countermeasuresForThreat.length === 0 ? (
                     <p className="text-xs text-muted-foreground px-2 py-4 text-center">
-                      No countermeasures yet. Click &ldquo;Add&rdquo; to create one.
+                      No controls yet. Click &ldquo;Add&rdquo; to create one.
                     </p>
                   ) : (
                     <div className="space-y-1">
@@ -534,6 +531,7 @@ export function GuestThreatAnalysis() {
                               <div className="flex items-start gap-2 min-w-0">
                                 <Badge variant="outline" className="shrink-0 font-mono text-xs mt-0.5">{countermeasureDisplayNumber(countermeasure)}</Badge>
                                 <div className="flex flex-wrap gap-1 shrink-0 pt-0.5">
+                                  <ControlStatusBadge status={countermeasure.status} />
                                   {countermeasure.controlFunction.map((fn) => (
                                     <Badge
                                       key={fn}

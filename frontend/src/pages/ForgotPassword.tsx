@@ -6,11 +6,14 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Shield, Loader2, ArrowLeft, Mail } from 'lucide-react'
 import { useRequestPasswordReset } from '@/api/auth'
+import { useSignInOptions } from '@/features/organization/api/organizations'
 
 export function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const requestReset = useRequestPasswordReset()
+  const signInOptions = useSignInOptions()
+  const hasNoEmail = signInOptions.data?.emailIsSetUp === false
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -37,9 +40,6 @@ export function ForgotPassword() {
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground text-center">
               If you don't see the email, check your spam folder. The link will expire in 24 hours.
-            </p>
-            <p className="text-xs text-muted-foreground text-center bg-muted p-3 rounded-md">
-              <strong>Dev mode:</strong> Check your Django terminal for the reset link.
             </p>
             <div className="flex flex-col gap-2">
               <Button
@@ -76,36 +76,44 @@ export function ForgotPassword() {
           </div>
           <CardTitle>Forgot your password?</CardTitle>
           <CardDescription>
-            Enter your email and we'll send you a link to reset it.
+            {hasNoEmail
+              ? 'This server does not send email. Ask an Admin for a reset link.'
+              : "Enter your email and we'll send you a link to reset it."}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {requestReset.isError && (
-              <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
-                {(requestReset.error as Error)?.message || 'Something went wrong. Please try again.'}
-              </div>
-            )}
+          {signInOptions.isLoading ? (
+            <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+          ) : (
+            !hasNoEmail && (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {requestReset.isError && (
+                  <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
+                    {(requestReset.error as Error)?.message || 'Something went wrong. Please try again.'}
+                  </div>
+                )}
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-                autoFocus
-              />
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    autoComplete="email"
+                    autoFocus
+                  />
+                </div>
 
-            <Button type="submit" className="w-full" disabled={requestReset.isPending}>
-              {requestReset.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Send reset link
-            </Button>
-          </form>
+                <Button type="submit" className="w-full" disabled={requestReset.isPending}>
+                  {requestReset.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Send reset link
+                </Button>
+              </form>
+            )
+          )}
 
           <div className="mt-4 text-center">
             <Link

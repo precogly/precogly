@@ -4,7 +4,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, fetchAllPages } from '@/lib/api'
 import type { AuthenticationType, AuthorizationType, FlowType } from '@/types/domain'
 
 /** backend/apps/systems/serializers.py FlowSerializer */
@@ -71,8 +71,7 @@ export function useFlows(scope: { blueprint?: number; threatModel?: string | nul
       else if (threatModel) params.set('threat_model', threatModel)
       if (flowType) params.set('flow_type', flowType)
       const query = params.toString()
-      const response = await api.get<{ results: Flow[] } | Flow[]>(query ? `/flows/?${query}` : '/flows/')
-      return Array.isArray(response) ? response : response.results
+      return fetchAllPages<Flow>(query ? `/flows/?${query}` : '/flows/')
     },
     enabled: blueprint !== undefined || !!threatModel,
   })
@@ -86,7 +85,7 @@ export function useUpdateFlow() {
       api.patch<Flow>(`/flows/${flowId}/`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: flowKeys.all })
-      queryClient.invalidateQueries({ queryKey: ['threat-model-threats'] })
+      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
     },
   })
 }

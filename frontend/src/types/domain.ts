@@ -81,16 +81,6 @@ export type TaxonomyBadgeEntry = Pick<TaxonomyEntry, 'taxonomySlug' | 'externalI
   referenceUrl?: string
 }
 
-/**
- * Extract the first STRIDE category from taxonomy entries.
- * Returns the externalId of the first entry where taxonomySlug === 'stride'.
- */
-export function getStrideFromTaxonomy(entries?: TaxonomyEntry[]): STRIDECategory | undefined {
-  if (!entries) return undefined
-  const strideEntry = entries.find((e) => e.taxonomySlug === 'stride')
-  return strideEntry?.externalId as STRIDECategory | undefined
-}
-
 // Taxonomy-agnostic color configuration per taxonomy slug
 export const TAXONOMY_COLOR_CONFIG: Record<string, { bg: string; text: string; border: string }> = {
   capec: { bg: 'bg-cyan-50 dark:bg-cyan-950', text: 'text-cyan-700 dark:text-cyan-300', border: 'border-cyan-200 dark:border-cyan-800' },
@@ -154,9 +144,6 @@ export type InstallationStatus = 'installed' | 'pendingUpdate' | 'failed'
 
 // Criticality levels
 export type Criticality = 'low' | 'medium' | 'high' | 'critical'
-
-// System types
-export type SystemType = 'system' | 'process'
 
 // Zone color options for the color picker
 export const ZONE_COLOR_OPTIONS = [
@@ -585,14 +572,6 @@ export const LIFECYCLE_PHASES: LabeledValue<LifecyclePhase>[] = [
   { value: 'decommission', label: 'Decommission' },
 ]
 
-/** Review frequency presets as ISO 8601 durations (ThreatModel.review_frequency). */
-export const REVIEW_FREQUENCY_PRESETS: LabeledValue<string>[] = [
-  { value: 'P1M', label: 'Monthly' },
-  { value: 'P3M', label: 'Quarterly' },
-  { value: 'P6M', label: 'Half-yearly' },
-  { value: 'P1Y', label: 'Yearly' },
-]
-
 // backend/apps/threat_models/models.py ASSUMPTION_TOPICS and Assumption.Validity
 export type AssumptionTopic =
   | 'availability'
@@ -658,18 +637,6 @@ export const MODEL_TYPES: LabeledValue<ModelType>[] = [
   { value: 'physical', label: 'Physical' },
   { value: 'process', label: 'Process' },
 ]
-
-// backend/apps/threat_models/models.py ThreatModelRelationship.RelationType,
-// worded from this model's side (plan J15).
-export type RelationType = 'depends_on' | 'subsystem_of' | 'related_to' | 'superseded_by'
-
-export const RELATION_TYPES: LabeledValue<RelationType>[] = [
-  { value: 'related_to', label: 'is related to' },
-  { value: 'depends_on', label: 'depends on' },
-  { value: 'subsystem_of', label: 'is a subsystem of' },
-  { value: 'superseded_by', label: 'is superseded by' },
-]
-export const DEFAULT_RELATION_TYPE: RelationType = 'related_to'
 
 // backend/apps/threats/models.py ThreatIntent and ThreatAccessLevel
 export type ThreatIntent = 'accidental' | 'opportunistic' | 'targeted' | 'persistent'
@@ -784,54 +751,3 @@ export type ThreatFramework = 'stride' | 'linddun' | 'cia'
 // stickyNote and table carry no DFD semantics — they annotate the diagram and
 // are excluded from threat analysis.
 export type DiagramNodeType = 'process' | 'datastore' | 'humanActor' | 'systemActor' | 'trustZone' | 'systemScope' | 'stickyNote' | 'table'
-
-// Compliance/Security Standards
-export type SecurityStandard =
-  | 'PCI-DSS'
-  | 'SOC2'
-  | 'ISO27001'
-  | 'NIST'
-  | 'OWASP'
-  | 'GDPR'
-  | 'HIPAA'
-  | 'DORA'
-  | 'CRA'
-
-export const SECURITY_STANDARDS: Record<SecurityStandard, { label: string; description: string }> = {
-  'PCI-DSS': {
-    label: 'PCI-DSS',
-    description: 'Payment Card Industry Data Security Standard',
-  },
-  SOC2: {
-    label: 'SOC 2',
-    description: 'Service Organization Control 2',
-  },
-  ISO27001: {
-    label: 'ISO 27001',
-    description: 'Information Security Management System',
-  },
-  NIST: {
-    label: 'NIST CSF',
-    description: 'NIST Cybersecurity Framework',
-  },
-  OWASP: {
-    label: 'OWASP',
-    description: 'Open Web Application Security Project',
-  },
-  GDPR: {
-    label: 'GDPR',
-    description: 'General Data Protection Regulation',
-  },
-  HIPAA: {
-    label: 'HIPAA',
-    description: 'Health Insurance Portability and Accountability Act',
-  },
-  DORA: {
-    label: 'DORA',
-    description: 'Digital Operational Resilience Act',
-  },
-  CRA: {
-    label: 'CRA',
-    description: 'Cyber Resilience Act',
-  },
-}

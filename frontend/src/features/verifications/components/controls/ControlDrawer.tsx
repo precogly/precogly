@@ -1,0 +1,124 @@
+import { Link } from 'react-router-dom'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
+import { NotFoundNotice } from '@/components/shared/NotFoundNotice'
+import { VerificationBadge } from '@/components/shared/StatusBadges'
+import { ListState } from '@/features/organization/components/ListState'
+import { usePortfolioItem } from '@/features/portfolio/api/portfolio'
+import { ApiError } from '@/lib/api'
+import { useControl } from '../../api/controls'
+import { CHANGE_LABELS, type Control } from '../../types/control'
+import { formatDay } from '../format'
+import { ControlActions } from './ControlActions'
+import { ControlFacts } from './ControlFacts'
+import { ControlOptOut } from './ControlOptOut'
+import { ControlProof } from './ControlProof'
+
+export function ControlDrawer({
+  controlId,
+  viewedFromItemId,
+  onClose,
+}: {
+  controlId: number
+  /** The item whose list this is. An inherited control is read-only there. */
+  viewedFromItemId?: number
+  onClose: () => void
+}) {
+  const { data: control, error } = useControl(controlId, viewedFromItemId)
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="top-0 right-0 left-auto block h-dvh max-h-dvh w-full max-w-full translate-x-0 translate-y-0 space-y-5 rounded-none sm:max-w-2xl">
+        {control ? (
+          <DrawerBody control={control} viewedFromItemId={viewedFromItemId} onClose={onClose} />
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Control</DialogTitle>
+              <DialogDescription className="sr-only">One control</DialogDescription>
+            </DialogHeader>
+            {error instanceof ApiError && error.status === 404 ? (
+              <NotFoundNotice />
+            ) : (
+              <ListState error={error} />
+            )}
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function DrawerBody({
+  control,
+  viewedFromItemId,
+  onClose,
+}: {
+  control: Control
+  viewedFromItemId?: number
+  onClose: () => void
+}) {
+  const elsewhere = viewedFromItemId !== undefined && viewedFromItemId !== control.portfolioItem
+  const { data: viewedItem } = usePortfolioItem(elsewhere ? viewedFromItemId : undefined)
+  const { data: owningItem } = usePortfolioItem(control.portfolioItem)
+  const inherited = viewedItem?.path?.some((above) => above.id === control.portfolioItem) ?? false
+  // Until the viewed item has loaded it may turn out to inherit the control.
+  const readOnly = inherited || (elsewhere && !viewedItem)
+  const level = owningItem?.myLevels?.verifications
+  const canWrite = !readOnly && (level === 'write' || level === 'approve')
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>
+          {control.displayNumber} {control.name}
+        </DialogTitle>
+        <DialogDescription className="sr-only">
+          Control on {control.itemName}
+        </DialogDescription>
+        <div className="flex flex-wrap items-center gap-2">
+          <VerificationBadge verification={control.verification} />
+          {control.evidenceFrom && (
+            <span className="text-sm text-muted-foreground">
+              evidence from {formatDay(control.evidenceFrom)}
+            </span>
+          )}
+          {control.awaitingReview > 0 && control.canSeeProof && (
+            <Badge variant="secondary">Evidence awaiting review</Badge>
+          )}
+          {!readOnly && control.canEdit && (
+            <ControlActions control={control} canDelete={canWrite} onDeleted={onClose} />
+          )}
+          <CopyLinkButton path={`/controls/${control.displayNumber}`} />
+        </div>
+      </DialogHeader>
+      {control.waitingChange && (
+        <p className="rounded-md bg-muted p-3 text-sm">
+          {CHANGE_LABELS[control.waitingChange.change]}: waiting for approval.
+        </p>
+      )}
+      {inherited && viewedItem && <ControlOptOut control={control} item={viewedItem} />}
+      {inherited && owningItem && level !== 'invisible' && (
+        <Link
+          className="text-sm text-primary underline-offset-4 hover:underline"
+          to={`/portfolio/${owningItem.id}/verifications/controls/${control.id}`}
+        >
+          Open on {control.itemName}
+        </Link>
+      )}
+      <ControlFacts control={control} viewedItemId={viewedFromItemId ?? control.portfolioItem} />
+      <ControlProof
+        control={control}
+        canWrite={canWrite}
+        canApprove={!readOnly && level === 'approve'}
+      />
+    </>
+  )
+}

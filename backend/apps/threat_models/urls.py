@@ -9,9 +9,9 @@ from .views import (
     AbuseCaseViewSet,
     AssumptionViewSet,
     BlueprintViewSet,
-    BusinessObjectiveViewSet,
     OutOfScopeItemViewSet,
     ThreatModelReferenceImageViewSet,
+    ThreatModelVersionViewSet,
     ThreatModelViewSet,
     UseCaseViewSet,
 )
@@ -32,9 +32,9 @@ router.register(
     basename="threat-model-assumptions",
 )
 router.register(
-    r"threat-models/(?P<threat_model_pk>\d+)/business-objectives",
-    BusinessObjectiveViewSet,
-    basename="threat-model-business-objectives",
+    r"threat-models/(?P<threat_model_pk>\d+)/versions",
+    ThreatModelVersionViewSet,
+    basename="threat-model-versions",
 )
 router.register(
     r"threat-models/(?P<threat_model_pk>\d+)/use-cases",

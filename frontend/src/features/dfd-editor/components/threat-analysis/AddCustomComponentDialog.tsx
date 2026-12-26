@@ -22,7 +22,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 import { useCreateAnalysisComponent, useComponentLibrary, useZones } from '@/features/threat-models/api/components'
-import { useGenerateThreats } from '@/features/threat-models/api/threats'
 import { useThreatModel } from '@/features/threat-models/api/threat-models'
 import { COMPONENT_KINDS, type ComponentKind } from '@/types/domain'
 
@@ -66,7 +65,6 @@ export function AddCustomComponentDialog({
   const blueprintId = selectedBlueprintId ?? threatModel?.blueprints?.[0]?.id
   const { data: trustZones } = useZones({ blueprint: blueprintId })
   const createComponent = useCreateAnalysisComponent()
-  const generateThreats = useGenerateThreats()
 
   const filteredLibrary = componentLibrary?.filter((cl) => {
     const query = searchQuery.toLowerCase()
@@ -92,15 +90,8 @@ export function AddCustomComponentDialog({
         kind: selectedKind === 'default' ? '' : (selectedKind as ComponentKind),
       },
       {
-        onSuccess: (createdComponent) => {
-          // Auto-generate threats for library components
-          if (createdComponent.componentLibrary) {
-            generateThreats.mutate(createdComponent.id, {
-              onSettled: () => onSuccess?.(),
-            })
-          } else {
-            onSuccess?.()
-          }
+        onSuccess: () => {
+          onSuccess?.()
           onOpenChange(false)
           resetForm()
         },
@@ -163,7 +154,7 @@ export function AddCustomComponentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Add Component for Analysis</DialogTitle>
           <DialogDescription>

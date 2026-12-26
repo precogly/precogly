@@ -6,11 +6,11 @@ Precogly includes an MCP server. It lets AI assistants such as Claude.ai, Claude
 
 | Tool | What it does |
 | --- | --- |
-| `whoami` | Shows who the connection acts as: your user, your organizations and your role in each, and the connection's scopes. |
+| `whoami` | Shows who the connection acts as: your user, whether you are an Admin, your OUs with a level per area, and the connection's scopes. |
 | `search` | Finds API endpoints. The assistant writes Python that searches the API's OpenAPI schema for the endpoints, parameters, and request bodies it needs. |
 | `execute` | Calls the API. The assistant writes Python that makes the calls and works out the answer, for example counting threats across every page of a listing. |
 
-The assistant's code runs in a sandbox with no network or file access. Its only way to reach Precogly is the API, as you, so it sees only your organizations and can do only what you can. Each `execute` run may make 100 API calls, use 100 MB of memory and take 30 seconds.
+The assistant's code runs in a sandbox with no network or file access. Its only way to reach Precogly is the API, as you, so it sees only what you can and can do only what you can. Each `execute` run may make 100 API calls, use 100 MB of memory and take 30 seconds.
 
 ### Reading and changing data
 
@@ -27,6 +27,10 @@ The refused call changed nothing, so the retry does not repeat any change. Claud
 
 Your MCP client may ask before running `execute`, because the tool can change data.
 
+### What an assistant cannot do
+
+An assistant cannot attest or approve a threat model version, or submit a risk assessment. It also cannot do what only an Admin can: manage people and access, or change settings, AI providers, the trees and library packs. That holds when the person who connected it is an Admin. Do those in the browser. When an assistant deletes a threat or changes its triage so that requirements stay open, the answer names them.
+
 ## Connect an MCP client
 
 The endpoint is `<your Precogly URL>/mcp`. On a local install it is `http://localhost:8000/mcp`.
@@ -34,15 +38,15 @@ The endpoint is `<your Precogly URL>/mcp`. On a local install it is `http://loca
 You do not paste a token anywhere. The first time a client connects, it opens Precogly in your browser. Sign in if you are not already signed in, then confirm your password and choose **Allow**. The client then gets a token that acts as you.
 
 !!! note
-    The token sees only the data in the organizations you belong to. It has the same access you have, no more.
+    The token has the same levels you have, without the Admin setting. A new password, or deactivating the account, ends it.
 
 The access token lasts 10 hours. The client refreshes it without asking you again, for up to 7 days. After that, you sign in again.
 
 ### See and revoke connected clients
 
-**Settings > Authorized applications** lists every client that can act as you, with the access it has and the date it was added. **Revoke access** ends that client's access at once, including any session it has open. To use it again, you approve it again.
+**Settings > Authorized apps** lists every client that can act as you, with the access it has and the date it was added. **Revoke access** ends that client's access at once, including any session it has open. To use it again, you approve it again.
 
-![Settings > Authorized applications, with one client that can read and write and one that can only read](../assets/images/mcp-authorized-applications.png)
+![Settings > Authorized apps, with one client that can read and write and one that can only read](../assets/images/mcp-authorized-applications.png)
 
 ### Claude.ai
 

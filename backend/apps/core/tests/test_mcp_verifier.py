@@ -61,7 +61,7 @@ class AnIssuedTokensAudience(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(
-            username="mcpclient", email="mcp-client@test.org", password="testpass123"
+            email="mcp-client@test.org", password="testpass123"
         )
 
     def setUp(self):
@@ -133,7 +133,7 @@ class Refusals(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(
-            username="mcpclient", email="mcp-client@test.org", password="testpass123"
+            email="mcp-client@test.org", password="testpass123"
         )
 
     def issue(self, raw, *, user, expires=None, resource=(RESOURCE,)):

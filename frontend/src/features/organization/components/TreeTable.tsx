@@ -1,0 +1,101 @@
+import type { ReactNode } from 'react'
+import { ArrowRightLeft, Pencil, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { treeRows, type TreeNode } from '@/lib/tree'
+
+export interface TreeColumn<Node> {
+  header: string
+  cell: (node: Node) => ReactNode
+}
+
+/** A tree as a table: the name column is indented, the root can only be edited. */
+export function TreeTable<Node extends TreeNode>({
+  nameHeader,
+  nodes,
+  columns,
+  onEdit,
+  onMove,
+  onDelete,
+}: {
+  nameHeader: string
+  nodes: Node[]
+  columns: TreeColumn<Node>[]
+  onEdit: (node: Node) => void
+  onMove: (node: Node) => void
+  onDelete: (node: Node) => void
+}) {
+  return (
+    <Card className="py-0">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="pl-4">{nameHeader}</TableHead>
+            {columns.map((column) => (
+              <TableHead key={column.header}>{column.header}</TableHead>
+            ))}
+            <TableHead>Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {treeRows(nodes).map(({ node, depth }) => (
+            <TableRow key={node.id}>
+              <TableCell className="pl-4 font-medium">
+                <span style={{ paddingLeft: `${depth * 1.25}rem` }}>
+                  {depth > 0 && <span className="text-muted-foreground mr-1">└</span>}
+                  {node.name}
+                </span>
+              </TableCell>
+              {columns.map((column) => (
+                <TableCell key={column.header} className="whitespace-normal">
+                  {column.cell(node)}
+                </TableCell>
+              ))}
+              <TableCell>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Edit ${node.name}`}
+                  title="Edit"
+                  onClick={() => onEdit(node)}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                {node.parent !== null && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Move ${node.name}`}
+                      title="Move"
+                      onClick={() => onMove(node)}
+                    >
+                      <ArrowRightLeft className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Delete ${node.name}`}
+                      title="Delete"
+                      onClick={() => onDelete(node)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Card>
+  )
+}

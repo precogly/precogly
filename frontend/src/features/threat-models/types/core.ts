@@ -2,18 +2,19 @@ import type {
   AssumptionTopic,
   AssumptionValidity,
   BusinessObjectiveCriticality,
-  Criticality,
   LifecyclePhase,
   ModelType,
-  RelationType,
-  SystemType,
 } from '@/types/domain'
-import type { ScoringMethodKey } from '@/types/risk'
+import type { Person } from '@/features/organization/types/organization'
+import type { CompletionStatus } from './completion'
+import type { Severity } from '@/types/severity'
+import type { TriageStatus } from '@/types/triage'
+import type { Owned } from '@/types/verification'
 
 export interface ReferenceImage {
   id: number
   threatModel: number
-  image: string
+  /** Needs the same sign-in as every other call, so it is fetched, never linked. */
   imageUrl: string
   filename: string
   description: string
@@ -104,57 +105,17 @@ export interface CreateAssumptionInput {
 
 export type UpdateAssumptionInput = Partial<CreateAssumptionInput>
 
-/** backend/apps/threat_models/serializers.py BusinessObjectiveSerializer */
-export interface BusinessObjective {
+/** backend/apps/systems/objectives.py BusinessObjectiveSerializer */
+export interface BusinessObjective extends Owned {
   id: number
-  threatModel: number
+  refId: string
+  portfolioItem: number
+  itemName: string
   name: string
   description: string
   criticality: BusinessObjectiveCriticality | ''
-  owner: number | null
-  ownerEmail: string | null
-  ownerName: string
   displayOrder: number
-  threatCount: number
-  riskCount: number
-  formatMetadata: Record<string, unknown>
-  createdAt: string
-  updatedAt: string
-}
-
-export interface CreateBusinessObjectiveInput {
-  name: string
-  description?: string
-  criticality?: BusinessObjectiveCriticality | ''
-  owner?: number | null
-  ownerName?: string
-  displayOrder?: number
-}
-
-export type UpdateBusinessObjectiveInput = Partial<CreateBusinessObjectiveInput>
-
-/** backend/apps/threat_models/review.py review_state: `none`, `approved` or `changed`. Overdue review is the separate `reviewDue` flag. */
-export type ApprovalState = 'none' | 'approved' | 'changed'
-
-/** GET /threat-models/{id}/review/ and the three review actions */
-export interface ReviewState {
-  approvalState: ApprovalState
-  /** True once validUntil has passed, whatever the approval state is. */
-  reviewDue: boolean
-  reviewer: number | null
-  reviewerEmail: string | null
-  reviewedAt: string | null
-  approver: number | null
-  approverEmail: string | null
-  approvedAt: string | null
-  currentDigest: string
-  approvalDigest: string | null
-  validFrom: string | null
-  validUntil: string | null
-  reviewFrequency: string
-  lifecyclePhase: LifecyclePhase | ''
-  /** The review block of an imported document, shown as history (D18). */
-  sourceDocumentReview: Record<string, unknown> | null
+  canEdit: boolean
 }
 
 /**
@@ -245,18 +206,6 @@ export interface UseCaseInput {
   businessObjectiveIds?: number[]
 }
 
-/**
- * A library threat an imported abuse case realizes that no threat of the model
- * links to it yet. Shown as "Realizes library threat X, not linked to a threat
- * in this model" with a link action. `libraryThreatId` for a library row,
- * `ref` for a threat that is no library row here.
- */
-export interface UnlinkedRealizes {
-  libraryThreatId?: number
-  ref?: string
-  name: string
-}
-
 /** backend/apps/threat_models/serializers.py AbuseCaseSerializer */
 export interface AbuseCase {
   id: number
@@ -269,7 +218,6 @@ export interface AbuseCase {
   components: LinkedComponent[]
   flows: LinkedFlow[]
   threats: { id: number; number: number; displayNumber: string; name: string }[]
-  unlinkedRealizes: UnlinkedRealizes[]
   /** Controls an imported abuse case names; read-only. */
   mitigations: { id: number; displayNumber: string; name: string }[]
   createdAt: string
@@ -288,12 +236,14 @@ export interface AbuseCaseInput {
   threatIds?: number[]
 }
 
+export type ModelRelationType = 'depends-on' | 'related-to' | 'superseded-by'
+
 /** One relationship as the model sees it (threat_models/relationships.py relationship_payload). */
 export interface RelatedModel {
   id: number
   sourceModelId: number
   targetModelId: number
-  relationType: RelationType
+  relationType: ModelRelationType
   /** `outgoing` when this model is the source, `incoming` when it is the target. */
   direction: 'outgoing' | 'incoming'
   /** The other end. */
@@ -306,7 +256,8 @@ export interface ThreatModelFrameworkRef {
   version?: string
 }
 
-export interface ConnectedPack {
+/** A pack the model's portfolio item uses. */
+export interface LibraryPackRef {
   id: number
   name: string
   slug: string
@@ -314,58 +265,182 @@ export interface ConnectedPack {
   packType: string
 }
 
+/** The caller's level on Threat Models at the model's portfolio item. */
+export type ThreatModelLevel = 'read' | 'write' | 'approve'
+
+export type VersionState = 'attested' | 'in-review' | 'approved' | 'changes-requested' | 'replaced'
+export type SignMethod = 'attested' | 'second-person' | 'self' | 'admin-override'
+export type ReviewKind = 'no-concerns' | 'changes-suggested' | 'changes-requested' | 'comment'
+
+/** versions.py _version_line: names, not people. */
+export interface VersionLine {
+  id: number
+  number: number | null
+  state: VersionState
+  signedAt: string | null
+  signedBy: string | null
+  submittedAt: string | null
+  submittedBy: string | null
+}
+
+/** versions.py sign_off_summaries */
+export interface SignOff {
+  state: 'draft' | VersionState
+  changedSince: boolean
+  lastVersion: VersionLine | null
+  waitingVersion: VersionLine | null
+  lastReview: { kind: ReviewKind; reviewer: string | null; reviewedAt: string } | null
+}
+
+export interface VersionReview {
+  id: number
+  kind: ReviewKind
+  comment: string
+  reviewer: Person | null
+  createdAt: string
+}
+
+/** ThreatModelVersionSerializer */
+export interface ThreatModelVersion {
+  id: number
+  threatModel: number
+  number: number | null
+  state: VersionState
+  note: string
+  submittedBy: Person | null
+  submittedAt: string | null
+  signedBy: Person | null
+  signedAt: string | null
+  signMethod: SignMethod | ''
+  overrideReason: string
+  lastChange: number | null
+  reviews: VersionReview[]
+  createdAt: string
+}
+
+export interface ComparedObject {
+  refId: string
+  kind: string
+  name: string
+  fields?: Array<{ field: string; before: unknown; after: unknown }>
+}
+
+/** compare.py compare_documents */
+export interface ChangeGroup {
+  group: string
+  added: ComparedObject[]
+  removed: ComparedObject[]
+  changed: ComparedObject[]
+}
+
+export interface NamedRow {
+  id: number
+  displayNumber: string
+  name: string
+}
+
+/** overview.py checks */
+export interface ModelCheck {
+  kind: string
+  effect: 'blocks' | 'listed' | 'info'
+  count: number
+  message: string
+  threats: NamedRow[]
+  controls: NamedRow[]
+}
+
+export interface SetAsideThreat {
+  id: number
+  displayNumber: string
+  name: string
+  severity: Severity | '' | null
+  decision: TriageStatus
+  reason: string
+}
+
+export interface BeforeSigning {
+  nextNumber: number
+  needsApproval: boolean
+  lastVersion: VersionLine | null
+  changes: ChangeGroup[]
+  checks: ModelCheck[]
+  setAside: SetAsideThreat[]
+}
+
+export interface ThreatCounts {
+  total: number
+  exposed: number
+  beingAddressed: number
+  mitigated: number
+  setAside: number
+  setAsideHigh: number
+}
+
+export interface ModelOverview {
+  threatCounts: ThreatCounts
+  completionStatus: CompletionStatus
+  needsAttention: ModelCheck[]
+}
+
+/** A line of the change log. */
+export interface ModelChange {
+  id: number
+  kind: 'change' | 'note'
+  summary: string
+  objectType: string
+  objectLabel: string
+  actor: Person | null
+  client: string
+  createdAt: string
+}
+
 /**
  * backend/apps/threat_models/serializers.py ThreatModelSerializer (detail)
- * and ThreatModelListSerializer. Fields the list leaves out are optional.
+ * and ThreatModelListSerializer. Fields only one of them sends are optional.
  */
 export interface ThreatModel {
   id: string
   name: string
   description: string
-  criticality?: Criticality
+  portfolioItem: number
+  portfolioItemName: string
+  /** Portfolio shows the status of the item's main model. */
+  isMain: boolean
+  signOff?: SignOff
+  retiredAt?: string | null
+  /** Detail only. */
+  retiredByEmail?: string | null
+  /** Detail only. */
+  myLevel?: ThreatModelLevel
+  /** Detail only. */
   frameworks?: ThreatModelFrameworkRef[]
-  owner?: string
-  organization?: number
-  organizationName?: string
-  owningTeam?: number | null
-  owningTeamName?: string | null
-  businessUnitName?: string | null
   /** Spec methodology values or custom names; default ["STRIDE"]. */
   methodologies?: string[]
   lifecyclePhase?: LifecyclePhase | ''
-  validFrom?: string | null
-  validUntil?: string | null
-  /** ISO 8601 duration, for example P3M. */
-  reviewFrequency?: string
-  approvedAt?: string | null
-  primarySystem?: number | null
-  primarySystemName?: string | null
   serialNumber?: string
-  version?: number
   /** Detail only. */
   blueprints?: Blueprint[]
   /** List only. */
   blueprintCount?: number
-  packIds?: number[]
-  connectedPacks?: ConnectedPack[]
-  /** Ids of the models this one points at, whatever the relation type. */
-  referencedModelIds?: string[]
-  /** Every relationship the model takes part in, with type and direction (plan J15). */
+  /** Detail only. */
+  libraryPacks?: LibraryPackRef[]
+  /** Every relationship the model takes part in, with type and direction. Detail only. */
   relatedModels?: RelatedModel[]
-  riskScoringMethod?: ScoringMethodKey
+  /** Detail only. */
   referenceImages?: ReferenceImage[]
   formatMetadata?: Record<string, unknown>
   createdAt?: string
   updatedAt?: string
-  createdBy?: string
-  createdByEmail?: string
-  workspaceData?: Record<string, unknown>
+  createdBy?: number | null
+  createdByEmail?: string | null
+  /** Detail only. */
   dfds?: Array<{
     id: string
     name: string
     diagramType?: string
     blueprint?: number
     isPrimary?: boolean
+    canvasData?: { nodes?: unknown[]; edges?: unknown[]; notationStyle?: string }
     updatedAt?: string
   }>
 }
@@ -374,69 +449,7 @@ export interface ThreatModel {
 export interface CreateThreatModelInput {
   name: string
   description?: string
-  organization?: number
-  owningTeam?: number
-  criticality?: Criticality
-  frameworkIds?: number[]
-  primarySystem?: number | null
+  portfolioItem: number
   referencedModelIds?: number[]
   methodologies?: string[]
-  riskScoringMethod?: ScoringMethodKey
-}
-
-export interface DashboardRiskStats {
-  total: number
-  critical: number
-  high: number
-  medium: number
-  low: number
-  info?: number
-  exposed: number
-  mitigated: number
-}
-
-export interface DashboardStats {
-  total: number
-  risks?: DashboardRiskStats
-}
-
-export type SystemLifecycleState = 'development' | 'production' | 'decommissioned'
-
-/** backend/apps/systems/serializers.py OrgsystemSerializer and OrgsystemListSerializer */
-export interface System {
-  id: number
-  name: string
-  type: SystemType
-  owner: string
-  /** Alias of lifecycleState kept by the serializer. */
-  environment: string
-  description?: string
-  criticality?: Criticality
-  lifecycleState?: SystemLifecycleState
-  organization?: number
-  /** Threat models whose primary system this is (plan J1). */
-  primaryModelCount?: number
-  /** System assets (components of kind system) linked to it. */
-  linkedComponentCount?: number
-  /** Detail only. */
-  primaryModels?: Array<{ id: number; name: string }>
-  formatMetadata?: Record<string, unknown>
-  createdAt?: string
-  updatedAt?: string
-}
-
-export interface CreateSystemInput {
-  name: string
-  description?: string
-  owner?: string
-  criticality?: Criticality
-  lifecycleState?: SystemLifecycleState
-}
-
-export type UpdateSystemInput = Partial<CreateSystemInput>
-
-/** The 409 body when deleting a system that is some model's primary system. */
-export interface SystemDeleteConflict {
-  error: string
-  models: Array<{ id: number; name: string }>
 }

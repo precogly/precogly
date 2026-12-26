@@ -56,7 +56,7 @@ test.describe('full threat modeling workflow', () => {
 
     // ---- System context ----
     await page.getByRole('button', { name: 'Add / Edit Context' }).click()
-    await page.locator('#facilitator').fill('Security Team')
+    await page.locator('#facilitator').fill('Carol')
     await page.getByRole('button', { name: 'System' }).click()
     await page.locator('#system-description').fill('Mobile banking application')
     await page.keyboard.press('Escape')
@@ -111,7 +111,7 @@ test.describe('full threat modeling workflow', () => {
     const countermeasureRow = page.getByTestId('guest-countermeasure-row').filter({ hasText: 'Input Validation' })
     await expect(countermeasureRow).toBeVisible()
     await expect(countermeasureRow).toContainText('C1')
-    await expect(countermeasureRow).toContainText('Applies to: whole system')
+    await expect(countermeasureRow).toContainText('Applies to: where its threats apply')
 
     // Long names truncate inside the column; the edit and delete buttons must stay
     // inside the viewport rather than being pushed past the column's right edge.
@@ -142,10 +142,10 @@ test.describe('full threat modeling workflow', () => {
 
     // The file carries the numbers and the counters (M12)
     const saved = JSON.parse(readFileSync(savedFilePath!, 'utf8'))
-    expect(saved.threats.scenarios[0].properties).toContainEqual({ name: 'precogly:number', value: '1' })
-    expect(saved.threats.scenarios[0].affectedAssets).toHaveLength(2)
+    expect(saved.threats.threatScenarios[0].properties).toContainEqual({ name: 'precogly:number', value: '1' })
+    expect(saved.threats.threatScenarios[0].affects).toHaveLength(2)
     expect(saved.properties).toContainEqual({ name: 'precogly:next-threat-number', value: '2' })
-    expect(saved.controls[0].properties).toContainEqual({ name: 'precogly:mitigates', value: JSON.stringify([saved.threats.scenarios[0]['bom-ref']]) })
+    expect(saved.threats.threats[0].mitigations).toEqual([saved.controls[0].refId])
 
     // ---- Reimport into a fresh guest editor ----
     await page.goto(GUEST_URL)
@@ -164,7 +164,7 @@ test.describe('full threat modeling workflow', () => {
 
     // System context survived
     await page.getByRole('button', { name: 'Add / Edit Context' }).click()
-    await expect(page.locator('#facilitator')).toHaveValue('Security Team')
+    await expect(page.locator('#facilitator')).toHaveValue('Carol')
     await page.getByRole('button', { name: 'System' }).click()
     await expect(page.locator('#system-description')).toHaveValue('Mobile banking application')
     await page.keyboard.press('Escape')

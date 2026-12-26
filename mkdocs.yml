@@ -1,5 +1,5 @@
 site_name: Precogly Documentation
-site_description: Documentation for Precogly — the open-source threat modeling platform
+site_description: Documentation for Precogly: the open-source threat modeling platform
 site_url: https://precogly.github.io/precogly
 repo_url: https://github.com/precogly/precogly
 repo_name: precogly/precogly
@@ -37,30 +37,29 @@ nav:
   - Changelog: changelog.md
   - Getting Started:
       - Installation: getting-started/installation.md
+      - Upgrading to v0.6.0: getting-started/upgrading.md
       - Quickstart: getting-started/quickstart.md
       - Configuration: getting-started/configuration.md
       - Local Podman (rootless): getting-started/local-podman.md
   - Concepts:
+      - Organization and Portfolio: concepts/org-hierarchy.md
+      - Roles and Permissions: concepts/roles-and-permissions.md
       - Library Packs: concepts/library-packs.md
       - DFD Editor: concepts/dfd-editor.md
       - Threat Analysis: concepts/threat-analysis.md
       - Use Cases and Abuse Cases: concepts/use-cases-and-abuse-cases.md
       - Threat Model as Code: concepts/threat-model-as-code.md
       - Zones and Boundaries: concepts/zones-and-boundaries.md
-      - Platform Controls: concepts/platform-controls.md
       - Completion Status: concepts/completion-status.md
       - Reference Images: concepts/reference-images.md
-      - Org Hierarchy: concepts/org-hierarchy.md
-      - Roles and Permissions: concepts/roles-and-permissions.md
       - Connected Systems & TMs: concepts/connected-systems-tm.md
-      - Magic Links: concepts/magic-links.md
   - Guides:
       - Creating a Threat Model: guides/creating-threat-model.md
       - End-to-End Assessment Workflow: guides/end-to-end-assessment-workflow.md
       - Guest Editor: guides/guest-editor.md
-      - Pentest Scope: guides/pentests.md
+      - Verification Plans and Pentests: guides/pentests.md
       - Importing & Exporting: guides/importing-exporting.md
-      - Compliance Mapping: guides/compliance-mapping.md
+      - Requirements and Compliance: guides/compliance-mapping.md
       - Report Generation: guides/report-generation.md
       - Collaborative Review and Handoff: guides/collaborative-review-and-handoff.md
       - AI Features: guides/ai-features.md

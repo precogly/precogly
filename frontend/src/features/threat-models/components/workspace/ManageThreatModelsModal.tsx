@@ -1,8 +1,7 @@
 /**
- * Related models (plan J15): link another model with a relationship type
- * worded from this model's side ("depends on", "is a subsystem of",
- * "is related to", "is superseded by"). The backend refuses a self link and
- * a loop of "is a subsystem of" or "is superseded by"; its message is shown.
+ * Related models: link another model with a relationship type worded from this
+ * model's side. The backend refuses a self link and a loop of "is superseded
+ * by"; its message is shown.
  */
 
 import { useState } from 'react'
@@ -25,9 +24,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { DEFAULT_RELATION_TYPE, RELATION_TYPES, type RelationType } from '@/types/domain'
-import type { RelatedModel, ThreatModel } from '@/features/threat-models/types/core'
-import { relationSentence } from './relation-utils'
+import type { ModelRelationType, RelatedModel, ThreatModel } from '@/features/threat-models/types/core'
+import { MODEL_RELATION_TYPES, relationSentence } from './relation-utils'
 
 interface ManageThreatModelsModalProps {
   open: boolean
@@ -37,8 +35,8 @@ interface ManageThreatModelsModalProps {
   availableModels: ThreatModel[]
   currentModelId: string
   /** Resolves on success; rejects with the backend's message (loop, self link). */
-  onAdd: (targetModelId: number, relationType: RelationType) => Promise<void>
-  onRemove: (targetModelId: number, relationType: RelationType) => void
+  onAdd: (targetModelId: number, relationType: ModelRelationType) => Promise<void>
+  onRemove: (targetModelId: number, relationType: ModelRelationType) => void
   isAdding?: boolean
 }
 
@@ -52,7 +50,7 @@ export function ManageThreatModelsModal({
   onRemove,
   isAdding = false,
 }: ManageThreatModelsModalProps) {
-  const [relationType, setRelationType] = useState<RelationType>(DEFAULT_RELATION_TYPE)
+  const [relationType, setModelRelationType] = useState<ModelRelationType>('related-to')
   const [targetModelId, setTargetModelId] = useState<string>('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -71,7 +69,7 @@ export function ManageThreatModelsModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Related models</DialogTitle>
           <DialogDescription>Link this model to others and say how they relate.</DialogDescription>
@@ -126,12 +124,12 @@ export function ManageThreatModelsModal({
                 <Label className="text-xs" htmlFor="relation-type">
                   Relationship
                 </Label>
-                <Select value={relationType} onValueChange={(value) => setRelationType(value as RelationType)}>
+                <Select value={relationType} onValueChange={(value) => setModelRelationType(value as ModelRelationType)}>
                   <SelectTrigger id="relation-type" className="h-8 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {RELATION_TYPES.map((option) => (
+                    {MODEL_RELATION_TYPES.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         This model {option.label}
                       </SelectItem>

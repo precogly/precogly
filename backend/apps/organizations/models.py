@@ -1,46 +1,271 @@
 """
-Organization models for multi-tenancy and team-based ownership.
+The organization, its org units (OUs), its people and what they may do.
+
+An installation holds exactly one organization, created by the setup page. A
+person can do something on a portfolio item because one of their OUs, or an OU
+below it, has access to that item or to an item above it. ``access.py`` is the
+one place that works this out.
 """
 
 import uuid
 
 from django.conf import settings
+from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
+from django.contrib.auth.models import PermissionsMixin
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
-from django.utils import timezone
+from django.db.models.functions import Lower
 
-from apps.core.models import TimestampedModel
-from apps.core.tenancy import Tenancy
+from apps.core.models import TimestampedModel, new_ref_id
+
+
+class UserManager(BaseUserManager):
+    """Accounts are found and created by email, ignoring case."""
+
+    use_in_migrations = True
+
+    def get_by_natural_key(self, email):
+        return self.get(email__iexact=email)
+
+    def create_user(self, email, password=None, **fields):
+        if not email:
+            raise ValueError("An account needs an email address.")
+        user = self.model(email=email, **fields)
+        user.set_password(password)
+        user.save(using=self._db)
+        return user
+
+    def create_superuser(self, email, password=None, **fields):
+        fields.setdefault("is_staff", True)
+        fields.setdefault("is_superuser", True)
+        return self.create_user(email, password, **fields)
+
+
+class User(AbstractBaseUser, PermissionsMixin, TimestampedModel):
+    """A sign-in account.
+
+    Someone who leaves is deactivated, not deleted, so approvals and history
+    keep their name.
+    """
+
+    email = models.EmailField(max_length=254, unique=True)
+    name = models.CharField(max_length=255, blank=True, default="")
+    is_active = models.BooleanField(default=True)
+    is_staff = models.BooleanField(
+        default=False, help_text="Can sign in to the Django admin site"
+    )
+    ref_id = models.CharField(max_length=255, unique=True, default=new_ref_id)
+
+    objects = UserManager()
+
+    USERNAME_FIELD = "email"
+    EMAIL_FIELD = "email"
+    REQUIRED_FIELDS = []
+
+    class Meta:
+        ordering = ["email"]
+        constraints = [
+            models.UniqueConstraint(Lower("email"), name="unique_user_email_any_case")
+        ]
+
+    def __str__(self):
+        return self.email
+
+    def save(self, *args, **kwargs):
+        # Stored in lower case, so every lookup finds it however it was typed.
+        # The database constraint covers writes that do not come through here.
+        self.email = (self.email or "").strip().lower()
+        super().save(*args, **kwargs)
+
+    def get_full_name(self) -> str:
+        return self.name
+
+    def get_short_name(self) -> str:
+        return self.name or self.email
 
 
 class Organization(TimestampedModel):
-    """Organization/tenant model."""
+    """The company this installation belongs to, and its settings."""
 
-    # The tenant itself: a row belongs to the organization it is.
-    tenancy = Tenancy.TENANT_OWNED
+    class ThreatModelSignoff(models.TextChoices):
+        TEAM_ATTESTS = "team-attests", "Team attests"
+        SECURITY_APPROVES = "security-approves", "Security approves"
 
-    class Plan(models.TextChoices):
-        FREE = "free", "Free"
-        PRO = "pro", "Pro"
-        ENTERPRISE = "enterprise", "Enterprise"
+    class SecondApprover(models.TextChoices):
+        OFF = "off", "Off"
+        ADMIN_OVERRIDE = "admin-override", "On, Admin may override"
+        STRICT = "strict", "Strict"
+
+    class SetupStep(models.TextChoices):
+        """Checklist steps ticked once an Admin has looked at them."""
+
+        ORG_UNIT_ACCESS = "org-unit-access", "OU access"
+        EMAIL = "email", "Email"
+        SETTINGS = "settings", "Organization settings"
 
     name = models.CharField(max_length=255)
-    domain = models.CharField(max_length=255, blank=True)
-    plan = models.CharField(max_length=20, choices=Plan.choices, default=Plan.FREE)
-    business_unit_label = models.CharField(
-        max_length=50,
-        default="Business Unit",
-        help_text="Custom label for the grouping layer (e.g., 'Department', 'Product Area')",
+    threat_model_signoff = models.CharField(
+        max_length=20,
+        choices=ThreatModelSignoff.choices,
+        default=ThreatModelSignoff.TEAM_ATTESTS,
     )
-    is_primary = models.BooleanField(default=False)
+    second_approver = models.CharField(
+        max_length=20,
+        choices=SecondApprover.choices,
+        default=SecondApprover.ADMIN_OVERRIDE,
+    )
+    risk_assessments_enabled = models.BooleanField(default=True)
+    reviewed_setup_steps = ArrayField(
+        models.CharField(max_length=20, choices=SetupStep.choices),
+        default=list,
+        blank=True,
+    )
+    setup_checklist_hidden_at = models.DateTimeField(null=True, blank=True)
+    portfolio_serial_number = models.UUIDField(
+        default=uuid.uuid4, unique=True, editable=False
+    )
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        is_new = self._state.adding
+        super().save(*args, **kwargs)
+        if is_new:
+            OrganizationState.objects.get_or_create(organization=self)
+
+
+class OrganizationState(models.Model):
+    """The counters of one organization.
+
+    Kept off ``Organization``, because saving an old copy of that row could
+    move a counter back and give a number out twice.
+    """
+
+    organization = models.OneToOneField(
+        Organization, on_delete=models.CASCADE, related_name="state"
+    )
+    next_control_number = models.PositiveIntegerField(default=1)
+    next_requirement_number = models.PositiveIntegerField(default=1)
+    document_version = models.PositiveIntegerField(default=0)
+    document_digest = models.CharField(max_length=64, blank=True, default="")
+
+    def __str__(self):
+        return f"Counters of {self.organization}"
+
+
+class EmailSettings(TimestampedModel):
+    """The mail server for invitations and password resets. Optional."""
+
+    class Security(models.TextChoices):
+        STARTTLS = "starttls", "STARTTLS"
+        TLS = "tls", "TLS"
+        NONE = "none", "None"
+
+    organization = models.OneToOneField(
+        Organization, on_delete=models.CASCADE, related_name="email_settings"
+    )
+    host = models.CharField(max_length=255)
+    port = models.PositiveIntegerField(default=587)
+    security = models.CharField(
+        max_length=10, choices=Security.choices, default=Security.STARTTLS
+    )
+    username = models.CharField(max_length=255, blank=True, default="")
+    encrypted_password = models.TextField(blank=True, default="")
+    from_address = models.EmailField(max_length=254)
+
+    class Meta:
+        verbose_name_plural = "Email settings"
+
+    def __str__(self):
+        return f"{self.host}:{self.port}"
+
+
+class NodeType(TimestampedModel):
+    """A level the Admin names in one of the two trees, such as "Squad"."""
+
+    name = models.CharField(max_length=100)
+    position = models.PositiveIntegerField(help_text="Order from the top of the tree")
+    can_nest = models.BooleanField(
+        default=False, help_text="Can contain the same type, such as an Area in an Area"
+    )
+
+    class Meta:
+        abstract = True
+        ordering = ["position"]
+
+    def __str__(self):
+        return self.name
+
+
+class OrgUnitType(NodeType):
+    """A level of the OU tree. Precogly has none built in."""
+
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="org_unit_types"
+    )
+
+    class Meta(NodeType.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "name"], name="unique_org_unit_type_name"
+            ),
+            # Checked at the end of the transaction, so types can swap places.
+            models.UniqueConstraint(
+                fields=["organization", "position"],
+                name="unique_org_unit_type_position",
+                deferrable=models.Deferrable.DEFERRED,
+            ),
+        ]
+
+
+class OrgUnit(TimestampedModel):
+    """An organizational unit: who people are and where they sit.
+
+    The root is the organization itself. ``trees.py`` holds the rules for
+    creating and moving one.
+    """
+
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="org_units"
+    )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="children",
+    )
+    type = models.ForeignKey(
+        OrgUnitType,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="org_units",
+    )
+    name = models.CharField(max_length=255)
+    code = models.CharField(max_length=50, blank=True, default="")
+    ref_id = models.CharField(max_length=255, unique=True, default=new_ref_id)
 
     class Meta:
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
-                fields=["is_primary"],
-                condition=models.Q(is_primary=True),
-                name="unique_primary_organization",
-            )
+                fields=["organization"],
+                condition=models.Q(parent__isnull=True),
+                name="one_root_org_unit",
+            ),
+            models.UniqueConstraint(
+                fields=["parent", "name"], name="unique_org_unit_name_among_siblings"
+            ),
+            models.UniqueConstraint(
+                fields=["organization", "code"],
+                condition=~models.Q(code=""),
+                name="unique_org_unit_code",
+            ),
         ]
 
     def __str__(self):
@@ -48,290 +273,195 @@ class Organization(TimestampedModel):
 
 
 class OrganizationMember(TimestampedModel):
-    """Organization membership with roles."""
+    """A person of the organization.
 
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Role(models.TextChoices):
-        SECURITY_TEAM = "security_team", "Security Team"
-        MEMBER = "member", "Member"
+    Being a member shows nothing: they also need a ``Membership`` in an OU.
+    """
 
     organization = models.ForeignKey(
-        Organization,
-        on_delete=models.CASCADE,
-        related_name="members",
+        Organization, on_delete=models.CASCADE, related_name="members"
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="organization_memberships",
     )
-    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
-    joined_at = models.DateTimeField(auto_now_add=True)
+    is_admin = models.BooleanField(default=False)
+    # The remembered scope of Portfolio, Risk Register and the root item's
+    # Verifications tab. Empty means everything the person can reach.
+    scope_org_unit = models.ForeignKey(
+        OrgUnit, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    scope_includes_children = models.BooleanField(default=True)
 
     class Meta:
-        unique_together = ["organization", "user"]
         ordering = ["organization", "user"]
-
-    def __str__(self):
-        return f"{self.user} @ {self.organization} ({self.role})"
-
-    def is_last_security_team_member(self):
-        """Return True when demoting/removing this member would leave zero security team members."""
-        return (
-            self.role == self.Role.SECURITY_TEAM
-            and self.organization.members.filter(role=self.Role.SECURITY_TEAM).count()
-            <= 1
-        )
-
-
-class BusinessUnit(TimestampedModel):
-    """
-    Flexible grouping layer between Organization and Team.
-    Display label is configurable per organization.
-    """
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    organization = models.ForeignKey(
-        Organization,
-        on_delete=models.CASCADE,
-        related_name="business_units",
-    )
-    name = models.CharField(max_length=255)
-    code = models.CharField(max_length=50, blank=True, default="")
-    description = models.TextField(blank=True)
-    parent = models.ForeignKey(
-        "self",
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="children",
-    )
-
-    class Meta:
-        verbose_name_plural = "Business units"
-        ordering = ["organization", "name"]
         constraints = [
             models.UniqueConstraint(
-                fields=["organization", "code"],
-                condition=~models.Q(code=""),
-                name="unique_business_unit_code_per_org",
+                fields=["organization", "user"], name="unique_organization_member"
             )
         ]
 
     def __str__(self):
-        return f"{self.name} ({self.organization})"
+        return f"{self.user} @ {self.organization}"
 
 
-class Team(TimestampedModel):
-    """
-    The functional unit of work. Owns threat models.
-    """
+class AccessLevel(models.IntegerChoices):
+    """Numbers, so the highest of several memberships is simply the maximum."""
 
-    tenancy = Tenancy.TENANT_OWNED
+    INVISIBLE = 0, "Invisible"
+    READ = 1, "Read"
+    WRITE = 2, "Write"
+    APPROVE = 3, "Approve"
 
-    organization = models.ForeignKey(
-        Organization,
-        on_delete=models.CASCADE,
-        related_name="teams",
+
+class AccessLevels(models.Model):
+    """One level per area."""
+
+    threat_models_level = models.PositiveSmallIntegerField(choices=AccessLevel.choices)
+    risk_assessments_level = models.PositiveSmallIntegerField(
+        choices=AccessLevel.choices
     )
-    business_unit = models.ForeignKey(
-        BusinessUnit,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="teams",
-    )
-    name = models.CharField(max_length=255)
-    code = models.CharField(max_length=50, blank=True)
-    description = models.TextField(blank=True)
-    is_default = models.BooleanField(default=False)
+    verifications_level = models.PositiveSmallIntegerField(choices=AccessLevel.choices)
 
     class Meta:
-        ordering = ["organization", "name"]
+        abstract = True
         constraints = [
-            models.UniqueConstraint(
-                fields=["organization", "code"],
-                condition=~models.Q(code=""),
-                name="unique_team_code_per_org",
+            models.CheckConstraint(
+                condition=models.Q(
+                    threat_models_level__lte=3,
+                    risk_assessments_level__lte=3,
+                    verifications_level__lte=3,
+                ),
+                name="%(class)s_known_levels",
             )
         ]
 
-    def __str__(self):
-        return f"{self.name} ({self.organization})"
 
+class Membership(AccessLevels, TimestampedModel):
+    """A person in an OU, with a level per area. Applies to the OUs below too."""
 
-class TeamMembership(TimestampedModel):
-    """
-    Bridge table for User <-> Team relationship.
-    Users can belong to multiple teams.
-    """
+    class Source(models.TextChoices):
+        INSTALL = "install", "Install"
+        MANUAL = "manual", "Added by an Admin"
+        INVITATION = "invitation", "Invitation"
 
-    # The team side carries the organization. A user may be in teams belonging to
-    # several organizations, so the membership row belongs to the team's, not the
-    # user's.
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Role(models.TextChoices):
-        LEAD = "lead", "Team Lead"
-        MEMBER = "member", "Member"
-        VIEWER = "viewer", "Viewer"
-
-    team = models.ForeignKey(
-        Team,
-        on_delete=models.CASCADE,
-        related_name="memberships",
-    )
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="team_memberships",
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships"
     )
-    role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
-    joined_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        unique_together = ["team", "user"]
-        ordering = ["team", "user"]
-
-    def __str__(self):
-        return f"{self.user} @ {self.team} ({self.role})"
-
-
-class TeamInvitation(TimestampedModel):
-    """
-    Invitation for users who haven't signed up yet.
-    Converted to TeamMembership when user registers.
-    """
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Status(models.TextChoices):
-        PENDING = "pending", "Pending"
-        ACCEPTED = "accepted", "Accepted"
-        EXPIRED = "expired", "Expired"
-        REVOKED = "revoked", "Revoked"
-
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    team = models.ForeignKey(
-        Team,
-        on_delete=models.CASCADE,
-        related_name="invitations",
+    org_unit = models.ForeignKey(
+        OrgUnit, on_delete=models.CASCADE, related_name="memberships"
     )
-    email = models.EmailField()
-    role = models.CharField(
-        max_length=20,
-        choices=TeamMembership.Role.choices,
-        default=TeamMembership.Role.MEMBER,
-    )
-    token = models.CharField(max_length=64, unique=True, db_index=True)
-    invited_by = models.ForeignKey(
+    added_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
-        related_name="sent_team_invitations",
+        blank=True,
+        related_name="+",
     )
-    status = models.CharField(
-        max_length=20, choices=Status.choices, default=Status.PENDING
+    source = models.CharField(
+        max_length=20, choices=Source.choices, default=Source.MANUAL
+    )
+
+    class Meta:
+        ordering = ["user", "org_unit"]
+        constraints = [
+            *AccessLevels.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["user", "org_unit"], name="unique_membership"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} @ {self.org_unit}"
+
+
+class OrgUnitInvitation(AccessLevels, TimestampedModel):
+    """For someone with no account yet. Deleting the row cancels it.
+
+    The link is signed from the row's id and never stored, so an Admin can copy
+    it at any time.
+    """
+
+    org_unit = models.ForeignKey(
+        OrgUnit, on_delete=models.CASCADE, related_name="invitations"
+    )
+    email = models.EmailField(max_length=254)
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
     )
     expires_at = models.DateTimeField()
     accepted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        unique_together = ["team", "email"]
-        ordering = ["-created_at"]
+        ordering = ["email", "org_unit"]
+        constraints = [
+            *AccessLevels.Meta.constraints,
+            models.UniqueConstraint(
+                Lower("email"),
+                "org_unit",
+                condition=models.Q(accepted_at__isnull=True),
+                name="unique_open_invitation",
+            ),
+        ]
 
     def __str__(self):
-        return f"Invitation to {self.email} for {self.team}"
-
-    def is_valid(self):
-        return self.status == self.Status.PENDING and self.expires_at > timezone.now()
-
-    def accept(self, user):
-        """Convert invitation to membership."""
-        membership, _created = TeamMembership.objects.get_or_create(
-            team=self.team,
-            user=user,
-            defaults={"role": self.role},
-        )
-        self.status = self.Status.ACCEPTED
-        self.accepted_at = timezone.now()
-        self.save(update_fields=["status", "accepted_at"])
-        return membership
+        return f"{self.email} to {self.org_unit}"
 
 
-class MagicLink(TimestampedModel):
-    """
-    Tokenized URL for read-only threat model sharing.
+class AccessChange(models.Model):
+    """Who changed access or an organization setting, and when. Only added to.
+
+    It also keeps who created, renamed or deleted a portfolio item, and who
+    deleted a threat model, a control or a risk. Those rows hold the name in ``before`` or ``after``,
+    because they outlive what they are about.
     """
 
-    # Owned by the shared threat model's organization, and readable without any
-    # membership: the token is the credential. Scoping reads to members breaks it.
-    tenancy = Tenancy.TENANT_OWNED
+    class Kind(models.TextChoices):
+        MEMBERSHIP = "membership", "Membership"
+        ORG_UNIT_ACCESS = "org-unit-access", "OU access"
+        ADMIN = "admin", "Admin setting"
+        ORGANIZATION_SETTING = "organization-setting", "Organization setting"
+        PASSWORD_RESET_LINK = "password-reset-link", "Password reset link"
+        PORTFOLIO_ITEM = "portfolio-item", "Portfolio item"
+        THREAT_MODEL = "threat-model", "Threat model"
+        CONTROL = "control", "Control"
+        RISK = "risk", "Risk"
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    threat_model = models.ForeignKey(
-        "threat_models.ThreatModel",
-        on_delete=models.CASCADE,
-        related_name="magic_links",
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="access_changes"
     )
-    token = models.CharField(max_length=64, unique=True, db_index=True)
-    created_by = models.ForeignKey(
+    changed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    kind = models.CharField(max_length=30, choices=Kind.choices)
+    person = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    org_unit = models.ForeignKey(
+        OrgUnit, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    portfolio_item = models.ForeignKey(
+        "systems.PortfolioItem",
         on_delete=models.SET_NULL,
         null=True,
-        related_name="created_magic_links",
+        blank=True,
+        related_name="+",
     )
-    expires_at = models.DateTimeField()
-    accessed_count = models.PositiveIntegerField(default=0)
-    is_revoked = models.BooleanField(default=False)
+    before = models.JSONField(null=True, blank=True)
+    after = models.JSONField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-created_at", "-id"]
 
     def __str__(self):
-        return f"MagicLink for {self.threat_model}"
-
-    def is_valid(self):
-        return not self.is_revoked and self.expires_at > timezone.now()
-
-
-class SharedWithMe(TimestampedModel):
-    """
-    Tracks threat models shared with a user via magic link.
-    When a logged-in user accesses a magic link, the threat model is added here.
-    """
-
-    # Owned by the shared threat model's organization, and readable by the user
-    # outside it that the row grants access to.
-    tenancy = Tenancy.TENANT_OWNED
-
-    user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name="shared_threat_models",
-    )
-    threat_model = models.ForeignKey(
-        "threat_models.ThreatModel",
-        on_delete=models.CASCADE,
-        related_name="shared_with_users",
-    )
-    magic_link = models.ForeignKey(
-        MagicLink,
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name="user_accesses",
-    )
-    first_accessed_at = models.DateTimeField(auto_now_add=True)
-    last_accessed_at = models.DateTimeField(auto_now=True)
-    access_count = models.PositiveIntegerField(default=1)
-
-    class Meta:
-        unique_together = ["user", "threat_model"]
-        ordering = ["-last_accessed_at"]
-        verbose_name = "Shared with me"
-        verbose_name_plural = "Shared with me"
-
-    def __str__(self):
-        return f"{self.threat_model} shared with {self.user}"
+        return f"{self.get_kind_display()} at {self.created_at}"

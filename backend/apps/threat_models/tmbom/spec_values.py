@@ -104,6 +104,53 @@ METADATA_COMPONENT_TYPES = (
     "service",
 )
 
+# The severity CycloneDX gives a risk score, and the ones a vulnerability report has.
+SEVERITIES = ("negligible", "low", "medium", "high", "critical")
+VULNERABILITY_SEVERITIES = ("critical", "high", "medium", "low", "info")
+
+RISK_DOMAINS = (
+    "security",
+    "privacy",
+    "operational",
+    "financial",
+    "regulatory",
+    "strategic",
+    "reputation",
+    "safety",
+    "environmental",
+    "supply-chain",
+    "technical",
+    "project",
+    "ethical",
+    "societal",
+    "human-rights",
+    "fairness",
+    "health",
+    "legal",
+)
+ASSESSMENT_TYPES = (
+    "security",
+    "privacy",
+    "operational",
+    "safety",
+    "financial",
+    "environmental",
+    "supply-chain",
+    "compliance",
+    "data-protection-impact",
+    "fundamental-rights-impact",
+    "ai-impact",
+    "business-impact",
+    "third-party",
+    "threat",
+    "vulnerability",
+    "model-risk",
+    "fraud",
+)
+
+REQUIREMENT_PRIORITIES = ("critical", "high", "medium", "low")
+CRITERION_STATUSES = ("pending", "passed", "failed")
+
 THREAT_TAXONOMIES = ("STRIDE", "LINDDUN", "MAESTRO", "MITRE-ATTACK")
 
 THREAT_CATEGORIES = {
@@ -208,6 +255,9 @@ TAXONOMY_SLUG_TO_SPEC = {
     "attack": "MITRE-ATTACK",
 }
 
+# A CWE entry is a weakness of a threat, not a category.
+CWE_TAXONOMY = "cwe"
+
 CONTROL_CATEGORIES = (
     "preventive",
     "detective",
@@ -227,46 +277,6 @@ IMPLEMENTATION_STATUSES = (
     "implemented",
     "verified",
     "decommissioned",
-)
-
-# Our countermeasure status -> spec status. The three without a spec value
-# (gap, waived, platform) export as custom status objects.
-COUNTERMEASURE_STATUS_TO_SPEC = {
-    "planned": "planned",
-    "in_progress": "in-progress",
-    "implemented": "implemented",
-    "verified": "verified",
-    "decommissioned": "decommissioned",
-}
-SPEC_STATUS_TO_COUNTERMEASURE = {
-    **{spec: ours for ours, spec in COUNTERMEASURE_STATUS_TO_SPEC.items()},
-    # Decision-process statuses other tools write; the original is kept.
-    "recommended": "planned",
-    "proposed": "planned",
-    "approved": "planned",
-    "rejected": "waived",
-}
-CUSTOM_COUNTERMEASURE_STATUSES = ("gap", "waived", "platform")
-
-# Our risk response status -> spec status, and back. Every other spec status
-# (and a custom one) is stored as planned with the original kept.
-RESPONSE_STATUS_TO_SPEC = {
-    "planned": "planned",
-    "in_progress": "in-progress",
-    "implemented": "implemented",
-    "verified": "verified",
-}
-SPEC_STATUS_TO_RESPONSE = {
-    **{spec: ours for ours, spec in RESPONSE_STATUS_TO_SPEC.items()},
-    "recommended": "planned",
-    "proposed": "planned",
-    "approved": "planned",
-}
-
-EXTERNAL_REFERENCE_TYPES = (
-    "issue-tracker",
-    "evidence",
-    "pentest-report",
 )
 
 TRUST_LEVELS = ("untrusted", "semi-trusted", "trusted", "highly-trusted")
@@ -349,13 +359,13 @@ def type_name(value) -> str:
     return str(value or "")
 
 
-# Keys whose values are refs to elements of the same document (H18, R18):
-# every property the pinned schema types as a ref or a list of refs, except
-# the few that also hold plain strings (a URL, a name) elsewhere, where
-# "source" and "owner" stay because ours are always refs.
-# `tests/test_tmbom_validation.py` derives the set from the schema and fails
-# when this list differs, so a re-pin shows what to add. The guest editor gets
-# it through `frontend/scripts/generate-cyclonedx-spec.mjs`.
+# Keys whose values are refs to elements of the same document: every property
+# the pinned schema types as a ref or a list of refs, except the ones that hold
+# plain strings elsewhere (``validation.ref_keys_in_schema``). ``source`` is
+# checked only where it sits next to ``destination``, as on a flow.
+# A test derives the set from the schema and fails when this list differs, so a
+# re-pin shows what to add. The guest editor gets it through
+# ``frontend/scripts/generate-cyclonedx-spec.mjs``.
 REF_KEYS = (
     "abuseCases",
     "abuser",
@@ -363,25 +373,19 @@ REF_KEYS = (
     "actor",
     "actors",
     "addresses",
-    "affectedAssets",
     "affects",
     "affiliation",
     "aggregates",
     "algorithmRef",
-    "algorithms",
     "appliesTo",
-    "approver",
-    "assemblies",
     "asserter",
     "assessor",
-    "assessors",
     "assets",
     "associates",
     "attackPattern",
     "attackPatterns",
     "attackTrees",
     "attributedTo",
-    "authors",
     "behaviors",
     "boundary",
     "boundaryCrossed",
@@ -397,9 +401,10 @@ REF_KEYS = (
     "controlsAtBoundary",
     "counterClaims",
     "counterEvidence",
-    "dataProfiles",
+    "damageScenarios",
     "dataSets",
     "dataStore",
+    "datasets",
     "delegatedBy",
     "dependsOn",
     "destination",
@@ -407,12 +412,13 @@ REF_KEYS = (
     "doActivity",
     "effect",
     "elements",
+    "evaluationDatasets",
     "evidence",
     "excludedComponents",
     "exploits",
     "flows",
+    "formula",
     "generalizes",
-    "governance",
     "graph",
     "implementedBy",
     "includedComponents",
@@ -423,26 +429,22 @@ REF_KEYS = (
     "mitigations",
     "onEntry",
     "onExit",
-    "owner",
-    "owners",
-    "ownership",
     "parent",
-    "parties",
     "party",
     "partyRef",
     "patentRefs",
     "performedBy",
     "process",
     "processing",
-    "profile",
     "provides",
     "realizes",
     "ref",
     "relatedAssets",
+    "relatedBehaviors",
     "relatedBusinessObjectives",
     "relatedClaims",
+    "relatedDamageScenarios",
     "relatedRequirements",
-    "relatedRisks",
     "relatedStandards",
     "relatedThreats",
     "relatedVulnerabilities",
@@ -450,7 +452,6 @@ REF_KEYS = (
     "requirement",
     "requirementRefs",
     "requirements",
-    "reviewer",
     "riskAppetites",
     "risks",
     "root",
@@ -464,12 +465,13 @@ REF_KEYS = (
     "subjects",
     "target",
     "targetAttributes",
-    "targets",
     "threatProfile",
     "threats",
     "threatsAtBoundary",
     "tools",
+    "triggeredBy",
     "useCaseRefs",
+    "useCases",
     "weakness",
     "zone",
     "zones",

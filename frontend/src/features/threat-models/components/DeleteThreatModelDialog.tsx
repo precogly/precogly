@@ -1,22 +1,37 @@
-import { AlertTriangle, Loader2, Trash2 } from 'lucide-react'
+/**
+ * Deletes a threat model. One with a signed version can't be deleted, so this
+ * offers to retire it, which the dialog does itself.
+ */
+
+import { useState } from 'react'
+import { Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { useDeletePreview } from '@/features/threat-models/api/threat-models'
-import type { ThreatModel } from '@/types'
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { ChoiceField } from '@/features/organization/components/ChoiceField'
+import { FormError } from '@/features/organization/components/FormError'
+import { ListState } from '@/features/organization/components/ListState'
+import {
+  useDeletePreview,
+  useRetireThreatModel,
+  type DeletePreviewResponse,
+  type LeftRequirement,
+} from '@/features/threat-models/api/threat-models'
+import type { ThreatModel } from '@/features/threat-models/types/core'
 
 interface DeleteThreatModelDialogProps {
-  threatModel: ThreatModel | null
+  threatModel: Pick<ThreatModel, 'id' | 'name'> | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onConfirm: () => void
+  /** `newMain` is set when the main model of several goes. */
+  onConfirm: (newMain?: number) => void
   isDeleting?: boolean
 }
 
@@ -27,106 +42,110 @@ export function DeleteThreatModelDialog({
   onConfirm,
   isDeleting = false,
 }: DeleteThreatModelDialogProps) {
-  const { data: preview, isLoading: isLoadingPreview } = useDeletePreview(
-    open && threatModel ? threatModel.id : null
+  if (!open || !threatModel) return null
+  return (
+    <Body
+      threatModel={threatModel}
+      onClose={() => onOpenChange(false)}
+      onConfirm={onConfirm}
+      isDeleting={isDeleting}
+    />
   )
+}
 
-  if (!threatModel) return null
+function Body({
+  threatModel,
+  onClose,
+  onConfirm,
+  isDeleting,
+}: {
+  threatModel: Pick<ThreatModel, 'id' | 'name'>
+  onClose: () => void
+  onConfirm: (newMain?: number) => void
+  isDeleting: boolean
+}) {
+  const { data: preview, error } = useDeletePreview(threatModel.id)
+  const retire = useRetireThreatModel()
+  const [newMain, setNewMain] = useState('')
+  const retires = preview ? !preview.canBeDeleted : false
+  const picksMain = (preview?.newMainChoices.length ?? 0) > 1
+  const chosenMain = newMain ? Number(newMain) : undefined
 
-  const hasDFDs = (preview?.dfdsToDelete?.length ?? 0) > 0
+  const retireModel = () =>
+    retire.mutate(
+      { id: threatModel.id, newMain: chosenMain },
+      {
+        onSuccess: ({ requirementsLeftOpen }) => {
+          toast.success('Threat model retired', { description: leftOpenText(requirementsLeftOpen) })
+          onClose()
+        },
+      }
+    )
 
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-lg">
-        <AlertDialogHeader>
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-950">
-              <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
-            </div>
-            <AlertDialogTitle>Delete Threat Model</AlertDialogTitle>
-          </div>
-          <AlertDialogDescription className="pt-2">
-            Are you sure you want to delete <strong>"{threatModel.name}"</strong>? This action cannot be undone.
-          </AlertDialogDescription>
-
-          {isLoadingPreview ? (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-sm text-muted-foreground">Loading preview...</span>
-            </div>
-          ) : preview ? (
-            <div className="mt-3 space-y-3">
-              {/* DFDs to be deleted */}
-              {hasDFDs && (
-                <div className="rounded-md bg-red-50 border border-red-200 p-3 dark:bg-red-950 dark:border-red-800">
-                  <div className="flex items-center gap-2 text-sm font-medium text-red-800 mb-2 dark:text-red-300">
-                    <Trash2 className="h-4 w-4" />
-                    DFDs that will be deleted ({preview.dfdsToDelete.length})
-                  </div>
-                  <ul className="space-y-1">
-                    {preview.dfdsToDelete.map((dfd) => (
-                      <li key={dfd.id} className="text-sm text-red-700 flex items-center gap-2 dark:text-red-300">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500" />
-                        {dfd.name}
-                        <span className="text-red-500 text-xs dark:text-red-400">({dfd.nodeCount} nodes)</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* No DFDs */}
-              {!hasDFDs && (
-                <div className="rounded-md bg-gray-50 border border-gray-200 p-3 text-sm text-gray-600 dark:bg-gray-950 dark:border-gray-800 dark:text-gray-400">
-                  This threat model has no associated DFDs.
-                </div>
-              )}
-
-              {/* Other items that will be deleted */}
-              <div className="rounded-md bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-300">
-                <p className="font-medium mb-1">Also deleted:</p>
-                <ul className="list-disc list-inside space-y-0.5 text-amber-700 text-xs dark:text-amber-300">
-                  {preview.componentsToDelete > 0 && (
-                    <li>{preview.componentsToDelete} component{preview.componentsToDelete !== 1 ? 's' : ''}</li>
-                  )}
-                  {preview.flowsToDelete > 0 && (
-                    <li>{preview.flowsToDelete} data flow{preview.flowsToDelete !== 1 ? 's' : ''}</li>
-                  )}
-                  {preview.threatsToDelete > 0 && (
-                    <li>{preview.threatsToDelete} threat{preview.threatsToDelete !== 1 ? 's' : ''}</li>
-                  )}
-                  {preview.countermeasuresToDelete > 0 && (
-                    <li>{preview.countermeasuresToDelete} countermeasure{preview.countermeasuresToDelete !== 1 ? 's' : ''}</li>
-                  )}
-                  <li>Blueprints, zones, boundaries, data assets and assumptions</li>
-                  <li>Business objectives, use cases and the review state</li>
-                  <li>Relationships to other models</li>
-                </ul>
-              </div>
-            </div>
-          ) : null}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              e.preventDefault()
-              onConfirm()
-            }}
-            disabled={isDeleting || isLoadingPreview}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            {isDeleting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Deleting...
-              </>
-            ) : (
-              'Delete Threat Model'
+    <Dialog open onOpenChange={(next) => !next && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{retires ? 'Retire threat model' : 'Delete threat model'}</DialogTitle>
+          <DialogDescription>
+            {retires
+              ? `${threatModel.name} has a signed version, so it can't be deleted. Retired, it is read-only and its threats leave the figures. Its versions stay, and it can be brought back.`
+              : `Delete ${threatModel.name}? This can't be undone.`}
+          </DialogDescription>
+        </DialogHeader>
+        {!preview ? (
+          <ListState error={error} />
+        ) : (
+          <>
+            {!retires && <WhatGoes preview={preview} />}
+            {picksMain && (
+              <ChoiceField
+                label="This is the main model. Which one becomes main?"
+                value={newMain}
+                placeholder="Choose a threat model"
+                choices={preview.newMainChoices.map((choice) => ({
+                  value: String(choice.id),
+                  label: choice.name,
+                }))}
+                onChange={setNewMain}
+              />
             )}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+          </>
+        )}
+        <FormError error={retire.error} />
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={!preview || (picksMain && !newMain) || isDeleting || retire.isPending}
+            onClick={() => (retires ? retireModel() : onConfirm(chosenMain))}
+          >
+            {(isDeleting || retire.isPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {retires ? 'Retire' : 'Delete'}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
+}
+
+function WhatGoes({ preview }: { preview: DeletePreviewResponse }) {
+  return (
+    <ul className="ml-4 list-disc text-sm">
+      {preview.diagrams.map((name, index) => (
+        <li key={index}>Diagram {name}</li>
+      ))}
+      <li>
+        {preview.components} components, {preview.flows} flows and {preview.threats} threats
+      </li>
+      <li>The {preview.controlsThatStay} controls it uses stay on the portfolio item</li>
+    </ul>
+  )
+}
+
+function leftOpenText(requirements: LeftRequirement[]): string | undefined {
+  if (requirements.length === 0) return undefined
+  return `Still open: ${requirements.map((requirement) => requirement.code).join(', ')}`
 }
