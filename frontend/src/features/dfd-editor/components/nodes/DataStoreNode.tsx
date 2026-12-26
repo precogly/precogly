@@ -58,7 +58,7 @@ export const DataStoreNode = memo(function DataStoreNode({
       )}
     >
       <NodeResizer
-        minWidth={isYourdon ? 80 : 120}
+        minWidth={technologyIcon || isYourdon ? 80 : 120}
         minHeight={isYourdon ? 30 : 50}
         isVisible={selected}
         lineClassName={hideResizeLine ? '!border-none' : '!border-solid'}

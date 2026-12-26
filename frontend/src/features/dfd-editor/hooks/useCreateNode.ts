@@ -8,6 +8,7 @@ import { NEW_ZONE_TRUST_LEVEL } from '../lib/zone-trust-level'
 
 export interface CreateNodeOptions {
   technology?: string
+  hasIcon?: boolean
   label?: string
   /** Tables only: the size chosen in the palette's grid picker. */
   tableSize?: { columns: number; rows: number }
@@ -35,7 +36,9 @@ export function useCreateNode(notationStyle: DFDNotationStyle) {
 
   const createNode = useCallback(
     (type: DiagramNodeType, dropPosition: XYPosition, options?: CreateNodeOptions) => {
-      const nodeSize = (options?.technology && TECHNOLOGY_NODE_SIZES[type]) || nodeSizes[type] || { width: 120, height: 70 }
+      // Datastores without an icon render the full panel for the active notation.
+      const compact = options?.technology && (type !== 'datastore' || options.hasIcon)
+      const nodeSize = (compact && TECHNOLOGY_NODE_SIZES[type]) || nodeSizes[type] || { width: 120, height: 70 }
 
       const position = {
         x: dropPosition.x - nodeSize.width / 2,
@@ -119,7 +122,8 @@ export function useHandleDrop({
       const componentRef = event.dataTransfer.getData('application/reactflow-component-ref')
       const componentName = event.dataTransfer.getData('application/reactflow-component-name')
       const dropPosition = screenToFlowPosition({ x: event.clientX, y: event.clientY })
-      const options = componentRef ? { technology: componentRef, label: componentName || undefined } : undefined
+      const hasIcon = event.dataTransfer.getData('application/reactflow-component-has-icon') === 'true'
+      const options = componentRef ? { technology: componentRef, label: componentName || undefined, hasIcon } : undefined
       const newNodeId = createNode(nodeType, dropPosition, options)
       // Let ReactFlow render the new node, then check parent relationships
       requestAnimationFrame(() => {
