@@ -11,6 +11,7 @@ from django.conf import settings
 from django.core import signing
 from django.db import connection, transaction
 
+from apps.core.sign_ins import end_access
 from apps.organizations.models import (
     Membership,
     Organization,
@@ -63,13 +64,14 @@ def create_organization(
         raise SetupClosed
     organization = Organization.objects.create(name=organization_name)
     root_unit, _root_item = create_roots(organization)
-    # Someone may have signed up before the setup page was used. Whoever holds
-    # the link decides the password.
+    # An account can exist already, made in the Django admin. Whoever holds the
+    # link decides the password, and earlier sign-ins end.
     user = User.objects.filter(email__iexact=email).first() or User(email=email)
     user.is_active = True
     user.name = name or user.name
     user.set_password(password)
     user.save()
+    end_access(user)
     OrganizationMember.objects.create(
         organization=organization, user=user, is_admin=True
     )

@@ -30,11 +30,11 @@ class ADisabledAccount(TestCase):
             email="disabled@test.org", password="testpass123"
         )
 
-    def issue_oauth_token(self, resource=(), with_user=True):
+    def issue_oauth_token(self, resource=(), with_user=True, scope="read write"):
         raw_token = secrets.token_urlsafe(30)
         access_token = OAuthAccessToken(
             user=self.user if with_user else None,
-            scope="read write",
+            scope=scope,
             expires=timezone.now() + timedelta(hours=1),
             resource=list(resource),
         )
@@ -51,6 +51,16 @@ class ADisabledAccount(TestCase):
 
     def test_an_oauth_token_works_while_the_account_is_enabled(self):
         assert self.get_with(self.issue_oauth_token()).status_code == 200
+
+    def test_an_oauth_token_without_the_write_scope_only_reads(self):
+        for scope, status in (("read", 403), ("read write", 200)):
+            response = self.client.patch(
+                ENDPOINT,
+                {"name": "New"},
+                content_type="application/json",
+                HTTP_AUTHORIZATION=f"Bearer {self.issue_oauth_token(scope=scope)}",
+            )
+            assert response.status_code == status, response.json()
 
     def test_an_oauth_token_is_refused_once_the_account_is_disabled(self):
         oauth_token = self.issue_oauth_token()

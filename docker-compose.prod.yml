@@ -1,26 +1,41 @@
+# Used on top of docker-compose.yml, which is for development. Compose adds lists
+# together, so an empty `ports:` or `volumes:` here would keep the development ones.
+# `!reset` removes them and `!override` replaces them (Compose 2.24.4 or newer).
+# Only the frontend's port 80 is open; it passes API, MCP and OAuth calls on.
 services:
+  db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
   backend:
     build:
       # No context here: compose merges `build` key by key, so the base file's
       # `context: .` and `dockerfile:` carry over and only the target differs.
       target: prod
-    volumes: []
-    ports: []
+    volumes: !override
+      # Reference images uploaded to threat models
+      - media_data:/app/backend/media
+    ports: !reset []
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-precogly}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-precogly}
+      DATABASE_URL: postgres://${POSTGRES_USER:-precogly}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-precogly}
       DJANGO_SETTINGS_MODULE: config.settings.production
-      SECRET_KEY: ${SECRET_KEY}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env to a random value of 50 characters}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
       SETUP_ORGANIZATION_NAME: ${SETUP_ORGANIZATION_NAME:-}
       SETUP_ADMIN_EMAIL: ${SETUP_ADMIN_EMAIL:-}
 
+  lmstudio-proxy: !reset null
+
   frontend:
     build:
       context: ./frontend
       target: prod
-    volumes: []
-    ports:
+    volumes: !reset []
+    ports: !override
       - "80:80"
-    environment: {}
+
+volumes:
+  media_data:

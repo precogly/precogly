@@ -4,12 +4,17 @@ Custom serializers for authentication.
 
 from dj_rest_auth.registration.serializers import RegisterSerializer
 from dj_rest_auth.serializers import (
+    PasswordChangeSerializer,
+    PasswordResetConfirmSerializer,
+)
+from dj_rest_auth.serializers import (
     PasswordResetSerializer as BasePasswordResetSerializer,
 )
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from .forms import CustomPasswordResetForm
+from .sign_ins import end_access
 
 
 class CustomPasswordResetSerializer(BasePasswordResetSerializer):
@@ -21,24 +26,57 @@ class CustomPasswordResetSerializer(BasePasswordResetSerializer):
     password_reset_form_class = CustomPasswordResetForm
 
 
+class EndingPasswordResetConfirmSerializer(PasswordResetConfirmSerializer):
+    """A reset also ends every sign-in and app access: someone else may have had them."""
+
+    def save(self):
+        saved = super().save()
+        end_access(self.user)
+        return saved
+
+
+class EndingPasswordChangeSerializer(PasswordChangeSerializer):
+    """The same for a password someone changes. The page signs them in again."""
+
+    def save(self):
+        super().save()
+        end_access(self.user)
+
+
 class SignUpSerializer(RegisterSerializer):
-    """Sign up with an email address and a password. There are no usernames."""
+    """Sign up with an invitation, for the address it names. There are no usernames.
+
+    Without this anyone could take the address of a future colleague, and get the
+    access an Admin later gives to it.
+    """
 
     username = None
+    invitation = serializers.CharField(write_only=True)
     name = serializers.CharField(max_length=255, required=False, allow_blank=True)
 
     def custom_signup(self, request, user):
         user.name = self.validated_data.get("name", "")
         user.save(update_fields=["name"])
 
-    def validate_email(self, email):
-        """Refuse an address that has an account, verified or not.
+    def validate(self, data):
+        from apps.organizations.invitations import open_invitation
 
-        The library checks verified addresses only.
-        """
-        email = super().validate_email(email)
-        if get_user_model().objects.filter(email__iexact=email).exists():
+        data = super().validate(data)
+        invitation = open_invitation(data["invitation"])
+        if invitation is None:
             raise serializers.ValidationError(
-                "There is already an account with this email address."
+                {
+                    "invitation": "This invitation can't be used any more. "
+                    "Ask an Admin for a new one."
+                }
             )
-        return email
+        if data["email"].lower() != invitation.email.lower():
+            raise serializers.ValidationError(
+                {"email": f"This invitation is for {invitation.email}."}
+            )
+        # Verified or not: the library checks verified addresses only.
+        if get_user_model().objects.filter(email__iexact=data["email"]).exists():
+            raise serializers.ValidationError(
+                {"email": "There is already an account with this email address."}
+            )
+        return data

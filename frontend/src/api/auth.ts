@@ -3,21 +3,23 @@
  */
 
 import { useMutation } from '@tanstack/react-query'
-import { apiFetch, ApiError, API_BASE } from '@/lib/api'
+import { apiFetch, ApiError, API_BASE, login } from '@/lib/api'
 
 interface ChangePasswordInput {
+  email: string
   oldPassword: string
   newPassword1: string
   newPassword2: string
 }
 
 /**
- * Change the current user's password.
+ * Change the current user's password. That ends every sign-in, this one too, so
+ * sign in again with the new one.
  */
 export function useChangePassword() {
   return useMutation({
-    mutationFn: async ({ oldPassword, newPassword1, newPassword2 }: ChangePasswordInput) => {
-      return apiFetch('/auth/password/change/', {
+    mutationFn: async ({ email, oldPassword, newPassword1, newPassword2 }: ChangePasswordInput) => {
+      await apiFetch('/auth/password/change/', {
         method: 'POST',
         body: JSON.stringify({
           old_password: oldPassword,
@@ -25,6 +27,7 @@ export function useChangePassword() {
           new_password2: newPassword2,
         }),
       })
+      await login({ email, password: newPassword1 })
     },
   })
 }

@@ -103,6 +103,21 @@ def test_ids_of_another_model_inside_a_canvas_are_never_written(world):
     assert rows_of(world.theirs) == before
 
 
+def test_the_delete_preview_names_only_this_models_components(world):
+    dfd = world.diagram()
+    # Files and older rows can hold any id, so the canvas is written directly.
+    dfd.canvas_data = {
+        "nodes": [
+            {"id": str(side.source.pk), "data": {"component_id": side.source.pk}}
+            for side in (world.mine, world.theirs)
+        ]
+    }
+    dfd.save()
+    preview = world.call("get", f"diagrams/{dfd.pk}/delete_preview/").data
+    named = [component["id"] for component in preview["orphaned_components"]]
+    assert named == [world.mine.source.pk]
+
+
 def test_who_may_draw(world):
     dfd = world.diagram()
     their_dfd = world.diagram(world.theirs)

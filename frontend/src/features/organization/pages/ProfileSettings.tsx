@@ -28,7 +28,7 @@ export function ProfileSettings() {
     setPasswordError(null)
 
     changePasswordMutation.mutate(
-      { oldPassword, newPassword1, newPassword2 },
+      { email: user?.email ?? '', oldPassword, newPassword1, newPassword2 },
       {
         onSuccess: () => {
           setOldPassword('')

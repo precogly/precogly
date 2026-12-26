@@ -98,10 +98,8 @@ jobs:
       # --no-deps skips the database: the security checks read settings only.
       #
       # SECRET_KEY and ALLOWED_HOSTS come from the environment in a deployment,
-      # so with no values here the run fails on security.W009 and W020. A
-      # throwaway key satisfies W009's length and entropy test without a real one
-      # living in CI. This buys a regression guard on the settings module
-      # but does not protect against a weak SECRET_KEY on a running deployment.
+      # so with no values here the settings module refuses to load. A throwaway
+      # key satisfies it without a real one living in CI.
       - run: |
           docker compose run --rm --no-deps \
             -e DJANGO_SETTINGS_MODULE=config.settings.production \

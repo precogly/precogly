@@ -260,6 +260,9 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
+    # A new password ends every sign-in made with the old one. apps/core/sign_ins.py
+    # ends the rest.
+    "CHECK_REVOKE_TOKEN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
@@ -274,6 +277,12 @@ REST_AUTH = {
     "OLD_PASSWORD_FIELD_ENABLED": True,
     # Use custom serializer that generates frontend URLs for password reset
     "PASSWORD_RESET_SERIALIZER": "apps.core.serializers.CustomPasswordResetSerializer",
+    "PASSWORD_RESET_CONFIRM_SERIALIZER": (
+        "apps.core.serializers.EndingPasswordResetConfirmSerializer"
+    ),
+    "PASSWORD_CHANGE_SERIALIZER": (
+        "apps.core.serializers.EndingPasswordChangeSerializer"
+    ),
     "REGISTER_SERIALIZER": "apps.core.serializers.SignUpSerializer",
 }
 
@@ -290,8 +299,9 @@ SETUP_ADMIN_EMAIL = env("SETUP_ADMIN_EMAIL", default="")
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
-# Email is used for invitations and password resets only. An invitation link
-# proves the address, because it works only for the address it was sent to.
+# Email is used for invitations and password resets only. An account is made only
+# with an invitation link, for the address the invitation names, so there is
+# nothing left to verify.
 ACCOUNT_EMAIL_VERIFICATION = "none"
 
 # Authentication backends
@@ -320,9 +330,8 @@ OAUTH2_PROVIDER = {
             "organizations' members and settings"
         ),
         "write": (
-            "Create, edit and delete your threat models, diagrams, risks and "
-            "libraries, invite people to your teams, share by link, and change your "
-            "organizations' settings, on your behalf"
+            "Create, edit and delete your threat models, diagrams, controls and "
+            "risks, on your behalf. Not people, access or settings"
         ),
     },
     # The default is ["__all__"], which would hand every new client write access

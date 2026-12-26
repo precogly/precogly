@@ -58,7 +58,9 @@ Under **Settings > People and access**, an Admin:
 - Changes levels, removes someone from an OU, or deactivates an account.
 - Gets a password reset link for someone.
 
-Someone who signs up by themselves sees nothing until an Admin adds them to an OU.
+Nobody can sign up without an invitation.
+
+A new password signs the person out everywhere and disconnects their apps. So does deactivating an account.
 
 ## Change history
 

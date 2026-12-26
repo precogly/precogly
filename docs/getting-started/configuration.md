@@ -110,6 +110,8 @@ Use the production Docker Compose file:
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
 ```
 
+It needs Docker Compose 2.24.4 or newer. Only port 80 is open. The database and the backend are reachable from the other containers only. Uploaded reference images are kept in the `media_data` volume.
+
 ### Required Production Variables
 
 These **must** be set in your `.env` for production:
@@ -128,10 +130,10 @@ MCP_ISSUER_URL=https://yourdomain.com
 Without the two `MCP_` variables, the [MCP endpoint](../guides/mcp.md) keeps its `localhost` defaults and every client fails to sign in.
 
 !!! warning
-    Never use the default `SECRET_KEY` or `POSTGRES_PASSWORD` in production. Generate a random secret key with:
+    Production does not start with a missing, short or published `SECRET_KEY`. Never use the default `POSTGRES_PASSWORD` either. Generate a random secret key with:
 
     ```bash
-    python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+    python3 -c "import secrets; print(secrets.token_urlsafe(50))"
     ```
 
 ### What Production Settings Enable

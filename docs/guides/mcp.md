@@ -29,7 +29,7 @@ Your MCP client may ask before running `execute`, because the tool can change da
 
 ### What an assistant cannot do
 
-An assistant cannot attest or approve a threat model version, or submit a risk assessment. Do those in the browser. When an assistant deletes a threat or changes its triage so that requirements stay open, the answer names them.
+An assistant cannot attest or approve a threat model version, or submit a risk assessment. It also cannot do what only an Admin can: manage people and access, or change settings, AI providers, the trees and library packs. That holds when the person who connected it is an Admin. Do those in the browser. When an assistant deletes a threat or changes its triage so that requirements stay open, the answer names them.
 
 ## Connect an MCP client
 
@@ -38,7 +38,7 @@ The endpoint is `<your Precogly URL>/mcp`. On a local install it is `http://loca
 You do not paste a token anywhere. The first time a client connects, it opens Precogly in your browser. Sign in if you are not already signed in, then confirm your password and choose **Allow**. The client then gets a token that acts as you.
 
 !!! note
-    The token has the same access you have, no more.
+    The token has the same levels you have, without the Admin setting. A new password, or deactivating the account, ends it.
 
 The access token lasts 10 hours. The client refreshes it without asking you again, for up to 7 days. After that, you sign in again.
 

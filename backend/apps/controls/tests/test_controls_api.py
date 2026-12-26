@@ -82,7 +82,7 @@ def test_each_level_on_verifications(setup, level):
         "post",
         f"controls/{control.pk}/change_status/",
         WRITE,
-        data={"status": "planned"},
+        data={"status": "approved"},
     )
     call("post", "requirements/", WRITE, 201, {"portfolio_item": item, "name": "Sign"})
     call(
@@ -165,7 +165,7 @@ def test_evidence_on_an_inherited_control_stays_out_of_sight(setup):
         f"controls/{control.pk}/change_status/",
         user,
         404,
-        {"status": "planned"},
+        {"status": "approved"},
     )
     assert EvidenceRecord.objects.count() == 1
 
@@ -260,6 +260,18 @@ def test_an_owner_must_reach_the_item(setup):
     setup.call(
         "patch", f"controls/{control.pk}/", status=400, data={"owner": outsider.pk}
     )
+
+
+@pytest.mark.parametrize("status", ["recommended", "planned"])
+def test_a_status_from_files_cannot_be_set_by_hand(setup, status):
+    """Recommended controls are left out of every status: it would hide a failure."""
+    control = setup.control(status=ControlStatus.IMPLEMENTED)
+    url = f"controls/{control.pk}/change_status/"
+    setup.call("post", url, status=400, data={"status": status})
+    new = {"portfolio_item": setup.api.pk, "name": "New", "status": status}
+    setup.call("post", "controls/", status=400, data=new)
+    control.refresh_from_db()
+    assert control.status == ControlStatus.IMPLEMENTED
 
 
 def test_a_rejection_waits_until_someone_with_approve_decides(setup):

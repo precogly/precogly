@@ -13,6 +13,7 @@ from .models import (
     ActivityEntry,
     ChangeRequest,
     Control,
+    ControlStatus,
     EvidenceRecord,
     EvidenceTarget,
     InheritanceOptOut,
@@ -266,7 +267,7 @@ class ControlCreateSerializer(ControlSerializer):
     def validate_status(self, status):
         if status in ("rejected", "decommissioned"):
             raise serializers.ValidationError("A new control can't start this way.")
-        return status
+        return refuse_file_status(status)
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -275,9 +276,23 @@ class ControlCreateSerializer(ControlSerializer):
         return attrs
 
 
+def refuse_file_status(status):
+    """Recommended and Planned come only from files. A Recommended control is left
+    out of every status, so setting it by hand would hide a Failing one."""
+    if status in (ControlStatus.RECOMMENDED, ControlStatus.PLANNED):
+        raise serializers.ValidationError(
+            f"{ControlStatus(status).label} comes only from imported files. "
+            "Use Proposed, Approved, In progress or Implemented."
+        )
+    return status
+
+
 class StatusChangeSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=Control._meta.get_field("status").choices)
     reason = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate_status(self, status):
+        return refuse_file_status(status)
 
 
 class ChangeDecisionSerializer(serializers.Serializer):

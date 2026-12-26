@@ -1,8 +1,8 @@
 """Adding people to OUs, with or without an account.
 
 The invitation link is signed from the row's id and never stored. Accepting
-needs both the link and an account with the invited address, so neither a
-forwarded link nor a sign-up with someone else's address opens anything.
+needs both the link and an account with the invited address. A new account needs
+the link as well, so nobody can take an address before its owner does.
 """
 
 from datetime import timedelta

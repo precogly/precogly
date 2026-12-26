@@ -86,7 +86,9 @@ RUN uv sync --frozen --no-default-groups --group prod
 
 WORKDIR /app/backend
 
-RUN python manage.py collectstatic --noinput 2>/dev/null || true
+# The production settings want a real key. This one is only for this command.
+RUN SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" \
+    python manage.py collectstatic --noinput
 
 EXPOSE 8000
 

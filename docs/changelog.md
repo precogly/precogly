@@ -13,13 +13,15 @@ This release is built around one organization per installation. Threat models, r
 - **Removed:** teams, business units, the system inventory, magic links and sharing, the old review flow, the Risk Analysis and Pentest tabs, sufficiency, waivers, compliance drift, and file uploads as evidence.
 - **Roles are replaced** by access levels and presets.
 - **Import library packs again** from the v0.6 catalog.
+- **Production needs a real `SECRET_KEY`** and refuses to start without one. `docker-compose.prod.yml` now opens port 80 only, and needs Docker Compose 2.24.4 or newer.
 - **The REST API changed** throughout. See the [API overview](api/overview.md).
 
 ### Organization and access
 
 - One organization, with an OU tree and a portfolio tree of products and systems. You define the types of both.
 - Three areas: Threat Models, Risk Assessments, Verifications. Levels are Invisible, Read, Write and Approve, set per person on an OU. Presets: Engineer, Security, GRC, Auditor.
-- The first Admin is made with a setup link (`python manage.py admin_link`). Others are invited.
+- The first Admin is made with a setup link (`python manage.py admin_link`). Others need an invitation: nobody can sign up without one.
+- A new password, or deactivating an account, ends all its sign-ins and disconnects its apps.
 - Every object has a link you can copy and share. Only people with access can open it.
 - Email is set up in the app and is optional.
 - **Settings > Change history** shows Admins who changed access, settings and portfolio items.
@@ -50,7 +52,7 @@ This release is built around one organization per installation. Threat models, r
 ### Files and agents
 
 - TM-BOM import and export use a newer CycloneDX 2.0 draft.
-- MCP `whoami` reports levels per area. Agents cannot attest a version or submit a risk assessment.
+- MCP `whoami` reports levels per area. Agents cannot attest a version, submit a risk assessment, or do what only an Admin can.
 
 ### Also
 

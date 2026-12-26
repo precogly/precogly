@@ -4,11 +4,16 @@ Everything in a threat model, and every risk, control, requirement and plan,
 belongs to a portfolio item. What a person may do with it is their level on
 that item for one area (``apps.organizations.access``). Library content and
 settings belong to the installation, and only Admins change them.
+
+An authorized app never gets the Admin setting, whoever it acts for. It reads
+text that others wrote, such as an imported file, and that text must not be able
+to talk it into giving someone access.
 """
 
 from rest_framework import permissions
 from rest_framework.exceptions import NotFound, PermissionDenied
 
+from apps.core.actors import is_through_app
 from apps.core.scope import portfolio_item_id_of, threat_model_id_of
 from apps.organizations.access import (
     NOT_FOUND_MESSAGE,
@@ -20,23 +25,32 @@ from apps.organizations.models import AccessLevel
 from apps.organizations.presets import Area
 
 
+def _refuse_app(request) -> None:
+    if is_through_app(request):
+        raise PermissionDenied(
+            "An app can't use the Admin setting. An Admin does this in Precogly itself."
+        )
+
+
 class IsAdmin(permissions.BasePermission):
-    """Only Admins, for reading as well."""
+    """Only Admins in the browser, for reading as well."""
 
     message = "This needs the Admin setting."
 
     def has_permission(self, request, view):
+        _refuse_app(request)
         return is_admin(request.user)
 
 
 class IsAdminOrReadOnly(permissions.BasePermission):
-    """Anyone signed in reads; only Admins change."""
+    """Anyone signed in reads; only Admins in the browser change."""
 
     message = "This needs the Admin setting."
 
     def has_permission(self, request, view):
         if request.method in permissions.SAFE_METHODS:
             return bool(request.user and request.user.is_authenticated)
+        _refuse_app(request)
         return is_admin(request.user)
 
 

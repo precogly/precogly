@@ -2,6 +2,8 @@
 
 from drf_spectacular.contrib.django_oauth_toolkit import DjangoOAuthToolkitScheme
 from oauth2_provider.contrib.rest_framework import OAuth2Authentication
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework_simplejwt.exceptions import AuthenticationFailed
 
 
@@ -32,6 +34,10 @@ class ActiveUserOAuth2Authentication(OAuth2Authentication):
             raise AuthenticationFailed("User not found", code="user_not_found")
         if not user.is_active:
             raise AuthenticationFailed("User is inactive", code="user_inactive")
+        # The MCP server checks this for its tools. This covers an app that calls
+        # the API directly.
+        if request.method not in SAFE_METHODS and not token.allow_scopes(["write"]):
+            raise PermissionDenied("This app was only given read access.")
         return user, token
 
 

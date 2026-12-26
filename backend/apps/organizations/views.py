@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 from apps.ai.crypto import encrypt
 from apps.core.forms import password_reset_link
 from apps.core.permissions import IsAdmin, IsAdminOrReadOnly
+from apps.core.sign_ins import end_access
 
 from .access import (
     is_admin,
@@ -375,6 +376,9 @@ class AccountViewSet(
                 before={"is_admin": was_admin},
                 after={"is_admin": make_admin},
             )
+        if was_active and not person.is_active:
+            # Or they would work again if the account is reactivated.
+            end_access(person)
         if person.is_active != was_active:
             record_access_change(
                 AccessChange.Kind.MEMBERSHIP,

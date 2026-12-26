@@ -28,7 +28,7 @@ Every call runs as you and is checked against your levels. See [Roles and Permis
 
 Only `setup/`, `sign-in-options/`, `invite/{token}/`, `health/` and the sign-in calls work without a token.
 
-Attesting a version and submitting a risk assessment work only in the browser.
+Attesting a version and submitting a risk assessment work only in the browser. MCP clients cannot make Admin-only calls either, whoever they act for.
 
 ## Lists
 
@@ -43,7 +43,7 @@ Most lists are paged, 20 per page, with `count`, `next`, `previous` and `results
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | POST | `auth/login/`, `auth/logout/` | Log in and out |
-| POST | `auth/registration/` | Make an account |
+| POST | `auth/registration/` | Make an account. Needs the `invitation` token of an invitation link |
 | POST | `auth/registration/verify-email/`, `auth/registration/resend-email/` | Email verification (not required by Precogly) |
 | GET, PUT, PATCH | `auth/user/` | Your profile |
 | POST | `auth/password/change/`, `auth/password/reset/`, `auth/password/reset/confirm/` | Passwords |

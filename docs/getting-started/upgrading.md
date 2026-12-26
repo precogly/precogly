@@ -26,7 +26,7 @@ Also save by hand anything the export does not hold: evidence files, reference i
 | `SETUP_ADMIN_EMAIL` | New, optional. Fills in the setup page |
 | `PACK_CATALOG_URL` | The default now points at the v0.6 catalog. If your `.env` sets the old one, remove it |
 
-No setting was removed. Email is now set up in the app, under **Settings › Organization**. Invitations and password resets use that server. See [Configuration](configuration.md).
+No setting was removed. Production now refuses to start with a missing, short or published `SECRET_KEY`, and `docker-compose.prod.yml` opens port 80 only. Email is now set up in the app, under **Settings › Organization**. Invitations and password resets use that server. See [Configuration](configuration.md).
 
 ## 3. Start v0.6.0 with a new database
 

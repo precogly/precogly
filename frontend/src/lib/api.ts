@@ -318,6 +318,8 @@ export interface RegisterInput {
   password1: string
   password2: string
   name?: string
+  /** The token of the invitation link. */
+  invitation: string
 }
 
 export async function login(credentials: LoginCredentials): Promise<LoginResponse> {
@@ -350,6 +352,7 @@ export async function register(input: RegisterInput): Promise<LoginResponse> {
     password1: input.password1,
     password2: input.password2,
     name: input.name,
+    invitation: input.invitation,
   }
 
   const response = await fetch(`${API_BASE}/auth/registration/`, {

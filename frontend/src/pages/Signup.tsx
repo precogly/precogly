@@ -18,7 +18,9 @@ export function Signup() {
   // An invitation link sends its address along, and the way back to it
   const redirectParam = searchParams.get('redirect')
   const invitedEmail = searchParams.get('email')
-  const isFromInvitation = redirectParam?.startsWith('/invite/')
+  const invitation = redirectParam?.startsWith('/invite/')
+    ? decodeURIComponent(redirectParam.slice('/invite/'.length))
+    : ''
   const from = safeRedirect(redirectParam || (location.state as { from?: string })?.from)
 
   const [name, setName] = useState('')
@@ -47,7 +49,7 @@ export function Signup() {
     setIsLoading(true)
 
     try {
-      await register({ email, password1, password2, name: name.trim() })
+      await register({ email, password1, password2, name: name.trim(), invitation })
       navigate(from, { replace: true })
     } catch (err) {
       const apiError = err as ApiError
@@ -68,6 +70,26 @@ export function Signup() {
 
   // Build login URL preserving redirect
   const loginUrl = redirectParam ? `/login?${searchParams}` : '/login'
+
+  if (!invitation) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <CardTitle>You need an invitation</CardTitle>
+            <CardDescription>
+              Ask an Admin of your organization to invite you, then open the link they send.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="text-center">
+            <Link to="/login" className="text-sm text-primary hover:underline">
+              Go to sign in
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
@@ -114,7 +136,7 @@ export function Signup() {
                 readOnly={!!invitedEmail}
                 className={invitedEmail ? 'bg-muted' : ''}
               />
-              {isFromInvitation && invitedEmail && (
+              {invitedEmail && (
                 <p className="text-xs text-muted-foreground">
                   Your invitation was sent to this address.
                 </p>

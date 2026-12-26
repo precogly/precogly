@@ -212,7 +212,7 @@ class DFDViewSet(viewsets.ModelViewSet):
 
             if orphaned_component_ids:
                 orphaned_comps = OrgsystemComponent.objects.filter(
-                    id__in=orphaned_component_ids
+                    id__in=orphaned_component_ids, blueprint=dfd.blueprint
                 ).select_related("component_library")
 
                 for comp in orphaned_comps:

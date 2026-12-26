@@ -1,5 +1,6 @@
 """The first run: only the link from the server's logs can claim a new server."""
 
+from datetime import timedelta
 from io import StringIO
 from unittest import mock
 from urllib.parse import unquote
@@ -8,8 +9,12 @@ from allauth.account.models import EmailAddress
 from django.core import mail, signing
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
+from django.utils import timezone
+from oauth2_provider.models import AccessToken
 from rest_framework.test import APITestCase
 
+from apps.core.forms import password_reset_link
+from apps.organizations.invitations import invitation_link, invite
 from apps.organizations.models import (
     Membership,
     Organization,
@@ -17,13 +22,14 @@ from apps.organizations.models import (
     OrgUnit,
     User,
 )
-from apps.organizations.presets import preset_of
+from apps.organizations.presets import PRESETS, preset_of
 from apps.organizations.setup import (
     SETUP_LINK_SALT,
     SetupClosed,
     create_organization,
     make_setup_link,
 )
+from apps.organizations.testing import add_member, make_organization, root_unit
 from apps.systems.models import PortfolioItem, PortfolioItemType
 
 PASSWORD = "correct-horse-battery"
@@ -170,23 +176,141 @@ class AdminLinkCommandTests(APITestCase):
 
 
 class AccountTests(APITestCase):
-    def sign_up(self, email):
+    def invitation(self, email):
+        organization = Organization.objects.first() or make_organization()
+        invitation = invite(
+            email=email,
+            org_unit=root_unit(organization),
+            levels=PRESETS["engineer"].as_fields(),
+            invited_by=None,
+        )
+        return token_from(invitation_link(invitation))
+
+    def sign_up(self, email, invitation):
         return self.client.post(
             "/api/auth/registration/",
-            {"email": email, "password1": PASSWORD, "password2": PASSWORD},
+            {
+                "email": email,
+                "password1": PASSWORD,
+                "password2": PASSWORD,
+                "invitation": invitation,
+            },
             format="json",
         )
 
     def test_signing_up_gives_an_account_and_no_membership(self):
-        Organization.objects.create(name="Org")
-        response = self.sign_up("new@org.test")
+        response = self.sign_up("new@org.test", self.invitation("new@org.test"))
         self.assertEqual(response.status_code, 201, response.content)
         self.assertFalse(OrganizationMember.objects.exists())
         self.assertEqual(Organization.objects.count(), 1)
 
+    def test_nobody_signs_up_without_an_invitation_for_that_address(self):
+        token = self.invitation("kim@org.test")
+        for email, invitation in (
+            ("boss@org.test", ""),
+            ("boss@org.test", "made-up"),
+            ("boss@org.test", token),
+        ):
+            response = self.sign_up(email, invitation)
+            self.assertEqual(response.status_code, 400, invitation)
+        self.assertFalse(User.objects.exists())
+
+    def test_a_refused_sign_up_does_not_tell_who_has_an_account(self):
+        User.objects.create_user("ana@x.test", PASSWORD)
+        self.assertEqual(
+            self.sign_up("ana@x.test", "made-up").json(),
+            self.sign_up("nobody@x.test", "made-up").json(),
+        )
+
+    def sign_in(self, email, password=PASSWORD):
+        response = self.client.post(
+            "/api/auth/login/", {"email": email, "password": password}, format="json"
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()
+
+    def still_works(self, tokens):
+        """Whether the access token and the refresh token are accepted."""
+        reads = self.client.get(
+            "/api/auth/user/", HTTP_AUTHORIZATION=f"Bearer {tokens['access']}"
+        )
+        refreshes = self.client.post(
+            "/api/auth/token/refresh/", {"refresh": tokens["refresh"]}, format="json"
+        )
+        return reads.status_code == 200, refreshes.status_code == 200
+
+    def app_token(self, user):
+        return AccessToken.objects.create(
+            user=user,
+            token="t",
+            scope="read",
+            expires=timezone.now() + timedelta(hours=1),
+        )
+
+    def test_a_password_reset_ends_sign_ins_and_app_access(self):
+        ana = User.objects.create_user("ana@x.test", PASSWORD)
+        tokens = self.sign_in("ana@x.test")
+        self.app_token(ana)
+        ana.refresh_from_db()  # The link depends on the last sign-in.
+        *_, uid, token = password_reset_link(ana).rstrip("/").split("/")
+        new = "another-long-secret-9"
+        response = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {"uid": uid, "token": token, "new_password1": new, "new_password2": new},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.still_works(tokens), (False, False))
+        self.assertFalse(AccessToken.objects.filter(user=ana).exists())
+        self.assertEqual(
+            self.still_works(self.sign_in("ana@x.test", new)), (True, True)
+        )
+
+    def test_a_changed_password_ends_other_sign_ins(self):
+        User.objects.create_user("ana@x.test", PASSWORD)
+        elsewhere, here = self.sign_in("ana@x.test"), self.sign_in("ana@x.test")
+        new = "another-long-secret-9"
+        response = self.client.post(
+            "/api/auth/password/change/",
+            {"old_password": PASSWORD, "new_password1": new, "new_password2": new},
+            format="json",
+            HTTP_AUTHORIZATION=f"Bearer {here['access']}",
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(self.still_works(elsewhere), (False, False))
+
+    def test_deactivating_an_account_ends_its_access_for_good(self):
+        organization = make_organization()
+        admin = User.objects.create_user("boss@x.test", PASSWORD)
+        add_member(organization, admin)
+        ana = User.objects.create_user("ana@x.test", PASSWORD)
+        tokens = self.sign_in("ana@x.test")
+        self.app_token(ana)
+        bearer = {
+            "HTTP_AUTHORIZATION": f"Bearer {self.sign_in('boss@x.test')['access']}"
+        }
+        for active in (False, True):
+            response = self.client.patch(
+                f"/api/people/{ana.pk}/", {"isActive": active}, format="json", **bearer
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+        self.assertFalse(self.still_works(tokens)[1])
+        self.assertFalse(AccessToken.objects.filter(user=ana).exists())
+
+    def test_setup_ends_earlier_sign_ins_of_the_first_admin(self):
+        User.objects.create_user("boss@x.test", PASSWORD)
+        tokens = self.sign_in("boss@x.test")
+        create_organization(
+            organization_name="Org", email="boss@x.test", password="another-secret-9"
+        )
+        self.assertEqual(self.still_works(tokens), (False, False))
+
     def test_an_email_is_one_account_however_it_is_typed(self):
-        self.assertEqual(self.sign_up("ana@x.test").status_code, 201)
-        self.assertEqual(self.sign_up("Ana@X.test").status_code, 400)
+        first, second = (self.invitation("ana@x.test") for _ in range(2))
+        # A new invitation replaces the first one for the same OU.
+        self.assertEqual(self.sign_up("ana@x.test", first).status_code, 400)
+        self.assertEqual(self.sign_up("ana@x.test", second).status_code, 201)
+        self.assertEqual(self.sign_up("Ana@X.test", second).status_code, 400)
         with self.assertRaises(IntegrityError), transaction.atomic():
             User.objects.bulk_create([User(email="ANA@x.test")])
         self.assertEqual(User.objects.count(), 1)

@@ -29,8 +29,8 @@ export function Login() {
   // client access; without saying so, a signed-out user cannot tell why they are here.
   const connectingClient = redirectParam?.startsWith('/oauth/consent') ?? false
 
-  // Build signup URL preserving redirect
-  const signupUrl = redirectParam ? `/signup?${searchParams}` : '/signup'
+  // Only an invitation makes an account
+  const signupUrl = redirectParam?.startsWith('/invite/') ? `/signup?${searchParams}` : null
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -127,10 +127,16 @@ export function Login() {
           </form>
 
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            Don't have an account?{' '}
-            <Link to={signupUrl} className="text-primary hover:underline">
-              Create one
-            </Link>
+            {signupUrl ? (
+              <>
+                Don't have an account?{' '}
+                <Link to={signupUrl} className="text-primary hover:underline">
+                  Create one
+                </Link>
+              </>
+            ) : (
+              'No account yet? Ask an Admin to invite you.'
+            )}
           </p>
 
           <p className="mt-2 text-center text-xs text-muted-foreground">

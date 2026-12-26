@@ -63,10 +63,7 @@ export function LandingPage() {
 
           {!isGuestOnly && (
             <p className="text-sm text-muted-foreground">
-              Don't have an account?{' '}
-              <Link to="/signup" className="text-primary hover:underline">
-                Sign up free
-              </Link>
+              No account yet? Ask an Admin to invite you.
             </p>
           )}
         </div>

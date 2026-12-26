@@ -568,13 +568,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PasswordResetConfirm'
+              $ref: '#/components/schemas/EndingPasswordResetConfirm'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PasswordResetConfirm'
+              $ref: '#/components/schemas/EndingPasswordResetConfirm'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PasswordResetConfirm'
+              $ref: '#/components/schemas/EndingPasswordResetConfirm'
         required: true
       security:
       - jwtAuth: []
@@ -14815,6 +14815,26 @@ components:
       - fromAddress
       - hasPassword
       - host
+    EndingPasswordResetConfirm:
+      type: object
+      description: 'A reset also ends every sign-in and app access: someone else may
+        have had them.'
+      properties:
+        new_password1:
+          type: string
+          maxLength: 128
+        new_password2:
+          type: string
+          maxLength: 128
+        uid:
+          type: string
+        token:
+          type: string
+      required:
+      - new_password1
+      - new_password2
+      - token
+      - uid
     Evidence:
       type: object
       description: Evidence, or a plan's test.
@@ -16624,25 +16644,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Zone'
-    PasswordResetConfirm:
-      type: object
-      description: Serializer for confirming a password reset attempt.
-      properties:
-        new_password1:
-          type: string
-          maxLength: 128
-        new_password2:
-          type: string
-          maxLength: 128
-        uid:
-          type: string
-        token:
-          type: string
-      required:
-      - new_password1
-      - new_password2
-      - token
-      - uid
     PatchedAIProviderConfig:
       type: object
       description: Read/write a config without ever exposing the stored API key.
@@ -20175,7 +20176,11 @@ components:
         * `admin-override` - Admin override
     SignUp:
       type: object
-      description: Sign up with an email address and a password. There are no usernames.
+      description: |-
+        Sign up with an invitation, for the address it names. There are no usernames.
+
+        Without this anyone could take the address of a future colleague, and get the
+        access an Admin later gives to it.
       properties:
         email:
           type: string
@@ -20186,11 +20191,15 @@ components:
         password2:
           type: string
           writeOnly: true
+        invitation:
+          type: string
+          writeOnly: true
         name:
           type: string
           maxLength: 255
       required:
       - email
+      - invitation
       - password1
       - password2
     Source30aEnum:

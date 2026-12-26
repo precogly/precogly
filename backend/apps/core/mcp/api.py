@@ -18,8 +18,10 @@ from django.contrib.auth.base_user import AbstractBaseUser
 from django.core.handlers.base import BaseHandler
 from django.test import RequestFactory
 from mcp.server.auth.provider import AccessToken
+from oauth2_provider.models import get_application_model
 from rest_framework.permissions import SAFE_METHODS
 
+from apps.core.actors import AppCredential
 from apps.core.mcp.errors import APIError, InsufficientScopeError
 
 
@@ -41,8 +43,12 @@ def dispatch(
     path: str,
     params: Mapping[str, Any] | None = None,
     body: Any = None,
+    application: Any = None,
 ) -> tuple[int, Any, str | None]:
     """Run one API request in-process as `user`, through the full middleware chain.
+
+    `application` is the app the user authorized. The API records it, and refuses an
+    app what only a person may do. Without one the call still counts as an app's.
 
     `params` becomes the query string and `body`, if given, is sent as JSON.
 
@@ -67,6 +73,7 @@ def dispatch(
     # DRF ignores `request.user` and runs its own authentication classes. This makes
     # it use `ForcedAuthentication` alone, so no credential is presented at all.
     request._force_auth_user = user
+    request._force_auth_token = AppCredential(application)
 
     response = _handler().get_response(request)
     status, location = response.status_code, response.get("Location")
@@ -127,12 +134,17 @@ async def request(
     # `aget`, not a filter that may come back empty: the verifier accepted a token
     # naming this user moments ago, so a missing row is a broken invariant.
     user = await get_user_model().objects.aget(pk=int(access_token.subject))
+    application = (
+        await get_application_model()
+        .objects.filter(client_id=access_token.client_id)
+        .afirst()
+    )
 
     # `dispatch` is sync and runs views that query the ORM, which raises
     # `SynchronousOnlyOperation` inside the event loop. `thread_sensitive` keeps it on
     # the thread that owns the connection, as the verifier does.
     status, result, location = await sync_to_async(dispatch, thread_sensitive=True)(
-        user, method, path, params, body
+        user, method, path, params, body, application
     )
     # Nothing follows redirects, so a 301 would read as success: a PATCH missing its
     # trailing slash changes nothing and returns an empty body.
