@@ -125,7 +125,7 @@
 <body>
 <main>
 <h1>Precogly v0.6.0: updating a threat model</h1>
-<div class="byline">Dec 19, 2026 · updated Dec 24, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 19, 2026 · updated Dec 26, 2026 · Vikram · draft for discussion</div>
 <p>How a threat model keeps up with the system it describes: small changes logged as they happen, and a signed-off version when it matters. Every screen is a mockup.</p>
 
 <nav class="toc">
@@ -366,8 +366,11 @@
   <div class="body"><div class="card"><h4>Add threat <span class="sub">· Custom</span></h4>
     <div class="kv"><span class="k">Name *</span><span>T13 Refund file includes card tokens</span>
       <span class="k">Description</span><span class="sub">The nightly refund export writes card tokens that the payouts partner does not need.</span>
-      <span class="k">Where</span><span>Refund export · Exports bucket</span>
+      <span class="k">Applies to *</span><span>☑ Refund export &nbsp; ☑ Exports bucket</span>
+      <span class="k">Severity</span><span><span class="sel">Medium ▾</span></span>
+      <span class="k">Taxonomies</span><span class="chips"><span>Information disclosure</span> <span class="sub">+ add</span></span>
       <span class="k">Triage</span><span><span class="sel">Open ▾</span></span></div>
+    <div style="margin-top:8px">▸ <b>More details</b> <span class="sub">optional</span></div>
   </div></div>
 </div>
 <figcaption><b>Signing off never stops the work.</b> v2 is frozen; the team edits the working copy. Nobody waits for anyone, so there is no "in review" state to work around.</figcaption></figure>

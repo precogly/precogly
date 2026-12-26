@@ -121,7 +121,7 @@
 <main>
 
 <h1>Precogly v0.6.0: the short version</h1>
-<div class="byline">Dec 15, 2026 · updated Dec 24, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 15, 2026 · updated Dec 26, 2026 · Vikram · draft for discussion</div>
 
 <p>Precogly v0.6.0 moves from one threat model at a time to a whole organization. Teams and products each get a tree, threat models and
 risk assessments sit under the products, and a control counts as proven only when someone has reviewed the evidence.</p>
@@ -205,7 +205,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
 </ol>
 <p>Versions are numbered 1, 2, 3. Nothing else is numbered.</p>
 <p>Why the team signs off: it knows the system best. If security had to approve every version, a slow approval would be blamed for delaying the project, and a quick one would be blamed when something went wrong. Companies that need a security gate, such as banks, can switch to "Security approves": the team submits, and security approves or requests changes. Harbour Bank does, so its screens below show that.</p>
-<p>One thing blocks a version: a threat we accept, delegate or eliminate with no reason given. Everything else, such as Exposed threats or threats with no likelihood and impact set, is listed, so whoever signs off decides knowingly.</p>
+<p>One thing blocks a version: a threat we accept, delegate or eliminate with no reason given. Everything else, such as Exposed threats or threats with no severity, is listed, so whoever signs off decides knowingly.</p>
 
 <h3>How a threat model stays up to date</h3>
 <p>Keep one main threat model per system, marked Main, and update it as the system changes. Split off a smaller one only when a part has its own team or release cycle.</p>
@@ -451,7 +451,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
     </div>
     <div class="card"><h4>Needs attention (3)</h4>
       <table class="ui">
-        <tr><td><span class="b o">Not rated</span></td><td>T14, T15 have no likelihood and impact</td><td style="text-align:right"><span class="btn">Rate</span></td></tr>
+        <tr><td><span class="b o">Not rated</span></td><td>T14, T15 have no severity</td><td style="text-align:right"><span class="btn">Rate</span></td></tr>
         <tr><td><span class="b n">Triage</span></td><td>3 threats are not triaged yet</td><td style="text-align:right"><span class="btn">Triage</span></td></tr>
         <tr><td><span class="b r">Failing</span></td><td>C9 Key rotation enforced, linked to T7 and T11</td><td style="text-align:right"><span class="btn">Open control</span></td></tr>
       </table></div>
@@ -495,7 +495,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
 
 <h3 class="group">Adding threats and controls</h3>
 <h3 id="screen-7">7. Threat Analysis › + Threat: from library</h3>
-<p class="cap">Pick from the threats the library suggests for this component, one or several at once. Set likelihood and impact now or later; until then, the library suggests a severity.</p>
+<p class="cap">Pick from the threats the library suggests for this component, one or several at once. Each starts with the library's severity, which the team can change.</p>
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Checkout flow · Threat Analysis<div style="margin-top:6px">Selected: <b>API Gateway</b></div></div>
   <div class="pane">
@@ -507,16 +507,14 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
     <div class="item">☐ Webhook replay <span class="sub" style="float:right">AWS pack · <u>Not relevant</u></span>
       <div class="chips"><span>Tampering</span><span>CWE-294</span></div></div>
     <div class="item" style="color:var(--muted)">Plain HTTP accepted <span class="sub" style="float:right">already T7 · <u>Add again</u></span></div>
-    <div class="kv" style="margin-top:8px"><span class="k">Where</span><span>☑ API Gateway &nbsp; ☑ flow Partner → API Gateway</span></div>
-    <h4 style="margin:14px 0 6px;font-size:13px">How bad is it here? <span class="sub">optional</span></h4>
-    <div><span class="sel">Likelihood ▾</span> <span class="sel">Impact ▾</span> &nbsp;<span class="b o">Suggested: High</span></div>
-    <div class="sub" style="margin-top:6px">The library suggests High. Set likelihood and impact to use your own.</div>
+    <div class="kv" style="margin-top:8px"><span class="k">Applies to *</span><span>☐ Whole system &nbsp; ☑ API Gateway &nbsp; ☑ flow Partner → API Gateway</span>
+      <span class="k">Severity</span><span><span class="sel">High ▾</span> <span class="sub">from the AWS pack</span></span></div>
     <div style="margin-top:12px"><span class="btn dark">Add threat T24</span> <span class="btn">Cancel</span></div>
   </div></div></div>
 </figure>
 
 <h3 id="screen-8">8. Threat Analysis › + Threat: custom</h3>
-<p class="cap">Add a threat in your own words when the library has none that fits.</p>
+<p class="cap">Add a threat in your own words when the library has none that fits. The form is the same in the diagram editor.</p>
 <figure class="shot"><div class="app"><div class="drawer">
   <div class="dim">Checkout flow · Threat Analysis<div style="margin-top:6px">Selected: <b>API Gateway</b></div></div>
   <div class="pane">
@@ -524,11 +522,11 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
     <div class="seg"><span>From library</span><span class="on">Custom</span></div>
     <div class="kv" style="margin-top:10px"><span class="k">Name *</span><span><span class="sel">Partner floods the refund webhook</span></span>
       <span class="k">Description</span><span><span class="sel" style="display:block">A partner bug retries failed refund calls every second and exhausts Lambda concurrency.</span></span>
-      <span class="k">Categories</span><span class="chips"><span>Denial of service</span><span>CWE-770</span> <span class="sub">+ add</span></span>
-      <span class="k">Triage</span><span><span class="sel">Open ▾</span></span>
-      <span class="k">Where</span><span>☑ API Gateway &nbsp; ☑ Lambda &nbsp; ☐ Payments DB</span></div>
-    <h4 style="margin:14px 0 6px;font-size:13px">How bad is it here? <span class="sub">optional</span></h4>
-    <div><span class="sel">Likelihood: high ▾</span> <span class="sel">Impact: moderate ▾</span> &nbsp;<span class="b a">Medium</span></div>
+      <span class="k">Applies to *</span><span>☐ Whole system &nbsp; ☑ API Gateway &nbsp; ☑ Lambda &nbsp; ☐ Payments DB</span>
+      <span class="k">Severity</span><span><span class="sel">Medium ▾</span></span>
+      <span class="k">Taxonomies</span><span class="chips"><span>Denial of service</span><span>CWE-770</span> <span class="sub">+ add</span></span>
+      <span class="k">Triage</span><span><span class="sel">Open ▾</span></span></div>
+    <div style="margin-top:10px">▸ <b>More details</b> <span class="sub">optional</span></div>
     <div style="margin-top:12px"><span class="btn dark">Add threat T25</span> <span class="btn">Cancel</span></div>
   </div></div></div>
 </figure>
@@ -599,7 +597,7 @@ If the two differ, the full PRD wins. Examples use Harbour Bank, a fictitious ba
       <div class="card" style="margin-bottom:10px"><h4>Changes since v3 (6)</h4>
         <div class="sub">+ component Refunds function · + 3 threats · ~ C3 applies to · − flow legacy webhook</div>
         <div style="margin-top:6px"><span class="btn">Show diff</span></div></div>
-      <div class="check"><span class="b a">Listed</span> 2 threats have no likelihood and impact: T14 "Refund amount tampering", T15 · 2 threats not triaged yet</div>
+      <div class="check"><span class="b a">Listed</span> 2 threats have no severity: T14 "Refund amount tampering", T15 · 2 threats not triaged yet</div>
       <div class="check"><span class="b a">Listed</span> 2 threats are Exposed · 1 control is Failing</div>
       <div class="check"><span class="b a">Listed</span> 1 assumption not validated in 220 days</div>
       <div class="check"><span class="b n">Info</span> 3 controls Not checked</div>

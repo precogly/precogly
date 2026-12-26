@@ -127,7 +127,7 @@
 <body>
 <main>
 <h1>Precogly v0.6.0: first threat model</h1>
-<div class="byline">Dec 19, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 19, 2026 · updated Dec 26, 2026 · Vikram · draft for discussion</div>
 <p>How a team builds its first threat model, signs it off as a version, and ends up with requirements it can verify. Every screen is a mockup.</p>
 
 <nav class="toc">
@@ -216,7 +216,7 @@
 
 <!-- 3 -->
 <h3 id="s3">3. Threat Analysis: pick from the suggested threats</h3>
-<p class="cap">J. Okafor ticks three of the four threats suggested for API Gateway and adds them together. Nothing is rated or decided yet.</p>
+<p class="cap">J. Okafor ticks three of the four threats suggested for API Gateway and adds them together. Each starts with the library's severity. Nothing is decided yet.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b n">Draft</span><span class="right"><span class="btn">+ Note</span><span class="btn">Export</span><span class="btn dark">Attest as v1</span></span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">3</span></span><span class="tab">Reports</span></div>
@@ -231,12 +231,12 @@
       <div class="item sel1"><b>T1 Plain HTTP accepted</b> <span class="b n" style="float:right">Open</span>
         <div class="chips"><span>Information disclosure</span><span>CWE-319</span></div>
         <div class="kv" style="grid-template-columns:70px 1fr;margin-top:8px"><span class="k">Where</span><span>API Gateway</span>
-          <span class="k">Severity</span><span><span class="b o">suggested: High</span> <span class="sub">not rated yet</span></span></div></div>
-      <div class="item">T2 Unauthenticated API calls <span class="b o" style="float:right">suggested: High</span></div>
-      <div class="item">T3 No rate limiting <span class="b o" style="float:right">suggested: Medium</span></div>
+          <span class="k">Severity</span><span><span class="b r">High</span> <span class="sub">from the AWS pack</span></span></div></div>
+      <div class="item">T2 Unauthenticated API calls <span class="b r" style="float:right">High</span></div>
+      <div class="item">T3 No rate limiting <span class="b a" style="float:right">Medium</span></div>
       <div style="margin-top:6px"><span class="btn">+ Threat</span></div>
       <div class="sub" style="margin-top:10px">Suggested (1)</div>
-      <div class="item">☐ Verbose error messages <span class="b o">suggested: Low</span><div style="margin-top:6px"><span class="btn">Add</span> <span class="btn">Not relevant</span></div></div>
+      <div class="item">☐ Verbose error messages <span class="b o">Low</span><div style="margin-top:6px"><span class="btn">Add</span> <span class="btn">Not relevant</span></div></div>
     </div>
     <div><b>Controls</b> <span class="sub">for T1</span>
       <div class="sub" style="margin-top:6px">None yet. Suggested (1)</div>
@@ -247,12 +247,12 @@
     </div>
   </div>
 </div>
-<figcaption><b>Suggested, not added.</b> The library knows what often goes wrong with an API Gateway; the team knows what matters here. So every threat in the model is one somebody chose. J. Okafor marks "Verbose error messages" Not relevant, because Wallet API returns plain error codes, and Precogly stops suggesting it for this component. Then J. Okafor picks two threats each for Wallet Lambda and Ledger table (T4 to T7), leaving one Lambda suggestion for later, and one suggested control for each threat (C1 to C7). A new control starts as <b>Proposed</b>. It is created on Wallet API, not inside this model, so any other model of the item can link to it. "Suggested: High" comes from the library and only orders the list until someone sets likelihood and impact.</figcaption></figure>
+<figcaption><b>Suggested, not added.</b> The library knows what often goes wrong with an API Gateway; the team knows what matters here. So every threat in the model is one somebody chose. J. Okafor marks "Verbose error messages" Not relevant, because Wallet API returns plain error codes, and Precogly stops suggesting it for this component. Then J. Okafor picks two threats each for Wallet Lambda and Ledger table (T4 to T7), leaving one Lambda suggestion for later, and one suggested control for each threat (C1 to C7). A new control starts as <b>Proposed</b>. It is created on Wallet API, not inside this model, so any other model of the item can link to it. Each threat's severity comes from the library and orders the list; the team can change it.</figcaption></figure>
 
 <!-- 4 -->
 <h3 class="group">Rate, triage and decide</h3>
 <h3 id="s4">4. Rate and triage a threat</h3>
-<p class="cap">J. Okafor rates T1, triages it Mitigate, and records that its control is already in place.</p>
+<p class="cap">J. Okafor keeps T1's severity, triages it Mitigate, and records that its control is already in place.</p>
 <figure class="shot"><div class="app">
   <div class="crumbs">‹ Wallet API / <b>Wallet API</b> <span class="sel">Working copy ▾</span><span class="b n">Draft</span><span class="right"><span class="btn">+ Note</span><span class="btn">Export</span><span class="btn dark">Attest as v1</span></span></div>
   <div class="tabs"><span class="tab">Overview</span><span class="tab on">Threat Analysis <span class="cnt">7</span></span><span class="tab">Reports</span></div>
@@ -260,10 +260,9 @@
     <div class="card" style="flex:1.3"><h4>T1 Plain HTTP accepted <span class="b a" style="float:right">being addressed</span></h4>
       <div class="sub">An attacker on the same network downgrades the mobile app to HTTP and reads card tokens.</div>
       <div class="kv" style="margin-top:10px"><span class="k">Where</span><span>API Gateway</span>
-        <span class="k">Likelihood</span><span><span class="sel">high ▾</span></span>
-        <span class="k">Impact</span><span><span class="sel">major ▾</span></span>
-        <span class="k">Severity</span><span><span class="b r">High</span> <span class="sub">4 × 4 = 16</span></span>
+        <span class="k">Severity</span><span><span class="sel">High ▾</span> <span class="sub">from the AWS pack</span></span>
         <span class="k">Triage</span><span><span class="sel">Mitigate ▾</span></span></div>
+      <div style="margin-top:8px">▸ <b>More details</b> <span class="sub">optional</span></div>
       <div class="check" style="margin-top:10px;border-color:#bfdbfe;background:#eff6ff">ⓘ <span>Saved requirement <b>R1</b> "Mitigate: Plain HTTP accepted", with C1. It shows under Verifications › Requirements.</span></div>
     </div>
     <div class="card"><h4>Controls for T1</h4>
@@ -274,7 +273,7 @@
     </div>
   </div></div>
 </div>
-<figcaption><b>Rating, triage and the requirement.</b> Severity is computed from likelihood and impact. Triaging a threat Mitigate saves a requirement for it once, so the work shows under Verifications. R1 follows T1's controls: one added to T1 later is added to R1 too, so R1 cannot say Met while T1 still waits for a control. People can add or remove controls on R1 without touching T1, and Precogly does not put back one they removed. Nothing else on R1 changes by itself. Implemented is not proof: C1 stays Not checked until someone adds evidence and it is accepted.</figcaption></figure>
+<figcaption><b>Rating, triage and the requirement.</b> The library's High fits T1, so J. Okafor keeps it; T2's becomes Medium. A team that wants a finer rating sets likelihood and impact under "More details", and they give the severity instead. Triaging a threat Mitigate saves a requirement for it once, so the work shows under Verifications. R1 follows T1's controls: one added to T1 later is added to R1 too, so R1 cannot say Met while T1 still waits for a control. People can add or remove controls on R1 without touching T1, and Precogly does not put back one they removed. Nothing else on R1 changes by itself. Implemented is not proof: C1 stays Not checked until someone adds evidence and it is accepted.</figcaption></figure>
 
 <!-- 5 -->
 <h3 id="s5">5. Threat Analysis › Table View: everything triaged</h3>

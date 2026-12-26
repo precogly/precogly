@@ -127,7 +127,7 @@
 <body>
 <main>
 <h1>Precogly v0.6.0: product risk assessment</h1>
-<div class="byline">Dec 21, 2026 · updated Dec 24, 2026 · Vikram · draft for discussion</div>
+<div class="byline">Dec 21, 2026 · updated Dec 26, 2026 · Vikram · draft for discussion</div>
 <p>How a product's risks are written, rated against what the business is trying to achieve, and accepted by the person who answers for them. Every screen is a mockup.</p>
 
 <nav class="toc">
@@ -266,7 +266,7 @@
       <span class="k">Target</span><span><span class="sel">Low ▾</span> <span class="sub">optional</span></span></div>
     <div style="margin-top:12px"><span class="btn dark">Add risk</span> <span class="btn">Cancel</span></div>
   </div></div></div>
-<figcaption><b>A risk speaks the business's language.</b> The statement says what happens to the business, not to a component: the source, the event and the impact. Two threats on Wallet API inform it. A product's risk can link threats from the threat models of every item below it, and the Mobile app has no threat model yet, so none come from there. <b>Inherent</b> is the risk before any control. The form starts it from the worst linked threat, and the assessor can change it. <b>Target</b> is where the business wants this risk to be. <b>Method</b> is Matrix unless someone picks OWASP Risk Rating, or Manual for a rating made another way, such as FAIR in a spreadsheet; Manual needs a written reason and is never recomputed.</figcaption></figure>
+<figcaption><b>A risk speaks the business's language.</b> The statement says what happens to the business, not to a component: the source, the event and the impact. Two threats on Wallet API inform it. A product's risk can link threats from the threat models of every item below it, and the Mobile app has no threat model yet, so none come from there. <b>Inherent</b> is the risk before any control. The form starts it from the worst linked threat that has a likelihood and impact, and the assessor can change it. If the linked threats have only a severity, the assessor fills in both. <b>Target</b> is where the business wants this risk to be. <b>Method</b> is Matrix unless someone picks OWASP Risk Rating, or Manual for a rating made another way, such as FAIR in a spreadsheet; Manual needs a written reason and is never recomputed.</figcaption></figure>
 
 <!-- 4 -->
 <h3 id="s4">4. Respond: reduce, and what is left</h3>

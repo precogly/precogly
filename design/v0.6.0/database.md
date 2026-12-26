@@ -30,7 +30,7 @@ These apply to every table, so the table definitions below do not repeat them.
 | Owners | An owner can be a user ("L. Park") or just a name ("Platform team", "COO"). Tables marked **owner** have `owner_id` and `owner_name`, both optional, never both set. "Owner: me" uses the first. |
 | Deleting | A link row goes when either side is deleted. A library entry, person or reviewed evidence that something points to cannot be deleted. |
 | Links | A list of `{label, url}` in a jsonb column. Links are never searched on their own. Every link, including `ticket_url`, must start with `http://` or `https://`, whether typed, sent through the API or imported. An import leaves out any other and lists it as a warning (code). |
-| Computed values | Verification state, threat status, requirement status, severity, residual risk and all totals are worked out when read. They are never stored. Frozen documents are the exception. |
+| Computed values | Verification state, threat status, requirement status, a severity that comes from likelihood and impact, residual risk and all totals are worked out when read. They are never stored. Frozen documents are the exception. |
 
 **Numbers that are never reused.** The next number is stored in a small state table and taken while that row is locked. It is kept off the main row because saving an old copy of that row could move the counter back. The highest existing number is not enough, because it goes down when the last row is deleted.
 
@@ -203,7 +203,7 @@ Same columns and rules as `org_unit_type`. Starts with Product line, Product and
 | `type_id` | → `portfolio_item_type` | root only | |
 | `owning_org_unit_id` | → `org_unit` | no | |
 | `name` | text | no | unique among siblings |
-| `description` | text | yes | |
+| `description` | text | yes | what the system is |
 | `criticality` | text | yes | `critical` · `high` · `moderate` · `low`, the CycloneDX words; shown as "Medium" for `moderate` |
 | `lifecycle_state` | text | yes | such as `production` |
 | `data_handled` | text[] | no | "Card data", "PII" |
@@ -264,7 +264,7 @@ The pack format gains only a framework's `kind`, so these tables follow today's,
 | `library_component` | `category`, `kind`, `component_type`, `provider`, `icon_svg`, `parent_id` | "Amazon DynamoDB". Components can be nested, up to three levels. Icons are always drawn as images, as today, never placed in the page as markup, so a script inside one cannot run. |
 | `library_threat` | common columns only | |
 | `library_countermeasure` | `category`, `cost` | A template. Adding it to an item creates a `control`. |
-| `library_component_threat` | `library_component_id`, `library_threat_id`, `default_level`, `applies_to` (`component` · `flow` · `both`), `flow_types` | The level becomes the suggested severity. It sits here because the same threat can be worse on one component than on another. |
+| `library_component_threat` | `library_component_id`, `library_threat_id`, `default_level`, `applies_to` (`component` · `flow` · `both`), `flow_types` | The level becomes the severity a new threat starts with. It sits here because the same threat can be worse on one component than on another. |
 | `library_threat_countermeasure` | `library_threat_id`, `library_countermeasure_id` | |
 | `library_countermeasure_requirement` | `library_countermeasure_id`, `requirement_id` | Plain "satisfies", with no full or partial |
 | `taxonomy` | `library_pack_id`, `slug`, `name`, `version`, `source_url` | STRIDE, CWE. `version` is the source's own edition, such as "ATT&CK v19", not the pack's. |
@@ -510,7 +510,7 @@ erDiagram
 | Column | Type | Empty? | Notes |
 | --- | --- | --- | --- |
 | `portfolio_item_id` | → `portfolio_item` | no | never changes |
-| `name`, `description` | text | name: no | |
+| `name`, `description` | text | name: no | the description says what this model covers; what the system is goes on the item |
 | `is_main` | boolean | no | |
 | `methodologies` | text[] | no | "STRIDE" by default |
 | `lifecycle_phase` | text | yes | |
@@ -556,20 +556,20 @@ All but the link tables and `dfd` have a `ref_id`, unique in the threat model.
 | `triage` | text | no | `open` · `mitigate` · `accept` · `delegate` · `eliminate` |
 | `triage_reason` | text | yes | if missing on accept, delegate or eliminate, it blocks a version, not the save |
 | `likelihood`, `impact` | smallint | yes | 1 to 5; a file's `very-high` is read as 4, and kept in `format_metadata` until someone edits it |
-| `suggested_severity` | text | yes | from the library |
+| `severity` | text | yes | `critical` · `high` · `medium` · `low` · `negligible`; starts with the library's level, and a person can change it |
 | `targets_whole_system` | boolean | no | then it has no `threat_target` rows |
 | `persona_id`, `actor_text` | → `persona`, text | yes | the attacker: a persona or a few words, never both (DB) |
 | `intent`, `access_level`, `impact_description` | text | yes | "More details" |
 | `flagged_at` | time | yes | set when its component changes type and it no longer matches; cleared when a person decides |
 | `ref_id` | text | no | unique in the threat model |
 
-- Severity is computed from likelihood × impact, or is the suggested one if either is empty.
+- The severity shown is likelihood × impact when both are set, otherwise the `severity` column, otherwise "Not rated". Setting likelihood and impact leaves the column as it is.
 - A threat goes with its last target (code).
 - The export splits a threat into three CycloneDX objects. The `refId`s of the other two are derived from this row's values, so they need no columns and stay the same between exports.
 
 ### `threat_control`
 
-What stops a threat: `threat_id`, `control_id`, unique together. The control must be available to the model's item when the link is made (code). If the item later moves, the link stays and is flagged on read.
+What stops a threat: `threat_id`, `control_id`, unique together. The control must be available to the model's item when the link is made (code). If the item later moves, the link stays and is flagged on read, but the control no longer counts.
 
 `threat_control_target` (`threat_control_id`, **target**) says where the control applies. `threat_control_provider` (`threat_control_id`, `component_id`) says which components implement it. Both sit on the link because a control is shared, while components belong to one threat model.
 
@@ -712,7 +712,7 @@ erDiagram
 | `summary` | text | no | "added T14", or the note itself |
 | `object_type`, `object_label` | text | yes | `threat`, "T14" |
 
-Rows are only ever added. A change to a shared control or requirement that alters the export is logged in every threat model that uses it, so "changed since" always has a change to show. A note covers the changes since the previous note or version, which is worked out from the order.
+Rows are only ever added. Saving a change and signing a version both lock the model's `threat_model_state` row, so no change is missed. A change to a shared control or requirement that alters the export is logged in every threat model that uses it, so "changed since" always has a change to show. A note covers the changes since the previous note or version, which is worked out from the order.
 
 ## 8. Risks and assessments
 
@@ -783,7 +783,7 @@ A risk can be deleted only if no submitted assessment includes it. Otherwise it 
 | `ref_id` | text | no | unique |
 
 - At most one approved assessment per item (DB). Approving one supersedes the earlier one.
-- Once `approved` or `superseded`, it cannot be deleted, and its `document` and `overall_level` cannot change: a trigger refuses both (DB).
+- Once `approved` or `superseded`, it cannot be deleted, and nothing in it or its `risk_assessment_risk` rows can change except `approved` to `superseded`: a trigger refuses the rest (DB).
 - If the approver requests changes, it goes back to `in_progress`, and the document and `overall_level` are cleared.
 
 | Table | Columns | Notes |
@@ -805,9 +805,9 @@ How the main answers are worked out, in plain words. "Ancestors" and "descendant
 | Is a control Verified? | Rejected or decommissioned: Not applicable. A fail with no pass added after it was recorded: Failing. Not Implemented: Not checked. No pass, or none added after `left_implemented_at`: Not checked. Otherwise Verified. |
 | What is a requirement's status on an item? | Opted out or closed: Not applicable. A failed test of it on this item, with no pass added after it was recorded: Failing. No available control linked on an ancestor, leaving out recommended, rejected and decommissioned ones: No control. Otherwise the worst of those controls. For a framework requirement, links, opt-outs and tests on the same requirement in another version count too. |
 | Which threats are suggested for a component? | Take the packs set on the item's ancestors. Find the component's entry in them by slug, and the threats linked to it. Leave out those already on the component in this model, and those dismissed for it. A flow's come from the components at its ends and its flow type. Countermeasures for a threat work the same way, also leaving out ones the item rejected or opted out of. |
-| What is a threat's status? | Set aside: none. Leave out controls that are recommended, rejected, decommissioned or opted out of. No linked control past Proposed, or any Failing: Exposed. All that count are Verified: Mitigated. Otherwise Being addressed. |
+| What is a threat's status? | Set aside: none. Leave out controls that are recommended, rejected, decommissioned, opted out of or no longer available to the item. No linked control past Proposed, or any Failing: Exposed. All that count are Verified: Mitigated. Otherwise Being addressed. |
 | How many threats are set aside? | Those triaged accept, delegate or eliminate, with the number that are Critical or High. Shown next to "Threats mitigated", never inside it. |
-| What is a risk's residual level? | Take the controls on its linked threats that are untriaged or triaged Mitigate, plus those in its Reduce responses. Leave out controls that are recommended, rejected, decommissioned or opted out of, as for a threat's status. The weakest one lowers the likelihood by its share (PRD 9.6): 0% if it is Failing or not `implemented`, otherwise its `effectiveness` if set, otherwise 100% if Verified and 70% if not. Impact stays. No controls left: same as inherent. |
+| What is a risk's residual level? | Take the controls on its linked threats that are untriaged or triaged Mitigate, plus those in its Reduce responses. Leave out controls that are recommended, rejected, decommissioned, opted out of or no longer available to the item, as for a threat's status. The weakest one lowers the likelihood by its share (PRD 9.6): 0% if it is Failing or not `implemented`, otherwise its `effectiveness` if set, otherwise 100% if Verified and 70% if not. Impact stays. A linked threat with no control that counts makes it 0%. No controls left: same as inherent. |
 | What does a parent add up to? | Its descendants' own rows, each counted once at the item that owns it. For requirements, a parent with no threat models or controls of its own is left out, but an item with no children always counts. |
 
 Trees use `parent_id` and recursive queries. An organization has hundreds of units and items, not millions, so no extra tree structure is stored. Step 4 tests this on Postgres.
