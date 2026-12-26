@@ -12,11 +12,11 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/contexts/AuthContext'
 import { ThemeMenu } from '@/components/ThemeMenu'
-import { TeamSwitcher } from './TeamSwitcher'
+import { useWorkspace } from '@/contexts/WorkspaceContext'
 
-const navItems = [
-  { name: 'Dashboard', href: '/' },
-  { name: 'Threat Models', href: '/threat-models' },
+const ALL_NAV_ITEMS = [
+  { name: 'Portfolio', href: '/' },
+  { name: 'Risk Register', href: '/risk-register' },
   { name: 'Libraries', href: '/libraries' },
 ]
 
@@ -30,6 +30,8 @@ export function Navbar() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
+  const { isAdmin, showsRisks } = useWorkspace()
+  const navItems = ALL_NAV_ITEMS.filter((item) => showsRisks || item.href !== '/risk-register')
 
   const handleLogout = async () => {
     await logout()
@@ -61,13 +63,6 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Team Switcher - progressive disclosure (hidden if only one team) */}
-        {!isMinimalNav && (
-          <div className="ml-4">
-            <TeamSwitcher />
-          </div>
-        )}
-
         {/* Navigation Links - only show in full mode */}
         {!isMinimalNav && (
           <nav className="flex items-center gap-1 ml-8">
@@ -79,6 +74,7 @@ export function Navbar() {
                   'px-3 py-2 text-sm font-medium rounded-md transition-colors',
                   'hover:bg-accent hover:text-accent-foreground',
                   location.pathname === item.href ||
+                    (item.href === '/' && location.pathname.startsWith('/portfolio/')) ||
                     (item.href === '/libraries' && location.pathname.startsWith('/libraries'))
                     ? 'bg-accent text-accent-foreground'
                     : 'text-muted-foreground'
@@ -142,7 +138,7 @@ export function Navbar() {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link to="/settings/organization">
+              <Link to={isAdmin ? '/settings/organization' : '/settings/profile'}>
                 <Settings className="mr-2 h-4 w-4" />
                 Settings
               </Link>

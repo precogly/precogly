@@ -10,11 +10,9 @@ class SchemaContractTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = get_user_model().objects.create_user(
-            username="ana@kestrel.test",
             email="ana@kestrel.test",
             password="correct-horse-battery",
-            first_name="Ana",
-            last_name="Reyes",
+            name="Ana Reyes",
         )
 
     def test_field_names_are_documented_as_the_api_renders_them(self):

@@ -15,8 +15,15 @@ export interface UnifiedPack {
   frameworkCount: number
   requirementCount: number
   templateCount: number
+  /** This very version is imported. */
   isInDatabase: boolean
+  /** Some version is imported. */
   isImported: boolean
+  /** Newest first. */
+  importedVersions: string[]
+  /** Another version is imported, and this one is newer. */
+  isNewer: boolean
+  /** The row to preview from: this version, when it is imported. */
   databaseId: number | null
   dependsOn: Array<{ slug: string; name: string; isImported: boolean }>
   /** Where the pack's files come from. A database-only pack (imported earlier,
@@ -24,8 +31,4 @@ export interface UnifiedPack {
   source?: 'bundled' | 'catalog'
   /** A small demo pack bundled with the app. The server decides, from the slug. */
   isDemo: boolean
-  /** In the database at a version that differs from the offered one. */
-  needsUpdate: boolean
-  /** The imported version, or null when the pack is not imported. */
-  databaseVersion: string | null
 }

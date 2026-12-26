@@ -50,7 +50,11 @@ UNPACKED_MAX_MEMBERS = 2000
 FAILED_FETCH_MEMORY_SECONDS = 60
 DOWNLOAD_CHUNK_BYTES = 64 * 1024
 ALLOWED_PACK_FILE_SUFFIXES = {".yaml", ".yml", ".svg", ".md"}
-LATEST_RELEASE_CATALOG_SUFFIX = "/releases/latest/download/catalog.json"
+# A GitHub address whose catalog.json moves from release to release, while each
+# archive stays in the release it was published in.
+MOVING_CATALOG_RE = re.compile(
+    r"/releases/(?:latest/download|download/catalog-[A-Za-z0-9._-]+)/catalog\.json$"
+)
 
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 _ARCHIVE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.tar\.gz$")
@@ -327,14 +331,15 @@ def catalog_source(release: str = "") -> CatalogSource | None:
 def archive_url(entry: CatalogEntry, catalog_url: str) -> str:
     """Where entry's archive is downloaded from.
 
-    For GitHub's latest-release address, the archive comes from the release the
+    For a GitHub address that moves (the latest release, or a ``catalog-`` tag),
+    the archive comes from the release the
     entry was read from. Otherwise it sits in the same folder as catalog.json.
     Only the archive name and the release name, both pattern-checked, come from
     the catalog.
     """
     parts = urlsplit(catalog_url)
-    if parts.path.endswith(LATEST_RELEASE_CATALOG_SUFFIX):
-        base_path = parts.path[: -len(LATEST_RELEASE_CATALOG_SUFFIX)]
+    if moving := MOVING_CATALOG_RE.search(parts.path):
+        base_path = parts.path[: moving.start()]
         archive_path = f"{base_path}/releases/download/{entry.release}/{entry.archive}"
     else:
         archive_path = parts.path.rsplit("/", 1)[0] + "/" + entry.archive
@@ -389,9 +394,17 @@ def _download_archive(entry: CatalogEntry, url: str, destination: Path) -> None:
 
 
 def _unpack_archive(entry: CatalogEntry, archive_path: Path, unpack_dir: Path) -> None:
-    refused = CatalogPackError(
-        f"Pack '{entry.slug}' contains files that are not allowed."
-    )
+    unpack_archive(archive_path, unpack_dir, entry.slug, folder_name=entry.slug)
+
+
+def unpack_archive(
+    archive_path: Path, unpack_dir: Path, label: str, folder_name: str | None = None
+) -> Path:
+    """Unpack a pack archive and return the pack's folder.
+
+    Everything must sit in one folder, named ``folder_name`` when that is given.
+    """
+    refused = CatalogPackError(f"Pack '{label}' contains files that are not allowed.")
     member_count = 0
     unpacked_bytes = 0
     try:
@@ -399,15 +412,19 @@ def _unpack_archive(entry: CatalogEntry, archive_path: Path, unpack_dir: Path) -
             for member in archive:
                 member_count += 1
                 if member_count > UNPACKED_MAX_MEMBERS:
-                    raise CatalogPackError(f"Pack '{entry.slug}' has too many files.")
+                    raise CatalogPackError(f"Pack '{label}' has too many files.")
                 if not (member.isfile() or member.isdir()):
                     raise refused
                 member_path = PurePosixPath(member.name)
+                if folder_name is None and member_path.name.startswith("._"):
+                    continue  # what macOS adds beside each file
+                if folder_name is None and member_path.parts:
+                    folder_name = member_path.parts[0]
                 if (
                     member_path.is_absolute()
                     or ".." in member_path.parts
                     or not member_path.parts
-                    or member_path.parts[0] != entry.slug
+                    or member_path.parts[0] != folder_name
                 ):
                     raise refused
                 if (
@@ -418,12 +435,13 @@ def _unpack_archive(entry: CatalogEntry, archive_path: Path, unpack_dir: Path) -
                 unpacked_bytes += member.size
                 if unpacked_bytes > UNPACKED_MAX_BYTES:
                     raise CatalogPackError(
-                        f"Pack '{entry.slug}' is too large when unpacked."
+                        f"Pack '{label}' is too large when unpacked."
                     )
                 archive.extract(member, unpack_dir, filter="data")
     except (tarfile.TarError, EOFError, OSError) as error:
-        logger.warning("Pack %s could not be unpacked: %s", entry.slug, error)
-        raise CatalogPackError(f"Pack '{entry.slug}' could not be unpacked.") from None
+        logger.warning("Pack %s could not be unpacked: %s", label, error)
+        raise CatalogPackError(f"Pack '{label}' could not be unpacked.") from None
+    return unpack_dir / (folder_name or "")
 
 
 def _check_unpacked_pack(entry: CatalogEntry, pack_dir: Path) -> None:

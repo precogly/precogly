@@ -27,7 +27,7 @@ class ADisabledAccount(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(
-            username="disabled", email="disabled@test.org", password="testpass123"
+            email="disabled@test.org", password="testpass123"
         )
 
     def issue_oauth_token(self, resource=(), with_user=True):

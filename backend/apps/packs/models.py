@@ -1,29 +1,39 @@
 """
-Library Packs models - Bundles of technologies, threats, countermeasures, and templates.
+Library packs: bundles of components, threats, countermeasures, frameworks,
+taxonomies and diagram templates.
 
-Packs enable:
-- Community-contributed library bundles
-- Industry-specific starter kits (banking, healthcare, etc.)
-- Version-controlled library updates
+Every version of a pack is its own row, with its own entries, and never changes
+once imported. A newer version sits beside the old one and changes nothing until
+an Admin switches an item to it. The one exception is the ``by-hand`` pack: it
+holds the entries an Admin adds, can be edited and has no versions.
 """
 
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 from apps.core.models import TimestampedModel
-from apps.core.tenancy import Tenancy
+
+BY_HAND_PACK_SLUG = "by-hand"
+
+
+class LibraryPackQuerySet(models.QuerySet):
+    def newest_first(self):
+        """Newest version first. A version is a date and a counter
+        (``2026.11.27.1``), so it is compared as numbers, never as text."""
+        return self.order_by("slug", "-version_key", "-id")
+
+    def newest(self, slug):
+        return self.filter(slug=slug).order_by("-version_key", "-id").first()
+
+
+def version_key(version: str) -> list[int]:
+    """``2026.11.27.10`` as ``[2026, 11, 27, 10]``; other text sorts first."""
+    parts = str(version).split(".")
+    return [int(part) if part.isascii() and part.isdigit() else 0 for part in parts][:8]
 
 
 class LibraryPack(TimestampedModel):
-    """
-    A bundle of library items (technologies, threats, countermeasures, templates)
-    that can be installed together by an organization.
-    """
-
-    # A pack is the unit of shipped content. "Installed by an organization" above
-    # describes a link recorded elsewhere (`ThreatModelLibraryPack`), not ownership of
-    # the pack row.
-    tenancy = Tenancy.SHARED_REFERENCE
+    """One version of a pack."""
 
     class PackType(models.TextChoices):
         TECHNOLOGY = "technology", "Technology Pack"
@@ -34,206 +44,165 @@ class LibraryPack(TimestampedModel):
         FULL = "full", "Full Stack Pack"  # Contains multiple types
         TAXONOMY = "taxonomy", "Taxonomy Pack"
 
-    # Identity
-    slug = models.SlugField(
-        max_length=100,
-        unique=True,
-        help_text="Unique identifier, e.g., 'banking-technologies'",
+    class Source(models.TextChoices):
+        CATALOG = "catalog", "Catalog"
+        UPLOADED = "uploaded", "Uploaded"
+        BY_HAND = "by-hand", "Added by hand"
+
+    objects = LibraryPackQuerySet.as_manager()
+
+    slug = models.SlugField(max_length=100)
+    version = models.CharField(
+        max_length=40, blank=True, help_text="A release date, such as 2026.11.27.1"
+    )
+    version_key = ArrayField(
+        models.PositiveIntegerField(), default=list, blank=True, editable=False
+    )
+    source = models.CharField(
+        max_length=10, choices=Source.choices, default=Source.CATALOG
     )
     name = models.CharField(max_length=255)
-    description = models.TextField()
-
-    # Classification
+    description = models.TextField(blank=True)
     pack_type = models.CharField(max_length=20, choices=PackType.choices)
-
-    # Versioning
-    version = models.CharField(
-        max_length=20, help_text="Semantic version, e.g., '1.2.0'"
-    )
-
-    # Metadata
-    author = models.CharField(max_length=255, help_text="Author or organization name")
-
-    # Targeting
-    tags = ArrayField(
-        models.CharField(max_length=50),
-        default=list,
-        blank=True,
-        help_text="Tags for search/filtering, e.g., ['aws', 'cloud', 'serverless']",
-    )
+    author = models.CharField(max_length=255, blank=True)
+    tags = ArrayField(models.CharField(max_length=50), default=list, blank=True)
 
     class Meta:
-        ordering = ["name"]
-        verbose_name = "Library Pack"
-        verbose_name_plural = "Library Packs"
+        ordering = ["name", "-version_key"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["slug", "version"], name="unique_pack_version"
+            ),
+            models.UniqueConstraint(
+                fields=["source"],
+                condition=models.Q(source="by-hand"),
+                name="one_by_hand_pack",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(source="by-hand") | ~models.Q(version=""),
+                name="pack_has_version",
+            ),
+        ]
 
     def __str__(self):
-        return f"{self.name} v{self.version}"
+        return f"{self.name} {self.version}".strip()
+
+    def save(self, *args, **kwargs):
+        self.version_key = version_key(self.version)
+        super().save(*args, **kwargs)
 
 
 class LibraryPackDependency(TimestampedModel):
-    """Explicit dependency between packs."""
-
-    tenancy = Tenancy.SHARED_REFERENCE
+    """A pack needs another pack, not one version of it."""
 
     pack = models.ForeignKey(
-        LibraryPack,
-        on_delete=models.CASCADE,
-        related_name="dependencies",
-        help_text="The pack that has the dependency",
+        LibraryPack, on_delete=models.CASCADE, related_name="dependencies"
     )
-    depends_on_pack = models.ForeignKey(
-        LibraryPack,
-        on_delete=models.CASCADE,
-        related_name="dependents",
-        help_text="The pack being depended upon",
+    depends_on_slug = models.SlugField(max_length=100)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["pack", "depends_on_slug"], name="unique_pack_dependency"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.pack.slug} -> {self.depends_on_slug}"
+
+
+class PendingMapping(TimestampedModel):
+    """Mappings to a framework or taxonomy that is not imported yet. Applied
+    when it is."""
+
+    class Kind(models.TextChoices):
+        COUNTERMEASURE = "countermeasure", "Countermeasure to requirement"
+        REQUIREMENT = "requirement", "Requirement to requirement"
+        TAXONOMY = "taxonomy", "Threat to taxonomy entry"
+
+    pack = models.ForeignKey(
+        LibraryPack, on_delete=models.CASCADE, related_name="pending_mappings"
+    )
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    target_slugs = ArrayField(
+        models.CharField(max_length=100),
+        help_text="The frameworks or taxonomies it waits for",
+    )
+    file_name = models.CharField(max_length=255)
+    data = models.JSONField(default=list, help_text="The mappings, as in the file")
+
+    class Meta:
+        ordering = ["pack", "file_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["pack", "kind", "target_slugs"], name="unique_pending_mapping"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.pack.slug} -> {', '.join(self.target_slugs)} (pending)"
+
+
+class ItemPack(TimestampedModel):
+    """A pack version an Admin set on an item. It applies to every item below,
+    and is where a threat model's suggestions come from."""
+
+    portfolio_item = models.ForeignKey(
+        "systems.PortfolioItem", on_delete=models.CASCADE, related_name="item_packs"
+    )
+    library_pack = models.ForeignKey(
+        LibraryPack, on_delete=models.PROTECT, related_name="item_packs"
+    )
+    set_by = models.ForeignKey(
+        "organizations.User",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
     )
 
     class Meta:
-        unique_together = ["pack", "depends_on_pack"]
-        verbose_name = "Pack Dependency"
-        verbose_name_plural = "Pack Dependencies"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["portfolio_item", "library_pack"], name="unique_item_pack"
+            )
+        ]
 
     def __str__(self):
-        return f"{self.pack.slug} -> {self.depends_on_pack.slug}"
+        return f"{self.portfolio_item}: {self.library_pack}"
 
 
-class PendingFrameworkOverlay(TimestampedModel):
-    """
-    Stores framework overlays that couldn't be applied because the framework
-    wasn't installed when the pack was imported.
+class LibraryEntryQuerySet(models.QuerySet):
+    def qualified(self, qualified_slug):
+        """``aws/s3-data-tampering`` in every version of the ``aws`` pack."""
+        pack_slug, _, entry_slug = str(qualified_slug).partition("/")
+        return self.filter(source_pack__slug=pack_slug, slug=entry_slug)
 
-    When a framework is later installed, pending overlays for that framework
-    can be activated automatically.
-    """
 
-    # Staging for a pack import, keyed only by pack and slug. No organization is
-    # involved on either side.
-    tenancy = Tenancy.SHARED_REFERENCE
+class LibraryEntry(TimestampedModel):
+    """What every entry of a pack has. Entries count as the same when the pack
+    slug and the entry slug match, whatever the version."""
 
-    pack = models.ForeignKey(
-        LibraryPack,
-        on_delete=models.CASCADE,
-        related_name="pending_overlays",
-        help_text="The pack that contains this overlay",
+    objects = LibraryEntryQuerySet.as_manager()
+
+    source_pack = models.ForeignKey(
+        LibraryPack, on_delete=models.CASCADE, related_name="%(class)s_entries"
     )
-    framework_slug = models.CharField(
-        max_length=100,
-        help_text="The slug of the framework this overlay maps to",
-    )
-    overlay_file_name = models.CharField(
-        max_length=255,
-        help_text="Name of the overlay file (e.g., 'countermeasures-owasp-2021.yaml')",
-    )
-    overlay_data = models.JSONField(
-        default=dict,
-        help_text="The raw overlay data from the YAML file",
-    )
-    mapping_count = models.PositiveIntegerField(
-        default=0,
-        help_text="Number of mappings in this overlay",
-    )
+    slug = models.SlugField(max_length=100)
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, default="")
 
     class Meta:
-        unique_together = ["pack", "framework_slug"]
-        verbose_name = "Pending Framework Overlay"
-        verbose_name_plural = "Pending Framework Overlays"
-        ordering = ["pack", "framework_slug"]
+        abstract = True
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source_pack", "slug"], name="unique_%(class)s_slug_in_pack"
+            )
+        ]
 
     def __str__(self):
-        return f"{self.pack.slug} -> {self.framework_slug} (pending)"
+        return self.name
 
-
-class PendingRequirementOverlay(TimestampedModel):
-    """
-    Stores requirement-to-requirement overlays that could not be applied
-    because one or both frameworks were not installed when the pack was imported.
-
-    When a framework is later installed, pending requirement overlays
-    referencing that framework can be activated automatically.
-    """
-
-    tenancy = Tenancy.SHARED_REFERENCE
-
-    pack = models.ForeignKey(
-        LibraryPack,
-        on_delete=models.CASCADE,
-        related_name="pending_requirement_overlays",
-        help_text="The pack that contains this overlay",
-    )
-    source_framework_slug = models.CharField(
-        max_length=100,
-        help_text="The slug of the source framework (from_requirement side)",
-    )
-    target_framework_slug = models.CharField(
-        max_length=100,
-        help_text="The slug of the target framework (to_requirement side)",
-    )
-    overlay_file_name = models.CharField(
-        max_length=255,
-        help_text="Name of the overlay file (e.g., 'requirements-iec-81001-5-1.yaml')",
-    )
-    overlay_data = models.JSONField(
-        default=dict,
-        help_text="The raw overlay data from the YAML file",
-    )
-    mapping_count = models.PositiveIntegerField(
-        default=0,
-        help_text="Number of mappings in this overlay",
-    )
-
-    class Meta:
-        unique_together = ["pack", "source_framework_slug", "target_framework_slug"]
-        verbose_name = "Pending Requirement Overlay"
-        verbose_name_plural = "Pending Requirement Overlays"
-        ordering = ["pack", "source_framework_slug", "target_framework_slug"]
-
-    def __str__(self):
-        return (
-            f"{self.pack.slug}: {self.source_framework_slug} -> "
-            f"{self.target_framework_slug} (pending)"
-        )
-
-
-class PendingTaxonomyOverlay(TimestampedModel):
-    """
-    Stores taxonomy join overlays that couldn't be applied because the
-    taxonomy wasn't installed when the pack was imported.
-
-    When a taxonomy is later installed, pending overlays for that taxonomy
-    can be activated automatically.
-    """
-
-    tenancy = Tenancy.SHARED_REFERENCE
-
-    pack = models.ForeignKey(
-        LibraryPack,
-        on_delete=models.CASCADE,
-        related_name="pending_taxonomy_overlays",
-        help_text="The pack that contains this overlay",
-    )
-    taxonomy_slug = models.CharField(
-        max_length=100,
-        help_text="The slug of the taxonomy this overlay maps to",
-    )
-    overlay_file_name = models.CharField(
-        max_length=255,
-        help_text="Name of the overlay file (e.g., 'threats-mitre-atlas.yaml')",
-    )
-    overlay_data = models.JSONField(
-        default=dict,
-        help_text="The raw overlay data from the YAML file",
-    )
-    mapping_count = models.PositiveIntegerField(
-        default=0,
-        help_text="Number of mappings in this overlay",
-    )
-
-    class Meta:
-        unique_together = ["pack", "taxonomy_slug"]
-        verbose_name = "Pending Taxonomy Overlay"
-        verbose_name_plural = "Pending Taxonomy Overlays"
-        ordering = ["pack", "taxonomy_slug"]
-
-    def __str__(self):
-        return f"{self.pack.slug} -> {self.taxonomy_slug} (pending)"
+    @property
+    def qualified_slug(self) -> str:
+        return f"{self.source_pack.slug}/{self.slug}"

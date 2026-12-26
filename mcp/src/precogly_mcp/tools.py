@@ -228,12 +228,12 @@ model_ids = [model["id"] for model in listing["results"][:5]]
 details = await asyncio.gather(
     *[request("GET", f"/api/threat-models/{model_id}/") for model_id in model_ids]
 )
-[(model["name"], model["criticality"]) for model in details]""",
+[(model["name"], model["portfolioItemName"]) for model in details]""",
     """\
 listing = await request("GET", "/api/threat-models/", params={"search": "payments"})
 model = listing["results"][0]
 await request(
-    "PATCH", f"/api/threat-models/{model['id']}/", body={"criticality": "high"}
+    "PATCH", f"/api/threat-models/{model['id']}/", body={"lifecyclePhase": "build"}
 )""",
 )
 
@@ -252,9 +252,9 @@ query string, `body` is sent as JSON, and it returns the parsed response. A fail
 call raises with the method, path, status and the API's reason, such as which field \
 was invalid. `request` must be awaited; use `asyncio.gather` to run calls at once.
 
-Calls run as the user, so they see only the user's organizations and are refused \
-where the user is. Calls that change data need the connection's `write` scope; \
-`whoami` shows the scopes.
+Calls run as the user, so they see only the portfolio items the user can reach and \
+are refused where the user is. Calls that change data need the connection's `write` \
+scope; `whoami` shows the scopes.
 
 Response bodies use camelCase field names (`zoneType`). Lists are paginated: \
 `{{count, next, previous, results}}`, 20 rows per page unless `page_size` says \
@@ -449,11 +449,14 @@ async def check_sandbox(sandbox: AsyncMonty) -> None:
 
 
 async def whoami(ctx: Context[ToolContext, Any]) -> dict[str, Any]:
-    """Who this connection acts as: the user, their organizations, and what it may do.
+    """Who this connection acts as: the user, what they may do, and its scopes.
 
-    Call this first. Every other call runs as this user and sees only these
-    organizations, and most data is scoped by organization, so its `id` is what
-    narrows a query to one of them. `myRole` is the user's role in each.
+    Call this first. Every other call runs as this user and sees only what they
+    can reach. `access.memberships` lists their organizational units with a level
+    (invisible, read, write or approve) for each area: threat models, risk
+    assessments and verifications. `/api/portfolio-items/` lists the products and
+    systems those units reach, with the user's levels on each. `access.isAdmin`
+    says whether they may change settings.
 
     `scopes` says what the connection may do. With `read` alone, any call that changes
     data is refused; the user must reconnect and grant `write` for it to succeed.
@@ -463,9 +466,9 @@ async def whoami(ctx: Context[ToolContext, Any]) -> dict[str, Any]:
     if access_token is None:
         raise RuntimeError("The server was run without auth")
     user_profile = await request(access_token, "GET", "/api/auth/user/")
-    organizations = await request(access_token, "GET", "/api/organizations/")
+    access = await request(access_token, "GET", "/api/my-access/")
     return {
         "user": user_profile,
-        "organizations": organizations["results"],
+        "access": access,
         "scopes": access_token.scopes,
     }

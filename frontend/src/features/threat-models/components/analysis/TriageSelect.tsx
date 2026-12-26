@@ -1,0 +1,90 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { FormDialog } from '@/features/organization/components/FormDialog'
+import { errorMessage } from '@/lib/error-message'
+import { RATIONALE_REQUIRED_STATUSES, TRIAGE_STATUSES, type TriageStatus } from '@/types/triage'
+import { useUpdateThreat } from '../../api/threats'
+import type { Threat } from '../../types/threat'
+import { TriageFields } from './ThreatFields'
+
+/** Triage from the card. Setting a threat aside first asks why. */
+export function TriageSelect({ threat }: { threat: Threat }) {
+  const [asking, setAsking] = useState<TriageStatus | null>(null)
+  const updateThreat = useUpdateThreat()
+
+  const pick = (status: TriageStatus) => {
+    if (RATIONALE_REQUIRED_STATUSES.includes(status)) return setAsking(status)
+    updateThreat.mutate(
+      { id: threat.id, data: { triageStatus: status } },
+      { onError: (error) => toast.error(errorMessage(error)) }
+    )
+  }
+
+  return (
+    <>
+      <Select value={threat.triageStatus} onValueChange={(value) => pick(value as TriageStatus)}>
+        <SelectTrigger
+          size="sm"
+          className="h-7 w-auto gap-1 px-2 text-xs"
+          aria-label={`Triage of ${threat.displayNumber}`}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TRIAGE_STATUSES.map((status) => (
+            <SelectItem key={status.value} value={status.value}>
+              {status.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {asking && <TriageDialog threat={threat} status={asking} onClose={() => setAsking(null)} />}
+    </>
+  )
+}
+
+export function TriageDialog({
+  threat,
+  status,
+  onClose,
+}: {
+  threat: Threat
+  status: TriageStatus
+  onClose: () => void
+}) {
+  const [values, setValues] = useState({
+    triageStatus: status,
+    decisionRationale: threat.decisionRationale,
+  })
+  const updateThreat = useUpdateThreat()
+  return (
+    <FormDialog
+      title={`Triage ${threat.displayNumber}`}
+      description={threat.name}
+      submitLabel="Save"
+      isPending={updateThreat.isPending}
+      error={updateThreat.error}
+      onSubmit={() =>
+        updateThreat.mutate({ id: threat.id, data: values }, { onSuccess: onClose })
+      }
+      onClose={onClose}
+    >
+      <TriageFields
+        values={values}
+        onChange={({ triageStatus, decisionRationale }) =>
+          setValues((current) => ({
+            triageStatus: triageStatus ?? current.triageStatus,
+            decisionRationale: decisionRationale ?? current.decisionRationale,
+          }))
+        }
+      />
+    </FormDialog>
+  )
+}

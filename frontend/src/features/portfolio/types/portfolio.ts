@@ -1,0 +1,96 @@
+/** The portfolio tree. backend/apps/systems/portfolio_serializers.py */
+
+import type { LevelsByArea, Person } from '@/features/organization/types/organization'
+
+export type ItemCriticality = 'critical' | 'high' | 'moderate' | 'low'
+export type ItemLifecycleState = 'development' | 'production' | 'decommissioned'
+
+/** The server refuses anything but http and https. */
+export interface WebLink {
+  label?: string
+  url: string
+}
+
+export interface Certification {
+  standard: string
+  expiry?: string | null
+  [key: string]: unknown
+}
+
+export interface PortfolioItem {
+  id: number
+  name: string
+  type: number | null
+  /** Null on the root item, which is the organization itself. */
+  typeName: string | null
+  parent: number | null
+  /** The items above, from the root down. Some may be out of the person's reach. */
+  path: Array<{ id: number; name: string; canOpen: boolean }>
+  owningOrgUnit: number
+  owningOrgUnitName: string
+  owner: number | null
+  /** An owner without an account. */
+  ownerName: string
+  ownerPerson: Person | null
+  description: string
+  criticality: ItemCriticality | ''
+  lifecycleState: ItemLifecycleState | ''
+  dataHandled: string[]
+  dataClassification: string
+  certifications: Certification[]
+  links: WebLink[]
+  myLevels: LevelsByArea
+  threatModelCount: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type PortfolioItemInput = Partial<
+  Pick<
+    PortfolioItem,
+    | 'name'
+    | 'type'
+    | 'parent'
+    | 'owningOrgUnit'
+    | 'owner'
+    | 'ownerName'
+    | 'description'
+    | 'criticality'
+    | 'lifecycleState'
+    | 'dataHandled'
+    | 'dataClassification'
+    | 'certifications'
+    | 'links'
+  >
+>
+
+/** An OU that reaches an item it does not own. */
+export interface OrgUnitAccess {
+  id: number
+  portfolioItem: number
+  orgUnit: number
+  orgUnitName: string
+  grantedBy: Person | null
+  createdAt: string
+}
+
+export const CRITICALITY_LABELS: Record<ItemCriticality, string> = {
+  critical: 'Critical',
+  high: 'High',
+  moderate: 'Medium',
+  low: 'Low',
+}
+
+export const LIFECYCLE_LABELS: Record<ItemLifecycleState, string> = {
+  development: 'Development',
+  production: 'Production',
+  decommissioned: 'Decommissioned',
+}
+
+/** What each tab of an item gets. The view and row come from the URL:
+ *  /portfolio/12/verifications/controls/9 */
+export interface ItemTabProps {
+  item: PortfolioItem
+  view?: string
+  rowId?: string
+}

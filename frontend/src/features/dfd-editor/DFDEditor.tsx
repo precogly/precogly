@@ -59,7 +59,7 @@ import { canvasNodeTypes, canvasEdgeTypes } from './components/nodes/CanvasNodeW
 import { NodeEditPanel } from './components/panels/NodeEditPanel'
 import { EdgeEditPanel } from './components/panels/EdgeEditPanel'
 import { CanvasThreatSection } from './components/panels/CanvasThreatSection'
-import { useThreatModelThreats } from '@/features/threat-models/api/threats'
+import { useThreatAnalysis } from '@/features/threat-models/api/threats'
 import { DEFAULT_FLOW_TYPE, FLOW_TYPES, type FlowType } from '@/types/domain'
 import { getFlowType } from './lib/canvas-defaults'
 import {
@@ -82,11 +82,11 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts'
 import { useConnectionMode } from './hooks/useConnectionMode'
 import { useBoundaryMode } from './hooks/useBoundaryMode'
 import type { DiagramNode, DiagramEdge, DataFlowEdge, TrustBoundaryEdge } from './types'
-import { nodeSupportsComponentThreats } from './types/diagram'
+import { canHaveThreats, nameOfShape, targetOfShape } from './lib/canvas-threats'
+import { ShapePanel } from './components/panels/ShapePanel'
 import { useCreateNode, useHandleDrop } from './hooks/useCreateNode'
 import { type DFDNotationStyle, NOTATION_NODE_SIZES } from './types/notation'
 import { exportDiagramImage, type ExportImageOptions } from './lib/export-diagram-image'
-import { threatLevel, targetCanvasId } from './types/threat-analysis'
 import { isActiveThreat } from '@/types/triage'
 import {
   EditPanelSlot,
@@ -121,6 +121,10 @@ function DFDEditorContent() {
   // Delete DFD mutation
   const deleteDFDMutation = useDeleteDFD()
 
+  // Readers, and everyone on a retired threat model, look but don't change.
+  const { data: threatModel } = useThreatModel(threatModelId || '')
+  const canEdit = ['write', 'approve'].includes(threatModel?.myLevel ?? '') && !threatModel?.retiredAt
+
   // Diagram state management
   const {
     diagram,
@@ -147,6 +151,7 @@ function DFDEditorContent() {
   } = useDiagramState({
     diagramId: diagramId || '',
     autoSaveInterval: 30000,
+    readOnly: !canEdit,
   })
 
   // Notation style state
@@ -227,9 +232,6 @@ function DFDEditorContent() {
   const [titleValue, setTitleValue] = useState('')
   const titleInputRef = useRef<HTMLInputElement>(null)
 
-  // Fetch threat model for name display
-  const { data: threatModel } = useThreatModel(threatModelId || '')
-
   // Blueprint context: the diagram belongs to one blueprint; name it in the
   // header when the model has more than one (plan 11.2, 11.11 "Switcher").
   const { data: blueprints } = useBlueprints(threatModelId)
@@ -238,7 +240,7 @@ function DFDEditorContent() {
     blueprints && blueprints.length > 1 && diagramBlueprint ? `Blueprint: ${diagramBlueprint.name}` : null
 
   // Fetch threat data for canvas badges and threat sections
-  const { data: threatData } = useThreatModelThreats(threatModelId)
+  const { data: threatData } = useThreatAnalysis(threatModelId)
 
   // AI availability for Generate DFD button
   const { data: aiAvailability } = useDfdAiAvailability(threatModelId)
@@ -350,7 +352,7 @@ function DFDEditorContent() {
 
   const handleEdgeDoubleClick = useCallback(
     (_event: React.MouseEvent, edge: DiagramEdge) => {
-      if (edge.type !== 'dataFlow') return
+      if (!canEdit || edge.type !== 'dataFlow') return
       setEdges((currentEdges) => currentEdges.map((currentEdge) => {
         if (currentEdge.type !== 'dataFlow') return currentEdge
         return {
@@ -359,12 +361,13 @@ function DFDEditorContent() {
         }
       }))
     },
-    [setEdges]
+    [canEdit, setEdges]
   )
 
   // Handle double-click on node to enable inline label editing
   const handleNodeDoubleClick = useCallback(
     (_event: React.MouseEvent, node: DiagramNode) => {
+      if (!canEdit) return
       setNodes((nds) =>
         nds.map((n) => ({
           ...n,
@@ -372,7 +375,7 @@ function DFDEditorContent() {
         }))
       )
     },
-    [setNodes]
+    [canEdit, setNodes]
   )
 
   // Handle pane click (deselect)
@@ -539,6 +542,7 @@ function DFDEditorContent() {
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
     canvasVisible: viewMode === '2d',
+    enabled: canEdit,
   })
 
   const fitViewOptions = useMemo(() => ({ maxZoom: 0.75 }), [])
@@ -546,16 +550,16 @@ function DFDEditorContent() {
   // The 3D view shows the active threats, the same ones the canvas badges count.
   const terrainThreats = useMemo<TerrainThreat[]>(
     () =>
-      (threatData?.analysisThreats ?? [])
+      (threatData?.threats ?? [])
         .filter((threat) => isActiveThreat(threat.triageStatus))
         .map((threat) => ({
-          level: threatLevel(threat),
+          level: threat.shownSeverity || 'negligible',
           status: threat.triageStatus,
           targetIds: threat.targets
-            .map((target) => targetCanvasId(target))
-            .filter((id): id is string => id !== null),
+            .map(({ nodeId, edgeId }) => nodeId ?? edgeId)
+            .filter((id): id is string => Boolean(id)),
         })),
-    [threatData?.analysisThreats]
+    [threatData?.threats]
   )
 
   // The 3D view shares the selection, so the same edit panels open beside it.
@@ -587,12 +591,12 @@ function DFDEditorContent() {
   const diagramTitle = diagram?.name || ''
 
   const handleTitleClick = useCallback(() => {
-    if (diagram) {
+    if (diagram && canEdit) {
       setTitleValue(diagramTitle)
       setIsEditingTitle(true)
       setTimeout(() => titleInputRef.current?.select(), 0)
     }
-  }, [diagram, diagramTitle])
+  }, [canEdit, diagram, diagramTitle])
 
   const handleTitleSave = useCallback(async () => {
     const trimmedTitle = titleValue.trim()
@@ -675,11 +679,25 @@ function DFDEditorContent() {
     )
   }
 
+  const selectedShape = currentSelectedNode ?? currentSelectedEdge
+  const threatSection =
+    threatModelId && selectedShape && canHaveThreats(selectedShape) ? (
+      <CanvasThreatSection
+        key={selectedShape.id}
+        threatModelId={threatModelId}
+        target={targetOfShape(selectedShape, threatData)}
+        targetName={nameOfShape(selectedShape)}
+        canEdit={canEdit}
+      />
+    ) : undefined
+
   return (
     <div className="flex flex-col h-[calc(100vh-44px)]">
       {/* Merged header (diagram header + toolbar items) */}
       <TooltipProvider delayDuration={300}>
         <div className="flex items-center gap-2 px-4 py-2 border-b bg-background min-h-[48px]">
+          {canEdit && (
+            <>
           {/* Sidebar toggle */}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -696,6 +714,8 @@ function DFDEditorContent() {
               {showComponentPanel ? 'Hide' : 'Show'} component panel
             </TooltipContent>
           </Tooltip>
+            </>
+          )}
 
           <div className="mr-2 min-w-0 max-w-[240px] shrink">
             {isEditingTitle ? (
@@ -719,7 +739,9 @@ function DFDEditorContent() {
                 className="flex w-full min-w-0 items-center gap-2 group text-left"
               >
                 <h1 className="min-w-0 font-semibold truncate">{diagramTitle}</h1>
-                <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0" />
+                {canEdit && (
+                  <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover:opacity-100 touch:opacity-100 transition-opacity shrink-0" />
+                )}
               </button>
             )}
             <p className="text-xs text-muted-foreground truncate" data-testid="diagram-context">
@@ -728,6 +750,8 @@ function DFDEditorContent() {
             </p>
           </div>
 
+          {canEdit && (
+            <>
           {/* Canvas tools (from toolbar) */}
           <div className="hidden xl:flex items-center gap-0.5">
             <Tooltip>
@@ -762,6 +786,8 @@ function DFDEditorContent() {
               </SelectContent>
             </Select>
           </div>
+            </>
+          )}
 
           {/* Flow type filter: untick a type and its flows are not drawn; nothing is deleted */}
           <div className="hidden xl:block">
@@ -822,6 +848,8 @@ function DFDEditorContent() {
 
           <Separator orientation="vertical" className="hidden xl:block h-6" />
 
+          {canEdit && (
+            <>
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -853,6 +881,8 @@ function DFDEditorContent() {
               {aiAvailable ? 'Generate DFD with AI' : 'Set up an AI provider to use this'}
             </TooltipContent>
           </Tooltip>
+            </>
+          )}
 
           <Tooltip>
             <TooltipTrigger asChild>
@@ -877,6 +907,8 @@ function DFDEditorContent() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
+              {canEdit && (
+                <>
               <DropdownMenuItem onClick={undo} disabled={!canUndo}>
                 <Undo2 className="h-4 w-4 mr-2" />
                 Undo
@@ -894,6 +926,8 @@ function DFDEditorContent() {
                 <DropdownMenuRadioItem value="yourdon">Yourdon</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
+                </>
+              )}
               <DropdownMenuLabel className="text-xs text-muted-foreground">Show flows</DropdownMenuLabel>
               {FLOW_TYPES.map((entry) => (
                 <DropdownMenuCheckboxItem
@@ -910,6 +944,8 @@ function DFDEditorContent() {
                 <HelpCircle className="h-4 w-4 mr-2" />
                 Keyboard shortcuts
               </DropdownMenuItem>
+              {canEdit && (
+                <>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => setShowDeleteDialog(true)}
@@ -918,11 +954,15 @@ function DFDEditorContent() {
                 <Trash2 className="h-4 w-4 mr-2" />
                 Delete diagram
               </DropdownMenuItem>
+                </>
+              )}
             </DropdownMenuContent>
           </DropdownMenu>
 
           {/* Right-aligned items */}
           <div className="flex items-center gap-2 ml-auto shrink-0">
+            {canEdit ? (
+              <>
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -958,6 +998,10 @@ function DFDEditorContent() {
               <Save className="h-4 w-4 mr-2" />
               Save
             </Button>
+              </>
+            ) : (
+              threatModel && <span className="text-sm text-muted-foreground">Read only</span>
+            )}
 
             <Button
               size="sm"
@@ -976,6 +1020,7 @@ function DFDEditorContent() {
               Analyze Threats
             </Button>
 
+            {canEdit && (
             <Button
               size="sm"
               variant="outline"
@@ -985,6 +1030,7 @@ function DFDEditorContent() {
               <Trash2 className="h-4 w-4 mr-2" />
               Delete
             </Button>
+            )}
           </div>
         </div>
       </TooltipProvider>
@@ -1001,7 +1047,7 @@ function DFDEditorContent() {
 
       <div className="relative flex flex-1 overflow-hidden">
         {/* Component Panel */}
-        {showComponentPanel && viewMode === '2d' && (
+        {canEdit && showComponentPanel && viewMode === '2d' && (
           <ComponentPanel
             threatModelId={threatModelId}
             onClose={() => setShowComponentPanel(false)}
@@ -1022,7 +1068,7 @@ function DFDEditorContent() {
             <TerrainExplorer view={viewMode} nodes={nodes} edges={edges} threats={terrainThreats} selected={terrainSelection} onSelect={selectInTerrain} onEditIn2D={handleEditIn2D} />
           </div>
         )}
-        <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
+        <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={canEdit ? handleDragOver : undefined} onDrop={canEdit ? handleDrop : undefined}>
           <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={visibleFlowTypes}>
             <ReactFlow
               className="dfd-canvas"
@@ -1032,7 +1078,9 @@ function DFDEditorContent() {
               onEdgesChange={onEdgesChange}
               onConnect={handleConnect}
               onReconnect={handleReconnect}
-              edgesReconnectable
+              nodesDraggable={canEdit}
+              nodesConnectable={canEdit}
+              edgesReconnectable={canEdit}
               onNodeClick={handleNodeClick}
               onNodeDoubleClick={handleNodeDoubleClick}
               onEdgeClick={handleEdgeClick}
@@ -1079,67 +1127,35 @@ function DFDEditorContent() {
 
         {/* Edit Panel */}
         <EditPanelSlot mode={viewMode}>
-          {currentSelectedNode && (
+          {!canEdit && (currentSelectedNode || currentSelectedEdge) && (
+            <ShapePanel
+              shape={(currentSelectedNode ?? currentSelectedEdge)!}
+              onClose={handleDeselect}
+            >
+              {threatSection}
+            </ShapePanel>
+          )}
+          {canEdit && currentSelectedNode && (
             <NodeEditPanel
               node={currentSelectedNode}
               onClose={() => setSelectedNode(null)}
               threatModelId={threatModelId}
-              renderExtra={
-                currentSelectedNode.type === 'trustZone' ? (
-                  <CanvasThreatSection
-                    threatModelId={threatModelId}
-                    canvasId={currentSelectedNode.id}
-                    targetType="zone"
-                    targetName={currentSelectedNode.data.label || 'Zone'}
-                    backendId={(currentSelectedNode.data as { trustZoneId?: number }).trustZoneId}
-                  />
-                ) : nodeSupportsComponentThreats(currentSelectedNode.type) ? (
-                  <CanvasThreatSection
-                    threatModelId={threatModelId}
-                    canvasId={currentSelectedNode.id}
-                    targetType="component"
-                    targetName={currentSelectedNode.data.label || currentSelectedNode.type || 'Node'}
-                    backendId={
-                      (currentSelectedNode.data as { componentId?: number }).componentId ??
-                      threatData?.nodeComponentMap[currentSelectedNode.id]?.componentId
-                    }
-                  />
-                ) : undefined
-              }
+              renderExtra={threatSection}
             />
           )}
-          {currentSelectedEdge?.type === 'dataFlow' && (
+          {canEdit && currentSelectedEdge?.type === 'dataFlow' && (
             <EdgeEditPanel
               edge={currentSelectedEdge as DataFlowEdge}
               onClose={() => setSelectedEdge(null)}
               threatModelId={threatModelId}
-              renderExtra={
-                <CanvasThreatSection
-                  threatModelId={threatModelId}
-                  canvasId={currentSelectedEdge.id}
-                  targetType="flow"
-                  targetName={(currentSelectedEdge as DataFlowEdge).data?.label || 'Flow'}
-                  backendId={
-                    (currentSelectedEdge as DataFlowEdge).data?.dataflowId ??
-                    threatData?.edgeFlowMap[currentSelectedEdge.id]?.flowId
-                  }
-                />
-              }
+              renderExtra={threatSection}
             />
           )}
-          {currentSelectedEdge?.type === 'trustBoundary' && (
+          {canEdit && currentSelectedEdge?.type === 'trustBoundary' && (
             <TrustBoundaryEdgeEditPanel
               edge={currentSelectedEdge as TrustBoundaryEdge}
               onClose={() => setSelectedEdge(null)}
-              renderExtra={
-                <CanvasThreatSection
-                  threatModelId={threatModelId}
-                  canvasId={currentSelectedEdge.id}
-                  targetType="boundary"
-                  targetName={(currentSelectedEdge as TrustBoundaryEdge).data?.label || 'Boundary'}
-                  backendId={(currentSelectedEdge as TrustBoundaryEdge).data?.trustBoundaryId}
-                />
-              }
+              renderExtra={threatSection}
             />
           )}
         </EditPanelSlot>

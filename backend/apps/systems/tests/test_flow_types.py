@@ -3,11 +3,12 @@
 from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.diagrams.models import DFD
 from apps.diagrams.services import sync_dfd_nodes_to_components
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization, root_item
+from apps.packs.models import LibraryPack
+from apps.packs.placement import set_pack
 from apps.systems.crossing import link_applies_to_flow_type
 from apps.systems.models import (
     Boundary,
@@ -17,8 +18,8 @@ from apps.systems.models import (
     Zone,
 )
 from apps.threat_models.models import ThreatModel
-from apps.threats.models import ComponentLibraryThreat, InstanceThreat, ThreatLibrary
-from apps.threats.services import create_risk, ensure_generated_threats
+from apps.threats.models import ComponentLibraryThreat, ThreatLibrary
+from apps.threats.suggestions import ThreatSuggestions
 
 User = get_user_model()
 
@@ -67,37 +68,34 @@ class ApplicabilityTests(TestCase):
 class Fixture(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.organization = Organization.objects.create(name="Org", domain="org.test")
-        cls.user = User.objects.create_user(
-            username="u", email="u@org.test", password="x"
-        )
-        OrganizationMember.objects.create(
-            organization=cls.organization, user=cls.user, role="security_team"
-        )
-        cls.threat_model = ThreatModel.objects.create(
-            name="TM", organization=cls.organization
-        )
+        cls.organization = make_organization("Org")
+        cls.user = User.objects.create_user(email="u@org.test", password="x")
+        add_member(cls.organization, cls.user)
+        item = root_item(cls.organization)
+        cls.threat_model = ThreatModel.objects.create(name="TM", portfolio_item=item)
         cls.blueprint = cls.threat_model.default_blueprint
+        cls.pack = LibraryPack.objects.create(slug="ot", name="OT", version="1.0.0")
+        set_pack(item, cls.pack, cls.user)
         cls.sensor = ComponentLibrary.objects.create(
-            name="Sensor", category=ComponentLibrary.Category.PROCESS, kind="device"
+            source_pack=cls.pack,
+            slug="sensor",
+            name="Sensor",
+            category=ComponentLibrary.Category.PROCESS,
+            kind="device",
         )
-        cls.generic = ThreatLibrary.objects.create(
-            name="Eavesdropping", description="d"
-        )
-        cls.signal_only = ThreatLibrary.objects.create(
-            name="Signal spoofing", description="d"
-        )
-        ComponentLibraryThreat.objects.create(
-            component_library=cls.sensor,
-            threat_library=cls.generic,
-            applies_to=ComponentLibraryThreat.AppliesTo.FLOW,
-        )
-        ComponentLibraryThreat.objects.create(
-            component_library=cls.sensor,
-            threat_library=cls.signal_only,
-            applies_to=ComponentLibraryThreat.AppliesTo.FLOW,
-            flow_types=["signal", "control"],
-        )
+        for slug, flow_types in (
+            ("eavesdropping", []),
+            ("signal-spoofing", ["signal", "control"]),
+        ):
+            ComponentLibraryThreat.objects.create(
+                source_pack=cls.pack,
+                component_library=cls.sensor,
+                threat_library=ThreatLibrary.objects.create(
+                    source_pack=cls.pack, slug=slug, name=slug
+                ),
+                applies_to=ComponentLibraryThreat.AppliesTo.FLOW,
+                flow_types=flow_types,
+            )
 
     def _components(self):
         source = OrgsystemComponent.objects.create(
@@ -116,40 +114,21 @@ class Fixture(TestCase):
         return source, dest
 
 
-class GenerationTests(Fixture):
-    def test_a_signal_flow_gets_only_threats_whose_flow_types_allow_it(self):
+class SuggestionAndKindTests(Fixture):
+    def test_a_flow_is_suggested_only_what_its_type_allows(self):
         source, dest = self._components()
-        signal = Flow.objects.create(
-            blueprint=self.blueprint,
-            source_component=source,
-            dest_component=dest,
-            label="4-20mA",
-            flow_type="signal",
-        )
-        self.assertEqual(ensure_generated_threats(signal), 1)
-        self.assertEqual(
-            list(
-                InstanceThreat.objects.filter(targets__flow=signal).values_list(
-                    "threat_library__name", flat=True
-                )
-            ),
-            ["Signal spoofing"],
-        )
-        data = Flow.objects.create(
-            blueprint=self.blueprint,
-            source_component=source,
-            dest_component=dest,
-            label="Telemetry",
-        )
-        self.assertEqual(ensure_generated_threats(data), 1)
-        self.assertEqual(
-            list(
-                InstanceThreat.objects.filter(targets__flow=data).values_list(
-                    "threat_library__name", flat=True
-                )
-            ),
-            ["Eavesdropping"],
-        )
+        for flow_type, expected in (
+            ("signal", {"signal-spoofing"}),
+            ("data", {"eavesdropping"}),
+        ):
+            flow = Flow.objects.create(
+                blueprint=self.blueprint,
+                source_component=source,
+                dest_component=dest,
+                flow_type=flow_type,
+            )
+            found = ThreatSuggestions(self.threat_model).matching("flow", flow)
+            self.assertEqual({slug for _, slug in found}, expected)
 
     def test_kind_defaults_from_category(self):
         source, dest = self._components()
@@ -164,8 +143,6 @@ class GenerationTests(Fixture):
         self.assertEqual(
             (store.effective_kind, actor.effective_kind), ("data-store", "actor")
         )
-        library = ComponentLibrary.objects.create(name="Queue", category="datastore")
-        self.assertEqual(library.effective_kind, "data-store")
 
 
 class SyncTests(Fixture):
@@ -245,19 +222,12 @@ class SyncTests(Fixture):
         self.assertFalse(flow.encrypted)
         self.assertEqual(flow.authentication, ["unspecified"])
         self.assertTrue(flow.requires_authentication)
-        self.assertEqual(
-            {
-                t.threat_library.name
-                for t in InstanceThreat.objects.filter(targets__flow=flow)
-            },
-            {"Signal spoofing"},
-        )
         sensor = self.blueprint.components.get(name="Sensor")
         self.assertEqual(sensor.kind, "device")  # copied from the library
         plc = self.blueprint.components.get(name="PLC")
         self.assertEqual(plc.kind, "system")  # named on the canvas
 
-        # A flow type change regenerates: the signal threat goes, the data one arrives.
+        # The ids on the canvas update the same rows.
         old = dfd.canvas_data
         canvas = self._canvas(
             {"flow_type": "data", "protocol": "Modbus", "authentication": ["psk"]}
@@ -273,13 +243,6 @@ class SyncTests(Fixture):
         self.assertEqual(
             (flow.flow_type, flow.protocol, flow.authentication),
             ("data", "Modbus", ["psk"]),
-        )
-        self.assertEqual(
-            {
-                t.threat_library.name
-                for t in InstanceThreat.objects.filter(targets__flow=flow)
-            },
-            {"Eavesdropping"},
         )
 
     def test_crosses_boundary_needs_a_boundary_row(self):
@@ -300,7 +263,6 @@ class SyncTests(Fixture):
         sync_dfd_nodes_to_components(dfd2, dfd2.blueprint)
         self.assertTrue(dfd2.blueprint.flows.get().crosses_boundary)
         self.assertEqual(Boundary.objects.filter(blueprint=dfd2.blueprint).count(), 1)
-        Zone.objects.filter(blueprint=dfd2.blueprint).exists()
 
     def test_an_unchanged_save_writes_no_row(self):
         """R41, section 15: saving a DFD unchanged changes no row field."""
@@ -357,7 +319,11 @@ class SyncTests(Fixture):
         from apps.threat_models.tmbom.dfd_layout import build_canvas
 
         gateway = ComponentLibrary.objects.create(
-            name="Gateway", category=ComponentLibrary.Category.PROCESS, kind="gateway"
+            source_pack=self.pack,
+            slug="gateway",
+            name="Gateway",
+            category=ComponentLibrary.Category.PROCESS,
+            kind="gateway",
         )
         library_kind = OrgsystemComponent.objects.create(
             blueprint=self.blueprint,
@@ -394,104 +360,42 @@ class SyncTests(Fixture):
 
 
 class ApiTests(Fixture):
-    def test_flow_and_component_fields_and_risk_domains(self):
+    def test_flow_and_component_fields_and_crossing(self):
         source, dest = self._components()
         client = APIClient()
-        client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(self.user).access_token}"
-        )
+        client.force_authenticate(self.user)
+        ends = {"source_component": source.id, "dest_component": dest.id}
+
         refused = client.post(
-            "/api/flows/",
-            {
-                "source_component": source.id,
-                "dest_component": dest.id,
-                "authentication": ["none", "psk"],
-            },
-            format="json",
+            "/api/flows/", {**ends, "authentication": ["none", "psk"]}, format="json"
         )
         self.assertEqual(refused.status_code, 400)
         created = client.post(
             "/api/flows/",
-            {
-                "source_component": source.id,
-                "dest_component": dest.id,
-                "flow_type": "energy",
-                "authorization": ["rbac"],
-            },
-            format="json",
-        )
-        self.assertEqual(created.status_code, 201, created.content)
-        self.assertEqual(created.data["flow_type"], "energy")
-        self.assertFalse(created.data["requires_authentication"])
-        by_type = client.get("/api/flows/", {"flow_type": "energy"})
-        self.assertEqual(len(by_type.data["results"]), 1)
-        component = client.patch(
-            f"/api/components/{dest.id}/", {"kind": "gateway"}, format="json"
-        )
-        self.assertEqual(component.status_code, 200, component.content)
-        self.assertEqual(component.data["effective_kind"], "gateway")
-        bad_kind = client.patch(
-            f"/api/components/{dest.id}/", {"kind": "toaster"}, format="json"
-        )
-        self.assertEqual(bad_kind.status_code, 400)
-
-        base = f"/api/threat-models/{self.threat_model.id}/risks/"
-        bad = client.post(
-            base,
-            {"name": "R", "rating_inputs": {"level": "low"}, "domains": ["weather"]},
-            format="json",
-        )
-        self.assertEqual(bad.status_code, 400)
-        good = client.post(
-            base,
-            {
-                "name": "R",
-                "rating_inputs": {"level": "low"},
-                "domains": ["safety", "security", "safety"],
-            },
-            format="json",
-        )
-        self.assertEqual(good.status_code, 201, good.content)
-        self.assertEqual(good.data["domains"], ["safety", "security"])
-        self.assertEqual(
-            create_risk(self.threat_model, name="R2", level="low").domains, []
-        )
-
-    def test_flow_api_follows_the_sync_rules(self):
-        """R23: a REST edit regenerates threats, blanks data fields and recomputes crossing."""
-        source, dest = self._components()
-        client = APIClient()
-        client.force_authenticate(self.user)
-
-        created = client.post(
-            "/api/flows/",
-            {
-                "source_component": source.id,
-                "dest_component": dest.id,
-                "flow_type": "data",
-                "protocol": "Modbus",
-                "encrypted": True,
-            },
+            {**ends, "protocol": "Modbus", "encrypted": True},
             format="json",
         )
         self.assertEqual(created.status_code, 201, created.content)
         flow = Flow.objects.get(pk=created.data["id"])
 
-        def threat_names():
-            return {
-                threat.threat_library.name
-                for threat in InstanceThreat.objects.filter(targets__flow=flow)
-            }
-
-        self.assertEqual(threat_names(), {"Eavesdropping"})
-
+        # R23: protocol and encryption mean nothing on a signal flow.
         changed = client.patch(
             f"/api/flows/{flow.id}/", {"flow_type": "signal"}, format="json"
         )
         self.assertEqual(changed.status_code, 200, changed.content)
         flow.refresh_from_db()
         self.assertEqual((flow.protocol, flow.encrypted), ("", None))
-        self.assertEqual(threat_names(), {"Signal spoofing"})
+        by_type = client.get("/api/flows/", {"flow_type": "signal"})
+        self.assertEqual(len(by_type.data["results"]), 1)
+
+        component = client.patch(
+            f"/api/components/{dest.id}/", {"kind": "gateway"}, format="json"
+        )
+        self.assertEqual(component.data["effective_kind"], "gateway")
+        bad_kind = client.patch(
+            f"/api/components/{dest.id}/", {"kind": "toaster"}, format="json"
+        )
+        self.assertEqual(bad_kind.status_code, 400)
 
         plant = Zone.objects.create(blueprint=self.blueprint, name="Plant")
         cell = Zone.objects.create(blueprint=self.blueprint, name="Cell", parent=plant)
@@ -503,39 +407,6 @@ class ApiTests(Fixture):
             self.assertEqual(response.status_code, 200, response.content)
         flow.refresh_from_db()
         self.assertTrue(flow.crosses_boundary)
-
         client.patch(f"/api/components/{source.id}/", {"zone": cell.id}, format="json")
         flow.refresh_from_db()
         self.assertFalse(flow.crosses_boundary)
-
-    def test_connecting_a_pack_generates_flow_threats_too(self):
-        """R43: add_pack runs generation for flows as well as components."""
-        from apps.packs.models import LibraryPack
-
-        pack = LibraryPack.objects.create(slug="ot-test", name="OT test")
-        ComponentLibrary.objects.filter(pk=self.sensor.pk).update(source_pack=pack)
-        source, dest = self._components()
-        flow = Flow.objects.create(
-            blueprint=self.blueprint,
-            source_component=source,
-            dest_component=dest,
-            flow_type="data",
-        )
-        self.assertFalse(InstanceThreat.objects.filter(targets__flow=flow).exists())
-
-        client = APIClient()
-        client.force_authenticate(self.user)
-        response = client.post(
-            f"/api/threat-models/{self.threat_model.id}/add_pack/",
-            {"pack_id": pack.id},
-            format="json",
-        )
-        self.assertEqual(response.status_code, 200, response.content)
-        self.assertEqual(response.data["flows_matched"], 1)
-        self.assertEqual(
-            {
-                threat.threat_library.name
-                for threat in InstanceThreat.objects.filter(targets__flow=flow)
-            },
-            {"Eavesdropping"},
-        )

@@ -9,8 +9,8 @@ import yaml
 from django.test import SimpleTestCase, override_settings
 
 from apps.packs.catalog import CatalogEntry, CatalogResult
+from apps.packs.importing import ImportResult
 from apps.packs.services import (
-    ImportResult,
     _dependency_slug,
     _find_pack_dir,
     _find_pack_dir_by_slug,
@@ -23,7 +23,7 @@ from apps.packs.services import (
 
 
 def _empty_pack_queryset():
-    """Stand-in for LibraryPack.objects.all() that yields nothing.
+    """Stand-in for LibraryPack.objects.newest_first() that yields nothing.
 
     discover_packs_from_source() reads installed packs from the DB to
     flag is_in_database; tests covering on-disk discovery don't care
@@ -112,7 +112,7 @@ class DiscoveryAndDisambiguationTests(SimpleTestCase):
             get_libraries_path=mock.MagicMock(return_value=base),
             LibraryPack=mock.MagicMock(
                 objects=mock.MagicMock(
-                    all=mock.MagicMock(return_value=_empty_pack_queryset()),
+                    newest_first=mock.MagicMock(return_value=_empty_pack_queryset()),
                 )
             ),
         )
@@ -292,7 +292,9 @@ class MergedDiscoveryTests(SimpleTestCase):
             mock.patch("apps.packs.services.load_catalog", return_value=catalog_result),
             mock.patch("apps.packs.services.LibraryPack") as library_pack_model,
         ):
-            library_pack_model.objects.all.return_value = _installed(*installed)
+            library_pack_model.objects.newest_first.return_value = _installed(
+                *installed
+            )
             return discover_available_packs()
 
     def test_bundled_and_catalog_packs_are_both_listed_with_their_source(self):
@@ -398,9 +400,9 @@ class MergedDiscoveryTests(SimpleTestCase):
             )
 
             aws = packs[0]
-            self.assertTrue(aws.is_in_database)
-            self.assertEqual(aws.database_version, "4.0.0")
-            self.assertTrue(aws.to_dict()["needs_update"])
+            self.assertFalse(aws.is_in_database)
+            self.assertEqual(aws.imported_versions, ["4.0.0"])
+            self.assertTrue(aws.to_dict()["is_newer"])
             self.assertEqual(aws.to_dict()["source"], "catalog")
 
     def test_bundled_packs_carry_the_same_counts_as_the_catalog(self):
@@ -775,15 +777,15 @@ class OverlaySectionCodeValidationTests(SimpleTestCase):
     @mock.patch("apps.packs.services.LibraryPack")
     @mock.patch("apps.compliance.models.StandardRequirement")
     @mock.patch("apps.compliance.models.StandardFramework")
-    def test_invalid_section_code_is_error(
+    def test_an_unknown_section_code_is_a_warning(
         self, mock_fw, mock_req, mock_lp, mock_taxonomy
     ):
         mock_taxonomy.objects.values_list.return_value = []
         mock_lp.objects.filter.return_value.exists.return_value = False
 
         # Framework exists
-        mock_framework_instance = mock.MagicMock()
-        mock_fw.objects.filter.return_value.first.return_value = mock_framework_instance
+        newest = mock_fw.objects.filter.return_value.order_by.return_value
+        newest.first.return_value = mock.MagicMock()
 
         # Framework has requirements — but not the one we reference
         mock_req.objects.filter.return_value.values_list.return_value = ["1.1", "1.2"]
@@ -805,12 +807,12 @@ class OverlaySectionCodeValidationTests(SimpleTestCase):
 
             result = validate_pack(pack_dir)
 
-            section_errors = [
-                e
-                for e in result.errors
-                if "section_code" in e.message and "BOGUS" in e.message
+            section_warnings = [
+                w
+                for w in result.warnings
+                if "section_code" in w.message and "BOGUS" in w.message
             ]
-            self.assertEqual(len(section_errors), 1)
+            self.assertEqual(len(section_warnings), 1)
 
     @mock.patch("apps.packs.services.ExternalTaxonomy")
     @mock.patch("apps.packs.services.LibraryPack")
@@ -820,7 +822,8 @@ class OverlaySectionCodeValidationTests(SimpleTestCase):
         mock_lp.objects.filter.return_value.exists.return_value = False
 
         # Framework does NOT exist
-        mock_fw.objects.filter.return_value.first.return_value = None
+        newest = mock_fw.objects.filter.return_value.order_by.return_value
+        newest.first.return_value = None
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "overlay-pack", slug="overlay-pack")

@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils'
 import {
   type AssetClassification,
   ASSET_CLASSIFICATION_CONFIG,
-} from '@/features/dfd-editor/types/threat-analysis'
+} from '../../types/asset-classification'
 import {
   type DataSensitivityTag,
   DATA_SENSITIVITY_TAG_CONFIG,
@@ -190,7 +190,7 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Data assets</DialogTitle>
           <DialogDescription>The primary assets that need protection in this system.</DialogDescription>

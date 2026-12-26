@@ -98,15 +98,17 @@ export function ImportPackDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {pack?.isInDatabase ? `Install ${pack.name} ${pack.version}` : `Import ${pack?.name}`}
+            {pack?.isImported ? `Import ${pack.name} ${pack.version}` : `Import ${pack?.name}`}
           </DialogTitle>
           <DialogDescription>
             {hasOverlays
-              ? 'Select which compliance framework overlays to include with this pack.'
-              : `Import ${pack?.name} to make its content available.`}
+              ? 'Choose which framework mappings to include with this pack.'
+              : pack?.isImported
+                ? 'It is kept beside the version you have. Nothing changes until an item is switched to it.'
+                : `Import ${pack?.name} to make its content available.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -214,13 +216,6 @@ export function ImportPackDialog({
             </div>
           </div>
         ) : null}
-
-        <p className="text-xs text-muted-foreground">Imported packs are connected to every threat model.</p>
-        {pack?.isInDatabase && pack.databaseVersion && (
-          <p className="text-xs text-muted-foreground" data-testid="installed-version">
-            Installed version: {pack.databaseVersion}
-          </p>
-        )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

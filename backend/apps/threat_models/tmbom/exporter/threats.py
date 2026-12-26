@@ -1,43 +1,40 @@
-"""Scenarios, abstract threats and actors (step 3 slice, plan section 9.3).
+"""Threats, their scenarios and damage scenarios, vulnerabilities and attackers.
 
-- One ``threats.scenarios[]`` entry per ``InstanceThreat``, with ``threats``
-  (the abstract threat it realizes), ``affectedAssets`` from its targets (the
-  system component for a whole-system threat), its actor, intent and access
-  level, and the ``precogly:`` properties that hold what the spec has no field
-  for yet (number, status, triage, severities until step 5).
-- One ``threats.threats[]`` entry per library threat in use, with the ref
-  ``threat-<qualified slug>`` so it is the same on every installation (M1), or
-  one synthesized entry per custom threat (``threat-custom-<id>``). Categories
-  use the four spec taxonomies; anything else is ``precogly:taxonomy``. A
-  custom threat's own categories go on its definition as well as on the
-  scenario's ``precogly:instance-categories``; a library definition is shared
-  by every scenario of that threat, so it carries only the library's.
-  ``origin`` is written only when every scenario of that threat cites the
-  same single source (H17).
-- One ``actors[]`` entry on the first blueprint per persona and per distinct
-  actor text, each with an inline persona party carrying the ``attacker``
-  role and an archetype (G4, G7, K3).
+CycloneDX splits a threat in three. The export writes, for each threat:
+
+- ``threats.threats[]``: what can go wrong, with its categories, weaknesses,
+  the controls that mitigate it, and the vulnerabilities behind it;
+- ``threats.threatScenarios[]``: exactly one, with where it applies, the
+  attacker, the likelihood and the triage decision;
+- ``risks.damageScenarios[]``: one per distinct pair of impact and data at
+  stake, so threats with the same pair share it. None while impact is not set.
 """
+
+import copy
 
 from django.utils.text import slugify
 
-from apps.threats.models import InstanceCountermeasure, ThreatLibrary
+from apps.threats.severity import (
+    IMPACT_LEVELS,
+    LIKELIHOOD_LEVELS,
+    impact_score,
+    likelihood_score,
+)
 
 from ..properties import PropertyOwner, make_property
-from ..ratings import scenario_rating
-from ..refs import RefRegistry
+from ..refs import RefRegistry, content_ref
 from ..spec_values import (
     ATTACKER_ARCHETYPES,
+    CWE_TAXONOMY,
     PERSONA_ARCHETYPES,
     TAXONOMY_SLUG_TO_SPEC,
     THREAT_CATEGORIES,
     THREAT_ORIGINS,
-    custom_type,
 )
-from .blueprint import component_ref
+from .blueprint import library_entry
 
 
-def _cyclonedx_metadata(row) -> dict:
+def kept_values(row) -> dict:
     return (getattr(row, "format_metadata", None) or {}).get("cyclonedx") or {}
 
 
@@ -57,234 +54,102 @@ def spec_category(taxonomy_slug: str, external_id: str, title: str):
     return None
 
 
-def _categories_and_properties(entries) -> tuple[list[dict], list[dict]]:
-    """Split taxonomy entries into spec ``categories`` and ``precogly:taxonomy``."""
-    categories: list[dict] = []
-    properties: list[dict] = []
-    seen: set[tuple[str, str]] = set()
-    for entry in entries:
-        match = spec_category(
-            entry["taxonomy_slug"], entry["external_id"], entry["title"]
-        )
+def _cwe_id(entry) -> str:
+    """``CWE-319`` for a CWE entry, however the pack writes its ID."""
+    digits = entry.external_id.upper().removeprefix("CWE-").lstrip("0")
+    return f"CWE-{digits}" if digits.isdigit() else ""
+
+
+def _taxonomies(threat) -> tuple[list[dict], list[dict], list[dict]]:
+    """A threat's taxonomy entries as ``(categories, weaknesses, properties)``."""
+    categories, weaknesses, properties = [], [], []
+    for link in threat.taxonomy_links.all():
+        entry = link.taxonomy_entry
+        slug = entry.taxonomy.slug
+        match = spec_category(slug, entry.external_id, entry.title)
+        cwe_id = _cwe_id(entry) if slug == CWE_TAXONOMY else ""
         if match is not None:
-            if match not in seen:
-                seen.add(match)
-                categories.append({"taxonomy": match[0], "category": match[1]})
-            continue
-        properties.append(
-            make_property(
+            written, target = {"taxonomy": match[0], "category": match[1]}, categories
+        elif cwe_id:
+            written = {"identifiers": [{"scheme": "cwe", "value": cwe_id}]}
+            target = weaknesses
+        else:
+            written = make_property(
                 "precogly:taxonomy",
                 PropertyOwner.THREAT,
                 {
-                    "taxonomy_slug": entry["taxonomy_slug"],
-                    "external_id": entry["external_id"],
-                    "title": entry["title"],
+                    "taxonomy_slug": slug,
+                    "external_id": entry.external_id,
+                    "title": entry.title,
                 },
             )
-        )
-    return categories, properties
+            target = properties
+        if written not in target:
+            target.append(written)
+    return categories, weaknesses, properties
 
 
-def _library_entries(threat_library) -> list[dict]:
-    return [
-        {
-            "taxonomy_slug": link.taxonomy_entry.taxonomy.slug,
-            "external_id": link.taxonomy_entry.external_id,
-            "title": link.taxonomy_entry.title,
-        }
-        for link in threat_library.taxonomy_entries.all()
+def _add_missing_taxonomies(threat, categories, weaknesses, properties) -> None:
+    """What an import named and the library here does not have."""
+    missing = kept_values(threat).get("missing_taxonomies") or {}
+    named = [
+        make_property("precogly:taxonomy", PropertyOwner.THREAT, item)
+        for item in missing.get("taxonomies") or []
     ]
+    for target, extra in (
+        (categories, missing.get("categories") or []),
+        (weaknesses, missing.get("weaknesses") or []),
+        (properties, named),
+    ):
+        target.extend(copy.deepcopy(item) for item in extra if item not in target)
 
 
-def _snapshot_entries(threat) -> list[dict]:
-    entries = []
-    for item in threat.taxonomy_snapshot or []:
-        if (
-            isinstance(item, dict)
-            and item.get("taxonomy_slug")
-            and item.get("external_id")
-        ):
-            entries.append(
-                {
-                    "taxonomy_slug": item["taxonomy_slug"],
-                    "external_id": item["external_id"],
-                    "title": item.get("title") or item["external_id"],
-                }
-            )
-    return entries
+# ---------------------------------------------------------------------------
+# Attackers
+# ---------------------------------------------------------------------------
 
 
-def _instance_entries(threat) -> list[dict]:
-    return [
-        {
-            "taxonomy_slug": link.taxonomy_entry.taxonomy.slug,
-            "external_id": link.taxonomy_entry.external_id,
-            "title": link.taxonomy_entry.title,
-        }
-        for link in threat.instance_taxonomy_links.all()
-    ]
-
-
-def threat_display_name(threat) -> str:
-    if threat.threat_name:
-        return threat.threat_name
-    if threat.threat_library_id and threat.threat_library.name:
-        return threat.threat_library.name
-    return threat.display_number
-
-
-class AbstractThreatIndex:
-    """One abstract threat per library row or custom threat, built on demand."""
-
-    def __init__(self, refs: RefRegistry):
-        self.refs = refs
-        self.entries: dict[str, dict] = {}
-        self.source_sets: dict[str, list[frozenset]] = {}
-        self.source_names: dict[str, str] = {}
-        self.mitigations: dict[str, list[str]] = {}
-        self.objectives: dict[str, list[str]] = {}
-        self.abuse_cases: dict[str, list[str]] = {}
-
-    @staticmethod
-    def key_for(threat) -> str:
-        library = threat.threat_library if threat.threat_library_id else None
-        if library is not None and library.qualified_slug:
-            return f"threat-{library.qualified_slug}"
-        stored = _cyclonedx_metadata(threat).get("threat_bom_ref")
-        if isinstance(stored, str) and stored:
-            return stored
-        if library is not None:
-            return f"threat-library-{library.pk}"
-        return f"threat-custom-{threat.pk}"
-
-    def ref_for(self, threat) -> str:
-        key = self.key_for(threat)
-        entry = self.entries.get(key)
-        if entry is None:
-            entry = self._build(key, threat)
-            self.entries[key] = entry
-        sources = {
-            link.source.slug: link.source.name for link in threat.source_links.all()
-        }
-        self.source_sets.setdefault(key, []).append(frozenset(sources))
-        self.source_names.update(sources)
-        objectives = self.objectives.setdefault(key, [])
-        for link in threat.business_objective_links.all():
-            objective_ref = self.refs.ref("objective", link.business_objective)
-            if objective_ref not in objectives:
-                objectives.append(objective_ref)
-        # ``threat.mitigations`` is the union over the threat's scenarios (G2).
-        mitigations = self.mitigations.setdefault(key, [])
-        for link in threat.countermeasure_links.all():
-            control_ref = self.refs.ref("control", link.countermeasure)
-            if control_ref not in mitigations:
-                mitigations.append(control_ref)
-        return entry["bom-ref"]
-
-    def _build(self, key: str, threat) -> dict:
-        library = threat.threat_library if threat.threat_library_id else None
-        if library is not None:
-            name = library.name
-            description = library.description
-            taxonomy_entries = _library_entries(library)
-        else:
-            # A custom threat owns its definition, so the categories set on
-            # the scenario itself belong there too; ``_categories_and_properties``
-            # drops any that the snapshot already carries.
-            name = threat_display_name(threat)
-            description = threat.threat_description
-            taxonomy_entries = _snapshot_entries(threat) + _instance_entries(threat)
-        entry = {"bom-ref": self.refs.fixed(key), "name": name}
-        if description:
-            entry["description"] = description
-        categories, properties = _categories_and_properties(taxonomy_entries)
-        if categories:
-            entry["categories"] = categories
-        if properties:
-            entry["properties"] = properties
-        return entry
-
-    def finish(self) -> list[dict]:
-        """The abstract threats, with ``origin`` where every scenario agrees."""
-        result = []
-        for key, entry in self.entries.items():
-            sets = self.source_sets.get(key, [])
-            if sets and all(s == sets[0] for s in sets) and len(sets[0]) == 1:
-                slug = next(iter(sets[0]))
-                entry["origin"] = (
-                    slug
-                    if slug in THREAT_ORIGINS
-                    else custom_type(self.source_names[slug])
-                )
-            if self.mitigations.get(key):
-                entry["mitigations"] = list(self.mitigations[key])
-            if self.objectives.get(key):
-                entry["relatedBusinessObjectives"] = list(self.objectives[key])
-            if self.abuse_cases.get(key):
-                entry["abuseCases"] = list(self.abuse_cases[key])
-            result.append(entry)
-        return result
-
-    def ref_of_key(self, key: str) -> str | None:
-        """The abstract threat's ref, when this export writes it."""
-        entry = self.entries.get(key)
-        return entry["bom-ref"] if entry is not None else None
-
-    def note_abuse_case(self, key: str, abuse_case_ref: str) -> None:
-        listed = self.abuse_cases.setdefault(key, [])
-        if abuse_case_ref not in listed:
-            listed.append(abuse_case_ref)
-
-
-def _archetype(persona) -> str:
+def _archetype(persona):
+    kept = kept_values(persona).get("archetype")
+    if kept:
+        return kept
     symbolic = (persona.symbolic_name or "").lower()
     for candidate in PERSONA_ARCHETYPES:
         if candidate in symbolic:
             return candidate
     if "insider" in symbolic:
         return "insider-threat"
-    if persona.malicious_intent:
-        return ATTACKER_ARCHETYPES[0]
-    return "end-user"
+    return ATTACKER_ARCHETYPES[0] if persona.malicious_intent else "end-user"
 
 
 class ActorIndex:
-    """The ``actors[]`` entries of the first blueprint, one per actor in use."""
+    """The ``actors[]`` entries of the first blueprint, one per attacker."""
 
     def __init__(self, refs: RefRegistry):
         self.refs = refs
-        self.entries: list[dict] = []
-        self._persona_refs: dict[int, str] = {}
-        self._text_refs: dict[str, str] = {}
+        self.entries: dict[str, dict] = {}
 
     def persona_ref(self, persona) -> str:
-        ref = self._persona_refs.get(persona.pk)
-        if ref is not None:
-            return ref
-        ref = self.refs.ref("actor-persona", persona)
-        stored_party = _cyclonedx_metadata(persona).get("party_bom_ref")
-        party_ref = self.refs.fixed(
-            stored_party
-            if isinstance(stored_party, str) and stored_party
-            else f"party-persona-{persona.pk}"
-        )
-        party = {
-            "bom-ref": party_ref,
-            "roles": [{"role": "attacker"}],
-            "persona": {"archetype": _archetype(persona)},
-            "properties": self._persona_properties(persona),
-        }
-        if persona.description:
-            party["persona"]["description"] = persona.description
-        self.entries.append({"bom-ref": ref, "party": party})
-        self._persona_refs[persona.pk] = ref
-        return ref
+        ref_id = self.refs.ref(persona)
+        if ref_id not in self.entries:
+            body = {"label": persona.name, "archetype": _archetype(persona)}
+            if persona.description:
+                body["description"] = persona.description
+            self.entries[ref_id] = {
+                "refId": ref_id,
+                "party": {
+                    "refId": self.refs.part(persona, "party"),
+                    "roles": [{"role": "attacker"}],
+                    "persona": body,
+                    "properties": self._persona_properties(persona),
+                },
+            }
+        return ref_id
 
     @staticmethod
     def _persona_properties(persona) -> list[dict]:
         owner = PropertyOwner.PERSONA_PARTY
         properties = [
-            make_property("precogly:persona-name", owner, persona.name),
             make_property(
                 "precogly:persona-symbolic-name", owner, persona.symbolic_name
             ),
@@ -293,137 +158,163 @@ class ActorIndex:
                 "precogly:persona-malicious-intent", owner, persona.malicious_intent
             ),
         ]
-        for field, name in (
-            ("skill_level", "precogly:persona-skill-level"),
-            ("motivation", "precogly:persona-motivation"),
-            ("resources", "precogly:persona-resources"),
-            ("objectives", "precogly:persona-objectives"),
-        ):
+        for field in ("skill_level", "motivation", "resources", "objectives"):
             value = getattr(persona, field)
             if value:
+                name = f"precogly:persona-{field.replace('_', '-')}"
                 properties.append(make_property(name, owner, value))
         return properties
 
     def text_ref(self, text: str) -> str:
-        ref = self._text_refs.get(text)
-        if ref is not None:
-            return ref
-        slug = slugify(text)[:60] or "actor"
-        ref = self.refs.fixed(f"actor-text-{slug}")
-        party_ref = self.refs.fixed(f"party-text-{slug}")
-        self.entries.append(
-            {
-                "bom-ref": ref,
+        ref_id = content_ref("actor", text)
+        if ref_id not in self.entries:
+            ref_id = self.refs.fixed(ref_id)
+            self.entries[ref_id] = {
+                "refId": ref_id,
                 "party": {
-                    "bom-ref": party_ref,
                     "roles": [{"role": "attacker"}],
-                    "persona": {"description": text, "archetype": "attacker"},
+                    "persona": {"label": text, "archetype": "attacker"},
                 },
                 "properties": [
                     make_property("precogly:actor-text", PropertyOwner.ACTOR, text)
                 ],
             }
-        )
-        self._text_refs[text] = ref
-        return ref
+        return ref_id
+
+
+# ---------------------------------------------------------------------------
+# Damage scenarios
+# ---------------------------------------------------------------------------
+
+
+class DamageIndex:
+    def __init__(self, refs: RefRegistry):
+        self.refs = refs
+        self.entries: dict[tuple, dict] = {}
+
+    def ref_of(self, threat) -> str | None:
+        if threat.impact is None:
+            return None
+        level = IMPACT_LEVELS[threat.impact - 1]
+        data_assets = sorted(threat.data_at_stake.all(), key=lambda row: row.pk)
+        affects = [self.refs.ref(data_asset) for data_asset in data_assets]
+        key = (level, *affects)
+        entry = self.entries.get(key)
+        if entry is None:
+            entry = self._build(level, data_assets, affects, threat)
+            self.entries[key] = entry
+        return entry["refId"]
+
+    def _build(self, level, data_assets, affects, threat) -> dict:
+        kept = kept_values(threat).get("damage_scenario") or {}
+        same = impact_score(kept.get("level")) == threat.impact and set(
+            kept.get("affects") or []
+        ) == {data_asset.ref_id for data_asset in data_assets}
+        names = ", ".join(data_asset.name for data_asset in data_assets)
+        name = f"{level.capitalize()} impact" + (f" on {names}" if names else "")
+        ref_id = content_ref("damage", level, *affects)
+        if same and not self.refs.will_resolve(kept.get("ref")):
+            ref_id = kept.get("ref") or ref_id
+            name = kept.get("name") or name
+        entry = {
+            "refId": self.refs.fixed(ref_id),
+            "name": name[:255],
+            "impacts": [{"level": level}],
+        }
+        if same and kept.get("description"):
+            entry["description"] = kept["description"]
+        if affects:
+            entry["affects"] = affects
+        return entry
+
+
+# ---------------------------------------------------------------------------
+# Threats
+# ---------------------------------------------------------------------------
 
 
 def _target_refs(threat, refs: RefRegistry) -> list[str]:
-    result = []
-    for row in threat.targets.all():
-        kind = row.target_kind
-        target = row.target
-        if target is None:
-            continue
-        if kind == "component":
-            result.append(component_ref(target, refs))
-        else:
-            result.append(refs.ref(kind, target))
-    return result
+    return [refs.ref(row.target) for row in threat.targets.all() if row.target]
 
 
-def _scenario_properties(threat) -> list[dict]:
-    owner = PropertyOwner.SCENARIO
-    properties = [
-        make_property("precogly:number", owner, threat.number),
-        make_property("precogly:threat-status", owner, threat.status),
-        make_property("precogly:triage-status", owner, threat.triage_status),
-    ]
-    if threat.decision_rationale:
+def _threat_properties(threat) -> list[dict]:
+    owner = PropertyOwner.THREAT
+    properties = []
+    if threat.threat_library_id:
         properties.append(
             make_property(
-                "precogly:decision-rationale", owner, threat.decision_rationale
+                "precogly:library-threat", owner, library_entry(threat.threat_library)
             )
         )
-    if threat.impact_description and not threat.rating.impact_level:
-        # With an impact level the description rides on ``impact.description``.
-        properties.append(
-            make_property(
-                "precogly:impact-description", owner, threat.impact_description
-            )
-        )
-    if threat.auto_generated:
-        properties.append(make_property("precogly:auto-generated", owner, True))
-    # A custom threat's own categories sit on its definition, which only it
-    # uses; a library definition is shared, so they ride on the scenario.
-    instance_entries = _instance_entries(threat) if threat.threat_library_id else []
-    if instance_entries:
-        properties.append(
-            make_property("precogly:instance-categories", owner, instance_entries)
-        )
-    sources = [link.source.slug for link in threat.source_links.all()]
-    if sources:
-        properties.append(make_property("precogly:threat-sources", owner, sources))
-    split_from = _cyclonedx_metadata(threat).get("split_from")
-    if isinstance(split_from, str) and split_from:
-        properties.append(make_property("precogly:split-from", owner, split_from))
+    if threat.severity and (threat.likelihood is None or threat.impact is None):
+        properties.append(make_property("precogly:severity", owner, threat.severity))
     return properties
 
 
-def _objective_property(threat, refs):
-    objective_refs = [
-        refs.ref("objective", link.business_objective)
-        for link in threat.business_objective_links.all()
-    ]
-    if not objective_refs:
-        return None
-    return make_property(
-        "precogly:business-objectives", PropertyOwner.SCENARIO, objective_refs
-    )
-
-
-def _scenario(
-    threat,
-    refs: RefRegistry,
-    abstract: AbstractThreatIndex,
-    actors: ActorIndex,
-    system_ref: str,
+def threat_entry(
+    threat, refs: RefRegistry, objectives, *, with_abuse_cases=True
 ) -> dict:
-    entry = {
-        "bom-ref": refs.ref("scenario", threat),
-        "name": threat_display_name(threat),
-        "threats": [abstract.ref_for(threat)],
-    }
-    description = threat.threat_description or (
-        threat.threat_library.description if threat.threat_library_id else ""
-    )
-    if description:
-        entry["description"] = description
+    entry = {"refId": refs.ref(threat), "name": threat.name}
+    if threat.description:
+        entry["description"] = threat.description
+    sources = [link.source.slug for link in threat.source_links.all()]
+    properties = _threat_properties(threat)
+    if len(sources) == 1 and sources[0] in THREAT_ORIGINS:
+        entry["origin"] = sources[0]
+    elif sources:
+        properties.append(
+            make_property("precogly:threat-sources", PropertyOwner.THREAT, sources)
+        )
+    categories, weaknesses, others = _taxonomies(threat)
+    _add_missing_taxonomies(threat, categories, weaknesses, others)
+    if categories:
+        entry["categories"] = categories
+    if weaknesses:
+        entry["weaknesses"] = weaknesses
+    for key, linked in (
+        (
+            "mitigations",
+            [refs.ref(link.control) for link in threat.control_links.all()],
+        ),
+        (
+            "relatedBusinessObjectives",
+            objectives.refs_of(threat.business_objectives.all()),
+        ),
+        (
+            "relatedVulnerabilities",
+            [refs.ref(row) for row in threat.vulnerabilities.all()],
+        ),
+        (
+            "abuseCases",
+            [refs.ref(link.abuse_case) for link in threat.abuse_case_links.all()],
+        ),
+    ):
+        if key == "abuseCases" and not with_abuse_cases:
+            continue
+        if linked:
+            entry[key] = linked
+    properties.extend(others)
+    if properties:
+        entry["properties"] = properties
+    return entry
 
-    affected = [system_ref] if threat.whole_system else _target_refs(threat, refs)
-    # Refs that arrived on import and point at things we could not target
-    # (H11). They are re-emitted only while they resolve in this document;
-    # passthrough sections, where most of them live, land at step 14.
-    for extra in _cyclonedx_metadata(threat).get("extra_affected_assets") or []:
-        if (
-            isinstance(extra, str)
-            and refs.will_resolve(extra)
-            and extra not in affected
-        ):
-            affected.append(extra)
-    if affected:
-        entry["affectedAssets"] = affected
 
+def _likelihood(threat) -> dict:
+    """The imported object, with its own level and frequency, until edited."""
+    kept = kept_values(threat).get("likelihood")
+    if (
+        isinstance(kept, dict)
+        and likelihood_score(kept.get("level")) == threat.likelihood
+    ):
+        return dict(kept)
+    return {"level": LIKELIHOOD_LEVELS[threat.likelihood - 1]}
+
+
+def _scenario(threat, refs, actors, damages, item_ref: str) -> dict:
+    kept_ref = kept_values(threat).get("scenario_ref")
+    is_kept = isinstance(kept_ref, str) and kept_ref
+    ref_id = refs.fixed(kept_ref) if is_kept else refs.part(threat, "scenario")
+    entry = {"refId": ref_id, "name": threat.name, "threats": [refs.ref(threat)]}
     if threat.actor_persona_id:
         entry["actor"] = actors.persona_ref(threat.actor_persona)
     elif threat.threat_actor_text:
@@ -432,212 +323,99 @@ def _scenario(
         entry["intent"] = threat.intent
     if threat.access_level:
         entry["accessLevel"] = threat.access_level
-    rated = scenario_rating(threat.rating)
-    if threat.impact_description and "impact" in rated:
-        rated["impact"]["description"] = threat.impact_description
-    entry.update(rated)
-    entry["properties"] = _scenario_properties(threat)
-    objective_property = _objective_property(threat, refs)
-    if objective_property is not None:
-        entry["properties"].append(objective_property)
-    abuse_case_refs = [
-        refs.ref("abusecase", link.abuse_case) for link in threat.abuse_case_links.all()
+    if threat.likelihood is not None:
+        entry["likelihood"] = _likelihood(threat)
+    affects = [item_ref] if threat.whole_system else _target_refs(threat, refs)
+    for extra in kept_values(threat).get("extra_affects") or []:
+        if refs.will_resolve(extra) and extra not in affects:
+            affects.append(extra)
+    if affects:
+        entry["affects"] = affects
+    damage_ref = damages.ref_of(threat)
+    if damage_ref is not None:
+        entry["damageScenarios"] = [damage_ref]
+    owner = PropertyOwner.SCENARIO
+    entry["properties"] = [
+        make_property("precogly:number", owner, threat.number),
+        make_property("precogly:triage-status", owner, threat.triage_status),
     ]
-    if abuse_case_refs:
-        entry["properties"].append(
-            make_property(
-                "precogly:abuse-cases", PropertyOwner.SCENARIO, abuse_case_refs
-            )
-        )
+    for name, value in (
+        ("precogly:decision-rationale", threat.decision_rationale),
+        ("precogly:impact-description", threat.impact_description),
+    ):
+        if value:
+            entry["properties"].append(make_property(name, owner, value))
     return entry
 
 
-def threats_queryset(threat_model):
-    return (
-        threat_model.threats.select_related("threat_library", "actor_persona", "rating")
-        .prefetch_related(
-            "threat_library__taxonomy_entries__taxonomy_entry__taxonomy",
-            "instance_taxonomy_links__taxonomy_entry__taxonomy",
-            "source_links__source",
-            "targets__component__component_library",
-            "targets__flow",
-            "targets__zone",
-            "targets__boundary",
-            "countermeasure_links__countermeasure",
-            "business_objective_links__business_objective",
-            "abuse_case_links__abuse_case",
-        )
-        .order_by("number")
+def threats_queryset(threats):
+    return threats.select_related(
+        "threat_library__source_pack", "actor_persona"
+    ).prefetch_related(
+        "taxonomy_links__taxonomy_entry__taxonomy",
+        "source_links__source",
+        "targets__component",
+        "targets__flow",
+        "targets__zone",
+        "targets__boundary",
+        "control_links__control",
+        "data_at_stake",
+        "business_objectives__owner",
+        "vulnerabilities",
+        "abuse_case_links__abuse_case",
     )
 
 
-def reserve_threat_refs(threat_model, refs: RefRegistry) -> None:
-    refs.reserve_stored(threat_model.threats.all())
-    refs.reserve_stored(threat_model.threat_personas.all())
-    refs.reserve_stored(threat_model.abuse_cases.all())
+def export_vulnerabilities(vulnerabilities, refs: RefRegistry) -> list[dict]:
+    entries = []
+    for row in vulnerabilities:
+        entry = {"refId": refs.ref(row)}
+        if row.vulnerability_id:
+            entry["id"] = row.vulnerability_id
+        if row.description:
+            entry["description"] = row.description
+        if row.severity:
+            entry["ratings"] = [{"severity": row.severity}]
+        if row.url:
+            entry["advisories"] = [{"url": row.url}]
+        entries.append(entry)
+    return entries
 
 
-def export_threats(
-    threat_model, refs: RefRegistry, *, system_ref: str, warnings: list | None = None
-):
-    """``(threats section or None, actors for the first blueprint)``."""
-    warnings = warnings if warnings is not None else []
-    abstract = AbstractThreatIndex(refs)
+def claim_threat_refs(threat_model, refs: RefRegistry) -> None:
+    for rows in (
+        threat_model.threats,
+        threat_model.vulnerabilities,
+        threat_model.threat_personas,
+        threat_model.abuse_cases,
+        threat_model.use_cases,
+    ):
+        refs.claim(rows.all())
+
+
+def write_threats(
+    document: dict, threat_model, refs, objectives, *, item_ref: str
+) -> ActorIndex:
+    """Write the threats, scenarios, damage scenarios and vulnerabilities."""
     actors = ActorIndex(refs)
-    scenarios = [
-        _scenario(threat, refs, abstract, actors, system_ref)
-        for threat in threats_queryset(threat_model)
-    ]
-    # Personas nobody cites still travel: they are part of the model.
+    damages = DamageIndex(refs)
+    threats = list(threats_queryset(threat_model.threats).order_by("number"))
+    section = {}
+    if threats:
+        section["threats"] = [threat_entry(row, refs, objectives) for row in threats]
+        section["threatScenarios"] = [
+            _scenario(row, refs, actors, damages, item_ref) for row in threats
+        ]
+    # A persona nobody cites is part of the model too.
     for persona in threat_model.threat_personas.order_by("id"):
         actors.persona_ref(persona)
-    abuse_cases = export_abuse_cases(threat_model, refs, abstract, actors, warnings)
-    if not scenarios and not actors.entries and not abuse_cases:
-        return None, []
-    section = {}
-    threats = abstract.finish()
-    if threats:
-        section["threats"] = threats
-    if scenarios:
-        section["scenarios"] = scenarios
-    if abuse_cases:
-        section["abuseCases"] = abuse_cases
-    return (section or None), actors.entries
-
-
-def _kept(abuse_case, key: str) -> list:
-    value = _cyclonedx_metadata(abuse_case).get(key)
-    return value if isinstance(value, list) else []
-
-
-def _abuse_case(abuse_case, refs, abstract, actors, warnings) -> dict:
-    """One ``threats.abuseCases[]`` entry: only the fields the schema allows.
-
-    ``realizes`` is the abstract threat of each linked scenario, plus the
-    threats an import could not link (written as our ref for a library
-    threat, and left out with a warning when no threat of it is left).
-    Kept refs that point at things since deleted are dropped at the end of
-    the export (``drop_unresolved_refs``).
-    """
-    from .use_cases import _steps, _unique
-
-    entry = {"bom-ref": refs.ref("abusecase", abuse_case), "name": abuse_case.name}
-    if abuse_case.description:
-        entry["description"] = abuse_case.description
-    if abuse_case.abuser_id:
-        entry["abuser"] = actors.persona_ref(abuse_case.abuser)
-    else:
-        kept_abuser = _cyclonedx_metadata(abuse_case).get("abuser_ref")
-        if isinstance(kept_abuser, str) and kept_abuser:
-            entry["abuser"] = kept_abuser
-
-    flow_data = abuse_case.flow_data or {}
-    for ours, theirs in (
-        ("preconditions", "preconditions"),
-        ("detection_opportunities", "detectionOpportunities"),
-    ):
-        raw = flow_data.get(ours)
-        values = _unique(
-            [v for v in raw if isinstance(v, str) and v]
-            if isinstance(raw, list)
-            else []
-        )
-        if values:
-            entry[theirs] = values
-    main_flow = _unique(_steps(flow_data.get("main_flow")))
-    if main_flow:
-        entry["mainFlow"] = main_flow
-
-    targets = []
-    for link in abuse_case.target_links.all():
-        if link.component_id:
-            targets.append(component_ref(link.component, refs))
-        else:
-            targets.append(refs.ref("flow", link.flow))
-    targets.extend(
-        ref for ref in _kept(abuse_case, "extra_targets") if isinstance(ref, str)
+    if section:
+        document["threats"] = section
+    if damages.entries:
+        document["risks"] = {"damageScenarios": list(damages.entries.values())}
+    vulnerabilities = export_vulnerabilities(
+        threat_model.vulnerabilities.filter(threats__isnull=False).distinct(), refs
     )
-    targets = _unique(targets)
-    if targets:
-        entry["targets"] = targets
-
-    realizes = []
-    for link in abuse_case.threat_links.all():
-        key = abstract.key_for(link.threat)
-        threat_ref = abstract.ref_of_key(key)
-        if threat_ref is not None:
-            realizes.append(threat_ref)
-            abstract.note_abuse_case(key, entry["bom-ref"])
-    for kept in _kept(abuse_case, "unlinked_realizes"):
-        if not isinstance(kept, dict):
-            continue
-        library_id = kept.get("library_threat")
-        if library_id is not None:
-            library = ThreatLibrary.objects.filter(pk=library_id).first()
-            key = None
-            if library is not None:
-                key = (
-                    f"threat-{library.qualified_slug}"
-                    if library.qualified_slug
-                    else f"threat-library-{library.pk}"
-                )
-            threat_ref = abstract.ref_of_key(key) if key else None
-            if threat_ref is None:
-                warnings.append(
-                    f"Abuse case '{abuse_case.name}': left out realizes "
-                    f"'{kept.get('name') or library_id}'; no threat of it is left "
-                    "in the model."
-                )
-                continue
-            realizes.append(threat_ref)
-            abstract.note_abuse_case(key, entry["bom-ref"])
-        elif isinstance(kept.get("ref"), str):
-            realizes.append(kept["ref"])
-    realizes = _unique(realizes)
-    if realizes:
-        entry["realizes"] = realizes
-
-    mitigations = []
-    control_ids = [
-        kept["control"]
-        for kept in _kept(abuse_case, "mitigations")
-        if isinstance(kept, dict) and isinstance(kept.get("control"), int)
-    ]
-    controls = {
-        control.pk: control
-        for control in InstanceCountermeasure.objects.filter(
-            pk__in=control_ids, threat_model_id=abuse_case.threat_model_id
-        )
-    }
-    for kept in _kept(abuse_case, "mitigations"):
-        if not isinstance(kept, dict):
-            continue
-        if kept.get("control") in controls:
-            mitigations.append(refs.ref("control", controls[kept["control"]]))
-        elif isinstance(kept.get("control"), int):
-            warnings.append(
-                f"Abuse case '{abuse_case.name}': a control it named was deleted; "
-                "removed from mitigations."
-            )
-        elif isinstance(kept.get("ref"), str):
-            mitigations.append(kept["ref"])
-    mitigations = _unique(mitigations)
-    if mitigations:
-        entry["mitigations"] = mitigations
-    return entry
-
-
-def export_abuse_cases(threat_model, refs, abstract, actors, warnings) -> list[dict]:
-    abuse_cases = (
-        threat_model.abuse_cases.order_by("display_order", "id")
-        .select_related("abuser")
-        .prefetch_related(
-            "target_links__component",
-            "target_links__flow",
-            "threat_links__threat__threat_library",
-        )
-    )
-    return [
-        _abuse_case(abuse_case, refs, abstract, actors, warnings)
-        for abuse_case in abuse_cases
-    ]
+    if vulnerabilities:
+        document["vulnerabilities"] = vulnerabilities
+    return actors

@@ -1,73 +1,31 @@
 # Systems and Related Threat Models
 
-A threat model is about one system. It can also draw other systems on its diagrams and link to other threat models. Three things are involved: the **primary system**, **system assets** in the blueprints, and **related models**. All three are managed from the Overview tab.
+## One model, one portfolio item
 
-![Relationship cards on the Overview tab showing Systems, Connected Threat Models, and Team Members](../assets/images/connected-overview-cards.png)
+Every threat model sits on one [portfolio item](org-hierarchy.md), for example the "Checkout" system. That item answers "what am I analyzing?".
 
-## Primary system
+An item can have several threat models. One can be marked as the **Main** model. Use **make main** on the item's **Threat Models** tab.
 
-The primary system answers the question: **"What am I analyzing?"**
+## Boxes for other systems on a diagram
 
-It is one system from your organization's inventory, chosen in the model's details. The list ends with **Create new system**, which takes a name, owner, criticality, and lifecycle state without leaving the page. A model with no primary system is fine: it still works and still exports, and the export is then named after the model.
+A **System Scope** box on a DFD stands for a system or subsystem. Components drawn inside it belong to it. A box drawn inside another box is a subsystem.
 
-The primary system becomes the subject of the exported document (`metadata.component`), with its criticality and lifecycle state. On import, Precogly links a system of the same name when one exists in the organization, and creates one only when the file says the exporting model had a primary system.
-
-## System assets
-
-A **System Scope** node on a DFD stands for a system or subsystem the diagram touches. Saving the diagram turns it into a component of kind `system` (or `subsystem` when drawn inside another scope box) in the blueprint. Components drawn inside the box belong to it.
-
-![A System Scope node on the DFD canvas](../assets/images/connected-dfd-system-scope.png)
-
-The scope node's panel has an optional **Linked inventory system**. Pick one to say "this box stands for that system in the inventory". Drawing or deleting a scope box never creates or deletes inventory rows; it only links to one. The threat model's **Overview** tab lists the system assets of all blueprints under the primary system.
-
-The per-component "System" select is gone. A component's system is the scope box that encloses it.
+In the box's panel you can choose a **Linked portfolio item**. This says "this box is that item in our portfolio". Drawing or deleting a box never creates or deletes portfolio items.
 
 ## Related models
 
-A related model answers the question: **"What else is related?"**
+Use related models to point at other threat models.
 
-1. Open a threat model and navigate to the **Overview** tab.
-2. On the **Threat Models** relationship card, click **Manage**.
-3. Choose a relationship type, pick a model from your organization, and click **Add**.
+1. Open the threat model and click **Details**.
+2. Under **Related models**, add a relationship.
+3. Choose a type and a model.
 
-![Manage related threat models modal](../assets/images/connected-manage-models.png)
+| Type | Meaning |
+| --- | --- |
+| **depends on** | This system relies on the other |
+| **is related to** | A cross-reference (default) |
+| **is superseded by** | The other model replaces this one. Loops are not allowed |
 
-### Relationship types
+A model cannot link to itself. Related models do not change threats or counts. They are exported as BOM-Links, and an import links them again when the other model is already here.
 
-Each link has a type, worded from this model's side:
-
-| Type | Meaning | Rules |
-| ---- | ------- | ----- |
-| **depends on** | This system relies on the other | May form a loop; two systems can depend on each other |
-| **is a subsystem of** | This system is part of the other | Must not form a loop |
-| **is related to** | An informational cross-reference (the default) | Stored once per pair; adding it from the other side returns the existing link |
-| **is superseded by** | The other model replaces this one | Must not form a loop |
-
-A model cannot be linked to itself. The threat model's **Overview** tab lists links in both directions, so a model that is the target of "is a subsystem of" shows the other model as containing it.
-
-Related models have no effect on threats or counts. They are exported as system assets carrying a BOM-Link to the other model's serial number and version; "depends on" and "is a subsystem of" are also written as blueprint relationships. On import, a BOM-Link is resolved to a model in your organization when one carries that serial number, and the import warns when it cannot be resolved or when two models carry it.
-
-### When to use
-
-- A threat model covers a subsystem of a larger model
-- Two models share boundaries or flows
-- A newer model supersedes an older one
-- A third-party provider has its own model that your system depends on
-
-## The Systems page
-
-**Settings > Systems** lists the organization's inventory with each system's owner, criticality, which models use it as their primary system, and how many system assets link to it. Create, edit, and delete systems here.
-
-A system that is some model's primary system cannot be deleted on its own; the page names the models, and you give each one another primary system first. Deleting a system that is only linked from system assets unlinks those assets and deletes nothing inside the models.
-
-The inventory view of which systems have a threat model is: systems that are some model's primary system, plus systems linked from a system asset.
-
-## Comparison
-
-| Aspect | Primary system | System assets | Related models |
-|--------|----------------|---------------|----------------|
-| Purpose | Define what the model is about | Show other systems on the diagram | Cross-reference related work |
-| Links to | One inventory system | An inventory system, optionally | Other threat models |
-| Effect on threats | None | Components inside the box belong to it | None |
-| Direction | Not applicable | Not applicable | Directed, with a type |
-| Self-reference | Not applicable | Not applicable | Prevented |
+Parts and wholes are shown by the portfolio tree, not by related models.

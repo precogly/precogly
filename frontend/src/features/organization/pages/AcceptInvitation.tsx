@@ -1,157 +1,121 @@
-/**
- * Page for accepting team invitations.
- * Handles both logged-in and logged-out users.
- */
+/** The page behind an invitation link, signed in or not. */
 
-import { useParams, useNavigate, Link } from 'react-router-dom'
-import { useInvitationDetails, useAcceptInvitation } from '@/features/organization/api/organizations'
-import { useAuth } from '@/contexts/AuthContext'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import type { ReactNode } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Loader2, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { AlertCircle, Users, Building2, CheckCircle2, Loader2 } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useAuth } from '@/contexts/AuthContext'
+import {
+  useAcceptInvitation,
+  useInvitationDetails,
+} from '@/features/organization/api/organizations'
+import { FormError } from '@/features/organization/components/FormError'
+import type { InvitationDetails } from '@/features/organization/types/organization'
+import { errorMessage } from '@/lib/error-message'
 
 export function AcceptInvitation() {
-  const { token } = useParams<{ token: string }>()
+  const { token = '' } = useParams<{ token: string }>()
+  const { isLoading: isCheckingSignIn } = useAuth()
+  const { data, error, isLoading } = useInvitationDetails(token)
+
+  if (isLoading || isCheckingSignIn) {
+    return (
+      <Frame>
+        <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+      </Frame>
+    )
+  }
+
+  // Only without details: accepting makes a refetch fail, the link being used up.
+  if (!data) {
+    return (
+      <Frame>
+        <p role="alert" className="text-sm text-destructive text-center">
+          {errorMessage(error, 'Could not open this invitation.')}
+        </p>
+        <p className="text-center">
+          <Link to="/login" className="text-sm text-primary hover:underline">
+            Go to sign in
+          </Link>
+        </p>
+      </Frame>
+    )
+  }
+
+  return (
+    <Frame>
+      <p className="text-center text-sm text-muted-foreground">
+        You're invited to <strong className="text-foreground">{data.orgUnitName}</strong> at{' '}
+        <strong className="text-foreground">{data.organizationName}</strong>, as{' '}
+        <strong className="text-foreground">{data.email}</strong>.
+      </p>
+      <InvitationActions token={token} details={data} />
+    </Frame>
+  )
+}
+
+function InvitationActions({ token, details }: { token: string; details: InvitationDetails }) {
+  const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const { data, isLoading, error } = useInvitationDetails(token ?? '')
-  const acceptMutation = useAcceptInvitation()
+  const acceptInvitation = useAcceptInvitation()
 
-  const handleAccept = () => {
-    if (!token) return
-    acceptMutation.mutate(token, {
-      onSuccess: () => {
-        // Redirect to dashboard after accepting
-        setTimeout(() => navigate('/'), 1500)
-      },
+  if (!user) {
+    const query = new URLSearchParams({
+      redirect: `/invite/${encodeURIComponent(token)}`,
+      email: details.email,
     })
-  }
-
-  if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-        <div className="text-center">
-          <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto" />
-          <p className="mt-4 text-muted-foreground">Loading invitation...</p>
-        </div>
-      </div>
+      <Button asChild className="w-full">
+        {details.hasAccount ? (
+          <Link to={`/login?${query}`}>Sign in</Link>
+        ) : (
+          <Link to={`/signup?${query}`}>Create account</Link>
+        )}
+      </Button>
     )
   }
 
-  if (error || !data) {
+  if (user.email.toLowerCase() !== details.email.toLowerCase()) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-        <Card className="max-w-md w-full mx-4">
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
-              <h2 className="mt-4 text-xl font-semibold">Invalid Invitation</h2>
-              <p className="mt-2 text-muted-foreground">
-                This invitation link has expired, been revoked, or doesn't exist.
-              </p>
-              <Link
-                to="/login"
-                className="mt-4 inline-block text-primary hover:underline"
-              >
-                Sign in to Precogly
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
-
-  const { invitation } = data
-
-  // Successfully accepted
-  if (acceptMutation.isSuccess) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-        <Card className="max-w-md w-full mx-4">
-          <CardContent className="pt-6">
-            <div className="text-center">
-              <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto dark:text-green-400" />
-              <h2 className="mt-4 text-xl font-semibold">Welcome to the team!</h2>
-              <p className="mt-2 text-muted-foreground">
-                You've joined {invitation.teamName}. Redirecting to dashboard...
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="space-y-3 text-center">
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          You are signed in as {user.email}. Sign out, then use {details.email}.
+        </p>
+        <Button variant="outline" className="w-full" onClick={logout}>
+          Sign out
+        </Button>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-      <Card className="max-w-md w-full mx-4">
-        <CardHeader>
-          <CardTitle className="text-center">Team Invitation</CardTitle>
+    <div className="space-y-3">
+      <FormError error={acceptInvitation.error} />
+      <Button
+        className="w-full"
+        disabled={acceptInvitation.isPending}
+        onClick={() => acceptInvitation.mutate(token, { onSuccess: () => navigate('/') })}
+      >
+        {acceptInvitation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        Accept
+      </Button>
+    </div>
+  )
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="flex items-center justify-center gap-2 text-primary mb-4">
+            <Shield className="h-8 w-8" />
+            <span className="text-2xl font-bold">Precogly</span>
+          </div>
+          <CardTitle>Invitation</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Invitation details */}
-          <div className="text-center space-y-4">
-            <p className="text-muted-foreground">
-              You've been invited to join
-            </p>
-            <div className="space-y-2">
-              <div className="flex items-center justify-center gap-2">
-                <Users className="h-5 w-5 text-muted-foreground" />
-                <span className="text-lg font-semibold">{invitation.teamName}</span>
-              </div>
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Building2 className="h-4 w-4" />
-                <span>{invitation.organizationName}</span>
-              </div>
-            </div>
-            <Badge variant="secondary">Role: {invitation.role}</Badge>
-          </div>
-
-          {/* Invitation sent to */}
-          <div className="text-center p-3 bg-muted/50 rounded-lg">
-            <p className="text-xs text-muted-foreground">Invitation sent to</p>
-            <p className="font-medium">{invitation.email}</p>
-          </div>
-
-          {/* Action based on auth state */}
-          {user ? (
-            <div className="space-y-3">
-              <p className="text-sm text-center text-muted-foreground">
-                Signed in as <strong>{user.email}</strong>
-              </p>
-              {user.email.toLowerCase() !== invitation.email.toLowerCase() && (
-                <p className="text-sm text-amber-600 text-center dark:text-amber-400">
-                  Note: You're signed in with a different email than the invitation was sent to.
-                </p>
-              )}
-              <Button
-                onClick={handleAccept}
-                disabled={acceptMutation.isPending}
-                className="w-full"
-              >
-                {acceptMutation.isPending ? 'Joining...' : 'Accept Invitation'}
-              </Button>
-              {acceptMutation.isError && (
-                <p className="text-sm text-destructive text-center">
-                  {(acceptMutation.error as Error)?.message || 'Failed to accept invitation'}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-center text-muted-foreground">
-                Create an account with <strong>{invitation.email}</strong> to join this team.
-              </p>
-              <Button asChild className="w-full">
-                <Link to={`/signup?redirect=/invite/${token}&email=${encodeURIComponent(invitation.email)}`}>
-                  Create Account
-                </Link>
-              </Button>
-            </div>
-          )}
-        </CardContent>
+        <CardContent className="space-y-4">{children}</CardContent>
       </Card>
     </div>
   )

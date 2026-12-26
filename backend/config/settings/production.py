@@ -2,7 +2,7 @@
 Production settings for Precogly backend.
 """
 
-from .base import *  # noqa: F401, F403
+from .base import *  # noqa: F403
 
 DEBUG = False
 
@@ -28,9 +28,6 @@ CORS_ALLOW_ALL_ORIGINS = False
 AI_PROVIDER_URL_POLICY = env.str(  # noqa: F405
     "AI_PROVIDER_URL_POLICY", default="deny-private"
 )
-
-# Email backend for production
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
 
 # Logging
 LOGGING = {

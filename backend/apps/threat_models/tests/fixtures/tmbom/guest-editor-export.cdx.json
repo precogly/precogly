@@ -9,25 +9,29 @@
         {
           "type": "application",
           "name": "Precogly Guest Editor",
-          "version": "2.0.0"
-        }
-      ]
-    },
-    "component": {
-      "type": "application",
-      "bom-ref": "system-model-1",
-      "name": "Web shop",
-      "properties": [
-        {
-          "name": "precogly:criticality",
-          "value": "high"
+          "version": "3.0.0"
         }
       ]
     }
   },
+  "definitions": {
+    "components": [
+      {
+        "type": "application",
+        "refId": "system-model-1",
+        "name": "Web shop",
+        "properties": [
+          {
+            "name": "precogly:criticality",
+            "value": "high"
+          }
+        ]
+      }
+    ]
+  },
   "blueprints": [
     {
-      "bom-ref": "blueprint-1",
+      "refId": "blueprint-1",
       "name": "Web shop",
       "modelTypes": [
         "data-flow"
@@ -41,7 +45,7 @@
       },
       "assets": [
         {
-          "bom-ref": "asset-process-web",
+          "refId": "asset-process-web",
           "name": "Web Server",
           "type": "service",
           "description": "Serves the shop",
@@ -54,7 +58,7 @@
           ]
         },
         {
-          "bom-ref": "asset-actor-customer",
+          "refId": "asset-actor-customer",
           "name": "Customer",
           "type": "actor",
           "zone": "zone-zone-internet",
@@ -70,7 +74,7 @@
           ]
         },
         {
-          "bom-ref": "asset-actor-psp",
+          "refId": "asset-actor-psp",
           "name": "Payment provider",
           "type": "actor",
           "properties": [
@@ -87,7 +91,7 @@
       ],
       "dataStores": [
         {
-          "bom-ref": "datastore-datastore-db",
+          "refId": "datastore-datastore-db",
           "name": "Database",
           "type": "relational",
           "zone": "zone-zone-core",
@@ -105,12 +109,12 @@
       ],
       "dataSets": [
         {
-          "bom-ref": "dataset-da-cards",
+          "refId": "dataset-da-cards",
           "name": "Customer records",
           "description": "Names, addresses and order history",
           "dataProfiles": [
             {
-              "bom-ref": "dataset-da-cards-profile",
+              "refId": "dataset-da-cards-profile",
               "name": "Customer records profile",
               "classification": "confidential",
               "regulations": [
@@ -136,7 +140,7 @@
       ],
       "zones": [
         {
-          "bom-ref": "zone-zone-internet",
+          "refId": "zone-zone-internet",
           "name": "Internet",
           "type": "trust",
           "properties": [
@@ -147,7 +151,7 @@
           ]
         },
         {
-          "bom-ref": "zone-zone-core",
+          "refId": "zone-zone-core",
           "name": "Core network",
           "type": "network",
           "properties": [
@@ -160,7 +164,7 @@
       ],
       "boundaries": [
         {
-          "bom-ref": "boundary-boundary-edge",
+          "refId": "boundary-boundary-edge",
           "zones": [
             "zone-zone-internet",
             "zone-zone-core"
@@ -187,7 +191,7 @@
       ],
       "flows": [
         {
-          "bom-ref": "flow-flow-browse",
+          "refId": "flow-flow-browse",
           "name": "Browse",
           "type": "data",
           "source": "asset-actor-customer",
@@ -215,7 +219,7 @@
           ]
         },
         {
-          "bom-ref": "flow-flow-query",
+          "refId": "flow-flow-query",
           "name": "Query",
           "type": "data",
           "source": "asset-process-web",
@@ -229,7 +233,7 @@
           ]
         },
         {
-          "bom-ref": "flow-flow-charge",
+          "refId": "flow-flow-charge",
           "name": "Charge",
           "type": "message",
           "source": "asset-process-web",
@@ -242,7 +246,7 @@
       ],
       "visualizations": [
         {
-          "bom-ref": "visualization-1",
+          "refId": "visualization-1",
           "name": "Web shop",
           "type": {
             "type": "data-flow"
@@ -250,7 +254,7 @@
           "attachment": {
             "mediaType": "application/vnd.precogly.dfd+json",
             "encoding": "base64",
-            "content": "eyJub3RhdGlvbl9zdHlsZSI6InlvdXJkb24iLCJub2RlcyI6W3siaWQiOiJ6b25lLWludGVybmV0IiwidHlwZSI6InRydXN0Wm9uZSIsInBvc2l0aW9uIjp7IngiOjQwLCJ5Ijo0MH0sImRhdGEiOnsibGFiZWwiOiJJbnRlcm5ldCIsInpvbmVfdHlwZSI6InRydXN0IiwidHJ1c3RfbGV2ZWwiOjEwLCJ6b25lX2NvbG9yIjoiI2VmNDQ0NCIsImJvbV9yZWYiOiJ6b25lLXpvbmUtaW50ZXJuZXQifSwic3R5bGUiOnsid2lkdGgiOjQyMCwiaGVpZ2h0IjozMDB9fSx7ImlkIjoiem9uZS1jb3JlIiwidHlwZSI6InRydXN0Wm9uZSIsInBvc2l0aW9uIjp7IngiOjUyMCwieSI6NDB9LCJkYXRhIjp7ImxhYmVsIjoiQ29yZSBuZXR3b3JrIiwiem9uZV90eXBlIjoibmV0d29yayIsInRydXN0X2xldmVsIjo4MCwiem9uZV9jb2xvciI6IiMyMmM1NWUiLCJib21fcmVmIjoiem9uZS16b25lLWNvcmUifSwic3R5bGUiOnsid2lkdGgiOjQyMCwiaGVpZ2h0IjozMDB9fSx7ImlkIjoicHJvY2Vzcy13ZWIiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjQwLCJ5Ijo2MH0sInBhcmVudF9pZCI6InpvbmUtY29yZSIsImRhdGEiOnsibGFiZWwiOiJXZWIgU2VydmVyIiwiZGVzY3JpcHRpb24iOiJTZXJ2ZXMgdGhlIHNob3AiLCJ0ZWNobm9sb2d5IjoibmdpbngiLCJraW5kIjoic2VydmljZSIsImJvbV9yZWYiOiJhc3NldC1wcm9jZXNzLXdlYiJ9fSx7ImlkIjoiZGF0YXN0b3JlLWRiIiwidHlwZSI6ImRhdGFzdG9yZSIsInBvc2l0aW9uIjp7IngiOjI0MCwieSI6NjB9LCJwYXJlbnRfaWQiOiJ6b25lLWNvcmUiLCJkYXRhIjp7ImxhYmVsIjoiRGF0YWJhc2UiLCJkYXRhX3N0b3JlX3R5cGUiOiJzcWwiLCJkYXRhX3NlbnNpdGl2aXR5IjoiY29uZmlkZW50aWFsIiwiYm9tX3JlZiI6ImRhdGFzdG9yZS1kYXRhc3RvcmUtZGIifX0seyJpZCI6ImFjdG9yLWN1c3RvbWVyIiwidHlwZSI6Imh1bWFuQWN0b3IiLCJwb3NpdGlvbiI6eyJ4Ijo0MCwieSI6ODB9LCJwYXJlbnRfaWQiOiJ6b25lLWludGVybmV0IiwiZGF0YSI6eyJsYWJlbCI6IkN1c3RvbWVyIiwiYWN0b3JfdHlwZSI6ImN1c3RvbWVyIiwiYm9tX3JlZiI6ImFzc2V0LWFjdG9yLWN1c3RvbWVyIn19LHsiaWQiOiJhY3Rvci1wc3AiLCJ0eXBlIjoic3lzdGVtQWN0b3IiLCJwb3NpdGlvbiI6eyJ4Ijo0MCwieSI6NDAwfSwiZGF0YSI6eyJsYWJlbCI6IlBheW1lbnQgcHJvdmlkZXIiLCJzeXN0ZW1fdHlwZSI6ImFwaSIsImJvbV9yZWYiOiJhc3NldC1hY3Rvci1wc3AifX1dLCJlZGdlcyI6W3siaWQiOiJmbG93LWJyb3dzZSIsInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6ImFjdG9yLWN1c3RvbWVyIiwidGFyZ2V0IjoicHJvY2Vzcy13ZWIiLCJhbmltYXRlZCI6dHJ1ZSwiZGF0YSI6eyJsYWJlbCI6IkJyb3dzZSIsImZsb3dfdHlwZSI6ImRhdGEiLCJwcm90b2NvbCI6IkhUVFBTIiwicG9ydCI6NDQzLCJlbmNyeXB0ZWQiOnRydWUsImF1dGhlbnRpY2F0aW9uIjpbInNlc3Npb24tY29va2llIl0sImRhdGFfY2xhc3NpZmljYXRpb24iOlsicGlpIl0sImhhc19zZW5zaXRpdmVfZGF0YSI6dHJ1ZSwiYm9tX3JlZiI6ImZsb3ctZmxvdy1icm93c2UifX0seyJpZCI6ImZsb3ctcXVlcnkiLCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLXdlYiIsInRhcmdldCI6ImRhdGFzdG9yZS1kYiIsImFuaW1hdGVkIjp0cnVlLCJkYXRhIjp7ImxhYmVsIjoiUXVlcnkiLCJmbG93X3R5cGUiOiJkYXRhIiwicHJvdG9jb2wiOiJTUUwiLCJlbmNyeXB0ZWQiOmZhbHNlLCJhdXRoZW50aWNhdGlvbiI6WyJiYXNpYyJdLCJib21fcmVmIjoiZmxvdy1mbG93LXF1ZXJ5In19LHsiaWQiOiJmbG93LWNoYXJnZSIsInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6InByb2Nlc3Mtd2ViIiwidGFyZ2V0IjoiYWN0b3ItcHNwIiwiYW5pbWF0ZWQiOnRydWUsImRhdGEiOnsibGFiZWwiOiJDaGFyZ2UiLCJmbG93X3R5cGUiOiJtZXNzYWdlIiwiZW5jcnlwdGVkIjp0cnVlLCJhdXRoZW50aWNhdGlvbiI6WyJhcGkta2V5Il0sImJvbV9yZWYiOiJmbG93LWZsb3ctY2hhcmdlIn19LHsiaWQiOiJib3VuZGFyeS1lZGdlIiwidHlwZSI6InRydXN0Qm91bmRhcnkiLCJzb3VyY2UiOiJ6b25lLWludGVybmV0IiwidGFyZ2V0Ijoiem9uZS1jb3JlIiwiZGF0YSI6eyJsYWJlbCI6IkludGVybmV0IGVkZ2UiLCJib3VuZGFyeV90eXBlIjoidHJ1c3QiLCJhdXRoZW50aWNhdGlvbl9tZXRob2RzIjpbInNlc3Npb24tY29va2llIl0sImFjY2Vzc19jb250cm9sX21ldGhvZHMiOlsicmJhYyJdLCJkYXRhX3ZhbGlkYXRpb24iOnRydWUsImxvZ2dpbmciOnRydWUsInJhdGVfbGltaXQiOiIxMDAgcmVxdWVzdHMgcGVyIHNlY29uZCIsImFjY2Vzc190b2tlbl9leHBpcmVzIjp0cnVlLCJhY2Nlc3NfdG9rZW5fdHRsIjo5MDAsImNhbl91c2VyX2xvZ291dCI6dHJ1ZSwiYm9tX3JlZiI6ImJvdW5kYXJ5LWJvdW5kYXJ5LWVkZ2UifX1dfQ=="
+            "content": "eyJub3RhdGlvbl9zdHlsZSI6InlvdXJkb24iLCJub2RlcyI6W3siaWQiOiJ6b25lLWludGVybmV0IiwidHlwZSI6InRydXN0Wm9uZSIsInBvc2l0aW9uIjp7IngiOjQwLCJ5Ijo0MH0sImRhdGEiOnsibGFiZWwiOiJJbnRlcm5ldCIsInpvbmVfdHlwZSI6InRydXN0IiwidHJ1c3RfbGV2ZWwiOjEwLCJ6b25lX2NvbG9yIjoiI2VmNDQ0NCIsInJlZl9pZCI6InpvbmUtem9uZS1pbnRlcm5ldCJ9LCJzdHlsZSI6eyJ3aWR0aCI6NDIwLCJoZWlnaHQiOjMwMH19LHsiaWQiOiJ6b25lLWNvcmUiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6NTIwLCJ5Ijo0MH0sImRhdGEiOnsibGFiZWwiOiJDb3JlIG5ldHdvcmsiLCJ6b25lX3R5cGUiOiJuZXR3b3JrIiwidHJ1c3RfbGV2ZWwiOjgwLCJ6b25lX2NvbG9yIjoiIzIyYzU1ZSIsInJlZl9pZCI6InpvbmUtem9uZS1jb3JlIn0sInN0eWxlIjp7IndpZHRoIjo0MjAsImhlaWdodCI6MzAwfX0seyJpZCI6InByb2Nlc3Mtd2ViIiwidHlwZSI6InByb2Nlc3MiLCJwb3NpdGlvbiI6eyJ4Ijo0MCwieSI6NjB9LCJwYXJlbnRfaWQiOiJ6b25lLWNvcmUiLCJkYXRhIjp7ImxhYmVsIjoiV2ViIFNlcnZlciIsImRlc2NyaXB0aW9uIjoiU2VydmVzIHRoZSBzaG9wIiwidGVjaG5vbG9neSI6Im5naW54Iiwia2luZCI6InNlcnZpY2UiLCJyZWZfaWQiOiJhc3NldC1wcm9jZXNzLXdlYiJ9fSx7ImlkIjoiZGF0YXN0b3JlLWRiIiwidHlwZSI6ImRhdGFzdG9yZSIsInBvc2l0aW9uIjp7IngiOjI0MCwieSI6NjB9LCJwYXJlbnRfaWQiOiJ6b25lLWNvcmUiLCJkYXRhIjp7ImxhYmVsIjoiRGF0YWJhc2UiLCJkYXRhX3N0b3JlX3R5cGUiOiJzcWwiLCJkYXRhX3NlbnNpdGl2aXR5IjoiY29uZmlkZW50aWFsIiwicmVmX2lkIjoiZGF0YXN0b3JlLWRhdGFzdG9yZS1kYiJ9fSx7ImlkIjoiYWN0b3ItY3VzdG9tZXIiLCJ0eXBlIjoiaHVtYW5BY3RvciIsInBvc2l0aW9uIjp7IngiOjQwLCJ5Ijo4MH0sInBhcmVudF9pZCI6InpvbmUtaW50ZXJuZXQiLCJkYXRhIjp7ImxhYmVsIjoiQ3VzdG9tZXIiLCJhY3Rvcl90eXBlIjoiY3VzdG9tZXIiLCJyZWZfaWQiOiJhc3NldC1hY3Rvci1jdXN0b21lciJ9fSx7ImlkIjoiYWN0b3ItcHNwIiwidHlwZSI6InN5c3RlbUFjdG9yIiwicG9zaXRpb24iOnsieCI6NDAsInkiOjQwMH0sImRhdGEiOnsibGFiZWwiOiJQYXltZW50IHByb3ZpZGVyIiwic3lzdGVtX3R5cGUiOiJhcGkiLCJyZWZfaWQiOiJhc3NldC1hY3Rvci1wc3AifX1dLCJlZGdlcyI6W3siaWQiOiJmbG93LWJyb3dzZSIsInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6ImFjdG9yLWN1c3RvbWVyIiwidGFyZ2V0IjoicHJvY2Vzcy13ZWIiLCJhbmltYXRlZCI6dHJ1ZSwiZGF0YSI6eyJsYWJlbCI6IkJyb3dzZSIsImZsb3dfdHlwZSI6ImRhdGEiLCJwcm90b2NvbCI6IkhUVFBTIiwicG9ydCI6NDQzLCJlbmNyeXB0ZWQiOnRydWUsImF1dGhlbnRpY2F0aW9uIjpbInNlc3Npb24tY29va2llIl0sImRhdGFfY2xhc3NpZmljYXRpb24iOlsicGlpIl0sImhhc19zZW5zaXRpdmVfZGF0YSI6dHJ1ZSwicmVmX2lkIjoiZmxvdy1mbG93LWJyb3dzZSJ9fSx7ImlkIjoiZmxvdy1xdWVyeSIsInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6InByb2Nlc3Mtd2ViIiwidGFyZ2V0IjoiZGF0YXN0b3JlLWRiIiwiYW5pbWF0ZWQiOnRydWUsImRhdGEiOnsibGFiZWwiOiJRdWVyeSIsImZsb3dfdHlwZSI6ImRhdGEiLCJwcm90b2NvbCI6IlNRTCIsImVuY3J5cHRlZCI6ZmFsc2UsImF1dGhlbnRpY2F0aW9uIjpbImJhc2ljIl0sInJlZl9pZCI6ImZsb3ctZmxvdy1xdWVyeSJ9fSx7ImlkIjoiZmxvdy1jaGFyZ2UiLCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLXdlYiIsInRhcmdldCI6ImFjdG9yLXBzcCIsImFuaW1hdGVkIjp0cnVlLCJkYXRhIjp7ImxhYmVsIjoiQ2hhcmdlIiwiZmxvd190eXBlIjoibWVzc2FnZSIsImVuY3J5cHRlZCI6dHJ1ZSwiYXV0aGVudGljYXRpb24iOlsiYXBpLWtleSJdLCJyZWZfaWQiOiJmbG93LWZsb3ctY2hhcmdlIn19LHsiaWQiOiJib3VuZGFyeS1lZGdlIiwidHlwZSI6InRydXN0Qm91bmRhcnkiLCJzb3VyY2UiOiJ6b25lLWludGVybmV0IiwidGFyZ2V0Ijoiem9uZS1jb3JlIiwiZGF0YSI6eyJsYWJlbCI6IkludGVybmV0IGVkZ2UiLCJib3VuZGFyeV90eXBlIjoidHJ1c3QiLCJhdXRoZW50aWNhdGlvbl9tZXRob2RzIjpbInNlc3Npb24tY29va2llIl0sImFjY2Vzc19jb250cm9sX21ldGhvZHMiOlsicmJhYyJdLCJkYXRhX3ZhbGlkYXRpb24iOnRydWUsImxvZ2dpbmciOnRydWUsInJhdGVfbGltaXQiOiIxMDAgcmVxdWVzdHMgcGVyIHNlY29uZCIsImFjY2Vzc190b2tlbl9leHBpcmVzIjp0cnVlLCJhY2Nlc3NfdG9rZW5fdHRsIjo5MDAsImNhbl91c2VyX2xvZ291dCI6dHJ1ZSwicmVmX2lkIjoiYm91bmRhcnktYm91bmRhcnktZWRnZSJ9fV19"
           },
           "properties": [
             {
@@ -266,7 +270,7 @@
       ],
       "assumptions": [
         {
-          "bom-ref": "assumption-assumption-tls",
+          "refId": "assumption-assumption-tls",
           "description": "TLS is terminated at the edge and re-encrypted inside",
           "validity": "verified",
           "topic": "security"
@@ -277,7 +281,7 @@
   "threats": {
     "threats": [
       {
-        "bom-ref": "threat-custom-threat-sqli",
+        "refId": "threat-sqli",
         "name": "SQL Injection",
         "description": "Attacker injects SQL through the search form",
         "categories": [
@@ -289,10 +293,16 @@
         "mitigations": [
           "control-cm-validation",
           "control-cm-tokens"
+        ],
+        "properties": [
+          {
+            "name": "precogly:severity",
+            "value": "high"
+          }
         ]
       },
       {
-        "bom-ref": "threat-custom-threat-session",
+        "refId": "threat-session",
         "name": "Session hijacking",
         "description": "Stolen session cookie reused from another network",
         "categories": [
@@ -303,49 +313,56 @@
         ],
         "mitigations": [
           "control-cm-tokens"
+        ],
+        "properties": [
+          {
+            "name": "precogly:severity",
+            "value": "medium"
+          }
         ]
       },
       {
-        "bom-ref": "threat-custom-threat-backups",
-        "name": "No backup tested"
+        "refId": "threat-backups",
+        "name": "No backup tested",
+        "properties": [
+          {
+            "name": "precogly:severity",
+            "value": "negligible"
+          }
+        ]
       },
       {
-        "bom-ref": "threat-custom-threat-zone",
+        "refId": "threat-zone",
         "name": "Lateral movement in the core network",
         "categories": [
           {
             "taxonomy": "STRIDE",
             "category": "elevation-of-privilege"
           }
+        ],
+        "properties": [
+          {
+            "name": "precogly:severity",
+            "value": "low"
+          }
         ]
       }
     ],
-    "scenarios": [
+    "threatScenarios": [
       {
-        "bom-ref": "scenario-threat-sqli",
+        "refId": "threat-sqli-scenario",
         "name": "SQL Injection",
         "threats": [
-          "threat-custom-threat-sqli"
+          "threat-sqli"
         ],
-        "description": "Attacker injects SQL through the search form",
-        "affectedAssets": [
+        "affects": [
           "asset-process-web",
           "flow-flow-query"
         ],
-        "riskScore": {
-          "level": "high",
-          "methodology": {
-            "name": "manual"
-          }
-        },
         "properties": [
           {
             "name": "precogly:number",
             "value": "1"
-          },
-          {
-            "name": "precogly:threat-status",
-            "value": "addressable"
           },
           {
             "name": "precogly:triage-status",
@@ -354,30 +371,19 @@
         ]
       },
       {
-        "bom-ref": "scenario-threat-session",
+        "refId": "threat-session-scenario",
         "name": "Session hijacking",
         "threats": [
-          "threat-custom-threat-session"
+          "threat-session"
         ],
-        "description": "Stolen session cookie reused from another network",
-        "affectedAssets": [
+        "affects": [
           "boundary-boundary-edge",
           "flow-flow-browse"
         ],
-        "riskScore": {
-          "level": "medium",
-          "methodology": {
-            "name": "manual"
-          }
-        },
         "properties": [
           {
             "name": "precogly:number",
             "value": "2"
-          },
-          {
-            "name": "precogly:threat-status",
-            "value": "addressable"
           },
           {
             "name": "precogly:triage-status",
@@ -386,28 +392,18 @@
         ]
       },
       {
-        "bom-ref": "scenario-threat-backups",
+        "refId": "threat-backups-scenario",
         "name": "No backup tested",
         "threats": [
-          "threat-custom-threat-backups"
+          "threat-backups"
         ],
-        "affectedAssets": [
+        "affects": [
           "system-model-1"
         ],
-        "riskScore": {
-          "level": "info",
-          "methodology": {
-            "name": "manual"
-          }
-        },
         "properties": [
           {
             "name": "precogly:number",
             "value": "3"
-          },
-          {
-            "name": "precogly:threat-status",
-            "value": "exposed"
           },
           {
             "name": "precogly:triage-status",
@@ -420,28 +416,18 @@
         ]
       },
       {
-        "bom-ref": "scenario-threat-zone",
+        "refId": "threat-zone-scenario",
         "name": "Lateral movement in the core network",
         "threats": [
-          "threat-custom-threat-zone"
+          "threat-zone"
         ],
-        "affectedAssets": [
+        "affects": [
           "zone-zone-core"
         ],
-        "riskScore": {
-          "level": "low",
-          "methodology": {
-            "name": "manual"
-          }
-        },
         "properties": [
           {
             "name": "precogly:number",
             "value": "4"
-          },
-          {
-            "name": "precogly:threat-status",
-            "value": "exposed"
           },
           {
             "name": "precogly:triage-status",
@@ -452,83 +438,92 @@
     ],
     "trustBoundaries": [
       {
-        "bom-ref": "trustboundary-boundary-edge",
+        "refId": "boundary-boundary-edge-trust",
         "boundary": "boundary-boundary-edge",
         "name": "Internet edge",
         "trustLevel": "untrusted",
         "threatsAtBoundary": [
-          "scenario-threat-session"
+          "threat-session"
+        ],
+        "controlsAtBoundary": [
+          "control-cm-tokens"
         ]
       }
     ]
   },
   "controls": [
     {
-      "bom-ref": "control-cm-validation",
+      "refId": "control-cm-validation",
       "name": "Input Validation",
       "description": "Validate and parameterise every query",
       "category": "preventive",
-      "status": "recommended",
+      "status": "implemented",
       "appliesTo": [
         "asset-process-web"
       ],
       "properties": [
         {
-          "name": "precogly:number",
+          "name": "precogly:owning-item",
+          "value": "system-model-1"
+        },
+        {
+          "name": "precogly-guest:control-number",
           "value": "1"
         },
         {
-          "name": "precogly:control-functions",
-          "value": "[\"preventive\"]"
-        },
-        {
-          "name": "precogly:control-nature",
+          "name": "precogly-guest:control-nature",
           "value": "technical"
-        },
-        {
-          "name": "precogly:mitigates",
-          "value": "[\"scenario-threat-sqli\"]"
         }
       ]
     },
     {
-      "bom-ref": "control-cm-tokens",
+      "refId": "control-cm-tokens",
       "name": "Short-lived tokens",
       "description": "Rotate session tokens and bind them to the client",
       "category": "preventive",
-      "status": "recommended",
+      "status": "proposed",
+      "appliesTo": [
+        "asset-process-web",
+        "flow-flow-query",
+        "boundary-boundary-edge",
+        "flow-flow-browse"
+      ],
       "properties": [
         {
-          "name": "precogly:number",
+          "name": "precogly:owning-item",
+          "value": "system-model-1"
+        },
+        {
+          "name": "precogly-guest:control-number",
           "value": "2"
         },
         {
-          "name": "precogly:control-functions",
+          "name": "precogly-guest:control-functions",
           "value": "[\"preventive\",\"detective\"]"
         },
         {
-          "name": "precogly:control-nature",
+          "name": "precogly-guest:control-nature",
           "value": "technical"
-        },
-        {
-          "name": "precogly:mitigates",
-          "value": "[\"scenario-threat-session\",\"scenario-threat-sqli\"]"
         }
       ]
     }
   ],
   "properties": [
     {
+      "name": "precogly:threat-model-name",
+      "value": "Web shop"
+    },
+    {
       "name": "precogly:next-threat-number",
       "value": "5"
     },
     {
-      "name": "precogly:next-countermeasure-number",
+      "name": "precogly-guest:next-control-number",
       "value": "3"
     },
     {
       "name": "precogly-guest:session",
-      "value": "{\"facilitator\":\"Security Team\",\"meetingDate\":\"2026-10-08\",\"participants\":[\"Alice\",\"Bob\"]}"
+      "value": "{\"facilitator\":\"Carol\",\"meetingDate\":\"2026-10-08\",\"participants\":[\"Alice\",\"Bob\"]}"
     }
   ],
   "version": 1

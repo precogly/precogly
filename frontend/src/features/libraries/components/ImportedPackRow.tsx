@@ -1,105 +1,141 @@
-import {
-  Package,
-  Loader2,
-  ChevronDown,
-  ChevronRight,
-  Trash2,
-} from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { useState } from 'react'
+import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { PackContents } from './PackContents'
+import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import type { LibraryPackListItem } from '@/features/libraries/types/packs'
+import type { PackGroup } from '../lib/versions'
 import { packTypeColors } from '../constants'
-import type { WaitingFramework } from '../types/packs'
+import { ByHandEntries } from './ByHandEntries'
+import { contentSummaryLine } from './content-summary'
+import { PackContents } from './PackContents'
 
+const SOURCE_LABELS = { uploaded: 'Uploaded', 'by-hand': 'Added by hand', catalog: null }
+
+/** One pack with its imported versions side by side. */
 export function ImportedPackRow({
-  pack,
-  isExpanded,
-  onToggleExpand,
-  onUnimport,
-  isUnimporting,
-  isSecurityTeam,
+  group,
+  itemNamesByVersion,
+  isAdmin,
+  onRemove,
 }: {
-  pack: {
-    id: number
-    slug: string
-    name: string
-    version: string
-    packType: string
-    description: string
-    waitingFrameworks?: WaitingFramework[]
-  }
-  isExpanded: boolean
-  onToggleExpand: () => void
-  onUnimport: () => void
-  isUnimporting: boolean
-  isSecurityTeam: boolean
+  group: PackGroup
+  /** The items a version, or one of its frameworks, is set on. */
+  itemNamesByVersion: Map<number, string[]>
+  isAdmin: boolean
+  onRemove: (pack: LibraryPackListItem) => void
 }) {
-  const handleUnimportClick = (e: React.MouseEvent) => {
-    e.stopPropagation() // Prevent row expansion
-    onUnimport()
-  }
+  const [openId, setOpenId] = useState<number | null>(null)
+  const newest = group.versions[0]
+  const isByHand = newest.source === 'by-hand'
+  const sourceLabel = SOURCE_LABELS[newest.source]
 
   return (
-    <div className="border rounded-lg">
-      {/* Header Row */}
-      <div
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/50 transition-colors"
-        onClick={onToggleExpand}
-      >
-        <div className="flex items-center gap-3">
-          {isExpanded ? (
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          ) : (
-            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-          )}
-          <div className="p-2 bg-muted rounded-lg">
-            <Package className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <div>
-            <h3 className="font-semibold">{pack.name}</h3>
-            {pack.waitingFrameworks && pack.waitingFrameworks.length > 0 && (
-              <p className="text-xs text-amber-700 dark:text-amber-300" data-testid="waiting-frameworks">
-                Mappings waiting for a framework:{' '}
-                {pack.waitingFrameworks
-                  .map((waiting) => `${waiting.frameworkSlug} (${waiting.mappingCount})`)
-                  .join(', ')}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <Badge
-            variant="secondary"
-            className={packTypeColors[pack.packType] || 'bg-gray-100 dark:bg-gray-950'}
-          >
-            {pack.packType}
-          </Badge>
-          {isSecurityTeam && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleUnimportClick}
-              disabled={isUnimporting}
-              className="text-destructive hover:text-destructive hover:bg-destructive/10"
-              title="Unimport this pack"
-            >
-              {isUnimporting ? (
-                <Loader2 className="h-3 w-3 animate-spin mr-1" />
-              ) : (
-                <Trash2 className="h-3 w-3 mr-1" />
-              )}
-              Unimport
-            </Button>
-          )}
-        </div>
+    <section className="rounded-lg border" aria-label={group.name}>
+      <div className="flex items-center gap-2 p-4 pb-2">
+        <h3 className="font-semibold">{group.name}</h3>
+        <Badge variant="secondary" className={packTypeColors[newest.packType]}>
+          {newest.packType}
+        </Badge>
+        {sourceLabel && <Badge variant="outline">{sourceLabel}</Badge>}
       </div>
 
-      {/* Expanded Content */}
-      {isExpanded && (
-        <div className="border-t px-4 py-3 bg-muted/30">
-          <PackContents packId={pack.id} />
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="pl-4">Version</TableHead>
+            <TableHead>Used by</TableHead>
+            <TableHead>Contents</TableHead>
+            <TableHead className="text-right pr-4">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {group.versions.map((pack) => {
+            const itemNames = itemNamesByVersion.get(pack.id) ?? []
+            const isOpen = openId === pack.id
+            return (
+              <TableRow key={pack.id}>
+                <TableCell className="pl-4 align-top">
+                  {pack.version || 'No versions'}
+                  {group.versions.length > 1 && pack.id === newest.id && (
+                    <Badge variant="outline" className="ml-2">
+                      Newest
+                    </Badge>
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-normal align-top">
+                  {pack.itemsUsing === 1 ? '1 item' : `${pack.itemsUsing} items`}
+                  {itemNames.length > 0 && (
+                    <span className="block text-xs text-muted-foreground">
+                      Set on {itemNames.join(', ')}
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-normal align-top">
+                  {contentSummaryLine(pack.contentSummary) || 'Nothing'}
+                  {pack.taxonomyVersions.some((taxonomy) => taxonomy.version) && (
+                    <span className="block text-xs text-muted-foreground">
+                      {pack.taxonomyVersions
+                        .map((taxonomy) => `${taxonomy.name} ${taxonomy.version}`)
+                        .join(', ')}
+                    </span>
+                  )}
+                  {pack.waitingFrameworks.length > 0 && (
+                    <span
+                      className="block text-xs text-amber-700 dark:text-amber-300"
+                      data-testid="waiting-frameworks"
+                    >
+                      Mappings waiting for a framework:{' '}
+                      {pack.waitingFrameworks
+                        .map((waiting) => `${waiting.frameworkSlug} (${waiting.mappingCount})`)
+                        .join(', ')}
+                    </span>
+                  )}
+                </TableCell>
+                <TableCell className="pr-4 text-right align-top">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenId(isOpen ? null : pack.id)}
+                  >
+                    {isOpen ? (
+                      <ChevronDown className="mr-1 h-4 w-4" />
+                    ) : (
+                      <ChevronRight className="mr-1 h-4 w-4" />
+                    )}
+                    What's in it
+                  </Button>
+                  {isAdmin && !isByHand && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => onRemove(pack)}
+                    >
+                      <Trash2 className="mr-1 h-3 w-3" />
+                      Remove
+                    </Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+
+      {group.versions.some((pack) => pack.id === openId) && (
+        <div className="border-t bg-muted/30 p-4">
+          {isByHand && isAdmin ? <ByHandEntries /> : <PackContents packId={openId!} />}
         </div>
       )}
-    </div>
+    </section>
   )
 }

@@ -182,7 +182,9 @@ async function readJsonResponse<T>(response: Response): Promise<T> {
     return {} as T
   }
 
-  return response.json()
+  // "Nothing set" comes back as an empty body.
+  const body = await response.text()
+  return (body ? JSON.parse(body) : null) as T
 }
 
 // Main fetch wrapper with auth
@@ -286,6 +288,16 @@ export async function getPage<T>(
   return response
 }
 
+/** Every row of a list, for screens that need them all, such as a diagram. */
+export async function fetchAllPages<Row>(endpoint: string): Promise<Row[]> {
+  const rows: Row[] = []
+  for (let page = 1; ; page += 1) {
+    const response = await getPage<Row>(endpoint, { page, pageSize: 200 })
+    rows.push(...response.results)
+    if (!response.next) return rows
+  }
+}
+
 // Auth API
 export interface LoginCredentials {
   email: string
@@ -305,6 +317,7 @@ export interface RegisterInput {
   email: string
   password1: string
   password2: string
+  name?: string
 }
 
 export async function login(credentials: LoginCredentials): Promise<LoginResponse> {
@@ -332,12 +345,11 @@ export async function register(input: RegisterInput): Promise<LoginResponse> {
   // Clear any stale session/CSRF cookies before registration
   clearTokens()
 
-  // dj-rest-auth requires username field - use email as username
   const payload = {
-    username: input.email,
     email: input.email,
     password1: input.password1,
     password2: input.password2,
+    name: input.name,
   }
 
   const response = await fetch(`${API_BASE}/auth/registration/`, {

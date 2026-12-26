@@ -1,20 +1,13 @@
 /**
  * API hooks for threat models and the rows nested under them: blueprints,
- * assumptions, business objectives, use cases, the review state and
- * approval, relationships, packs, and the CycloneDX TM-BOM import and export.
- *
- * Inventory systems (`/systems/`) are here too; a model has one optional
- * primary system (plan J1).
+ * assumptions, use cases, relationships and the CycloneDX TM-BOM import.
+ * Versions, sign-off and export are in ./versions.
  */
 
-import { useQuery, useMutation, useQueryClient, skipToken } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, skipToken, type QueryClient } from '@tanstack/react-query'
 import type {
   ThreatModel,
-  DashboardStats,
-  System,
   CreateThreatModelInput,
-  CreateSystemInput,
-  UpdateSystemInput,
   Blueprint,
   CreateBlueprintInput,
   UpdateBlueprintInput,
@@ -23,17 +16,16 @@ import type {
   CreateAssumptionInput,
   UpdateAssumptionInput,
   BusinessObjective,
-  CreateBusinessObjectiveInput,
-  UpdateBusinessObjectiveInput,
-  ReviewState,
+  ModelOverview,
+  ModelRelationType,
   UseCase,
   UseCaseInput,
   AbuseCase,
   AbuseCaseInput,
   RelatedModel,
 } from '@/features/threat-models/types/core'
-import type { RelationType } from '@/types/domain'
-import { api, getAccessToken } from '@/lib/api'
+import { api } from '@/lib/api'
+import { portfolioKeys } from '@/features/portfolio/api/portfolio'
 import { deleteWithWarnings } from './delete-warnings'
 
 // Query keys
@@ -44,34 +36,31 @@ export const threatModelKeys = {
   blueprintDeletePreview: (id: string, blueprintId: number) =>
     ['threat-model-blueprint-delete-preview', id, blueprintId] as const,
   assumptions: (id: string, blueprintId?: number) => ['threat-model-assumptions', id, blueprintId ?? 'all'] as const,
-  businessObjectives: (id: string) => ['threat-model-business-objectives', id] as const,
-  review: (id: string) => ['threat-model-review', id] as const,
+  overview: (id: string) => [...threatModelKeys.all, id, 'overview'] as const,
+  versions: (id: string) => [...threatModelKeys.all, id, 'versions'] as const,
   useCases: (id: string) => ['threat-model-use-cases', id] as const,
   abuseCases: (id: string) => ['threat-model-abuse-cases', id] as const,
 }
 
-export const systemKeys = {
-  all: ['systems'] as const,
-  detail: (id: number) => [...systemKeys.all, id] as const,
+/** Sign-off, figures and the Portfolio rows can all move with any change. */
+export function invalidateModels(queryClient: QueryClient) {
+  queryClient.invalidateQueries({ queryKey: threatModelKeys.all })
+  queryClient.invalidateQueries({ queryKey: portfolioKeys.all })
 }
 
 // Query Hooks
-export function useDashboardStats() {
-  return useQuery({
-    queryKey: ['dashboard', 'stats'],
-    queryFn: () => api.get<DashboardStats>('/dashboard/stats/'),
-  })
-}
 
-export function useThreatModels(teamId?: number) {
+/** Every model the person can read, or those of one portfolio item. */
+export function useThreatModels(portfolioItemId?: number, { includeRetired = false } = {}) {
   return useQuery({
-    queryKey: ['threat-models', { teamId }],
+    queryKey: ['threat-models', { portfolioItemId, includeRetired }],
     queryFn: async () => {
-      const url = teamId
-        ? `/threat-models/?owning_team=${teamId}`
-        : '/threat-models/'
+      const query = new URLSearchParams()
+      // Query strings are not renamed on the way out.
+      if (portfolioItemId) query.set('portfolio_item', String(portfolioItemId))
+      if (includeRetired) query.set('include_retired', 'true')
+      const url = query.size > 0 ? `/threat-models/?${query}` : '/threat-models/'
       const response = await api.get<{ results: ThreatModel[] } | ThreatModel[]>(url)
-      // Handle both paginated and non-paginated responses
       return Array.isArray(response) ? response : response.results
     },
   })
@@ -85,66 +74,12 @@ export function useThreatModel(id: string) {
   })
 }
 
-// ============================================
-// Inventory systems (plan J1)
-// ============================================
-
-export function useSystems() {
+export function useModelOverview(id: string) {
   return useQuery({
-    queryKey: systemKeys.all,
-    queryFn: async () => {
-      const response = await api.get<{ results: System[] } | System[]>('/systems/')
-      return Array.isArray(response) ? response : response.results
-    },
-  })
-}
-
-export function useSystem(systemId: number | null) {
-  return useQuery({
-    queryKey: systemKeys.detail(systemId ?? -1),
-    queryFn: systemId !== null ? () => api.get<System>(`/systems/${systemId}/`) : skipToken,
-  })
-}
-
-export function useCreateSystem() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (input: CreateSystemInput) =>
-      api.post<System>('/systems/', input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: systemKeys.all })
-    },
-  })
-}
-
-export function useUpdateSystem() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ systemId, data }: { systemId: number; data: UpdateSystemInput }) =>
-      api.patch<System>(`/systems/${systemId}/`, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: systemKeys.all })
-      queryClient.invalidateQueries({ queryKey: threatModelKeys.all })
-    },
-  })
-}
-
-/**
- * Delete an inventory system. A system that is some model's primary system
- * answers 409 with `{ error, models: [{ id, name }] }` (`SystemDeleteConflict`);
- * read it from `ApiError.data`.
- */
-export function useDeleteSystem() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (systemId: number) => api.delete(`/systems/${systemId}/`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: systemKeys.all })
-      queryClient.invalidateQueries({ queryKey: threatModelKeys.all })
-    },
+    queryKey: threatModelKeys.overview(id),
+    queryFn: () => api.get<ModelOverview>(`/threat-models/${id}/overview/`),
+    // Threats are edited on another tab.
+    staleTime: 0,
   })
 }
 
@@ -155,59 +90,80 @@ export function useCreateThreatModel() {
   return useMutation({
     mutationFn: (input: CreateThreatModelInput) =>
       api.post<ThreatModel>('/threat-models/', input),
-    onSuccess: () => {
-      // Invalidate related queries to refetch data
-      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] })
-    },
+    onSuccess: () => invalidateModels(queryClient),
   })
 }
 
-/**
- * Update a threat model. Changing `riskScoringMethod` on a model with risks
- * returns 400 with the methodology guard message; show it as a toast.
- */
 export function useUpdateThreatModel() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<ThreatModel> }) =>
       api.patch<ThreatModel>(`/threat-models/${id}/`, data),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
-      queryClient.invalidateQueries({ queryKey: threatModelKeys.detail(id) })
-      queryClient.invalidateQueries({ queryKey: threatModelKeys.review(id) })
-    },
+    onSuccess: () => invalidateModels(queryClient),
   })
 }
 
+/** A requirement a deleted or retired model leaves for a person to close. */
+export interface LeftRequirement {
+  id: number
+  code: string
+  name: string
+  status: string
+  suggestedReason: string
+}
+
+export interface LeftOpenResponse {
+  requirementsLeftOpen: LeftRequirement[]
+}
+
+/** `newMain` picks the next main model when the main one of several goes. */
 export function useDeleteThreatModel() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (id: string) => api.delete(`/threat-models/${id}/`),
+    mutationFn: (target: string | { id: string; newMain?: number }) => {
+      const { id, newMain } = typeof target === 'string' ? { id: target, newMain: undefined } : target
+      return api.delete<LeftOpenResponse>(
+        `/threat-models/${id}/${newMain ? `?new_main=${newMain}` : ''}`
+      )
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] })
+      invalidateModels(queryClient)
       queryClient.invalidateQueries({ queryKey: ['diagrams'] })
     },
   })
 }
 
-export interface DeletePreviewDFD {
-  id: string
-  name: string
-  nodeCount: number
+export function useRetireThreatModel() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, newMain }: { id: string; newMain?: number }) =>
+      api.post<LeftOpenResponse>(`/threat-models/${id}/retire/`, newMain ? { newMain } : {}),
+    onSuccess: () => invalidateModels(queryClient),
+  })
+}
+
+export function useBringBackThreatModel() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: string) => api.post(`/threat-models/${id}/bring-back/`),
+    onSuccess: () => invalidateModels(queryClient),
+  })
 }
 
 export interface DeletePreviewResponse {
-  threatModel: { id: string; name: string }
-  dfdsToDelete: DeletePreviewDFD[]
-  totalDfds: number
-  componentsToDelete: number
-  flowsToDelete: number
-  threatsToDelete: number
-  countermeasuresToDelete: number
+  threatModel: { id: number; name: string }
+  /** False once a version is signed: the model can only be retired. */
+  canBeDeleted: boolean
+  diagrams: string[]
+  components: number
+  flows: number
+  threats: number
+  controlsThatStay: number
+  newMainChoices: Array<{ id: number; name: string }>
 }
 
 export function useDeletePreview(id: string | null) {
@@ -215,6 +171,7 @@ export function useDeletePreview(id: string | null) {
     queryKey: ['threat-model-delete-preview', id],
     queryFn: () => api.get<DeletePreviewResponse>(`/threat-models/${id}/delete_preview/`),
     enabled: !!id,
+    staleTime: 0,
   })
 }
 
@@ -264,8 +221,7 @@ export function useDeleteDFD() {
     onSuccess: () => {
       // Invalidate all related queries
       queryClient.invalidateQueries({ queryKey: ['diagrams'] })
-      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] })
+      invalidateModels(queryClient)
       // Invalidate components and threats (orphaned component deletion changes these)
       queryClient.invalidateQueries({ queryKey: ['components'] })
       queryClient.invalidateQueries({ queryKey: ['threat-model-threats'] })
@@ -278,36 +234,32 @@ export function useDeleteDFD() {
 }
 
 // ============================================
-// Related models (plan J15): relation_type worded from this model's side
+// Related models: relationType worded from this model's side
 // ============================================
 
-/** 200 `{status, created, relationship}`; 400 `{error}` on a loop, a self link or an unknown type. */
+/** 200 `{status, created, relationship}`; 400 `{error}` on a loop or a self link. */
 export interface AddReferencedModelResponse {
   status: string
   created: boolean
   relationship: RelatedModel
 }
 
+interface ReferencedModelInput {
+  threatModelId: string
+  targetModelId: number
+  relationType: ModelRelationType
+}
+
 export function useAddReferencedModel() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({
-      threatModelId,
-      targetModelId,
-      relationType = 'related_to',
-    }: {
-      threatModelId: string
-      targetModelId: number
-      relationType?: RelationType
-    }) =>
+    mutationFn: ({ threatModelId, targetModelId, relationType }: ReferencedModelInput) =>
       api.post<AddReferencedModelResponse>(`/threat-models/${threatModelId}/add_referenced_model/`, {
         targetModelId,
         relationType,
       }),
-    onSuccess: (_, { threatModelId }) => {
-      queryClient.invalidateQueries({ queryKey: threatModelKeys.detail(threatModelId) })
-    },
+    onSuccess: () => invalidateModels(queryClient),
   })
 }
 
@@ -315,61 +267,9 @@ export function useRemoveReferencedModel() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: ({
-      threatModelId,
-      targetModelId,
-      relationType = 'related_to',
-    }: {
-      threatModelId: string
-      targetModelId: number
-      relationType?: RelationType
-    }) =>
+    mutationFn: ({ threatModelId, targetModelId, relationType }: ReferencedModelInput) =>
       api.post(`/threat-models/${threatModelId}/remove_referenced_model/`, { targetModelId, relationType }),
-    onSuccess: (_, { threatModelId }) => {
-      queryClient.invalidateQueries({ queryKey: threatModelKeys.detail(threatModelId) })
-    },
-  })
-}
-
-// ============================================
-// Packs
-// ============================================
-
-export function useRemoveThreatModelPack() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ threatModelId, packId }: { threatModelId: string; packId: number }) =>
-      api.post<{ status: string; dependencyWarnings: Array<{ pack: string; message: string }> }>(
-        `/threat-models/${threatModelId}/remove_pack/`,
-        { packId }
-      ),
-    onSuccess: (_, { threatModelId }) => {
-      queryClient.invalidateQueries({ queryKey: threatModelKeys.detail(threatModelId) })
-      queryClient.invalidateQueries({ queryKey: ['component-library'] })
-      queryClient.invalidateQueries({ queryKey: ['component-library-raw'] })
-      queryClient.invalidateQueries({ queryKey: ['dfd-templates'] })
-      queryClient.invalidateQueries({ queryKey: ['threat-library'] })
-      queryClient.invalidateQueries({ queryKey: ['countermeasure-library'] })
-    },
-  })
-}
-
-export function useAddThreatModelPack() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ threatModelId, packId }: { threatModelId: string; packId: number }) =>
-      api.post(`/threat-models/${threatModelId}/add_pack/`, { packId }),
-    onSuccess: (_, { threatModelId }) => {
-      queryClient.invalidateQueries({ queryKey: threatModelKeys.detail(threatModelId) })
-      queryClient.invalidateQueries({ queryKey: ['component-library'] })
-      queryClient.invalidateQueries({ queryKey: ['component-library-raw'] })
-      queryClient.invalidateQueries({ queryKey: ['dfd-templates'] })
-      queryClient.invalidateQueries({ queryKey: ['threat-library'] })
-      queryClient.invalidateQueries({ queryKey: ['countermeasure-library'] })
-      queryClient.invalidateQueries({ queryKey: ['threat-model-threats'] })
-    },
+    onSuccess: () => invalidateModels(queryClient),
   })
 }
 
@@ -388,7 +288,7 @@ export function useBlueprints(threatModelId: string | null | undefined) {
 
 function invalidateBlueprints(queryClient: ReturnType<typeof useQueryClient>, threatModelId: string) {
   queryClient.invalidateQueries({ queryKey: threatModelKeys.blueprints(threatModelId) })
-  queryClient.invalidateQueries({ queryKey: threatModelKeys.detail(threatModelId) })
+  invalidateModels(queryClient)
 }
 
 export function useCreateBlueprint(threatModelId: string) {
@@ -463,8 +363,7 @@ export function useAssumptions(threatModelId: string | null | undefined, bluepri
 
 function invalidateAssumptions(queryClient: ReturnType<typeof useQueryClient>, threatModelId: string) {
   queryClient.invalidateQueries({ queryKey: ['threat-model-assumptions', threatModelId] })
-  queryClient.invalidateQueries({ queryKey: threatModelKeys.detail(threatModelId) })
-  queryClient.invalidateQueries({ queryKey: threatModelKeys.review(threatModelId) })
+  invalidateModels(queryClient)
 }
 
 export function useCreateAssumption(threatModelId: string) {
@@ -498,59 +397,18 @@ export function useDeleteAssumption(threatModelId: string) {
 }
 
 // ============================================
-// Business objectives: /threat-models/{id}/business-objectives/ (plan step 10)
+// Business objectives belong to the portfolio item: read here, edited there
 // ============================================
 
+/** The objectives of the model's item and of the items above it. */
 export function useBusinessObjectives(threatModelId: string | null | undefined) {
+  const { data: threatModel } = useThreatModel(threatModelId ?? '')
+  const portfolioItemId = threatModel?.portfolioItem
   return useQuery({
-    queryKey: threatModelKeys.businessObjectives(threatModelId ?? ''),
-    queryFn: threatModelId
-      ? () => api.get<BusinessObjective[]>(`/threat-models/${threatModelId}/business-objectives/`)
+    queryKey: ['business-objectives', portfolioItemId],
+    queryFn: portfolioItemId
+      ? () => api.get<BusinessObjective[]>(`/business-objectives/?portfolio_item=${portfolioItemId}`)
       : skipToken,
-  })
-}
-
-function invalidateBusinessObjectives(queryClient: ReturnType<typeof useQueryClient>, threatModelId: string) {
-  queryClient.invalidateQueries({ queryKey: threatModelKeys.businessObjectives(threatModelId) })
-  queryClient.invalidateQueries({ queryKey: threatModelKeys.review(threatModelId) })
-}
-
-export function useCreateBusinessObjective(threatModelId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (data: CreateBusinessObjectiveInput) =>
-      api.post<BusinessObjective>(`/threat-models/${threatModelId}/business-objectives/`, data),
-    onSuccess: () => invalidateBusinessObjectives(queryClient, threatModelId),
-  })
-}
-
-export function useUpdateBusinessObjective(threatModelId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ objectiveId, data }: { objectiveId: number; data: UpdateBusinessObjectiveInput }) =>
-      api.patch<BusinessObjective>(
-        `/threat-models/${threatModelId}/business-objectives/${objectiveId}/`,
-        data
-      ),
-    onSuccess: () => invalidateBusinessObjectives(queryClient, threatModelId),
-  })
-}
-
-export function useDeleteBusinessObjective(threatModelId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (objectiveId: number) =>
-      api.delete(`/threat-models/${threatModelId}/business-objectives/${objectiveId}/`),
-    onSuccess: () => {
-      invalidateBusinessObjectives(queryClient, threatModelId)
-      queryClient.invalidateQueries({ queryKey: ['threat-model-threats'] })
-      queryClient.invalidateQueries({ queryKey: ['risks'] })
-      // Use cases list the objectives they serve.
-      invalidateUseCaseReaders(queryClient, threatModelId)
-    },
   })
 }
 
@@ -562,7 +420,7 @@ export function useDeleteBusinessObjective(threatModelId: string) {
 /**
  * Use cases, abuse cases and threats are read together (counts, the "By use
  * case" view, a threat's "From abuse cases"), so every write invalidates all
- * three, plus the review state (any edit can change the approval digest).
+ * three, plus the model (any edit moves its sign-off state).
  */
 export function invalidateUseCaseReaders(
   queryClient: ReturnType<typeof useQueryClient>,
@@ -570,9 +428,9 @@ export function invalidateUseCaseReaders(
 ) {
   queryClient.invalidateQueries({ queryKey: threatModelKeys.useCases(threatModelId) })
   queryClient.invalidateQueries({ queryKey: threatModelKeys.abuseCases(threatModelId) })
-  queryClient.invalidateQueries({ queryKey: threatModelKeys.review(threatModelId) })
   queryClient.invalidateQueries({ queryKey: ['threats'] })
   queryClient.invalidateQueries({ queryKey: ['threat-model-threats'] })
+  invalidateModels(queryClient)
 }
 
 export function useUseCases(threatModelId: string | null | undefined) {
@@ -667,55 +525,7 @@ export function useUnlinkAbuseCaseThreat(threatModelId: string) {
 }
 
 // ============================================
-// Review and approval (plan 4.8, step 12)
-// ============================================
-
-export function useReviewState(threatModelId: string | null | undefined) {
-  return useQuery({
-    queryKey: threatModelKeys.review(threatModelId ?? ''),
-    queryFn: threatModelId
-      ? () => api.get<ReviewState>(`/threat-models/${threatModelId}/review/`)
-      : skipToken,
-  })
-}
-
-function invalidateReview(queryClient: ReturnType<typeof useQueryClient>, threatModelId: string) {
-  queryClient.invalidateQueries({ queryKey: threatModelKeys.review(threatModelId) })
-  queryClient.invalidateQueries({ queryKey: threatModelKeys.detail(threatModelId) })
-  queryClient.invalidateQueries({ queryKey: ['threat-models'] })
-}
-
-export function useMarkReviewed(threatModelId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: () => api.post<ReviewState>(`/threat-models/${threatModelId}/mark-reviewed/`),
-    onSuccess: () => invalidateReview(queryClient, threatModelId),
-  })
-}
-
-/** Security Team only (D4); others get 403. */
-export function useApproveThreatModel(threatModelId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: () => api.post<ReviewState>(`/threat-models/${threatModelId}/approve/`),
-    onSuccess: () => invalidateReview(queryClient, threatModelId),
-  })
-}
-
-/** Security Team only (D4); others get 403. */
-export function useRevokeApproval(threatModelId: string) {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: () => api.post<ReviewState>(`/threat-models/${threatModelId}/revoke-approval/`),
-    onSuccess: () => invalidateReview(queryClient, threatModelId),
-  })
-}
-
-// ============================================
-// CycloneDX 2.0 TM-BOM Import/Export (the only format, L8)
+// CycloneDX 2.0 TM-BOM import
 // ============================================
 
 /**
@@ -756,64 +566,13 @@ export function useImportCycloneDx() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: (file: File) =>
+    mutationFn: ({ file, portfolioItemId }: { file: File; portfolioItemId: number }) =>
       api.uploadFile<ImportCycloneDxResponse>(
         '/threat-models/import/cyclonedx/',
         file,
-        undefined,
+        { portfolio_item: String(portfolioItemId) },
         'file'
       ),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['threat-models'] })
-      queryClient.invalidateQueries({ queryKey: ['dashboard', 'stats'] })
-    },
+    onSuccess: () => invalidateModels(queryClient),
   })
-}
-
-/**
- * Download the model as a CycloneDX TM-BOM. Returns what the export had to
- * leave out (stale refs in kept content), from the `X-Export-Warnings` header.
- */
-export async function exportCycloneDx(threatModelId: string): Promise<string[]> {
-  const token = getAccessToken()
-  const response = await fetch(`/api/threat-models/${threatModelId}/export/cyclonedx/`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  })
-
-  if (!response.ok) {
-    throw new Error(`Export failed: ${response.status}`)
-  }
-
-  const blob = await response.blob()
-  const contentDisposition = response.headers.get('Content-Disposition')
-  const filenameMatch = contentDisposition?.match(/filename="(.+)"/)
-  const filename = filenameMatch?.[1] || 'threat-model-cyclonedx.cdx.json'
-
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  document.body.removeChild(anchor)
-  URL.revokeObjectURL(url)
-
-  return parseExportWarnings(response.headers.get('X-Export-Warnings'))
-}
-
-/** The export warnings header as a list; anything unreadable counts as none. */
-export function parseExportWarnings(header: string | null): string[] {
-  if (!header) return []
-  try {
-    const parsed: unknown = JSON.parse(header)
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-/** The BOM-Link of a model: `urn:cdx:<serial number>/<version>` (plan J9). */
-export function bomLink(threatModel: Pick<ThreatModel, 'serialNumber' | 'version'>): string | null {
-  if (!threatModel.serialNumber) return null
-  return `urn:cdx:${threatModel.serialNumber}/${threatModel.version ?? 1}`
 }

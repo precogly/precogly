@@ -1,37 +1,57 @@
-import { describe, it, expect } from 'vitest'
-import { STRIDE_SUMMARY_SECTION_ID, getSectionsForType, isStrideSummaryVisible } from '../reportConfig'
+import { describe, expect, it } from 'vitest'
+import type { ThreatModelVersion } from '@/features/portfolio/types/sign-off'
+import { modelReportParts } from '../lib/model-report-parts'
+import { defaultChoice, versionLabel } from '../lib/version-label'
+import { modelReport } from './report-fixtures'
 
-describe('isStrideSummaryVisible', () => {
-  it('is true when the methodologies include STRIDE, whatever the case', () => {
-    expect(isStrideSummaryVisible(['STRIDE'])).toBe(true)
-    expect(isStrideSummaryVisible(['PASTA', 'STRIDE'])).toBe(true)
-    expect(isStrideSummaryVisible(['stride'])).toBe(true)
+const version: ThreatModelVersion = {
+  id: 9,
+  threatModel: 1,
+  number: 3,
+  state: 'approved',
+  note: '',
+  submittedBy: null,
+  submittedAt: '2026-10-29T12:00:00Z',
+  signedBy: { id: 1, name: 'S. Haddad', email: 's@example.com' },
+  signedAt: '2026-10-30T12:00:00Z',
+  signMethod: 'second-person',
+  overrideReason: '',
+  lastChange: 4,
+  reviews: [],
+  createdAt: '2026-10-29T12:00:00Z',
+}
+const inReview: ThreatModelVersion = {
+  ...version,
+  id: 10,
+  number: null,
+  state: 'in-review',
+  signedAt: null,
+  signedBy: null,
+}
+
+describe('version labels', () => {
+  it('says which copy the report shows', () => {
+    expect(versionLabel(null)).toBe('Working copy')
+    expect(versionLabel(version)).toBe('v3 · approved 30 Oct 2026 · S. Haddad')
+    expect(versionLabel(inReview)).toBe('Copy in review, submitted 29 Oct 2026')
   })
 
-  it('is false for a model without STRIDE, or with no methodologies', () => {
-    expect(isStrideSummaryVisible(['PASTA'])).toBe(false)
-    expect(isStrideSummaryVisible(['LINDDUN', 'attack-tree'])).toBe(false)
-    expect(isStrideSummaryVisible([])).toBe(false)
-    expect(isStrideSummaryVisible(null)).toBe(false)
-    expect(isStrideSummaryVisible(undefined)).toBe(false)
+  it('starts at the latest signed version, or the working copy without one', () => {
+    expect(defaultChoice([inReview, version, { ...version, id: 8, number: 2 }])).toBe(3)
+    expect(defaultChoice([inReview])).toBe('working')
   })
 })
 
-describe('getSectionsForType', () => {
-  it('keeps the STRIDE summary for a STRIDE model and drops it otherwise', () => {
-    const ids = (methodologies: string[]) =>
-      getSectionsForType('full', { methodologies }).map((section) => section.id)
-    expect(ids(['STRIDE'])).toContain(STRIDE_SUMMARY_SECTION_ID)
-    expect(ids(['PASTA'])).not.toContain(STRIDE_SUMMARY_SECTION_ID)
-  })
-
-  it('has no inherited section and has the review, objectives and unattached sections', () => {
-    for (const reportType of ['executive', 'technical', 'compliance', 'full'] as const) {
-      const ids = getSectionsForType(reportType).map((section) => section.id)
-      expect(ids).not.toContain('inherited')
-      expect(ids).toContain('review')
-      expect(ids).toContain('businessObjectives')
-    }
-    expect(getSectionsForType('full').map((section) => section.id)).toContain('unattached')
+describe('report types', () => {
+  it('lists what a tester needs in the pentest scope', () => {
+    const titles = modelReportParts(modelReport, 'pentest').map((part) => part.title)
+    expect(titles).toEqual([
+      'Scope',
+      'Entry points',
+      'Exposed components and flows',
+      'Boundaries',
+      'Open threats',
+      'Assumptions',
+    ])
   })
 })

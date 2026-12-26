@@ -1,0 +1,38 @@
+import type { Control } from '../types/control'
+
+export function makeControl(changes: Partial<Control> = {}): Control {
+  return {
+    id: 9,
+    number: 9,
+    displayNumber: 'C9',
+    name: 'Key rotation enforced',
+    portfolioItem: 3,
+    itemName: 'Card authorization',
+    status: 'implemented',
+    verification: 'failing',
+    evidenceFrom: null,
+    refId: 'control-9',
+    description: '',
+    category: '',
+    countermeasureLibrary: null,
+    countermeasureName: null,
+    countermeasureKey: '',
+    effectiveness: null,
+    implementedByParties: [],
+    externalTicketUrl: '',
+    owner: null,
+    ownerName: '',
+    ownerPerson: null,
+    satisfies: [],
+    mitigates: [],
+    optedOutHere: false,
+    awaitingReview: 0,
+    canEdit: false,
+    canSeeProof: false,
+    hasReviewedEvidence: false,
+    waitingChange: null,
+    createdAt: '2026-12-01T00:00:00Z',
+    updatedAt: '2026-12-01T00:00:00Z',
+    ...changes,
+  }
+}

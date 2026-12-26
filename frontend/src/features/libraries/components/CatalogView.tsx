@@ -22,6 +22,7 @@ import {
   useImportSinglePack,
   useValidatePack,
   usePacks,
+  type ImportResult,
 } from '@/features/libraries/api/packs'
 import type { PackFilters, ValidationResult } from '@/features/libraries/types/packs'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
@@ -46,11 +47,10 @@ import {
   type PackStatusFilter,
 } from './pack-list-helpers'
 
-export function CatalogView() {
-  const { isSecurityTeam } = useWorkspace()
+export function CatalogView({ onImported }: { onImported: (result: ImportResult) => void }) {
+  const { isAdmin } = useWorkspace()
   const [filters, setFilters] = useState<PackFilters>({})
   const [searchInput, setSearchInput] = useState('')
-  // Kept out of `filters`, which usePacks sends to the server.
   const [statusFilter, setStatusFilter] = useState<PackStatusFilter>('all')
   const [catalogNoticeDismissed, setCatalogNoticeDismissed] = useState(false)
   const [previewPackId, setPreviewPackId] = useState<number | null>(null)
@@ -70,7 +70,7 @@ export function CatalogView() {
   const [failedImport, setFailedImport] = useState<FailedImportSummary | null>(null)
   const [validationProgressLine, setValidationProgressLine] = useState<string | null>(null)
 
-  const { data: dbPacks, isLoading: isLoadingDb } = usePacks(filters)
+  const { data: dbPacks, isLoading: isLoadingDb } = usePacks()
   const { data: sourcePacks, isLoading: isLoadingSource } = useAvailablePacksFromSource()
 
   const importMutation = useImportSinglePack()
@@ -119,7 +119,7 @@ export function CatalogView() {
 
   const catalogSource = catalogSourceInfo(sourcePacks)
   const catalogUnreachable = showCatalogUnreachableNotice(sourcePacks) && !catalogNoticeDismissed
-  const showDemoNotice = showDemoContentNotice(sourcePacks, isSecurityTeam, allPacks)
+  const showDemoNotice = showDemoContentNotice(sourcePacks, isAdmin, allPacks)
 
   const handleFilterChange = (key: keyof PackFilters, value: string) => {
     setFilters((prev) => ({
@@ -150,7 +150,6 @@ export function CatalogView() {
     try {
       const result = await importMutation.mutateAsync({
         slug: pack.slug,
-        force: pack.isInDatabase,
         selectedOverlays,
       })
       const dependencyCount = result.dependenciesImported?.length ?? 0
@@ -158,6 +157,7 @@ export function CatalogView() {
         dependencyCount > 0
           ? `${pack.name} and ${dependencyCount} ${dependencyCount === 1 ? 'dependency' : 'dependencies'}`
           : pack.name
+      onImported(result)
       const waitingLine = waitingFrameworksLine(result.waitingFrameworks)
       if (result.warnings && result.warnings.length > 0) {
         toast.warning(
@@ -375,7 +375,7 @@ export function CatalogView() {
               onValidate={handleValidate}
               isImporting={importingSlug === pack.slug}
               isValidating={validatingSlug === pack.slug}
-              isSecurityTeam={isSecurityTeam}
+              isAdmin={isAdmin}
               fullVersionPack={fullVersionOf(pack, allPacks)}
               onShowFullVersion={handleShowFullVersion}
               catalogSource={catalogSource}
@@ -433,13 +433,13 @@ export function CatalogView() {
                 try {
                   const result = await importMutation.mutateAsync({
                     slug: validationPackSlug,
-                    force: true,
                     skipValidation: true,
                     selectedOverlays: validationSelectedOverlays,
                   })
                   setValidationDialogOpen(false)
                   setValidationResult(null)
                   setValidationPackSlug(null)
+                  onImported(result)
                   const waitingLine = waitingFrameworksLine(result.waitingFrameworks)
                   if (result.warnings && result.warnings.length > 0) {
                     toast.warning(

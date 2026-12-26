@@ -9,7 +9,7 @@ from django.test import SimpleTestCase, TestCase
 
 from apps.diagrams.ai.analyze import normalize_analysis
 from apps.diagrams.ai.generate import _fix_layout, _validate_and_resolve
-from apps.organizations.models import Organization
+from apps.organizations.testing import make_organization, root_item
 from apps.threat_models.models import ThreatModel
 from apps.threats.ai.suggest import _coerce_severity, _parse_selections
 
@@ -163,9 +163,9 @@ class AnalysisParserTests(SimpleTestCase):
 class GenerateParserTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        organization = Organization.objects.create(name="Org", domain="org.test")
+        organization = make_organization("Org")
         cls.threat_model = ThreatModel.objects.create(
-            name="TM", organization=organization
+            name="TM", portfolio_item=root_item(organization)
         )
 
     def test_canvas_keys_from_new_and_old_model_output(self):
@@ -334,6 +334,6 @@ class SuggestParserTests(SimpleTestCase):
 
     def test_levels_are_validated(self):
         self.assertEqual(_coerce_severity("HIGH", "medium"), "high")
-        self.assertEqual(_coerce_severity("info", "medium"), "info")
+        self.assertEqual(_coerce_severity("info", "medium"), "medium")
         self.assertEqual(_coerce_severity("apocalyptic", "medium"), "medium")
         self.assertEqual(_coerce_severity(None, "low"), "low")

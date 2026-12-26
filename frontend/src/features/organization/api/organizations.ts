@@ -1,427 +1,267 @@
-/**
- * API hooks for organizations, teams, and sharing.
- */
+/** The organization's settings, OUs, people and invitations. */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, getPage } from '@/lib/api'
 import type {
+  AccessChange,
+  Account,
+  AccessLevels,
+  AddMemberInput,
+  AddMemberResponse,
+  EmailSettings,
+  EmailSettingsInput,
+  Invitation,
+  InvitationDetails,
+  Membership,
+  MyAccess,
+  NodeType,
+  OrgUnit,
+  OrgUnitInput,
   Organization,
-  OrganizationListItem,
-  BusinessUnit,
-  Team,
-  TeamListItem,
-  TeamMembership,
-  TeamInvitation,
-  MagicLink,
-  InviteMemberResponse,
-  JoinTeamResponse,
-  AcceptInvitationResponse,
-  InvitationDetailsResponse,
-  MagicLinkAccessResponse,
-  OrganizationMembership,
-  SharedWithMe,
+  Scope,
+  SetupChecklist,
+  SetupStep,
+  UpdateOrganizationInput,
 } from '@/features/organization/types/organization'
 
-// Query keys
 export const organizationKeys = {
-  all: ['organizations'] as const,
-  list: () => [...organizationKeys.all, 'list'] as const,
-  detail: (id: number) => [...organizationKeys.all, 'detail', id] as const,
-  members: (id: number) => [...organizationKeys.all, id, 'members'] as const,
+  organization: ['organization'] as const,
+  myAccess: ['my-access'] as const,
+  scope: ['my-scope'] as const,
+  orgUnits: ['org-units'] as const,
+  orgUnitTypes: ['org-unit-types'] as const,
+  people: ['people'] as const,
+  invitations: ['invitations'] as const,
+  emailSettings: ['email-settings'] as const,
+  setupChecklist: ['setup-checklist'] as const,
+  accessChanges: ['access-changes'] as const,
+  invitation: (token: string) => ['invitation', token] as const,
 }
 
-export const businessUnitKeys = {
-  all: ['business-units'] as const,
-  list: (orgId?: number) => [...businessUnitKeys.all, 'list', orgId] as const,
-  detail: (id: number) => [...businessUnitKeys.all, 'detail', id] as const,
-}
-
-export const teamKeys = {
-  all: ['teams'] as const,
-  list: (orgId?: number, myTeamsOnly?: boolean) =>
-    [...teamKeys.all, 'list', { orgId, myTeamsOnly }] as const,
-  detail: (id: number) => [...teamKeys.all, 'detail', id] as const,
-  members: (id: number) => [...teamKeys.all, id, 'members'] as const,
-}
-
-export const invitationKeys = {
-  all: ['team-invitations'] as const,
-  list: () => [...invitationKeys.all, 'list'] as const,
-  detail: (token: string) => [...invitationKeys.all, 'detail', token] as const,
-}
-
-export const magicLinkKeys = {
-  all: ['magic-links'] as const,
-  list: (threatModelId?: number) => [...magicLinkKeys.all, 'list', threatModelId] as const,
-  access: (token: string) => [...magicLinkKeys.all, 'access', token] as const,
-}
-
-export const sharedWithMeKeys = {
-  all: ['shared-with-me'] as const,
-  list: () => [...sharedWithMeKeys.all, 'list'] as const,
-}
-
-// Organization queries
-export function useOrganizations() {
-  return useQuery({
-    queryKey: organizationKeys.list(),
-    queryFn: async () => {
-      const response = await api.get<{ results: OrganizationListItem[] } | OrganizationListItem[]>(
-        '/organizations/'
-      )
-      return Array.isArray(response) ? response : response.results
-    },
-  })
-}
-
-export function useOrganization(id: number) {
-  return useQuery({
-    queryKey: organizationKeys.detail(id),
-    queryFn: () => api.get<Organization>(`/organizations/${id}/`),
-    enabled: id > 0,
-  })
-}
-
-export function useOrganizationMembers(orgId: number) {
-  return useQuery({
-    queryKey: organizationKeys.members(orgId),
-    queryFn: () => api.get<OrganizationMembership[]>(`/organizations/${orgId}/members/`),
-    enabled: orgId > 0,
-  })
-}
-
-// Business Unit queries
-export function useBusinessUnits(organizationId?: number) {
-  return useQuery({
-    queryKey: businessUnitKeys.list(organizationId),
-    queryFn: async () => {
-      const url = organizationId
-        ? `/business-units/?organization=${organizationId}`
-        : '/business-units/'
-      const response = await api.get<{ results: BusinessUnit[] } | BusinessUnit[]>(url)
-      return Array.isArray(response) ? response : response.results
-    },
-  })
-}
-
-// Team queries
-export function useTeams(organizationId?: number, myTeamsOnly = false) {
-  return useQuery({
-    queryKey: teamKeys.list(organizationId, myTeamsOnly),
-    queryFn: async () => {
-      const params = new URLSearchParams()
-      if (organizationId) params.append('organization', organizationId.toString())
-      if (myTeamsOnly) params.append('my_teams', 'true')
-      const queryString = params.toString()
-      const url = queryString ? `/teams/?${queryString}` : '/teams/'
-      const response = await api.get<{ results: TeamListItem[] } | TeamListItem[]>(url)
-      return Array.isArray(response) ? response : response.results
-    },
-  })
-}
-
-export function useTeam(id: number) {
-  return useQuery({
-    queryKey: teamKeys.detail(id),
-    queryFn: () => api.get<Team>(`/teams/${id}/`),
-    enabled: id > 0,
-  })
-}
-
-export function useTeamMembers(teamId: number) {
-  return useQuery({
-    queryKey: teamKeys.members(teamId),
-    queryFn: () => api.get<TeamMembership[]>(`/teams/${teamId}/members/`),
-    enabled: teamId > 0,
-  })
-}
-
-// Team mutations
-export function useCreateTeam() {
+/**
+ * What a change to the trees or to people can affect: who reaches what, and
+ * so nearly every list. Cheaper to refetch than to reason about.
+ */
+export function useAccessMutation<Input, Output>(mutationFn: (input: Input) => Promise<Output>) {
   const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (input: { organization: number; name: string; code?: string; description?: string; businessUnit?: number }) =>
-      api.post<Team>('/teams/', input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.all })
-    },
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries() })
+}
+
+/** Who changed access, settings and the portfolio, newest first. Admins only. */
+export function useAccessChanges() {
+  return useInfiniteQuery({
+    queryKey: organizationKeys.accessChanges,
+    queryFn: ({ pageParam }) =>
+      getPage<AccessChange>('/access-changes/', { page: pageParam, pageSize: 50 }),
+    initialPageParam: 1,
+    getNextPageParam: (page, _pages, pageNumber) => (page.next ? pageNumber + 1 : undefined),
+    staleTime: 0,
   })
 }
 
-export function useUpdateTeam() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: Partial<Team> }) =>
-      api.patch<Team>(`/teams/${id}/`, data),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.all })
-      queryClient.invalidateQueries({ queryKey: teamKeys.detail(id) })
-    },
-  })
-}
-
-export function useAddTeamMember() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ teamId, userId, role }: { teamId: number; userId: number; role: string }) =>
-      api.post<TeamMembership>(`/teams/${teamId}/add-member/`, { userId, role }),
-    onSuccess: (_, { teamId }) => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) })
-      queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) })
-    },
-  })
-}
-
-export function useInviteTeamMember() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ teamId, email, role }: { teamId: number; email: string; role: string }) =>
-      api.post<InviteMemberResponse>(`/teams/${teamId}/invite-member/`, { email, role }),
-    onSuccess: (_, { teamId }) => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) })
-      queryClient.invalidateQueries({ queryKey: invitationKeys.all })
-    },
-  })
-}
-
-export function useRemoveTeamMember() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ teamId, userId }: { teamId: number; userId: number }) =>
-      api.post(`/teams/${teamId}/remove-member/`, { userId }),
-    onSuccess: (_, { teamId }) => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) })
-      queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) })
-    },
-  })
-}
-
-export function useJoinTeam() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (teamId: number) =>
-      api.post<JoinTeamResponse>(`/teams/${teamId}/join/`),
-    onSuccess: (_, teamId) => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) })
-      queryClient.invalidateQueries({ queryKey: teamKeys.all })
-    },
-  })
-}
-
-// Team Invitation queries and mutations
-export function useTeamInvitations() {
+export function useMyAccess() {
   return useQuery({
-    queryKey: invitationKeys.list(),
-    queryFn: async () => {
-      const response = await api.get<{ results: TeamInvitation[] } | TeamInvitation[]>(
-        '/team-invitations/'
-      )
-      return Array.isArray(response) ? response : response.results
-    },
+    queryKey: organizationKeys.myAccess,
+    queryFn: () => api.get<MyAccess>('/my-access/'),
   })
 }
 
+/** Null for an account nobody has added to an OU yet. */
+export function useOrganization() {
+  return useQuery({
+    queryKey: organizationKeys.organization,
+    queryFn: async () => (await api.get<Organization[]>('/organizations/'))[0] ?? null,
+  })
+}
+
+export function useUpdateOrganization() {
+  return useAccessMutation(({ id, data }: { id: number; data: UpdateOrganizationInput }) =>
+    api.patch<Organization>(`/organizations/${id}/`, data)
+  )
+}
+
+// OUs
+
+export function useOrgUnits() {
+  return useQuery({
+    queryKey: organizationKeys.orgUnits,
+    queryFn: () => api.get<OrgUnit[]>('/org-units/'),
+  })
+}
+
+export function useCreateOrgUnit() {
+  return useAccessMutation((input: OrgUnitInput) => api.post<OrgUnit>('/org-units/', input))
+}
+
+export function useUpdateOrgUnit() {
+  return useAccessMutation(({ id, data }: { id: number; data: Partial<OrgUnitInput> }) =>
+    api.patch<OrgUnit>(`/org-units/${id}/`, data)
+  )
+}
+
+export function useDeleteOrgUnit() {
+  return useAccessMutation((id: number) => api.delete<void>(`/org-units/${id}/`))
+}
+
+export function useOrgUnitTypes() {
+  return useQuery({
+    queryKey: organizationKeys.orgUnitTypes,
+    queryFn: () => api.get<NodeType[]>('/org-unit-types/'),
+  })
+}
+
+/** Saves the whole ordered list; a type left out is deleted. */
+export function useSaveOrgUnitTypes() {
+  return useAccessMutation((types: NodeType[]) => api.put<NodeType[]>('/org-unit-types/', types))
+}
+
+// People
+
+export function usePeople() {
+  return useQuery({
+    queryKey: organizationKeys.people,
+    queryFn: () => api.get<Account[]>('/people/'),
+  })
+}
+
+export function useUpdatePerson() {
+  return useAccessMutation(
+    ({ id, data }: { id: number; data: Partial<Pick<Account, 'name' | 'isAdmin' | 'isActive'>> }) =>
+      api.patch<Account>(`/people/${id}/`, data)
+  )
+}
+
+/** Recorded by the server: whoever holds the link can sign in as that person. */
+export function useCopyResetLink() {
+  return useMutation({
+    mutationFn: (personId: number) => api.post<{ link: string }>(`/people/${personId}/reset-link/`),
+  })
+}
+
+export function useSendReset() {
+  return useMutation({
+    mutationFn: (personId: number) =>
+      api.post<{ sentTo: string }>(`/people/${personId}/send-reset/`),
+  })
+}
+
+export function useAddMember() {
+  return useAccessMutation((input: AddMemberInput) =>
+    api.post<AddMemberResponse>('/memberships/', input)
+  )
+}
+
+export function useUpdateMembership() {
+  return useAccessMutation(({ id, data }: { id: number; data: Partial<AccessLevels> }) =>
+    api.patch<Membership>(`/memberships/${id}/`, data)
+  )
+}
+
+export function useDeleteMembership() {
+  return useAccessMutation((id: number) => api.delete<void>(`/memberships/${id}/`))
+}
+
+export function useInvitations() {
+  return useQuery({
+    queryKey: organizationKeys.invitations,
+    queryFn: () => api.get<Invitation[]>('/invitations/'),
+  })
+}
+
+export function useUpdateInvitation() {
+  return useAccessMutation(({ id, data }: { id: number; data: Partial<AccessLevels> }) =>
+    api.patch<Invitation>(`/invitations/${id}/`, data)
+  )
+}
+
+export function useCancelInvitation() {
+  return useAccessMutation((id: number) => api.delete<void>(`/invitations/${id}/`))
+}
+
+export function useRenewInvitation() {
+  return useAccessMutation((id: number) =>
+    api.post<AddMemberResponse>(`/invitations/${id}/renew/`)
+  )
+}
+
+/** The page behind an invitation link; works signed out. */
 export function useInvitationDetails(token: string) {
   return useQuery({
-    queryKey: invitationKeys.detail(token),
-    queryFn: () => api.get<InvitationDetailsResponse>(`/invite/${token}/`),
-    enabled: !!token,
+    queryKey: organizationKeys.invitation(token),
+    queryFn: () => api.get<InvitationDetails>(`/invite/${encodeURIComponent(token)}/`),
+    retry: false,
   })
 }
 
 export function useAcceptInvitation() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (token: string) =>
-      api.post<AcceptInvitationResponse>(`/invite/${token}/`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.all })
-      queryClient.invalidateQueries({ queryKey: organizationKeys.all })
-    },
-  })
+  return useAccessMutation((token: string) =>
+    api.post<MyAccess>(`/invite/${encodeURIComponent(token)}/`)
+  )
 }
 
-export function useRevokeInvitation() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (invitationId: string) =>
-      api.post(`/team-invitations/${invitationId}/revoke/`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: invitationKeys.all })
-    },
-  })
-}
+// Email
 
-// Magic Link queries and mutations
-export function useMagicLinks(threatModelId?: number) {
+export function useEmailSettings() {
   return useQuery({
-    queryKey: magicLinkKeys.list(threatModelId),
-    queryFn: async () => {
-      const url = threatModelId
-        ? `/magic-links/?threat_model=${threatModelId}`
-        : '/magic-links/'
-      const response = await api.get<{ results: MagicLink[] } | MagicLink[]>(url)
-      return Array.isArray(response) ? response : response.results
-    },
+    queryKey: organizationKeys.emailSettings,
+    queryFn: () => api.get<EmailSettings | null>('/email-settings/'),
   })
 }
 
-export function useCreateMagicLink() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (threatModelId: number) =>
-      api.post<MagicLink>('/magic-links/', { threat_model: threatModelId }),
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: magicLinkKeys.list(data.threatModel) })
-    },
-  })
+export function useSaveEmailSettings() {
+  return useAccessMutation((input: EmailSettingsInput) =>
+    api.put<EmailSettings>('/email-settings/', input)
+  )
 }
 
-export function useRevokeMagicLink() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (linkId: string) =>
-      api.post(`/magic-links/${linkId}/revoke/`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: magicLinkKeys.all })
-    },
-  })
+export function useDeleteEmailSettings() {
+  return useAccessMutation(() => api.delete<void>('/email-settings/'))
 }
 
-// Public magic link access (no auth required - handled by backend)
-export function useMagicLinkAccess(token: string) {
+export function useSendTestEmail() {
+  return useMutation({ mutationFn: () => api.post<{ sentTo: string }>('/email-settings/test/') })
+}
+
+/** Open to everyone: the sign-in page asks before it offers "Forgot password". */
+export function useSignInOptions() {
   return useQuery({
-    queryKey: magicLinkKeys.access(token),
-    queryFn: () => api.get<MagicLinkAccessResponse>(`/share/${token}/`),
-    enabled: !!token,
-    retry: false, // Don't retry on 404/410
+    queryKey: ['sign-in-options'],
+    queryFn: () => api.get<{ emailIsSetUp: boolean }>('/sign-in-options/'),
   })
 }
 
-// Shared with Me queries and mutations
-export function useSharedWithMe() {
+// Setup checklist (Admins only)
+
+export function useSetupChecklist(enabled = true) {
   return useQuery({
-    queryKey: sharedWithMeKeys.list(),
-    queryFn: async () => {
-      const response = await api.get<{ results: SharedWithMe[] } | SharedWithMe[]>(
-        '/shared-with-me/'
-      )
-      return Array.isArray(response) ? response : response.results
-    },
+    queryKey: organizationKeys.setupChecklist,
+    queryFn: () => api.get<SetupChecklist>('/setup-checklist/'),
+    enabled,
   })
 }
 
-export function useRemoveSharedWithMe() {
+export function useUpdateSetupChecklist() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: number) =>
-      api.delete(`/shared-with-me/${id}/remove/`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sharedWithMeKeys.all })
-    },
+    mutationFn: (change: { reviewed?: SetupStep; hidden?: boolean }) =>
+      api.post<SetupChecklist>('/setup-checklist/', change),
+    onSuccess: (checklist) => queryClient.setQueryData(organizationKeys.setupChecklist, checklist),
   })
 }
 
-// Organization mutations
-export function useUpdateOrganization() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: Partial<Organization> }) =>
-      api.patch<Organization>(`/organizations/${id}/`, data),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.all })
-      queryClient.invalidateQueries({ queryKey: organizationKeys.detail(id) })
-    },
+// Scope
+
+export function useScope() {
+  return useQuery({
+    queryKey: organizationKeys.scope,
+    queryFn: () => api.get<Scope>('/my-scope/'),
   })
 }
 
-// Organization member mutations
-export function useAddOrgMember() {
+export function useSaveScope() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ orgId, userId, role }: { orgId: number; userId: number; role: string }) =>
-      api.post(`/organizations/${orgId}/add-member/`, { user: userId, role }),
-    onSuccess: (_, { orgId }) => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.members(orgId) })
-    },
-  })
-}
-
-export function useRemoveOrgMember() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ orgId, userId }: { orgId: number; userId: number }) =>
-      api.post(`/organizations/${orgId}/remove-member/`, { user: userId }),
-    onSuccess: (_, { orgId }) => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.members(orgId) })
-    },
-  })
-}
-
-export function useUpdateOrgMemberRole() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ membershipId, role }: { membershipId: number; role: string }) =>
-      api.patch<OrganizationMembership>(`/memberships/${membershipId}/`, { role }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: organizationKeys.all })
-    },
-  })
-}
-
-// Team mutations (additional)
-export function useDeleteTeam() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (teamId: number) => api.delete(`/teams/${teamId}/`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.all })
-    },
-  })
-}
-
-export function useChangeTeamMemberRole() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ teamId, userId, role }: { teamId: number; userId: number; role: string }) =>
-      api.post<TeamMembership>(`/teams/${teamId}/change-member-role/`, { userId, role }),
-    onSuccess: (_, { teamId }) => {
-      queryClient.invalidateQueries({ queryKey: teamKeys.members(teamId) })
-      queryClient.invalidateQueries({ queryKey: teamKeys.detail(teamId) })
-    },
-  })
-}
-
-// Business Unit mutations
-export function useCreateBusinessUnit() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (input: { organization: number; name: string; code?: string; description?: string; parent?: number }) =>
-      api.post<BusinessUnit>('/business-units/', input),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: businessUnitKeys.all })
-    },
-  })
-}
-
-export function useUpdateBusinessUnit() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, data }: { id: number; data: Partial<BusinessUnit> }) =>
-      api.patch<BusinessUnit>(`/business-units/${id}/`, data),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: businessUnitKeys.all })
-      queryClient.invalidateQueries({ queryKey: businessUnitKeys.detail(id) })
-    },
-  })
-}
-
-export function useDeleteBusinessUnit() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (id: number) => api.delete(`/business-units/${id}/`),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: businessUnitKeys.all })
-    },
+    mutationFn: (scope: Scope) => api.put<Scope>('/my-scope/', scope),
+    onSuccess: (scope) => queryClient.setQueryData(organizationKeys.scope, scope),
   })
 }

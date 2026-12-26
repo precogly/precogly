@@ -1,34 +1,17 @@
-/**
- * Workspace context for managing organization and team selection.
- * Implements progressive disclosure - hides complexity for single-org/team users.
- */
+/** The organization and what the signed-in person may do in it. */
 
 import { createContext, useContext } from 'react'
-import type { OrganizationListItem, TeamListItem } from '@/features/organization/types/organization'
+import type { MyAccess, Organization } from '@/features/organization/types/organization'
 
 export interface WorkspaceContextType {
-  // Organizations
-  organizations: OrganizationListItem[]
-  currentOrganization: OrganizationListItem | null
-  setCurrentOrganization: (org: OrganizationListItem) => void
-
-  // Teams
-  teams: TeamListItem[]
-  currentTeam: TeamListItem | null
-  setCurrentTeam: (team: TeamListItem) => void
-
-  // Progressive disclosure flags
-  isMultiOrg: boolean
-  isMultiTeam: boolean
-
-  // Role-based access
-  isSecurityTeam: boolean
-
-  // Loading state
+  /** Null for an account nobody has added to an OU yet. */
+  organization: Organization | null
+  access: MyAccess | null
+  /** The Admin setting: settings, trees, people and library packs. */
+  isAdmin: boolean
+  /** The Risk Register and the Risk Assessments tab exist for this person. */
+  showsRisks: boolean
   isLoading: boolean
-
-  // Refresh function
-  refresh: () => void
 }
 
 export const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined)

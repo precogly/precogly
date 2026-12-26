@@ -1,10 +1,16 @@
-/** Wording for model relationships, from this model's side (plan J15). */
+/** Wording for model relationships, from this model's side. */
 
-import { RELATION_TYPES, type RelationType } from '@/types/domain'
-import type { RelatedModel } from '@/features/threat-models/types/core'
+import type { LabeledValue } from '@/types/domain'
+import type { ModelRelationType, RelatedModel } from '@/features/threat-models/types/core'
 
-export function relationTypeLabel(relationType: RelationType): string {
-  return RELATION_TYPES.find((option) => option.value === relationType)?.label ?? relationType
+export const MODEL_RELATION_TYPES: LabeledValue<ModelRelationType>[] = [
+  { value: 'related-to', label: 'is related to' },
+  { value: 'depends-on', label: 'depends on' },
+  { value: 'superseded-by', label: 'is superseded by' },
+]
+
+export function relationTypeLabel(relationType: ModelRelationType): string {
+  return MODEL_RELATION_TYPES.find((option) => option.value === relationType)?.label ?? relationType
 }
 
 /** The sentence for one relationship, read from this model's side. */

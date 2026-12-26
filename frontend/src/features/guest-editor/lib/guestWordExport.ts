@@ -9,6 +9,7 @@ import {
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import { isDataFlowEdge } from '@/features/dfd-editor/types'
 import type { GuestThreat, GuestCountermeasure, GuestSystemContext, ThreatStatus } from '../types'
+import { CONTROL_STATUS_LABELS } from '@/types/verification'
 import { GUEST_THREAT_STATUS_OPTIONS, GUEST_RATING_LEVELS, threatDisplayNumber, countermeasureDisplayNumber } from '../types'
 import { STRIDE_CONFIG, ASSUMPTION_TOPICS, FLOW_TYPES } from '@/types/domain'
 import type { STRIDECategory } from '@/types/domain'
@@ -92,9 +93,9 @@ function describeThreatTargets(threat: GuestThreat, nodes: DiagramNode[], edges:
   return parts.join('; ') || '-'
 }
 
-/** What a countermeasure applies to; empty means the whole system. */
+/** What a control applies to; empty means wherever its threats apply. */
 function describeCountermeasureScope(countermeasure: GuestCountermeasure, nodes: DiagramNode[], edges: DiagramEdge[]): string {
-  if (countermeasure.targets.length === 0 && countermeasure.hiddenTargetRefs.length === 0) return 'Whole system'
+  if (countermeasure.targets.length === 0 && countermeasure.hiddenTargetRefs.length === 0) return 'Where its threats apply'
   const parts: string[] = []
   if (countermeasure.targets.length > 0) parts.push(countermeasure.targets.map((target) => targetLabel(target, nodes, edges)).join(', '))
   if (countermeasure.hiddenTargetRefs.length > 0) {
@@ -104,7 +105,7 @@ function describeCountermeasureScope(countermeasure: GuestCountermeasure, nodes:
 }
 
 function formatLevel(level: GuestThreat['level']): string {
-  return GUEST_RATING_LEVELS.find((option) => option.value === level)?.label ?? capitalize(level)
+  return GUEST_RATING_LEVELS.find((option) => option.value === level)?.label ?? 'Not rated'
 }
 
 /** Format a STRIDE category value to its display label. */
@@ -402,7 +403,7 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
   }
 
   // Summary stats
-  const levelCounts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
+  const levelCounts: Record<string, number> = {}
   const strideCounts: Record<string, number> = {}
   const statusCounts: Record<string, number> = { open: 0, accept: 0, mitigate: 0, delegate: 0, eliminate: 0 }
 
@@ -425,11 +426,8 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
       [4680, 4680],
       ['Severity', 'Count'],
       [
-        ['Critical', String(levelCounts.critical)],
-        ['High', String(levelCounts.high)],
-        ['Medium', String(levelCounts.medium)],
-        ['Low', String(levelCounts.low)],
-        ['Info', String(levelCounts.info)],
+        ...GUEST_RATING_LEVELS.map((option) => [option.label, String(levelCounts[option.value] ?? 0)]),
+        ['Not rated', String(levelCounts[''] ?? 0)],
         ['Total', String(data.threats.length)],
       ],
     ),
@@ -497,11 +495,11 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
 // ---------------------------------------------------------------------------
 
 function buildCountermeasuresSection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Countermeasures`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Controls`), spacer()]
 
   if (data.countermeasures.length === 0) {
     children.push(
-      para('No countermeasures have been defined.', { italic: true }),
+      para('No controls have been defined.', { italic: true }),
       spacer(),
     )
     return children
@@ -541,7 +539,7 @@ function buildCountermeasuresSection(data: GuestReportData, sectionNum: number):
       ['Control Nature', 'Count'],
       [
         ...Object.entries(controlNatureCounts).map(([type, count]) => [type, String(count)]),
-        ['Total Countermeasures', String(data.countermeasures.length)],
+        ['Total Controls', String(data.countermeasures.length)],
       ],
     ),
     spacer(),
@@ -552,11 +550,11 @@ function buildCountermeasuresSection(data: GuestReportData, sectionNum: number):
 
   // Main countermeasures table
   children.push(
-    h2(`${sectionNum}.3 Countermeasure Details`),
+    h2(`${sectionNum}.3 Control Details`),
     spacer(),
     buildTable(
-      [720, 1560, 1320, 1080, 1560, 1320, 1800],
-      ['No.', 'Countermeasure', 'Control Function', 'Control Nature', 'Mitigates', 'Applies to', 'Description'],
+      [600, 1440, 1080, 1200, 1080, 1440, 1200, 1320],
+      ['No.', 'Control', 'Status', 'Control Function', 'Control Nature', 'Mitigates', 'Applies to', 'Description'],
       data.countermeasures.map((cm) => {
         const mitigated = cm.threatIds
           .map((threatId) => threatMap.get(threatId))
@@ -565,6 +563,7 @@ function buildCountermeasuresSection(data: GuestReportData, sectionNum: number):
         return [
           countermeasureDisplayNumber(cm),
           cm.name,
+          CONTROL_STATUS_LABELS[cm.status],
           cm.controlFunction.map(capitalize).join(', '),
           capitalize(cm.controlNature),
           mitigated.length > 0 ? mitigated.join('; ') : '-',
@@ -629,7 +628,7 @@ function buildCoverageSummarySection(data: GuestReportData, sectionNum: number):
   children.push(
     buildTable(
       [2400, 1200, 1200, 1800, 2760],
-      ['Threat', 'Severity', 'Status', '# Countermeasures', 'Covered?'],
+      ['Threat', 'Severity', 'Status', '# Controls', 'Covered?'],
       rows,
     ),
     spacer(),
@@ -637,17 +636,17 @@ function buildCoverageSummarySection(data: GuestReportData, sectionNum: number):
 
   if (mitigateThreats.length === 0) {
     children.push(
-      para('No threats are set to "Mitigate" status. Countermeasure coverage analysis is not applicable.', { italic: true }),
+      para('No threats are set to "Mitigate" status. Control coverage analysis is not applicable.', { italic: true }),
       spacer(),
     )
   } else if (gapCount > 0) {
     children.push(
-      para(`${gapCount} threat${gapCount > 1 ? 's' : ''} with "Mitigate" status without countermeasures. Review recommended.`, { bold: true }),
+      para(`${gapCount} threat${gapCount > 1 ? 's' : ''} with "Mitigate" status without controls. Review recommended.`, { bold: true }),
       spacer(),
     )
   } else {
     children.push(
-      para('All threats with "Mitigate" status have at least one countermeasure.', { italic: true }),
+      para('All threats with "Mitigate" status have at least one control.', { italic: true }),
       spacer(),
     )
   }

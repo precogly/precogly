@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight, Plus, ShieldAlert, Trash2, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { SeverityBadge } from '@/components/shared/StatusBadges'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { useGuestEditor } from '../context/GuestEditorContext'
 import { GuestThreatDialog } from './GuestAddThreatDialog'
 import type { GuestTargetRef, GuestThreat } from '../types'
-import { LEVEL_COLORS, STATUS_COLORS, getThreatWarning, threatDisplayNumber } from '../types'
+import { STATUS_COLORS, getThreatWarning, threatDisplayNumber } from '../types'
 import { STRIDE_CONFIG } from '@/types/domain'
 import { targetLabel } from '../lib/guest-model'
 import { hiddenTargetsNote } from '../lib/guest-targets'
@@ -126,12 +127,7 @@ export function GuestThreatSection({ target, targetName }: GuestThreatSectionPro
                       >
                         {threat.status}
                       </Badge>
-                      <Badge
-                        variant="secondary"
-                        className={cn('shrink-0 text-xs capitalize', LEVEL_COLORS[threat.level])}
-                      >
-                        {threat.level}
-                      </Badge>
+                      <SeverityBadge severity={threat.level} className="shrink-0" />
                       {threat.category && STRIDE_CONFIG[threat.category] && (
                         <Badge
                           variant="outline"

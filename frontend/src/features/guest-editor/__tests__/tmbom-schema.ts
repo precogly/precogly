@@ -4,7 +4,7 @@
  *
  * The schema is read from the backend package, so the frontend never ships
  * it. Two checks, as `backend/apps/threat_models/tmbom/validation.py`:
- * JSON Schema errors and ref integrity (unique bom-refs, every reference
+ * JSON Schema errors and ref integrity (unique refIds, every reference
  * resolving to one).
  */
 
@@ -16,14 +16,15 @@ import { REF_KEYS } from '../lib/cyclonedx-spec.generated'
 
 export const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..', '..')
 export const SCHEMA_PATH = resolve(REPO_ROOT, 'backend', 'apps', 'threat_models', 'tmbom', 'schema', 'cyclonedx-2.0-bundled.schema.json')
-export const REFERENCE_FIXTURE_PATH = resolve(REPO_ROOT, 'backend', 'apps', 'threat_models', 'tests', 'fixtures', 'tmbom', 'reference-model.cdx.json')
+/** A real export of the server, see `backend/apps/threat_models/tests/tmbom_example.py`. */
+export const BACKEND_EXPORT_PATH = resolve(__dirname, 'fixtures', 'backend-v06-export.cdx.json')
 
 /**
- * The schema and the shared fixture live in the backend tree. The frontend
- * container mounts `frontend/src` only, so the tests that need them run on a
+ * The schema lives in the backend tree. The frontend
+ * container mounts `frontend/src` only, so the tests that need it run on a
  * full checkout (CI, the host) and skip inside the container.
  */
-export const BACKEND_AVAILABLE = existsSync(SCHEMA_PATH) && existsSync(REFERENCE_FIXTURE_PATH)
+export const BACKEND_AVAILABLE = existsSync(SCHEMA_PATH)
 
 let validator: ValidateFunction | null = null
 
@@ -41,12 +42,14 @@ function schemaValidator(): ValidateFunction {
     // list, the behavior taxonomy, the cryptography enums) that the pinned
     // package does not carry and the backend validator never reaches
     // (jsonschema resolves lazily). Ajv compiles eagerly: those values pass.
-    ajv.addSchema({ type: 'string' }, 'https://cyclonedx.org/schema/spdx.schema.json')
-    ajv.addSchema({}, 'https://cyclonedx.org/schema/behavior-taxonomy.schema.json')
-    ajv.addSchema(
-      { definitions: { algorithmFamiliesEnum: {}, ellipticCurvesEnum: {}, protocolFamiliesEnum: {} } },
-      'https://cyclonedx.org/schema/cryptography-defs.schema.json'
+    const definitions = Object.fromEntries(
+      [...JSON.stringify(schema).matchAll(/cryptography-defs\.schema\.json#\/definitions\/(\w+)/g)].map((match) => [match[1], {}])
     )
+    for (const scheme of ['http', 'https']) {
+      ajv.addSchema({ type: 'string' }, `${scheme}://cyclonedx.org/schema/spdx.schema.json`)
+      ajv.addSchema({}, `${scheme}://cyclonedx.org/schema/behavior-taxonomy.schema.json`)
+      ajv.addSchema({ definitions }, `${scheme}://cyclonedx.org/schema/cryptography-defs.schema.json`)
+    }
     validator = ajv.compile(schema)
   }
   return validator
@@ -75,9 +78,9 @@ export function refIntegrityErrors(document: unknown): string[] {
       return
     }
     if (!isObject(node)) return
-    const ref = node['bom-ref']
+    const ref = node.refId
     if (typeof ref === 'string') {
-      if (seen.has(ref)) findings.push(`${path}/bom-ref: duplicate bom-ref '${ref}', first seen at ${seen.get(ref)}`)
+      if (seen.has(ref)) findings.push(`${path}/refId: duplicate refId '${ref}', first seen at ${seen.get(ref)}`)
       else seen.set(ref, path)
       refs.add(ref)
     }
@@ -117,6 +120,6 @@ export function assertValidTmBom(document: unknown, context = 'document'): void 
   }
 }
 
-export function readReferenceFixture(): Record<string, unknown> {
-  return JSON.parse(readFileSync(REFERENCE_FIXTURE_PATH, 'utf8'))
+export function readBackendExport(): Record<string, unknown> {
+  return JSON.parse(readFileSync(BACKEND_EXPORT_PATH, 'utf8'))
 }

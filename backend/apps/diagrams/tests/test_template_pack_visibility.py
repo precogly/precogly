@@ -1,18 +1,16 @@
-"""A template pack's templates are offered without connecting the pack.
+"""A template pack's templates are offered without setting the pack on the item.
 
-Templates are gated on their source pack being connected to the threat model so
-that the `component_ref`s inside them resolve — inserting an AWS template
-without the AWS pack yields components pointing at nothing. A template pack
-ships no components, so there is nothing for a connection to supply, and gating
-it would make a facilitator connect a STRIDE worksheet to their threat model as
-though it described their stack.
+Other templates are offered only where their pack is set, so that their
+components bring that pack's suggestions. A template pack ships no components,
+so gating it would make an Admin put a STRIDE worksheet on a portfolio item as
+though it described it.
 """
 
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
 from apps.diagrams.models import DFDTemplatesLibrary
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization, root_item
 from apps.packs.models import LibraryPack
 from apps.threat_models.models import ThreatModel
 
@@ -20,17 +18,15 @@ User = get_user_model()
 
 
 class TemplatePackVisibilityTests(APITestCase):
-    """Neither pack is connected to the threat model; only one should be hidden."""
+    """Neither pack is set on the item; only one should be hidden."""
 
     @classmethod
     def setUpTestData(cls):
-        cls.org = Organization.objects.create(name="Org")
-        cls.user = User.objects.create_user(
-            username="facilitator", email="f@org.test", password="pw"
-        )
-        OrganizationMember.objects.create(organization=cls.org, user=cls.user)
+        cls.org = make_organization("Org")
+        cls.user = User.objects.create_user(email="f@org.test", password="pw")
+        add_member(cls.org, cls.user, "engineer")
         cls.threat_model = ThreatModel.objects.create(
-            organization=cls.org, created_by=cls.user, name="TM"
+            portfolio_item=root_item(cls.org), created_by=cls.user, name="TM"
         )
 
         cls.worksheets = LibraryPack.objects.create(
@@ -49,7 +45,6 @@ class TemplatePackVisibilityTests(APITestCase):
         )
 
         DFDTemplatesLibrary.objects.create(
-            qualified_slug="worksheets/stride-grid",
             slug="stride-grid",
             name="STRIDE Grid",
             source_pack=cls.worksheets,
@@ -58,7 +53,6 @@ class TemplatePackVisibilityTests(APITestCase):
             canvas_data={"nodes": [], "edges": []},
         )
         DFDTemplatesLibrary.objects.create(
-            qualified_slug="technology/three-tier",
             slug="three-tier",
             name="Three Tier",
             source_pack=cls.technology,
@@ -77,7 +71,7 @@ class TemplatePackVisibilityTests(APITestCase):
         rows = payload["results"] if isinstance(payload, dict) else payload
         return {row["name"] for row in rows}
 
-    def test_template_pack_is_offered_unconnected(self):
+    def test_template_pack_is_offered_without_being_set(self):
         self.assertIn("STRIDE Grid", self._template_names())
 
     def test_other_packs_are_still_gated(self):

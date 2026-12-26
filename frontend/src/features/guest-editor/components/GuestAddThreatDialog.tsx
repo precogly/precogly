@@ -68,7 +68,7 @@ function GuestThreatDialogForm({
   const guestEditor = useGuestEditor()
   const [name, setName] = useState(editThreat?.name ?? '')
   const [description, setDescription] = useState(editThreat?.description ?? '')
-  const [level, setLevel] = useState<GuestRatingLevel>(editThreat?.level ?? 'medium')
+  const [level, setLevel] = useState<GuestRatingLevel>(editThreat?.level ?? '')
   const [category, setCategory] = useState(editThreat?.category ?? '')
   const [status, setStatus] = useState<ThreatStatus>(editThreat?.status ?? 'open')
   const [decisionRationale, setDecisionRationale] = useState(editThreat?.decisionRationale ?? '')
@@ -103,8 +103,8 @@ function GuestThreatDialogForm({
       if (countermeasureCount === 0) {
         setConfirmMessage(
           isEditMode
-            ? 'This threat has no countermeasures yet. At least one countermeasure is expected for "Mitigate" status. You can add countermeasures in the Threat Analysis view.'
-            : 'At least one countermeasure is expected for "Mitigate" status. You can add countermeasures in the Threat Analysis view after saving.'
+            ? 'This threat has no controls yet. At least one control is expected for "Mitigate" status. You can add controls in the Threat Analysis view.'
+            : 'At least one control is expected for "Mitigate" status. You can add controls in the Threat Analysis view after saving.'
         )
         return
       }
@@ -199,12 +199,13 @@ function GuestThreatDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="threat-level">Severity *</Label>
-            <Select value={level} onValueChange={(v) => setLevel(v as GuestRatingLevel)}>
+            <Label htmlFor="threat-level">Severity</Label>
+            <Select value={level || 'none'} onValueChange={(value) => setLevel(value === 'none' ? '' : (value as GuestRatingLevel))}>
               <SelectTrigger id="threat-level">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="none">Not rated</SelectItem>
                 {GUEST_RATING_LEVELS.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
@@ -299,7 +300,7 @@ function GuestThreatDialogForm({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {showRationaleWarning ? 'Missing Decision Rationale' : 'Countermeasures Required'}
+              {showRationaleWarning ? 'Missing Decision Rationale' : 'Controls Required'}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmMessage}

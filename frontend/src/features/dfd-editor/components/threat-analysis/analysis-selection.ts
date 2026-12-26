@@ -4,8 +4,7 @@
  * boundary by its backend id). Canvas ids play no part any more.
  */
 
-import type { AnalysisThreat, TargetType } from '../../types/threat-analysis'
-import type { TargetRef } from '@/features/threat-models/api/threats'
+import type { TargetRef, TargetType, Threat } from '@/features/threat-models/types/threat'
 
 export type AnalysisSelection = { kind: 'system' } | { kind: 'target'; type: TargetType; id: number }
 
@@ -54,7 +53,7 @@ export function selectionTargetRef(selection: AnalysisSelection | null | undefin
  * "System", a targeted threat under each of its targets.
  */
 export function threatMatchesSelection(
-  threat: Pick<AnalysisThreat, 'wholeSystem' | 'targets'>,
+  threat: Pick<Threat, 'wholeSystem' | 'targets'>,
   selection: AnalysisSelection | null | undefined
 ): boolean {
   if (!selection) return false
@@ -68,9 +67,9 @@ export function threatMatchesSelection(
  * row map; only active threats are in a subtree.
  */
 export function threatInSelectionSubtree(
-  threat: Pick<AnalysisThreat, 'id'>,
+  threat: Pick<Threat, 'id'>,
   selection: AnalysisSelection | null | undefined,
-  byKey: ReadonlyMap<string, { subtreeThreatIds: ReadonlySet<string> }>
+  byKey: ReadonlyMap<string, { subtreeThreatIds: ReadonlySet<number> }>
 ): boolean {
   const key = treeKeyForSelection(selection)
   if (key === null) return false
@@ -107,7 +106,7 @@ export function canvasElementSelection(
  * Where a threat shows in the tree when the screen jumps to it: its first
  * target, or the system for a whole-system threat.
  */
-export function threatHomeSelection(threat: AnalysisThreat): AnalysisSelection {
+export function threatHomeSelection(threat: Threat): AnalysisSelection {
   const firstTarget = threat.targets[0]
   return threat.wholeSystem || !firstTarget ? SYSTEM_SELECTION : targetSelection(firstTarget.type, firstTarget.id)
 }

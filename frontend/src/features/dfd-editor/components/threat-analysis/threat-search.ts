@@ -34,11 +34,11 @@ export function isEmptySearch(search: ParsedThreatSearch): boolean {
  * what sits on the PLC).
  */
 export function threatMatchesSearch(
-  threat: { number: number; threatName?: string | null; targetNames?: string[] },
+  threat: { number: number; name: string; targetNames?: string[] },
   search: ParsedThreatSearch
 ): boolean {
   if (isEmptySearch(search)) return true
   if (search.numbers.some((number) => number !== threat.number)) return false
-  const haystack = [threat.threatName ?? '', ...(threat.targetNames ?? [])].join(' ').toLowerCase()
+  const haystack = [threat.name, ...(threat.targetNames ?? [])].join(' ').toLowerCase()
   return search.words.every((word) => haystack.includes(word))
 }

@@ -1,233 +1,90 @@
-import { useMemo } from 'react'
-import {
-  Loader2,
-  Server,
-  Shield,
-  Bug,
-  ClipboardList,
-  Tags,
-} from 'lucide-react'
-import { useComponentLibraries, useThreatLibraries, useCountermeasureLibraries, useRequirements, useTaxonomies, useTaxonomyEntries } from '@/features/libraries/api/libraries'
+import type { ReactNode } from 'react'
+import { Loader2 } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { SvgIcon } from '@/features/dfd-editor/components/SvgIcon'
+import { FRAMEWORK_KIND_LABELS } from '@/features/compliance/types/compliance'
+import { useComponentLibraries, usePackTemplates } from '@/features/libraries/api/libraries'
+import { usePack, usePackPreview } from '@/features/libraries/api/packs'
+import { errorMessage } from '@/lib/error-message'
 
-export function PackContents({
-  packId,
-}: {
-  packId: number
-}) {
-  const { data: allComponents, isLoading: loadingComponents } = useComponentLibraries()
-  const { data: allThreats, isLoading: loadingThreats } = useThreatLibraries()
-  const { data: allCountermeasures, isLoading: loadingCountermeasures } = useCountermeasureLibraries()
-  const { data: allRequirements, isLoading: loadingRequirements } = useRequirements()
-  const { data: allTaxonomies, isLoading: loadingTaxonomies } = useTaxonomies()
-  const { data: allTaxonomyEntries, isLoading: loadingEntries } = useTaxonomyEntries()
+function Section({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  if (count === 0) return null
+  return (
+    <div className="space-y-1">
+      <h4 className="text-sm font-medium">
+        {title} ({count})
+      </h4>
+      <ul className="max-h-60 space-y-1 overflow-y-auto text-sm text-muted-foreground">
+        {children}
+      </ul>
+    </div>
+  )
+}
 
-  const isLoading = loadingComponents || loadingThreats || loadingCountermeasures || loadingRequirements || loadingTaxonomies || loadingEntries
+/** Everything in one imported version. */
+export function PackContents({ packId }: { packId: number }) {
+  const pack = usePack(packId)
+  const preview = usePackPreview(packId)
+  const components = useComponentLibraries()
+  const templates = usePackTemplates(packId)
 
-  // Filter by packId (sourcePack is the pack's database ID)
-  const components = useMemo(
-    () => allComponents?.filter((c) => c.sourcePack === packId) ?? [],
-    [allComponents, packId]
-  )
-  const threats = useMemo(
-    () => allThreats?.filter((t) => t.sourcePack === packId) ?? [],
-    [allThreats, packId]
-  )
-  const countermeasures = useMemo(
-    () => allCountermeasures?.filter((cm) => cm.sourcePack === packId) ?? [],
-    [allCountermeasures, packId]
-  )
-  const requirements = useMemo(
-    () => allRequirements?.filter((r) => r.sourcePack === packId) ?? [],
-    [allRequirements, packId]
-  )
-  const taxonomies = useMemo(
-    () => allTaxonomies?.filter((t) => t.sourcePack === packId) ?? [],
-    [allTaxonomies, packId]
-  )
-
-  // Group taxonomy entries by taxonomy slug for this pack's taxonomies
-  const taxonomySlugs = useMemo(
-    () => new Set(taxonomies.map((t) => t.slug)),
-    [taxonomies]
-  )
-  const entriesByTaxonomy = useMemo(() => {
-    if (!allTaxonomyEntries || taxonomySlugs.size === 0) return new Map<string, typeof allTaxonomyEntries>()
-    const grouped = new Map<string, typeof allTaxonomyEntries>()
-    for (const entry of allTaxonomyEntries) {
-      if (!taxonomySlugs.has(entry.taxonomySlug)) continue
-      const existing = grouped.get(entry.taxonomySlug) ?? []
-      existing.push(entry)
-      grouped.set(entry.taxonomySlug, existing)
-    }
-    return grouped
-  }, [allTaxonomyEntries, taxonomySlugs])
-
-  if (isLoading) {
-    return (
-      <div className="py-4 text-center text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin mx-auto mb-2" />
-        Loading pack contents...
-      </div>
-    )
+  const error = pack.error ?? preview.error ?? components.error ?? templates.error
+  if (error) return <p className="text-sm text-destructive">{errorMessage(error)}</p>
+  if (!pack.data || !preview.data || !components.data || !templates.data) {
+    return <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
   }
 
-  const hasComponents = components.length > 0
-  const hasThreats = threats.length > 0
-  const hasCountermeasures = countermeasures.length > 0
-  const hasRequirements = requirements.length > 0
-  const hasTaxonomies = taxonomies.length > 0
-
-  if (!hasComponents && !hasThreats && !hasCountermeasures && !hasRequirements && !hasTaxonomies) {
-    return (
-      <div className="py-4 text-center text-muted-foreground">
-        No content in this pack
-      </div>
-    )
-  }
-
-  // Determine grid columns based on content types present
-  const contentTypeCount = [hasComponents, hasThreats, hasCountermeasures, hasRequirements, hasTaxonomies].filter(Boolean).length
-  const gridCols = contentTypeCount === 1 ? 'grid-cols-1' : contentTypeCount === 2 ? 'md:grid-cols-2' : contentTypeCount === 3 ? 'md:grid-cols-3' : 'md:grid-cols-4'
+  const ownComponents = components.data.filter((component) => component.sourcePack === packId)
+  const { threats, countermeasures, requirements, taxonomies } = preview.data
 
   return (
-    <div className={`grid grid-cols-1 ${gridCols} gap-4`}>
-      {/* Components */}
-      {hasComponents && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Server className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            Components ({components.length})
-          </div>
-          <div className="space-y-1 max-h-60 overflow-y-auto">
-            {components.slice(0, 10).map((c) => (
-              <div
-                key={c.id}
-                className="text-sm text-muted-foreground truncate pl-6"
-                title={c.name}
-              >
-                {c.name}
-              </div>
-            ))}
-            {components.length > 10 && (
-              <div className="text-xs text-muted-foreground pl-6">
-                +{components.length - 10} more
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Threats */}
-      {hasThreats && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Bug className="h-4 w-4 text-red-600 dark:text-red-400" />
-            Threats ({threats.length})
-          </div>
-          <div className="space-y-1 max-h-60 overflow-y-auto">
-            {threats.slice(0, 10).map((t) => (
-              <div
-                key={t.id}
-                className="text-sm text-muted-foreground truncate pl-6"
-                title={t.name}
-              >
-                {t.name}
-              </div>
-            ))}
-            {threats.length > 10 && (
-              <div className="text-xs text-muted-foreground pl-6">
-                +{threats.length - 10} more
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Countermeasures */}
-      {hasCountermeasures && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Shield className="h-4 w-4 text-green-600 dark:text-green-400" />
-            Countermeasures ({countermeasures.length})
-          </div>
-          <div className="space-y-1 max-h-60 overflow-y-auto">
-            {countermeasures.slice(0, 10).map((cm) => (
-              <div
-                key={cm.id}
-                className="text-sm text-muted-foreground truncate pl-6"
-                title={cm.name}
-              >
-                {cm.name}
-              </div>
-            ))}
-            {countermeasures.length > 10 && (
-              <div className="text-xs text-muted-foreground pl-6">
-                +{countermeasures.length - 10} more
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Requirements */}
-      {hasRequirements && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <ClipboardList className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-            Requirements ({requirements.length})
-          </div>
-          <div className="space-y-1 max-h-60 overflow-y-auto">
-            {requirements.map((r) => (
-              <div
-                key={r.id}
-                className="text-sm text-muted-foreground truncate pl-6"
-                title={`${r.sectionCode}: ${r.description}`}
-              >
-                {r.sectionCode}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Taxonomies */}
-      {hasTaxonomies && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Tags className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-            Taxonomies
-          </div>
-          <div className="space-y-1 max-h-60 overflow-y-auto">
-            {taxonomies.map((t) => {
-              const entries = entriesByTaxonomy.get(t.slug) ?? []
-              return (
-                <div key={t.id}>
-                  <div
-                    className="text-sm font-medium text-muted-foreground pl-6"
-                    title={t.description || t.name}
-                  >
-                    {t.name}
-                  </div>
-                  {entries.slice(0, 10).map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="text-sm text-muted-foreground truncate pl-10"
-                      title={entry.title}
-                    >
-                      {entry.externalId}: {entry.title}
-                    </div>
-                  ))}
-                  {entries.length > 10 && (
-                    <div className="text-xs text-muted-foreground pl-10">
-                      +{entries.length - 10} more entries
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
+    <div className="grid gap-4 md:grid-cols-3">
+      <Section title="Components" count={ownComponents.length}>
+        {ownComponents.map((component) => (
+          <li key={component.id} className="flex items-center gap-2">
+            {component.iconSvg && <SvgIcon svg={component.iconSvg} className="h-4 w-4 shrink-0" />}
+            <span className="truncate">{component.name}</span>
+          </li>
+        ))}
+      </Section>
+      <Section title="Threats" count={threats.length}>
+        {threats.map((threat) => (
+          <li key={threat.slug}>{threat.name}</li>
+        ))}
+      </Section>
+      <Section title="Countermeasures" count={countermeasures.length}>
+        {countermeasures.map((countermeasure) => (
+          <li key={countermeasure.slug}>{countermeasure.name}</li>
+        ))}
+      </Section>
+      <Section title="Frameworks" count={pack.data.frameworks.length}>
+        {pack.data.frameworks.map((framework) => {
+          const requirementCount = requirements.filter(
+            (requirement) => requirement.frameworkName === framework.name
+          ).length
+          return (
+            <li key={framework.id}>
+              <span className="text-foreground">
+                {framework.name} {framework.version}
+              </span>{' '}
+              <Badge variant="outline">{FRAMEWORK_KIND_LABELS[framework.kind]}</Badge>{' '}
+              {requirementCount} requirements
+            </li>
+          )
+        })}
+      </Section>
+      <Section title="Templates" count={templates.data.length}>
+        {templates.data.map((template) => (
+          <li key={template.id}>{template.name}</li>
+        ))}
+      </Section>
+      <Section title="Taxonomies" count={taxonomies.length}>
+        {taxonomies.map((taxonomy) => (
+          <li key={taxonomy.slug}>
+            {taxonomy.name} {taxonomy.version}, {taxonomy.entryCount} entries
+          </li>
+        ))}
+      </Section>
     </div>
   )
 }

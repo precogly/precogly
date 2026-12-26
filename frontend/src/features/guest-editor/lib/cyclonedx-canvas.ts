@@ -43,7 +43,7 @@ export function keysToCamelCase(value: unknown): unknown {
 }
 
 /** A node as written to the file: transient flags dropped, keys in snake_case. */
-export function nodeForFile(node: DiagramNode, bomRef: string | null): Record<string, unknown> {
+export function nodeForFile(node: DiagramNode, refId: string | null): Record<string, unknown> {
   const cleaned: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(node)) {
     if (TRANSIENT_NODE_KEYS.has(key) || value === undefined) continue
@@ -54,13 +54,13 @@ export function nodeForFile(node: DiagramNode, bomRef: string | null): Record<st
     if (TRANSIENT_DATA_KEYS.has(key) || value === undefined) continue
     data[key] = value
   }
-  if (bomRef) data.bomRef = bomRef
-  else delete data.bomRef
+  if (refId) data.refId = refId
+  else delete data.refId
   cleaned.data = data
   return keysToSnakeCase(cleaned) as Record<string, unknown>
 }
 
-export function edgeForFile(edge: DiagramEdge, bomRef: string | null): Record<string, unknown> {
+export function edgeForFile(edge: DiagramEdge, refId: string | null): Record<string, unknown> {
   const cleaned: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(edge)) {
     if (TRANSIENT_NODE_KEYS.has(key) || value === undefined) continue
@@ -71,8 +71,8 @@ export function edgeForFile(edge: DiagramEdge, bomRef: string | null): Record<st
     if (TRANSIENT_DATA_KEYS.has(key) || value === undefined) continue
     data[key] = value
   }
-  if (bomRef) data.bomRef = bomRef
-  else delete data.bomRef
+  if (refId) data.refId = refId
+  else delete data.refId
   cleaned.data = data
   return keysToSnakeCase(cleaned) as Record<string, unknown>
 }

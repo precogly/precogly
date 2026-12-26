@@ -5,17 +5,13 @@
  * - H9: when deleting diagram elements removes a threat's last target, the
  *   threat is deleted. It never turns into a whole-system threat by accident.
  *   A threat whose remaining targets are all in a hidden blueprint survives.
- * - A countermeasure that loses its last threat is deleted (the guest
- *   editor's cascade); one that loses its last target applies to the whole
- *   system, as the backend reads an empty `appliesTo`.
- * - The derived `precogly:threat-status` follows the backend's
- *   `recalculate_threat_status`, with a control's status read from what the
- *   file carried (new guest controls are `recommended`).
+ * - A control that loses its last threat is deleted (the guest editor's
+ *   cascade); one that loses its last target applies wherever its threats do.
  */
 
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { GuestCountermeasure, GuestTargetRef, GuestTargetType, GuestThreat } from '../types'
-import { COUNTERMEASURE_STATUS_TO_SPEC, CUSTOM_COUNTERMEASURE_STATUSES } from './cyclonedx-spec.generated'
+import type { ControlStatus } from '@/types/verification'
 
 export interface RemovalResult {
   threats: GuestThreat[]
@@ -96,51 +92,8 @@ export function removeThreats(
   }
 }
 
-// ---------------------------------------------------------------------------
-// Derived statuses
-// ---------------------------------------------------------------------------
-
-export type DerivedThreatStatus = 'exposed' | 'addressable' | 'mitigated'
-
-const SPEC_TO_OURS: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(COUNTERMEASURE_STATUS_TO_SPEC).map(([ours, spec]) => [spec, ours])),
-  recommended: 'planned',
-  proposed: 'planned',
-  approved: 'planned',
-  rejected: 'waived',
-}
-
-/** The backend's status for a control status as the file carries it. */
-export function countermeasureBackendStatus(fileStatus: unknown): string {
-  const name = typeof fileStatus === 'string'
-    ? fileStatus
-    : fileStatus && typeof fileStatus === 'object'
-      ? String((fileStatus as { name?: unknown }).name ?? '')
-      : ''
-  if ((CUSTOM_COUNTERMEASURE_STATUSES as readonly string[]).includes(name)) return name
-  return SPEC_TO_OURS[name] ?? 'gap'
-}
-
-/** The control status a guest-created countermeasure is written with. */
-export const NEW_COUNTERMEASURE_STATUS = 'recommended'
-
-export function countermeasureFileStatus(countermeasure: GuestCountermeasure): unknown {
-  return countermeasure.passthrough?.status ?? NEW_COUNTERMEASURE_STATUS
-}
-
-export function deriveThreatStatus(
-  threat: GuestThreat,
-  countermeasures: readonly GuestCountermeasure[]
-): DerivedThreatStatus {
-  const statuses = countermeasures
-    .filter((countermeasure) => countermeasure.threatIds.includes(threat.id))
-    .map((countermeasure) => countermeasureBackendStatus(countermeasureFileStatus(countermeasure)))
-  if (statuses.length === 0 || statuses.includes('gap')) return 'exposed'
-  if (statuses.some((status) => ['planned', 'waived', 'in_progress', 'decommissioned'].includes(status))) {
-    return 'addressable'
-  }
-  return 'mitigated'
-}
+/** A control added in the guest editor starts here. */
+export const NEW_CONTROL_STATUS: ControlStatus = 'proposed'
 
 // ---------------------------------------------------------------------------
 // Diagram element lookups

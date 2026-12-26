@@ -69,16 +69,10 @@ describe('importButtonLabel', () => {
     expect(importButtonLabel(makePack({}), 1)).toBe('Import')
   })
 
-  it('names the version an installed pack is moved to', () => {
-    const installed = makePack({ isInDatabase: true, isImported: true, version: '2.1.0', databaseVersion: '2.0.0' })
-    expect(importButtonLabel(installed, 1)).toBe('Install 2.1.0')
-    expect(importButtonLabel(installed, 2)).toBe('Install 2.1.0 and import 1 pack')
-    expect(importButtonLabel(installed, 3)).toBe('Install 2.1.0 and import 2 packs')
-  })
-
-  it("names the library's version even when it is the lower one", () => {
-    const olderLibrary = makePack({ isInDatabase: true, isImported: true, version: '1.0.0', databaseVersion: '2.0.0' })
-    expect(importButtonLabel(olderLibrary, 1)).toBe('Install 1.0.0')
+  it('names the version when another one is already imported', () => {
+    const imported = makePack({ isImported: true, version: '2.1.0', importedVersions: ['2.0.0'] })
+    expect(importButtonLabel(imported, 1)).toBe('Import 2.1.0')
+    expect(importButtonLabel(imported, 3)).toBe('Import 2.1.0 and 2 more packs')
   })
 })
 
@@ -89,8 +83,7 @@ describe('status filter and order', () => {
     name: 'AWS',
     isImported: true,
     isInDatabase: true,
-    needsUpdate: true,
-    databaseVersion: '3.0.0',
+    isNewer: true,
   })
   const notImported = makePack({ slug: 'azure', name: 'Azure' })
   const databaseOnly = makePack({
@@ -109,7 +102,7 @@ describe('status filter and order', () => {
     expect(slugsFor('all')).toEqual(['azure', 'cwe', 'aws', 'old'])
     expect(slugsFor('imported')).toEqual(['cwe', 'aws', 'old'])
     expect(slugsFor('not-imported')).toEqual(['azure'])
-    expect(slugsFor('update-available')).toEqual(['aws'])
+    expect(slugsFor('newer-version')).toEqual(['aws'])
   })
 
   it('sortPacksForList puts imported packs first, then sorts by name ignoring case', () => {
@@ -132,7 +125,7 @@ describe('demo content', () => {
     expect(onlyBundledPacksImported([aws])).toBe(false)
   })
 
-  it('the notice shows for the security team while only bundled packs are imported', () => {
+  it('the notice shows for Admins while only bundled packs are imported', () => {
     expect(showDemoContentNotice(flagsOn, true, [demoAws, stride, aws])).toBe(true)
   })
 

@@ -2,7 +2,7 @@ name: Security
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, v0.6.0]
 
 # Scanners live here rather than in ci.yml so that workflow stays the quality
 # gate — tests, types, lint. The two have different failure meanings: a CI

@@ -9,7 +9,7 @@ Quick reference for naming conventions across the codebase.
 | **Python variables/functions** | `snake_case` | `threat_model`, `get_user_by_id()` |
 | **Python classes** | `PascalCase` | `ThreatLibrary`, `ComponentInstance` |
 | **Django model fields** | `snake_case` | `created_at`, `source_pack` |
-| **Django TextChoices values** | `camelCase` | `'inProgress'`, `'pendingReview'` |
+| **Django TextChoices values** | `kebab-case` | `'in-progress'`, `'pending-review'` |
 | **TypeScript variables/functions** | `camelCase` | `threatModel`, `getUserById()` |
 | **TypeScript types/interfaces** | `PascalCase` | `ThreatModel`, `DashboardStats` |
 | **TypeScript interface fields** | `camelCase` | `createdAt`, `sourcePack` |
@@ -71,28 +71,28 @@ interface ThreatModel {
 | JSON request body keys | Yes | `sourcePack` → `source_pack` |
 | URL paths | No | `/threat-models/` stays as-is |
 | Query parameters | No | `?pack_type=x` stays as-is |
-| Enum/choice values | No | `'inProgress'` stored as-is |
+| Enum/choice values | No | `'in-progress'` stored as-is |
 
 ## Database Enum Values (TextChoices)
 
-Store enum values in `camelCase` so they match frontend expectations without transformation:
+Store enum values in `kebab-case`, the spelling CycloneDX uses. This applies to new and changed fields; some older fields still hold `camelCase` or `snake_case` values.
 
 ```python
 # Backend model (Python)
 class ThreatModel(models.Model):
     class Status(models.TextChoices):
-        DRAFT = 'draft', 'Draft'
-        IN_PROGRESS = 'inProgress', 'In Progress'      # camelCase value
-        PENDING_REVIEW = 'pendingReview', 'Pending Review'
-        APPROVED = 'approved', 'Approved'
+        DRAFT = "draft", "Draft"
+        IN_PROGRESS = "in-progress", "In Progress"  # kebab-case value
+        PENDING_REVIEW = "pending-review", "Pending Review"
+        APPROVED = "approved", "Approved"
 ```
 
 ```typescript
 // Frontend type (TypeScript) - values match exactly
-type ThreatModelStatus = 'draft' | 'inProgress' | 'pendingReview' | 'approved'
+type ThreatModelStatus = 'draft' | 'in-progress' | 'pending-review' | 'approved'
 ```
 
-**Why?** Enum values are data, not keys. The middleware only converts keys, so enum values pass through unchanged. Storing them in camelCase means `what's in DB = what's in React props`.
+**Why?** Enum values are data, not keys. The middleware only converts keys, so enum values pass through unchanged. The same value is used in the database, the API and React, and most values need no translation on CycloneDX import and export.
 
 ## Shared Types (Single Source of Truth)
 
@@ -108,7 +108,7 @@ export type STRIDECategory =
   | 'denial-of-service'
   | 'elevation-of-privilege'
 
-export type ThreatModelStatus = 'draft' | 'inProgress' | 'pendingReview' | 'approved'
+export type ThreatModelStatus = 'draft' | 'in-progress' | 'pending-review' | 'approved'
 export type TrustLevel = 'internet' | 'trustedPartner' | 'privateSecured' | 'internal'
 ```
 
@@ -126,7 +126,7 @@ type STRIDECategory = 'spoofing' | 'tampering' | ...
 
 1. **Python code**: Always `snake_case` for variables, functions, and dict keys
 2. **TypeScript code**: Always `camelCase` for variables, functions, and interface fields
-3. **Database enums**: Store `camelCase` values (e.g., `'inProgress'` not `'in_progress'`)
+3. **Database enums**: Store `kebab-case` values (e.g., `'in-progress'` not `'in_progress'` or `'inProgress'`)
 4. **API URLs**: Always `kebab-case` for paths
 5. **Query params**: Keep `snake_case` (backend convention, not auto-converted)
 6. **Never manually convert**: The middleware handles all JSON key conversion
@@ -146,7 +146,7 @@ const response = await api.get('/threat-models/')
 const data = convertKeysToCamelCase(response)  // Unnecessary! Middleware does this
 
 // WRONG: Snake_case enum values in frontend
-type Status = 'in_progress' | 'pending_review'  // Should be: 'inProgress' | 'pendingReview'
+type Status = 'in_progress' | 'pending_review'  // Should be: 'in-progress' | 'pending-review'
 
 // WRONG: camelCase in Python dict keys
 validated_data["workspaceData"] = {}  # Should be: validated_data["workspace_data"] = {}

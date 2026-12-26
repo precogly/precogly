@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { useCreateOrgUnit, useUpdateOrgUnit } from '@/features/organization/api/organizations'
+import { parentChoices, typesUnderParent } from '@/features/organization/lib/tree-choices'
+import type { NodeType, OrgUnit } from '@/features/organization/types/organization'
+import { ChoiceField, NONE } from './ChoiceField'
+import { FormDialog } from './FormDialog'
+import { TextField } from './TextField'
+
+/** Adds an OU, or edits `unit`. The root OU has only a name and a code. */
+export function OrgUnitFormDialog({
+  unit,
+  units,
+  types,
+  onClose,
+}: {
+  unit?: OrgUnit
+  units: OrgUnit[]
+  types: NodeType[]
+  onClose: () => void
+}) {
+  const createOrgUnit = useCreateOrgUnit()
+  const updateOrgUnit = useUpdateOrgUnit()
+  const saving = unit ? updateOrgUnit : createOrgUnit
+  const isRoot = unit !== undefined && unit.parent === null
+  const rootId = units.find((other) => other.parent === null)?.id
+
+  const [name, setName] = useState(unit?.name ?? '')
+  const [code, setCode] = useState(unit?.code ?? '')
+  const [parentId, setParentId] = useState<number | null>(unit ? unit.parent : (rootId ?? null))
+  const [typeId, setTypeId] = useState<number | null>(unit?.type ?? null)
+
+  const allowedTypes = typesUnderParent(types, units, parentId)
+  const typeChoices = [
+    { value: NONE, label: 'No type' },
+    ...allowedTypes.map((type) => ({ value: String(type.id), label: type.name })),
+  ]
+  const parents = parentChoices(units, types, unit ? { id: unit.id, type: null } : undefined)
+
+  const changeParent = (value: string) => {
+    const nextParentId = Number(value)
+    setParentId(nextParentId)
+    const stillAllowed = typesUnderParent(types, units, nextParentId)
+    if (!stillAllowed.some((type) => type.id === typeId)) setTypeId(null)
+  }
+
+  const submit = () => {
+    const details = { name: name.trim(), code: code.trim() }
+    const place = { parent: parentId, type: typeId }
+    const done = {
+      onSuccess: () => {
+        toast.success(unit ? 'OU saved' : `Added ${details.name}`)
+        onClose()
+      },
+    }
+    if (!unit) {
+      createOrgUnit.mutate({ ...details, ...place }, done)
+    } else {
+      updateOrgUnit.mutate({ id: unit.id, data: isRoot ? details : { ...details, ...place } }, done)
+    }
+  }
+
+  return (
+    <FormDialog
+      title={unit ? `Edit ${unit.name}` : 'Add OU'}
+      submitLabel={unit ? 'Save' : 'Add OU'}
+      isPending={saving.isPending}
+      canSubmit={Boolean(name.trim())}
+      error={saving.error}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <TextField
+        label="Name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        maxLength={255}
+        required
+      />
+      {!isRoot && (
+        <>
+          <ChoiceField
+            label="Type"
+            value={typeId === null ? NONE : String(typeId)}
+            choices={typeChoices}
+            onChange={(value) => setTypeId(value === NONE ? null : Number(value))}
+          />
+          <ChoiceField
+            label="Parent"
+            value={String(parentId)}
+            choices={parents.map(({ node, depth }) => ({
+              value: String(node.id),
+              label: node.name,
+              depth,
+            }))}
+            onChange={changeParent}
+          />
+        </>
+      )}
+      <TextField
+        label="Code"
+        hint="Optional"
+        value={code}
+        onChange={(event) => setCode(event.target.value)}
+      />
+    </FormDialog>
+  )
+}

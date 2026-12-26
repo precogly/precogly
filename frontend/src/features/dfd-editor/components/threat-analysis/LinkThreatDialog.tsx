@@ -1,5 +1,5 @@
 /**
- * "Link existing threat": pick one of the model's threats (search by T number
+ * "Add an existing threat": pick one of the model's threats (search by T number
  * or name) and link it to an abuse case. The threats searched are all threats
  * of the model, whatever the diagram filter of the page is. The save links the
  * one threat on the server, so a stale copy of the abuse case cannot drop links.
@@ -16,7 +16,7 @@ import { cn } from '@/lib/utils'
 import { useLinkAbuseCaseThreat } from '@/features/threat-models/api/threat-models'
 import { errorMessages } from '@/features/threat-models/components/use-cases/use-case-utils'
 import type { AbuseCase } from '@/features/threat-models/types/core'
-import type { AnalysisThreat } from '../../types/threat-analysis'
+import type { Threat } from '@/features/threat-models/types/threat'
 import { NumberBadge } from './NumberBadge'
 import { filterLinkableThreats } from './use-case-view-utils'
 
@@ -24,7 +24,7 @@ interface LinkThreatDialogProps {
   threatModelId: string
   abuseCase: AbuseCase | null
   /** All threats of the model, not filtered by diagram. */
-  threats: AnalysisThreat[]
+  threats: Threat[]
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -34,7 +34,7 @@ export function LinkThreatDialog({ threatModelId, abuseCase, threats, open, onOp
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Link existing threat</DialogTitle>
+          <DialogTitle>Add an existing threat</DialogTitle>
           <DialogDescription>
             Pick a threat of this model that comes from {abuseCase ? `"${abuseCase.name}"` : 'this abuse case'}.
           </DialogDescription>
@@ -61,11 +61,11 @@ function LinkThreatForm({
 }: {
   threatModelId: string
   abuseCase: AbuseCase
-  threats: AnalysisThreat[]
+  threats: Threat[]
   onClose: () => void
 }) {
   const [query, setQuery] = useState('')
-  const [pickedBackendId, setPickedBackendId] = useState<number | null>(null)
+  const [pickedId, setPickedId] = useState<number | null>(null)
   const linkThreat = useLinkAbuseCaseThreat(threatModelId)
 
   const linkable = filterLinkableThreats(
@@ -75,15 +75,15 @@ function LinkThreatForm({
   )
 
   const handleLink = () => {
-    if (pickedBackendId === null) return
+    if (pickedId === null) return
     linkThreat.mutate(
-      { abuseCaseId: abuseCase.id, threatId: pickedBackendId },
+      { abuseCaseId: abuseCase.id, threatId: pickedId },
       {
         onSuccess: () => {
-          toast.success('Threat linked')
+          toast.success('Threat added')
           onClose()
         },
-        onError: (error) => toast.error(errorMessages(error, 'Could not link the threat')[0]),
+        onError: (error) => toast.error(errorMessages(error, 'Could not add the threat')[0]),
       }
     )
   }
@@ -103,22 +103,22 @@ function LinkThreatForm({
       <ScrollArea className="h-[260px] rounded-md border">
         {linkable.length === 0 ? (
           <p className="p-4 text-center text-sm text-muted-foreground">
-            {query ? 'No threat matches' : 'No unlinked threats in this model.'}
+            {query ? 'No threat matches' : 'This model has no other threats.'}
           </p>
         ) : (
           <div className="space-y-1 p-2">
             {linkable.map((threat) => (
               <button
-                key={threat.backendThreatId}
+                key={threat.id}
                 type="button"
-                onClick={() => setPickedBackendId(threat.backendThreatId)}
+                onClick={() => setPickedId(threat.id)}
                 className={cn(
                   'flex w-full items-center gap-2 rounded-md p-2 text-left text-sm transition-colors',
-                  pickedBackendId === threat.backendThreatId ? 'border border-primary bg-primary/10' : 'hover:bg-muted'
+                  pickedId === threat.id ? 'border border-primary bg-primary/10' : 'hover:bg-muted'
                 )}
               >
                 <NumberBadge number={threat.displayNumber} />
-                <span className="truncate">{threat.threatName || 'Unnamed threat'}</span>
+                <span className="truncate">{threat.name}</span>
               </button>
             ))}
           </div>
@@ -128,13 +128,13 @@ function LinkThreatForm({
         <Button variant="outline" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={handleLink} disabled={pickedBackendId === null || linkThreat.isPending}>
+        <Button onClick={handleLink} disabled={pickedId === null || linkThreat.isPending}>
           {linkThreat.isPending ? (
             <>
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" /> Linking
+              <Loader2 className="mr-1 h-3 w-3 animate-spin" /> Adding
             </>
           ) : (
-            'Link threat'
+            'Add threat'
           )}
         </Button>
       </DialogFooter>

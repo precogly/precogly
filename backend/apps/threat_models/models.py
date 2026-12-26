@@ -6,50 +6,32 @@ import uuid
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
-from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
-from apps.compliance.models import StandardFramework
-from apps.core.models import TimestampedModel
-from apps.core.tenancy import Tenancy
-from apps.organizations.models import Organization
+from apps.core.models import OwnedModel, RefIdModel, TimestampedModel
+from apps.organizations.access import reachable_item_ids
+from apps.organizations.models import AccessLevel
+from apps.organizations.presets import Area
 
 
 class ThreatModelQuerySet(models.QuerySet):
     """Queries about who may read which threat models."""
 
-    def visible_to(self, user):
-        """Narrow to the threat models `user` is allowed to read.
+    def visible_to(self, user, minimum=AccessLevel.READ):
+        """Narrow to the threat models `user` may read (or write, or approve).
 
-        Organization membership is the outer bound. Within it, a security team member
-        reads every model; everyone else reads the models their teams own, plus the
-        ones owned by no team — `owning_team` is nullable for records predating the
-        field, and there is no team on them to check against.
-
-        This queryset is the entire read boundary. `CanWrite` and `IsSecurityTeam` both
-        return `True` for safe methods (`apps/core/permissions.py`), so nothing else
-        narrows a read, and the MCP endpoint has no permission classes running at all —
-        it resolves a user from a bearer token and calls this.
+        A threat model has no access rules of its own: they are those of its
+        portfolio item, for the Threat Models area.
         """
-        org_ids = user.organization_memberships.values_list(
-            "organization_id", flat=True
+        return self.filter(
+            portfolio_item_id__in=reachable_item_ids(user, Area.THREAT_MODELS, minimum)
         )
-        visible = self.filter(organization_id__in=org_ids)
 
-        # Security team status is not scoped to an organization: being on one
-        # organization's security team grants full visibility in every organization the
-        # user belongs to, including ones where they are a plain member. That is
-        # precogly/precogly#209, still open. Reproduced here deliberately — this method
-        # exists to give the rule one home, not to change it.
-        if user.organization_memberships.filter(role="security_team").exists():
-            return visible
-
-        team_ids = user.team_memberships.values_list("team_id", flat=True)
-        return visible.filter(
-            models.Q(owning_team_id__in=team_ids) | models.Q(owning_team__isnull=True)
-        )
+    def in_use(self):
+        """Without the retired ones, which work as if they were deleted."""
+        return self.filter(retired_at__isnull=True)
 
     def for_listing(self):
         """What ``ThreatModelListSerializer`` reads, in a fixed number of queries.
@@ -58,15 +40,9 @@ class ThreatModelQuerySet(models.QuerySet):
         come in one join and the blueprint count as an annotation, so the
         query count does not grow with the number of models.
         """
-        return self.select_related(
-            "created_by",
-            "organization",
-            "owning_team",
-            "owning_team__business_unit",
-            "primary_system",
-            "review",
-            "state",
-        ).annotate(listed_blueprint_count=models.Count("blueprints", distinct=True))
+        return self.select_related("created_by", "portfolio_item", "state").annotate(
+            listed_blueprint_count=models.Count("blueprints", distinct=True)
+        )
 
 
 LIFECYCLE_PHASES = (
@@ -78,8 +54,6 @@ LIFECYCLE_PHASES = (
     "discovery",
     "decommission",
 )
-# The spec's validityPeriod.reviewFrequency pattern: years, months, weeks, days.
-REVIEW_FREQUENCY_PATTERN = r"^P(?!$)(\d+Y)?(\d+M)?(\d+W)?(\d+D)?$"
 
 METHODOLOGIES = (
     "STRIDE",
@@ -101,42 +75,19 @@ def default_methodologies():
 class ThreatModel(TimestampedModel):
     """Threat model."""
 
-    # One of the seven models carrying `organization` directly, and the anchor most of
-    # the rest of the schema reaches an organization through.
-    tenancy = Tenancy.TENANT_OWNED
-
     objects = ThreatModelQuerySet.as_manager()
 
-    class Criticality(models.TextChoices):
-        LOW = "low", "Low"
-        MEDIUM = "medium", "Medium"
-        HIGH = "high", "High"
-        CRITICAL = "critical", "Critical"
-
-    organization = models.ForeignKey(
-        Organization,
+    # A model stays with its item: it can't be moved to another one.
+    portfolio_item = models.ForeignKey(
+        "systems.PortfolioItem",
         on_delete=models.CASCADE,
         related_name="threat_models",
     )
-    # The one system the model is about (item 12); same organization (M13).
-    # RESTRICT, not PROTECT: an organization delete takes both (K1).
-    primary_system = models.ForeignKey(
-        "systems.Orgsystem",
-        on_delete=models.RESTRICT,
-        null=True,
-        blank=True,
-        related_name="primary_threat_models",
+    is_main = models.BooleanField(
+        default=False, help_text="Portfolio shows the status of the item's main model"
     )
     # The document identity: a BOM-Link points at it (item 12, H13).
     serial_number = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-    owning_team = models.ForeignKey(
-        "organizations.Team",
-        on_delete=models.PROTECT,
-        related_name="threat_models",
-        null=True,
-        blank=True,
-        help_text="Team that owns this threat model (nullable during migration)",
-    )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -145,25 +96,7 @@ class ThreatModel(TimestampedModel):
     )
     name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
-    criticality = models.CharField(
-        max_length=20,
-        choices=Criticality.choices,
-        default=Criticality.MEDIUM,
-    )
-    risk_scoring_method = models.CharField(
-        max_length=20,
-        choices=[
-            ("qualitative-matrix", "Likelihood x Impact (5x5 Matrix)"),
-            ("owasp-risk-rating", "OWASP Risk Rating"),
-            ("fair", "FAIR"),
-            ("mozilla-rra", "Mozilla Rapid Risk Assessment"),
-        ],
-        default="qualitative-matrix",
-        help_text="Scoring methodology used for all risks in this threat model",
-    )
     format_metadata = models.JSONField(default=dict, blank=True)
-    # Store system context, progress, etc.
-    workspace_data = models.JSONField(default=dict, blank=True)
     # The threat modelling methodologies in use: spec values or custom names
     # (section 4.8, item 9).
     methodologies = ArrayField(
@@ -171,34 +104,50 @@ class ThreatModel(TimestampedModel):
         default=default_methodologies,
         blank=True,
     )
-    # Lifecycle and validity (section 4.8, item 10). Review state is in
-    # ``ThreatModelReview``, counters and version in ``ThreatModelState`` (H4).
     lifecycle_phase = models.CharField(
         max_length=20,
         choices=[(value, value) for value in LIFECYCLE_PHASES],
         blank=True,
         default="",
     )
-    valid_from = models.DateTimeField(null=True, blank=True)
-    valid_until = models.DateTimeField(null=True, blank=True)
-    review_frequency = models.CharField(
-        max_length=40,
+    # Retired: read-only, never the main model, and its threats count nowhere.
+    retired_at = models.DateTimeField(null=True, blank=True)
+    retired_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
         blank=True,
-        default="",
-        validators=[
-            RegexValidator(
-                REVIEW_FREQUENCY_PATTERN,
-                "Use an ISO 8601 duration of years, months, weeks or days, such as P6M.",
-            )
-        ],
-        help_text="ISO 8601 duration, e.g. P6M",
+        related_name="+",
     )
 
     class Meta:
         ordering = ["-updated_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(retired_at__isnull=True) | models.Q(is_main=False),
+                name="retired_model_is_not_main",
+            ),
+            models.UniqueConstraint(
+                fields=["portfolio_item"],
+                condition=models.Q(is_main=True),
+                name="one_main_threat_model_per_item",
+            ),
+        ]
 
     def __str__(self):
         return self.name
+
+    @property
+    def is_retired(self) -> bool:
+        return self.retired_at is not None
+
+    @property
+    def organization(self):
+        return self.portfolio_item.organization
+
+    @property
+    def organization_id(self):
+        return self.portfolio_item.organization_id
 
     # The structural rows (components, zones, boundaries, flows, data assets,
     # diagrams, out-of-scope items) belong to a Blueprint, not to the model.
@@ -272,7 +221,7 @@ def default_model_types():
     return [DEFAULT_MODEL_TYPE]
 
 
-class Blueprint(TimestampedModel):
+class Blueprint(RefIdModel, TimestampedModel):
     """One structural model of the system: its components, zones, boundaries,
     flows, data assets and diagrams.
 
@@ -281,8 +230,6 @@ class Blueprint(TimestampedModel):
     and risks stay on the threat model and may target rows of any blueprint.
     Every model has at least one blueprint, created with it.
     """
-
-    tenancy = Tenancy.TENANT_OWNED
 
     threat_model = models.ForeignKey(
         ThreatModel,
@@ -319,10 +266,8 @@ ASSUMPTION_TOPICS = (
 )
 
 
-class Assumption(TimestampedModel):
+class Assumption(RefIdModel, OwnedModel, TimestampedModel):
     """An assumption a blueprint rests on (section 4.8, item 6)."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     class Validity(models.TextChoices):
         UNVERIFIED = "unverified", "Unverified"
@@ -344,22 +289,12 @@ class Assumption(TimestampedModel):
         max_length=20, choices=Validity.choices, default=Validity.UNVERIFIED
     )
     impact = models.TextField(blank=True, default="")
-    owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="owned_assumptions",
-    )
-    owner_name = models.CharField(
-        max_length=255, blank=True, default="", help_text="An owner who is not a user"
-    )
     validation_method = models.TextField(blank=True, default="")
     validation_date = models.DateTimeField(null=True, blank=True)
     display_order = models.PositiveIntegerField(default=0)
     format_metadata = models.JSONField(default=dict, blank=True)
 
-    class Meta:
+    class Meta(OwnedModel.Meta):
         ordering = ["display_order", "id"]
 
     def __str__(self):
@@ -368,8 +303,6 @@ class Assumption(TimestampedModel):
 
 class AssumptionComponent(TimestampedModel):
     """A component an assumption relates to (spec ``relatedAssets``, M13)."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     assumption = models.ForeignKey(
         Assumption, on_delete=models.CASCADE, related_name="component_links"
@@ -390,83 +323,6 @@ class AssumptionComponent(TimestampedModel):
         ]
 
 
-class BusinessObjective(TimestampedModel):
-    """A business objective threats and risks relate to (section 4.8, item 8).
-
-    No unique rule on the name: the spec allows duplicates (H14).
-    """
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    class Criticality(models.TextChoices):
-        MINIMAL = "minimal", "Minimal"
-        LOW = "low", "Low"
-        MODERATE = "moderate", "Moderate"
-        HIGH = "high", "High"
-        CRITICAL = "critical", "Critical"
-
-    threat_model = models.ForeignKey(
-        ThreatModel, on_delete=models.CASCADE, related_name="business_objectives"
-    )
-    name = models.CharField(max_length=255)
-    description = models.TextField(blank=True, default="")
-    criticality = models.CharField(
-        max_length=20, choices=Criticality.choices, blank=True, default=""
-    )
-    owner = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="owned_business_objectives",
-    )
-    owner_name = models.CharField(max_length=255, blank=True, default="")
-    display_order = models.PositiveIntegerField(default=0)
-    format_metadata = models.JSONField(default=dict, blank=True)
-
-    class Meta:
-        ordering = ["display_order", "id"]
-
-    def __str__(self):
-        return self.name
-
-
-class ThreatModelReview(TimestampedModel):
-    """Who reviewed and approved a model, kept off the model row (H4, F21).
-
-    ``approval_digest`` is the content digest at the moment of approval
-    (``threat_models.digest.model_digest``); the review endpoint compares it
-    with the current digest to say whether the model changed since (L5).
-    Written only by the review service. One row per model, created with it.
-    """
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    threat_model = models.OneToOneField(
-        ThreatModel, on_delete=models.CASCADE, related_name="review"
-    )
-    reviewer = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="reviewed_threat_models",
-    )
-    reviewed_at = models.DateTimeField(null=True, blank=True)
-    approver = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="approved_threat_models",
-    )
-    approved_at = models.DateTimeField(null=True, blank=True)
-    approval_digest = models.CharField(max_length=64, blank=True, default="")
-
-    def __str__(self):
-        return f"review of {self.threat_model}"
-
-
 class ThreatModelState(TimestampedModel):
     """Counters a model carries, kept off the model row (H4, I7).
 
@@ -475,59 +331,182 @@ class ThreatModelState(TimestampedModel):
     lock by ``threat_models.numbering``. One row per model, created with it.
     """
 
-    tenancy = Tenancy.TENANT_OWNED
-
     threat_model = models.OneToOneField(
         ThreatModel,
         on_delete=models.CASCADE,
         related_name="state",
     )
     next_threat_number = models.PositiveIntegerField(default=1)
-    next_countermeasure_number = models.PositiveIntegerField(default=1)
     # The document version and the digest of the last exported document (M2,
     # N2): the version is raised by an export only when the digest changed.
-    version = models.PositiveIntegerField(default=1)
-    export_digest = models.CharField(max_length=64, blank=True, default="")
+    document_version = models.PositiveIntegerField(default=0)
+    document_digest = models.CharField(max_length=64, blank=True, default="")
 
     def __str__(self):
         return f"state of {self.threat_model}"
 
 
-class ThreatModelLibraryPack(models.Model):
-    """Association between threat model and library pack."""
+class ThreatModelChange(TimestampedModel):
+    """The change log of a threat model. Rows are only added."""
 
-    # The link is tenant-owned even though the pack it names is not: which packs a
-    # threat model has connected is that organization's business.
-    tenancy = Tenancy.TENANT_OWNED
+    class Kind(models.TextChoices):
+        CHANGE = "change", "Change"
+        NOTE = "note", "Note"
 
     threat_model = models.ForeignKey(
-        ThreatModel,
-        on_delete=models.CASCADE,
-        related_name="pack_associations",
+        ThreatModel, on_delete=models.CASCADE, related_name="changes"
     )
-    library_pack = models.ForeignKey(
-        "packs.LibraryPack",
-        on_delete=models.CASCADE,
-        related_name="threat_model_associations",
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
     )
+    client = models.CharField(
+        max_length=100, default="web", help_text="web, or the app: Claude Code"
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.CHANGE)
+    summary = models.TextField(help_text="added T14, or the note itself")
+    object_type = models.CharField(max_length=30, blank=True, default="")
+    object_label = models.CharField(max_length=255, blank=True, default="")
 
     class Meta:
-        unique_together = ["threat_model", "library_pack"]
+        ordering = ["-id"]
 
     def __str__(self):
-        return f"{self.threat_model} - {self.library_pack}"
+        return self.summary
+
+
+class ThreatModelVersion(TimestampedModel):
+    """A frozen copy of a threat model that someone attested or approved.
+
+    A signed version never changes and is never deleted: the database refuses
+    both.
+    """
+
+    class State(models.TextChoices):
+        ATTESTED = "attested", "Attested"
+        IN_REVIEW = "in-review", "In review"
+        APPROVED = "approved", "Approved"
+        CHANGES_REQUESTED = "changes-requested", "Changes requested"
+        REPLACED = "replaced", "Replaced"
+
+    class SignMethod(models.TextChoices):
+        ATTESTED = "attested", "Attested by the team"
+        SECOND_PERSON = "second-person", "Second person"
+        SELF = "self", "Self-approved"
+        ADMIN_OVERRIDE = "admin-override", "Admin override"
+
+    SIGNED_STATES = (State.ATTESTED, State.APPROVED)
+
+    threat_model = models.ForeignKey(
+        ThreatModel, on_delete=models.RESTRICT, related_name="versions"
+    )
+    number = models.PositiveIntegerField(null=True, blank=True)
+    state = models.CharField(max_length=20, choices=State.choices)
+    document = models.JSONField(help_text="The CycloneDX document of the frozen copy")
+    content_digest = models.CharField(max_length=64)
+    last_change = models.ForeignKey(
+        ThreatModelChange,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        help_text="The last change it includes",
+    )
+    note = models.TextField(blank=True, default="")
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    signed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    signed_at = models.DateTimeField(null=True, blank=True)
+    sign_method = models.CharField(
+        max_length=20, choices=SignMethod.choices, blank=True, default=""
+    )
+    override_reason = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    state__in=["attested", "approved"],
+                    number__isnull=False,
+                    signed_at__isnull=False,
+                )
+                | models.Q(
+                    state__in=["in-review", "changes-requested", "replaced"],
+                    number__isnull=True,
+                ),
+                name="signed_version_has_a_number",
+            ),
+            models.UniqueConstraint(
+                fields=["threat_model", "number"],
+                condition=models.Q(number__isnull=False),
+                name="unique_version_number",
+            ),
+            models.UniqueConstraint(
+                fields=["threat_model"],
+                condition=models.Q(state="in-review"),
+                name="one_version_in_review",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.threat_model} v{self.number or '?'}"
+
+    @property
+    def is_signed(self) -> bool:
+        return self.state in self.SIGNED_STATES
+
+
+class VersionReview(TimestampedModel):
+    """What someone thought of a version. Never changes the version."""
+
+    class Kind(models.TextChoices):
+        NO_CONCERNS = "no-concerns", "No concerns"
+        CHANGES_SUGGESTED = "changes-suggested", "Changes suggested"
+        CHANGES_REQUESTED = "changes-requested", "Changes requested"
+        COMMENT = "comment", "Comment"
+
+    version = models.ForeignKey(
+        ThreatModelVersion, on_delete=models.CASCADE, related_name="reviews"
+    )
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    comment = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(kind="no-concerns") | ~models.Q(comment=""),
+                name="version_review_says_why",
+            )
+        ]
 
 
 class ThreatModelRelationship(TimestampedModel):
     """Relationship between threat models."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
     class RelationType(models.TextChoices):
-        DEPENDS_ON = "depends_on", "Depends On"
-        SUBSYSTEM_OF = "subsystem_of", "Subsystem Of"
-        RELATED_TO = "related_to", "Related To"
-        SUPERSEDED_BY = "superseded_by", "Superseded By"
+        DEPENDS_ON = "depends-on", "Depends on"
+        RELATED_TO = "related-to", "Related to"
+        SUPERSEDED_BY = "superseded-by", "Superseded by"
 
     source_threat_model = models.ForeignKey(
         ThreatModel,
@@ -552,33 +531,8 @@ class ThreatModelRelationship(TimestampedModel):
         return f"{self.source_threat_model} {self.relation_type} {self.target_threat_model}"
 
 
-class ThreatModelFramework(models.Model):
-    """Association between threat model and compliance framework."""
-
-    tenancy = Tenancy.TENANT_OWNED
-
-    threat_model = models.ForeignKey(
-        ThreatModel,
-        on_delete=models.CASCADE,
-        related_name="framework_associations",
-    )
-    framework = models.ForeignKey(
-        StandardFramework,
-        on_delete=models.CASCADE,
-        related_name="threat_model_associations",
-    )
-
-    class Meta:
-        unique_together = ["threat_model", "framework"]
-
-    def __str__(self):
-        return f"{self.threat_model} - {self.framework}"
-
-
 class ThreatModelReferenceImage(TimestampedModel):
     """Reference image for threat model (whiteboard photos, architecture diagrams, etc.)."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     threat_model = models.ForeignKey(
         ThreatModel,
@@ -618,8 +572,6 @@ class ThreatModelReferenceImage(TimestampedModel):
 class OutOfScopeItem(TimestampedModel):
     """Something a blueprint deliberately leaves out (the spec's scope exclusion)."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
     blueprint = models.ForeignKey(
         Blueprint,
         on_delete=models.CASCADE,
@@ -635,10 +587,8 @@ class OutOfScopeItem(TimestampedModel):
         return self.name
 
 
-class UseCase(TimestampedModel):
+class UseCase(RefIdModel, TimestampedModel):
     """Use case associated with a threat model (CycloneDX 2.0 TM-BOM)."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     threat_model = models.ForeignKey(
         ThreatModel,
@@ -691,8 +641,6 @@ class UseCaseTarget(TimestampedModel):
     and ``.flows``, ``asset.useCases``). Any component category, data stores
     included."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
     use_case = models.ForeignKey(
         UseCase, on_delete=models.CASCADE, related_name="target_links"
     )
@@ -720,13 +668,13 @@ class UseCaseTarget(TimestampedModel):
 class UseCaseBusinessObjective(TimestampedModel):
     """A business objective a use case supports (``useCase.businessObjectives``)."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
     use_case = models.ForeignKey(
         UseCase, on_delete=models.CASCADE, related_name="business_objective_links"
     )
     business_objective = models.ForeignKey(
-        BusinessObjective, on_delete=models.CASCADE, related_name="use_case_links"
+        "systems.BusinessObjective",
+        on_delete=models.CASCADE,
+        related_name="use_case_links",
     )
     display_order = models.PositiveIntegerField(default=0)
 
@@ -740,15 +688,13 @@ class UseCaseBusinessObjective(TimestampedModel):
         ]
 
 
-class AbuseCase(TimestampedModel):
+class AbuseCase(RefIdModel, TimestampedModel):
     """How an adversary can misuse the system (``threats.abuseCases[]``).
 
     Lives on the model, like a use case, and links to use cases, threats,
     components and flows; every link is optional. The spec's abuse case has
     no properties, so nothing travels as a ``precogly:`` property on it.
     """
-
-    tenancy = Tenancy.TENANT_OWNED
 
     threat_model = models.ForeignKey(
         ThreatModel, on_delete=models.CASCADE, related_name="abuse_cases"
@@ -781,8 +727,6 @@ class AbuseCaseUseCase(TimestampedModel):
     """A use case an abuse case misuses. The spec has no field for this; it
     travels as ``precogly:abuse-cases`` on the use case."""
 
-    tenancy = Tenancy.TENANT_OWNED
-
     abuse_case = models.ForeignKey(
         AbuseCase, on_delete=models.CASCADE, related_name="use_case_links"
     )
@@ -802,8 +746,6 @@ class AbuseCaseUseCase(TimestampedModel):
 
 class AbuseCaseTarget(TimestampedModel):
     """A component or flow an abuse case targets (``abuseCase.targets``)."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     abuse_case = models.ForeignKey(
         AbuseCase, on_delete=models.CASCADE, related_name="target_links"
@@ -833,8 +775,6 @@ class AbuseCaseThreat(TimestampedModel):
     """A threat (scenario) an abuse case realizes. Exported as the scenario's
     abstract threat in ``abuseCase.realizes`` plus ``precogly:abuse-cases`` on
     the scenario for the exact link."""
-
-    tenancy = Tenancy.TENANT_OWNED
 
     abuse_case = models.ForeignKey(
         AbuseCase, on_delete=models.CASCADE, related_name="threat_links"

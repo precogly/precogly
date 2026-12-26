@@ -12,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { MultiSelectCombobox, type ComboboxOption } from '@/components/ui/multi-select-combobox'
 import { cn } from '@/lib/utils'
-import type { TargetRef } from '@/features/threat-models/api/threats'
+import type { TargetRef } from '@/features/threat-models/types/threat'
 import { targetKey } from './analysis-selection'
 import { useModelTargets } from './useModelTargets'
 

@@ -1,8 +1,5 @@
 /**
- * A TypeScript port of `canonical()` from
- * `backend/apps/threat_models/tests/tmbom_reference.py`, so a guest editor
- * export can be compared with the shared fixture the same way two backend
- * exports are: refs become ordinal tokens in document order, serial number,
+ * So two documents with the same content compare equal: refs become ordinal tokens in document order, serial number,
  * version, timestamps and dates are blanked, row ids inside the canvas are
  * stripped, and the review block with its party roles is dropped (import does
  * not approve, D18).
@@ -71,7 +68,7 @@ export function canonical(document: Record<string, unknown>): Json {
     if (Array.isArray(node)) {
       for (const item of node) collect(item)
     } else if (isObject(node)) {
-      if (typeof node['bom-ref'] === 'string') token(node['bom-ref'])
+      if (typeof node.refId === 'string') token(node.refId)
       for (const value of Object.values(node)) collect(value)
     }
   }

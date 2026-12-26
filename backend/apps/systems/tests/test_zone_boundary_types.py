@@ -8,7 +8,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.diagrams.canvas import normalize_canvas
 from apps.diagrams.models import DFD
 from apps.diagrams.services import sync_dfd_nodes_to_components
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization, root_item
 from apps.systems.crossing import clean_type_list, requires
 from apps.systems.models import Boundary, Zone
 from apps.threat_models.models import ThreatModel
@@ -82,15 +82,11 @@ def _canvas(boundary_data=None, zone_b_data=None):
 class SyncTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.organization = Organization.objects.create(name="Org", domain="org.test")
-        cls.user = User.objects.create_user(
-            username="u", email="u@org.test", password="x"
-        )
-        OrganizationMember.objects.create(
-            organization=cls.organization, user=cls.user, role="security_team"
-        )
+        cls.organization = make_organization("Org")
+        cls.user = User.objects.create_user(email="u@org.test", password="x")
+        add_member(cls.organization, cls.user)
         cls.threat_model = ThreatModel.objects.create(
-            name="TM", organization=cls.organization
+            name="TM", portfolio_item=root_item(cls.organization)
         )
         cls.blueprint = cls.threat_model.default_blueprint
 

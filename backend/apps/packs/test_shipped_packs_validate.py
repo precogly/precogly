@@ -25,12 +25,9 @@ from pathlib import Path
 import yaml
 from django.test import SimpleTestCase, TestCase
 
-from apps.packs.services import (
-    _dependency_slug,
-    get_libraries_path,
-    import_pack_from_path,
-    validate_pack,
-)
+from apps.organizations.testing import make_organization
+from apps.packs.importing import import_pack_from_path
+from apps.packs.services import _dependency_slug, get_libraries_path, validate_pack
 
 TYPE_ORDER = {"taxonomy": 0, "compliance": 1}
 
@@ -130,6 +127,7 @@ def packs_in_import_order(root: Path) -> list[Path]:
 
 class ShippedPacksValidateTests(TestCase):
     def test_every_shipped_pack_validates_and_imports(self):
+        make_organization()
         root = get_libraries_path()
         pack_paths = packs_in_import_order(root)
         self.assertTrue(pack_paths, f"no packs found under {root}")

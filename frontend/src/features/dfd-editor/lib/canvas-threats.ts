@@ -1,31 +1,64 @@
+import type { TargetRef, Threat, ThreatAnalysis } from '@/features/threat-models/types/threat'
 import { isActiveThreat } from '@/types/triage'
-import { threatTargetsCanvasId, type AnalysisThreat } from '../types/threat-analysis'
+import type { DiagramEdge, DiagramNode } from '../types'
+import { nodeSupportsComponentThreats } from '../types/diagram'
 
-export interface CanvasThreats {
-  /** Listed as cards, in payload order. */
-  active: AnalysisThreat[]
-  /** Accepted, mitigated, delegated or eliminated: shown collapsed, so they can be reopened. */
-  triaged: AnalysisThreat[]
+type Shape = DiagramNode | DiagramEdge
+
+const isEdge = (shape: Shape): shape is DiagramEdge => 'source' in shape
+
+export function canHaveThreats(shape: Shape): boolean {
+  return isEdge(shape) || shape.type === 'trustZone' || nodeSupportsComponentThreats(shape.type)
 }
 
-/** The threats targeting one canvas element, split by whether they are still active. */
-export function canvasThreats(threats: readonly AnalysisThreat[] | undefined, canvasId: string): CanvasThreats {
-  const active: AnalysisThreat[] = []
-  const triaged: AnalysisThreat[] = []
-  for (const threat of threats ?? []) {
-    if (!threatTargetsCanvasId(threat, canvasId)) continue
-    if (isActiveThreat(threat.triageStatus)) active.push(threat)
-    else triaged.push(threat)
+const TYPE_NAMES: Record<string, string> = {
+  trustZone: 'Zone',
+  dataFlow: 'Flow',
+  trustBoundary: 'Boundary',
+}
+
+export function nameOfShape(shape: Shape): string {
+  return shape.data?.label || TYPE_NAMES[shape.type ?? ''] || 'Component'
+}
+
+/** What the shape stands for in the threat model. Null before the first save. */
+export function targetOfShape(
+  shape: Shape,
+  analysis: Pick<ThreatAnalysis, 'nodeComponentMap' | 'edgeFlowMap'> | undefined
+): TargetRef | null {
+  const data = (shape.data ?? {}) as {
+    componentId?: number
+    trustZoneId?: number
+    dataflowId?: number
+    trustBoundaryId?: number
   }
-  return { active, triaged }
+  const [type, id]: [TargetRef['type'], number | undefined] = isEdge(shape)
+    ? shape.type === 'trustBoundary'
+      ? ['boundary', data.trustBoundaryId]
+      : ['flow', data.dataflowId ?? analysis?.edgeFlowMap[shape.id]?.flowId]
+    : shape.type === 'trustZone'
+      ? ['zone', data.trustZoneId]
+      : ['component', data.componentId ?? analysis?.nodeComponentMap[shape.id]?.componentId]
+  return id === undefined ? null : { type, id }
 }
 
-/**
- * The threat the modal is open on, active or triaged, so triaging in the
- * modal keeps it open on the fresh row; null once the threat is no longer
- * on this element (deleted, or its targets changed).
- */
-export function openCanvasThreat(threats: CanvasThreats, openThreatId: string | null): AnalysisThreat | null {
-  if (openThreatId === null) return null
-  return [...threats.active, ...threats.triaged].find((threat) => threat.id === openThreatId) ?? null
+export function threatsOn(target: TargetRef, threats: readonly Threat[] | undefined): Threat[] {
+  return (threats ?? []).filter((threat) =>
+    threat.targets.some(({ type, id }) => type === target.type && id === target.id)
+  )
+}
+
+/** For the badge on a shape: the threats still open or being mitigated. A shape
+ *  or arrow is known by its id on the canvas. */
+export function countActiveOnCanvas(
+  threats: readonly Threat[] | undefined,
+  canvasElementId: string
+): number {
+  return (threats ?? []).filter(
+    (threat) =>
+      isActiveThreat(threat.triageStatus) &&
+      threat.targets.some(
+        ({ nodeId, edgeId }) => nodeId === canvasElementId || edgeId === canvasElementId
+      )
+  ).length
 }

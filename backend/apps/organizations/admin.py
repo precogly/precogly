@@ -1,16 +1,16 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.forms import AdminUserCreationForm
 
 from .models import (
+    AccessChange,
+    Membership,
     Organization,
     OrganizationMember,
-    BusinessUnit,
-    Team,
-    TeamMembership,
-    TeamInvitation,
-    MagicLink,
-    SharedWithMe,
+    OrgUnit,
+    OrgUnitInvitation,
+    OrgUnitType,
 )
 
 User = get_user_model()
@@ -23,100 +23,110 @@ class OrganizationMemberInline(admin.TabularInline):
 
 class UserOrganizationMemberInline(admin.TabularInline):
     """Inline for OrganizationMember on the User admin page."""
+
     model = OrganizationMember
     extra = 0
-    fields = ["organization", "role", "joined_at"]
-    readonly_fields = ["joined_at"]
+    fields = ["organization", "is_admin"]
 
 
-# Unregister the default User admin, then re-register with org role column
-admin.site.unregister(User)
+class UserAddForm(AdminUserCreationForm):
+    class Meta:
+        model = User
+        fields = ["email", "name"]
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = list(BaseUserAdmin.list_display) + ["org_role"]
-    inlines = list(BaseUserAdmin.inlines or []) + [UserOrganizationMemberInline]
-
-    @admin.display(description="Org Role")
-    def org_role(self, obj):
-        roles = list(
-            OrganizationMember.objects.filter(user=obj)
-            .values_list("organization__name", "role")
+    add_form = UserAddForm
+    ordering = ["email"]
+    list_display = ["email", "name", "is_active", "is_staff", "is_admin"]
+    search_fields = ["email", "name"]
+    readonly_fields = ["last_login", "created_at"]
+    fieldsets = [
+        (None, {"fields": ["email", "name", "password"]}),
+        (
+            "Permissions",
+            {
+                "fields": [
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                ]
+            },
+        ),
+        ("Dates", {"fields": ["last_login", "created_at"]}),
+    ]
+    add_fieldsets = [
+        (
+            None,
+            {
+                "classes": ["wide"],
+                "fields": [
+                    "email",
+                    "name",
+                    "usable_password",
+                    "password1",
+                    "password2",
+                ],
+            },
         )
-        if not roles:
-            return "-"
-        return ", ".join(f"{org}: {role}" for org, role in roles)
+    ]
+    inlines = [UserOrganizationMemberInline]
 
-
-class TeamInline(admin.TabularInline):
-    model = Team
-    extra = 0
-    fields = ["name", "code", "business_unit", "is_default"]
-
-
-class TeamMembershipInline(admin.TabularInline):
-    model = TeamMembership
-    extra = 1
+    @admin.display(description="Admin", boolean=True)
+    def is_admin(self, person):
+        return person.organization_memberships.filter(is_admin=True).exists()
 
 
 @admin.register(Organization)
 class OrganizationAdmin(admin.ModelAdmin):
-    list_display = ["name", "plan", "business_unit_label", "created_at"]
-    list_filter = ["plan"]
-    search_fields = ["name", "domain"]
-    inlines = [OrganizationMemberInline, TeamInline]
+    list_display = ["name", "created_at"]
+    inlines = [OrganizationMemberInline]
 
 
-@admin.register(OrganizationMember)
-class OrganizationMemberAdmin(admin.ModelAdmin):
-    list_display = ["user", "organization", "role", "joined_at"]
-    list_filter = ["role", "organization"]
-    search_fields = ["user__email", "organization__name"]
+@admin.register(OrgUnitType)
+class OrgUnitTypeAdmin(admin.ModelAdmin):
+    list_display = ["name", "position", "can_nest"]
 
 
-@admin.register(BusinessUnit)
-class BusinessUnitAdmin(admin.ModelAdmin):
-    list_display = ["name", "code", "organization", "parent", "created_at"]
-    list_filter = ["organization"]
+@admin.register(OrgUnit)
+class OrgUnitAdmin(admin.ModelAdmin):
+    list_display = ["name", "type", "parent", "code"]
     search_fields = ["name", "code"]
 
 
-@admin.register(Team)
-class TeamAdmin(admin.ModelAdmin):
-    list_display = ["name", "code", "organization", "business_unit", "is_default", "created_at"]
-    list_filter = ["organization", "business_unit", "is_default"]
-    search_fields = ["name", "code"]
-    inlines = [TeamMembershipInline]
+@admin.register(Membership)
+class MembershipAdmin(admin.ModelAdmin):
+    list_display = [
+        "user",
+        "org_unit",
+        "threat_models_level",
+        "risk_assessments_level",
+        "verifications_level",
+    ]
+    search_fields = ["user__email", "org_unit__name"]
 
 
-@admin.register(TeamMembership)
-class TeamMembershipAdmin(admin.ModelAdmin):
-    list_display = ["user", "team", "role", "joined_at"]
-    list_filter = ["role", "team__organization"]
-    search_fields = ["user__email", "team__name"]
+@admin.register(OrgUnitInvitation)
+class OrgUnitInvitationAdmin(admin.ModelAdmin):
+    list_display = ["email", "org_unit", "expires_at", "accepted_at"]
+    search_fields = ["email"]
 
 
-@admin.register(TeamInvitation)
-class TeamInvitationAdmin(admin.ModelAdmin):
-    list_display = ["email", "team", "role", "status", "expires_at", "created_at"]
-    list_filter = ["status", "team__organization"]
-    search_fields = ["email", "team__name"]
-    readonly_fields = ["token"]
+@admin.register(AccessChange)
+class AccessChangeAdmin(admin.ModelAdmin):
+    """The record is only ever added to."""
 
+    list_display = ["created_at", "kind", "changed_by", "person", "org_unit"]
+    list_filter = ["kind"]
 
-@admin.register(MagicLink)
-class MagicLinkAdmin(admin.ModelAdmin):
-    list_display = ["threat_model", "created_by", "accessed_count", "is_revoked", "expires_at"]
-    list_filter = ["is_revoked"]
-    search_fields = ["threat_model__name"]
-    readonly_fields = ["token", "accessed_count"]
+    def has_add_permission(self, request):
+        return False
 
+    def has_change_permission(self, request, obj=None):
+        return False
 
-@admin.register(SharedWithMe)
-class SharedWithMeAdmin(admin.ModelAdmin):
-    list_display = ["user", "threat_model", "access_count", "last_accessed_at"]
-    list_filter = ["threat_model"]
-    search_fields = ["user__email", "threat_model__name"]
-
-
+    def has_delete_permission(self, request, obj=None):
+        return False

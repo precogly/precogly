@@ -1,6 +1,7 @@
 import type { STRIDECategory, AssumptionValidity } from '@/types/domain'
 import { ASSUMPTION_VALIDITY } from '@/types/domain'
-import type { RatingLevel } from '@/types/risk'
+import { SEVERITIES, SEVERITY_LABELS, type Severity } from '@/types/severity'
+import type { ControlStatus } from '@/types/verification'
 
 /**
  * The guest editor's data model (plan section 11.9).
@@ -22,16 +23,13 @@ export interface GuestTargetRef {
   type: GuestTargetType
 }
 
-/** Level-only rating, with `info` (plan 11.9). */
-export type GuestRatingLevel = RatingLevel
+/** One severity box. Empty is "Not rated". */
+export type GuestRatingLevel = Severity | ''
 
-export const GUEST_RATING_LEVELS: { value: GuestRatingLevel; label: string }[] = [
-  { value: 'info', label: 'Info' },
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
-]
+export const GUEST_RATING_LEVELS: { value: Severity; label: string }[] = SEVERITIES.map((value) => ({
+  value,
+  label: SEVERITY_LABELS[value],
+}))
 
 /** Keys and values an opened file carried that the guest editor does not model. */
 export type GuestPassthrough = Record<string, unknown>
@@ -55,9 +53,9 @@ export interface GuestThreat {
   /** How many of the hidden refs point into another blueprint (G8, L10). */
   hiddenBlueprintTargetCount: number
   createdAt: string
-  /** The scenario's bom-ref when it came from a file, so it stays stable. */
-  bomRef?: string
-  /** The abstract threat refs the scenario realizes, in file order. */
+  /** The scenario's refId when it came from a file, so it stays stable. */
+  refId?: string
+  /** The refs of the threats the scenario realizes, in file order. */
   abstractRefs?: string[]
   /** Scenario keys and properties the guest editor does not model. */
   passthrough?: GuestPassthrough
@@ -74,16 +72,17 @@ export interface GuestCountermeasure {
   threatIds: string[]
   name: string
   description: string
+  status: ControlStatus
   /** May be empty for a control from a file that names none; the dialog asks for one. */
   controlFunction: ControlFunction[]
   /** Empty for a control from a file that names none. */
   controlNature: ControlNature | ''
-  /** What the control applies to. Empty means the whole system (as the backend reads it). */
+  /** What the control applies to. Empty means wherever its threats apply. */
   targets: GuestTargetRef[]
   /** `appliesTo` refs that are not on this diagram. */
   hiddenTargetRefs: string[]
   createdAt: string
-  bomRef?: string
+  refId?: string
   passthrough?: GuestPassthrough
 }
 
@@ -125,7 +124,7 @@ export interface GuestDataAsset {
   availability: 'low' | 'medium' | 'high'
   complianceTags: string[]
   dataSensitivity: string[]
-  bomRef?: string
+  refId?: string
   passthrough?: GuestPassthrough
 }
 
@@ -136,7 +135,7 @@ export interface GuestAssumption {
   validity: AssumptionValidity
   /** One spec topic, or empty. A custom topic object from a file is kept in passthrough. */
   topic: string
-  bomRef?: string
+  refId?: string
   passthrough?: GuestPassthrough
 }
 
@@ -177,28 +176,33 @@ export interface GuestKeptContent {
   document: Record<string, unknown>
   /** `metadata` keys other than timestamp and tools. */
   metadata: Record<string, unknown>
-  /** The whole `metadata.component` as it arrived (name and parties included). */
-  metadataComponent: Record<string, unknown> | null
+  /** The system's entry in `definitions.components`, as it arrived. */
+  itemComponent: Record<string, unknown> | null
   /** Document-level properties, in order, for order-preserving write-back. */
   documentProperties: { name: string; value?: string }[]
   /** The first blueprint's keys the guest editor does not regenerate. */
   blueprint: Record<string, unknown>
-  /** The first blueprint's bom-ref, name and model types. */
+  /** The first blueprint's refId, name (when it is not the title) and model types. */
   blueprintRef: string | null
+  blueprintName: string | null
   blueprintModelTypes: unknown[] | null
   /** Blueprints after the first, written back unchanged (G8). */
   extraBlueprints: unknown[]
   /** First-blueprint entries that are not on the diagram, by section, written back whole. */
   hiddenEntries: Record<string, Record<string, unknown>[]>
-  /** The bom-refs of each section's entries in file order, so a save keeps the order. */
+  /** The refIds of each section's entries in file order, so a save keeps the order. */
   entryOrder: Record<string, string[]>
-  /** Unknown keys and properties of each diagram element's entry, by bom-ref. */
+  /** Unknown keys and properties of each diagram element's entry, by refId. */
   entries: Record<string, Record<string, unknown>>
-  /** `threats` section keys other than threats, scenarios and trustBoundaries. */
+  /** `threats` section keys other than threats, threatScenarios and trustBoundaries. */
   threatsSection: Record<string, unknown>
-  /** Abstract threats by bom-ref, as they arrived. */
+  /** `threats.threats` entries by refId, as they arrived. */
   abstractThreats: Record<string, Record<string, unknown>>
   abstractThreatOrder: string[]
+  /** Those whose name and description are the threat's own, so edits go there. */
+  ownedThreats: string[]
+  /** Those no scenario realizes: not shown, written back. */
+  unrealizedThreats: string[]
   /** Trust boundary entries by boundary ref, as they arrived. */
   trustBoundaries: Record<string, Record<string, unknown>>
   /** The Precogly visualization entry's keys other than the attachment. */
@@ -215,10 +219,11 @@ export function emptyKeptContent(): GuestKeptContent {
   return {
     document: {},
     metadata: {},
-    metadataComponent: null,
+    itemComponent: null,
     documentProperties: [],
     blueprint: {},
     blueprintRef: null,
+    blueprintName: null,
     blueprintModelTypes: null,
     extraBlueprints: [],
     hiddenEntries: {},
@@ -227,6 +232,8 @@ export function emptyKeptContent(): GuestKeptContent {
     threatsSection: {},
     abstractThreats: {},
     abstractThreatOrder: [],
+    ownedThreats: [],
+    unrealizedThreats: [],
     trustBoundaries: {},
     visualization: null,
     canvasExtras: {},
@@ -254,7 +261,7 @@ export const GUEST_ASSUMPTION_VALIDITY = ASSUMPTION_VALIDITY
 export const GUEST_THREAT_STATUS_OPTIONS = [
   { value: 'open', label: 'Open', description: 'Not yet triaged. Needs a decision' },
   { value: 'accept', label: 'Accept', description: 'Risk is tolerable. No action needed' },
-  { value: 'mitigate', label: 'Mitigate', description: 'Reduce risk with countermeasures' },
+  { value: 'mitigate', label: 'Mitigate', description: 'Reduce risk with controls' },
   { value: 'delegate', label: 'Delegate', description: 'Transfer risk to another party' },
   { value: 'eliminate', label: 'Eliminate', description: 'Remove the threat source entirely' },
 ] as const
@@ -267,14 +274,6 @@ export const STATUS_COLORS: Record<ThreatStatus, string> = {
   mitigate: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
   delegate: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
   eliminate: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-}
-
-export const LEVEL_COLORS: Record<GuestRatingLevel, string> = {
-  info: 'bg-slate-100 text-slate-700 dark:bg-slate-950 dark:text-slate-300',
-  low: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-  medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
-  high: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
-  critical: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
 }
 
 export function threatDisplayNumber(threat: Pick<GuestThreat, 'number'>): string {
@@ -301,7 +300,7 @@ export function getThreatWarning(
     return `Decision rationale recommended for "${threat.status}" status`
   }
   if (threat.status === 'mitigate' && countermeasureCount === 0) {
-    return 'Status is "mitigate" but no countermeasures defined'
+    return 'Status is "mitigate" but no controls defined'
   }
   return null
 }

@@ -27,10 +27,12 @@ from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.core.permissions import IsAdmin
 
 from .models import AIProviderConfig, AIUsageRecord
 from .providers.base import AIProviderError
@@ -44,7 +46,7 @@ class AIProviderConfigViewSet(viewsets.ModelViewSet):
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = AIProviderConfig.objects.none()
     serializer_class = AIProviderConfigSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAdmin]
     filter_backends = [
         DjangoFilterBackend,
         filters.SearchFilter,
@@ -56,44 +58,16 @@ class AIProviderConfigViewSet(viewsets.ModelViewSet):
     ordering = ["name"]
 
     def get_queryset(self):
-        """Only configs for organizations the requesting user belongs to."""
-        return AIProviderConfig.objects.filter(
-            organization_id__in=self._member_org_ids()
-        ).select_related("organization")
-
-    def _member_org_ids(self):
-        return set(
-            self.request.user.organization_memberships.values_list(
-                "organization_id", flat=True
-            )
-        )
-
-    def _require_member(self, organization) -> None:
-        """Reject writes that target an org the user isn't a member of.
-
-        Without this, the unconstrained ``organization`` FK would let a member
-        create or move a config into an organization they have no relationship
-        with. ``get_queryset`` already hides other orgs' configs on read; this is
-        the matching guard on write.
-        """
-        if organization is None or organization.id not in self._member_org_ids():
-            raise PermissionDenied(
-                "You can only manage AI providers for organizations you belong to."
-            )
+        return AIProviderConfig.objects.select_related("organization")
 
     def perform_create(self, serializer):
         organization = serializer.validated_data.get("organization")
-        self._require_member(organization)
         self._save_with_key_and_default(serializer, organization)
 
     def perform_update(self, serializer):
-        # On PATCH the org may be absent from the payload; fall back to the
-        # existing one so the membership check and default-clearing still target
-        # the right tenant.
         organization = serializer.validated_data.get(
             "organization", serializer.instance.organization
         )
-        self._require_member(organization)
         self._save_with_key_and_default(serializer, organization)
 
     def _save_with_key_and_default(self, serializer, organization) -> None:
@@ -165,12 +139,11 @@ class AIUsageSummaryView(APIView):
     trend. It is read-only aggregation over :class:`AIUsageRecord` — the heavy
     lifting is ``SUM``/``GROUP BY`` in Postgres, not application code.
 
-    Scope is one organization the caller belongs to, named by an ``organization``
-    query param (users can belong to several, so it can't be inferred). A
+    Scope is the organization named by an ``organization`` query param. A
     ``window`` query param selects the period; it defaults to ``this_month``.
     """
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsAdmin]
 
     def get(self, request):
         org_id = self._required_org_id(request)
@@ -242,7 +215,7 @@ class AIUsageSummaryView(APIView):
         )
 
     def _required_org_id(self, request) -> int:
-        """The requested org id, validated to one the caller belongs to."""
+        """The requested org id, as a number."""
         raw = request.query_params.get("organization")
         if not raw:
             raise ValidationError({"organization": "This query parameter is required."})
@@ -250,13 +223,6 @@ class AIUsageSummaryView(APIView):
             org_id = int(raw)
         except (TypeError, ValueError) as err:
             raise ValidationError({"organization": "Must be an integer id."}) from err
-        member_org_ids = request.user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
-        if org_id not in set(member_org_ids):
-            raise PermissionDenied(
-                "You can only view AI usage for organizations you belong to."
-            )
         return org_id
 
     @staticmethod

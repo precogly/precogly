@@ -1,39 +1,35 @@
 # Library Packs
 
-Library packs are modular bundles of threat-modeling content that you import into your Precogly organization. They provide a structured starting point so your team doesn't have to build threat models from scratch.
+Library packs are ready-made threat modeling content: components, threats, controls and framework mappings. An Admin imports them, then sets them on portfolio items.
 
-## What's in a library pack?
+## What is in a pack
 
-A pack can contain any combination of:
+A pack can hold any of:
 
-- **Components** — technology building blocks (e.g., Amazon S3, API Gateway, PostgreSQL)
-- **Threats** — what can go wrong for each component (e.g., S3 Bucket Public Exposure)
-- **Countermeasures** — security controls that mitigate threats (e.g., S3 Block Public Access)
-- **Taxonomy mappings** — links from threats to STRIDE, MITRE ATT&CK, CAPEC, CWE
-- **Compliance mappings** — links from countermeasures to standards like NIST CSF, ASVS, SOC 2, PCI-DSS
-- **Cross-framework requirement mappings** — links between requirements in different standards (e.g., IEC 81001 to FDA Premarket)
-- **DFD templates** — pre-built Data Flow Diagrams with components already wired up
-- **Worksheets** — canvas templates for facilitating threat modeling sessions (e.g., STRIDE per Interaction grids)
+- **Components**, such as Amazon S3 or PostgreSQL.
+- **Threats** for those components.
+- **Countermeasures**: the library's controls that stop the threats.
+- **Taxonomy mappings** to STRIDE, MITRE ATT&CK, CAPEC and CWE.
+- **Framework requirements**, such as OWASP ASVS, and mappings from countermeasures to them.
+- **Mappings between frameworks**.
+- **DFD templates** and **worksheets**.
 
-When you add a component from a library pack to your threat model, its associated threats and countermeasures come with it — along with all taxonomy and compliance links.
-
-![Library packs catalog](../assets/images/library-packs-catalog.png)
+Threats from a pack are **suggestions**. Adding a component does not add threats by itself. You pick them in [threat analysis](threat-analysis.md).
 
 ## Where packs come from
 
-The Libraries page lists two kinds of pack. The badge on each card tells you which.
+The **Libraries** page has two tabs: **Catalog** and **Imported**.
 
-- **Bundled.** Three small demo packs ship inside Precogly: the STRIDE taxonomy, "Demo: OWASP ASVS subset" and "Demo: AWS". They are also marked **Demo**. A fresh install has them already imported, so you can try Precogly right away.
-- **Library repo.** Every pack in the [library-packs](https://github.com/precogly/library-packs) repository. The full AWS pack, CWE, CAPEC, MITRE ATT&CK, OWASP ASVS, NIST and the rest live there. Precogly reads the repository's `catalog.json` to list them.
+| Badge or source | Meaning |
+| --- | --- |
+| **Library repo** | From the [library-packs](https://github.com/precogly/library-packs) catalog |
+| **Bundled**, **Demo** | Three small packs shipped with Precogly |
+| Uploaded | A pack file an Admin uploaded |
+| Added by hand | Entries typed in on the Libraries page |
 
-Listing the packs downloads only `catalog.json`. When you preview, validate or import a pack, Precogly downloads that one pack, checks it against the catalog's SHA-256 and size (at most 20 MB), unpacks it in a temporary folder and removes the folder after the request. Nothing is cached on disk.
+Listing the catalog downloads only `catalog.json`. When you preview or import a pack, Precogly downloads it, checks its SHA-256 and size (at most 20 MB), and removes the temporary files afterwards. The address is the `PACK_CATALOG_URL` setting. See [Development Setup](../contributing/development-setup.md#pack-catalog-settings).
 
-If a pack is both bundled and in the catalog (STRIDE is), the bundled one is shown.
-
-If the catalog cannot be reached, the page shows "The pack library could not be reached. Bundled and imported packs are shown." Bundled and imported packs keep working.
-
-!!! info "Where the catalog is set"
-    The catalog address is the `PACK_CATALOG_URL` setting. By default it follows the latest library-packs release, so a pack merged there reaches installs within about 10 minutes, with no Precogly release. See [Development setup](../contributing/development-setup.md#pack-catalog-settings) and [Self-hosting on AWS](../guides/self-hosting-aws.md).
+If the catalog cannot be reached, bundled and imported packs still work.
 
 ## Pack types
 
@@ -106,18 +102,6 @@ pack:
 
 `schema_version` declares which version of the pack format this pack uses. The app checks this at import time and rejects packs with an unsupported version. This is separate from `version`, which tracks changes to the pack's content.
 
-Here's how the YAML maps to what you see in the UI when previewing a pack:
-
-![Pack preview — Components](../assets/images/library-packs-preview-components.png)
-
-![Pack preview — Threats with taxonomy tags](../assets/images/library-packs-preview-threats.png)
-
-![Pack preview — Countermeasures with control functions, control nature, and cost](../assets/images/library-packs-preview-countermeasures.png)
-
-![Pack preview — Compliance framework requirements](../assets/images/library-packs-preview-compliance-mappings.png)
-
-![Pack preview — Taxonomy entries](../assets/images/library-packs-preview-taxonomies.png)
-
 ### components.yaml
 
 ```yaml
@@ -162,7 +146,7 @@ countermeasures:
 
 Join files in the `joins/` directory define relationships between items.
 
-**components-threats.yaml** — which threats apply to which components:
+**components-threats.yaml**: which threats apply to which components:
 
 ```yaml
 mappings:
@@ -176,9 +160,9 @@ mappings:
         severity: high              # optional: info | low | medium | high | critical
 ```
 
-For `flow` and `both` links, `flow_types` says which kinds of flow the threat reaches. A link that says nothing applies to data-like flows only (`data`, `message` and `event`), never to `signal`, `energy`, `physical`, `control`, `process` or `financial` flows. Use `any` to reach every flow type. `flow_types` is not allowed on a link with `applies_to: component`. `severity` is the level a generated threat starts with and defaults to `medium`.
+For `flow` and `both` links, `flow_types` says which kinds of flow the threat reaches. A link that says nothing applies to data-like flows only (`data`, `message` and `event`), never to `signal`, `energy`, `physical`, `control`, `process` or `financial` flows. Use `any` to reach every flow type. `flow_types` is not allowed on a link with `applies_to: component`. `severity` is the severity a threat starts with when added from this link. The default is `medium`.
 
-**threats-countermeasures.yaml** — which countermeasures mitigate which threats:
+**threats-countermeasures.yaml**: which countermeasures mitigate which threats:
 
 ```yaml
 mappings:
@@ -188,7 +172,7 @@ mappings:
       - s3-bucket-policy
 ```
 
-**threats-{taxonomy}.yaml** — maps threats to taxonomy entries:
+**threats-{taxonomy}.yaml**: maps threats to taxonomy entries:
 
 ```yaml
 taxonomy: stride
@@ -198,7 +182,7 @@ mappings:
     entries: [information-disclosure]
 ```
 
-**countermeasures-{framework}.yaml** — maps countermeasures to compliance requirements:
+**countermeasures-{framework}.yaml**: maps countermeasures to compliance requirements:
 
 ```yaml
 framework: nist-csf-2
@@ -207,10 +191,9 @@ mappings:
   - countermeasure: s3-bucket-policy
     requirements:
       - "PR.AC-4"
-    sufficiency: full # full | partial
 ```
 
-**requirements-{framework}.yaml** — maps requirements between two compliance frameworks:
+**requirements-{framework}.yaml**: maps requirements between two compliance frameworks:
 
 ```yaml
 framework: fda-premarket-2023
@@ -220,10 +203,9 @@ mappings:
   - requirement: "5.3"
     entries:
       - "FDA-PM-1"
-    sufficiency: full # full | partial
 ```
 
-These cross-framework mappings appear in the **Cross-Framework Mappings** section of the Compliance report. See the [Compliance Mapping guide](../guides/compliance-mapping.md#cross-framework-requirement-mappings) for details.
+These mappings appear in the item report. See [Requirements and Compliance](../guides/compliance-mapping.md#mappings-between-frameworks). Older packs may set a `sufficiency` key. Precogly ignores it.
 
 ### DFD templates
 
@@ -259,69 +241,44 @@ edges:
 
 Two older keys are retired and now fail validation: the boolean `authenticated` on edges (use `authentication`), and the old zone values `zoneInternet`, `zoneDmz`, `zoneInternal`, `zoneRestricted` and `zoneExternal` (use `trust` or `network`, and set `trustLevel`). The pack format version stays `1`. See the [authoring guide](https://github.com/precogly/library-packs/blob/main/docs/authoring-guide.md) for the full field reference.
 
-## How to import a library pack
+## Upload a pack or add entries
 
-!!! note "Import requires Security Team role"
-The **Import** button is only visible to users with the **Security Team** organization role. If you don't see the Import button, ask your organization admin to update your role from **Member** to **Security Team** in the organization settings.
+Admins can also:
 
-1. Navigate to the **Library Packs** section from the sidebar
-2. Browse available packs. You can filter by category, tag or status, or search by name
-3. Click on a pack to preview its components, threats, and countermeasures
-4. Click **Import** to add it to your organization
+- **Upload pack**: a `.tar.gz` or `.tgz` file, at most 20 MB. It needs a slug (lowercase letters, digits, hyphens) and a version later than any you have. The name must not be used by a catalog pack or another pack.
+- **+ Add**: one component, threat, countermeasure or requirement by hand.
 
-Imported packs are connected to every threat model.
+## Import a pack
 
-### Dependencies are imported for you
+Only an Admin can import.
 
-When you import a pack, Precogly imports its missing dependencies first, in the same request. For example, importing the full `aws` pack also imports `capec`, `cwe`, `mitre-attack`, `mitre-atlas`, `owasp-llm-top-10`, `owasp-agentic-top-10`, `owasp-mcp-top-10`, `owasp-aisvs`, `owasp-asvs`, `owasp-top-10` and `ai`. On a dev machine that chain took about 5 seconds.
+1. Open **Libraries**.
+2. Filter or search, and preview a pack.
+3. Click **Import**. You can choose which framework mappings to include.
+4. In **Where should this apply?**, pick **The whole organization**, **Some items** or **Decide later**.
 
-The import dialog lists the whole chain, and the button says how many packs it will import, for example "Import 12 packs".
+A pack suggests nothing until it is set on an item.
 
-If a dependency fails, the import stops. The dialog says what was imported, what failed and what was not imported. **Import anyway** applies only to the pack you clicked, never to a dependency.
+**Dependencies are imported for you.** Importing the full `aws` pack also imports the taxonomy packs it needs. The dialog lists them. If one fails, the import stops and says what was imported.
 
-![Import dialog with dependency checks and compliance overlay selection](../assets/images/library-packs-import-dialog.png)
+Mappings to a framework you have not imported are kept. They switch on when you import that framework.
 
-!!! info "Compliance overlay selection"
-    When importing a pack, you can choose which compliance framework mappings to include. For example, import only NIST CSF mappings without SOC 2 if that's all you need.
+## Set packs and frameworks on items
 
-### Mappings that wait for a framework
+In **Settings > Portfolio tree**, open an item's packs and frameworks:
 
-Mappings to a compliance framework that is not imported yet are ticked by default in the import dialog. They are saved and turn on when you import that framework. You do not need to re-import the pack.
+- **Add pack**: choose a pack and a version. It applies to the item and everything below it.
+- **Frameworks**: set a whole framework, or pick some of its requirements.
 
-### Update available
+For example, set "OWASP ASVS" on "Online shop" so that every system under it has those requirements.
 
-An imported pack whose catalog version differs from the installed one shows **Update available**, with both versions, for example "Installed 2.0.0, library has 2.1.0". The security team sees a button **Install 2.1.0** (the catalog's version). Click it to install that version.
+An item branch uses one version of a pack. Different branches can use different versions. So a new version does not change work that uses an old one.
 
-It means the versions differ. It does not mean the library's version is newer. If your operator pins an older library-packs release, you see it too.
+When a newer version exists you see it on the item. Switching a framework version can leave some links behind. They are listed under **To decide again**.
 
-### Status filter
+## Remove a version
 
-The Libraries page has a status filter: **All statuses**, **Imported**, **Not imported** and **Update available**. Imported packs sort first.
-
-### Source not available
-
-A pack you imported earlier can show **Source not available**. That means its files are no longer offered, for example because the catalog is turned off or cannot be reached. The pack keeps working. These rows are hidden when you pick a category filter. Find them with the status filter **Imported**.
-
-### From demo to the full packs
-
-While every imported pack is a bundled one, the security team sees "You are using demo content. Import the full packs for real work." The Demo: AWS card links to "Full version: AWS", and the Demo: OWASP ASVS subset card links to "OWASP ASVS 4.0.3", when the catalog lists them. Clicking a link fills the search box with the full pack's name.
-
-The demo ASVS has its own slugs, so importing the full ASVS adds a second standard. It does not replace the demo one.
-
-## How to unimport a library pack
-
-1. Navigate to the **Library Packs** section
-2. Switch to the **Imported** tab
-3. Find the pack and click **Unimport**
-
-![Imported packs with Unimport buttons](../assets/images/library-packs-imported.png)
-
-Unimporting removes the library definitions (components, threats, countermeasures) but **does not delete** any threat model data you've already created using that pack. Your existing threat models keep their data — they just lose the link back to the library definition.
-
-!!! warning
-You cannot unimport a pack if other imported packs depend on it. Unimport the dependent packs first.
-
-**Taxonomy packs vs. compliance packs:** Taxonomy packs (STRIDE, CAPEC, CWE, etc.) cannot be unimported while content packs that reference them are still imported — taxonomies directly enrich threat data. Compliance packs (NIST CSF, ASVS, etc.) can be unimported independently since compliance mappings are optional and degrade gracefully.
+On the **Imported** tab, click **Remove** on a version. It is refused while something still uses it, such as another pack that depends on it.
 
 ## How to author a library pack
 
@@ -333,17 +290,8 @@ To try a pack locally before you open a pull request, see [Creating library pack
 
 ## Troubleshooting
 
-**Imported a pack but taxonomy tags are missing on threats**
-: Taxonomy packs (STRIDE, CWE, CAPEC, etc.) must be imported **before** the content pack that references them. If you imported without taxonomy dependencies, the components, threats, and countermeasures are fine — but taxonomy links (e.g., STRIDE categories on threats) won't be present. To fix this, unimport the pack, import the taxonomy packs, then re-import.
+**Threats have no STRIDE categories.** The taxonomy pack was missing. Import it, then import the content pack again.
 
-**Taxonomy mappings not showing up**
-: Same as above: the taxonomy packs must be imported first. When you import a pack from the Libraries page, its dependencies are imported for you, so this mostly affects packs imported by other means.
+**No suggestions in a threat model.** Set the pack on the model's portfolio item, or on an item above it.
 
-**Compliance mappings not appearing**
-: If the compliance framework pack (e.g., `nist-csf`) wasn't imported when the content pack was imported, the mappings are stored as pending. Import the framework pack and the mappings will activate automatically.
-
-**Cross-framework mappings not showing in the report**
-: Both the source and target framework packs must be imported, and both frameworks must appear in the threat model's compliance data (through countermeasure mappings). See the [Compliance Mapping guide](../guides/compliance-mapping.md#troubleshooting) for details.
-
-**Unimport blocked**
-: Another pack depends on the one you're trying to remove. Check which packs list it in their `depends_on` and unimport those first. Note that taxonomy packs are protected this way because they enrich threat data, while compliance packs can be unimported freely since their mappings are optional.
+**A requirement does not show.** Set the framework on the item. Importing it is not enough.

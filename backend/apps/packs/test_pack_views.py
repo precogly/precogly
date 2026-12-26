@@ -10,7 +10,7 @@ from django.core.cache import cache
 from django.test import override_settings
 from rest_framework.test import APITestCase
 
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization
 from apps.packs.fake_catalog import CATALOG_URL, FakeCatalog, write_pack_folder
 from apps.packs.models import LibraryPack
 
@@ -20,9 +20,9 @@ User = get_user_model()
 class PreviewOfAnImportedPackTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
-        organization = Organization.objects.create(name="Org", domain="org.test")
-        cls.user = User.objects.create_user(username="u", email="u@org.test")
-        OrganizationMember.objects.create(organization=organization, user=cls.user)
+        organization = make_organization("Org")
+        cls.user = User.objects.create_user(email="u@org.test")
+        add_member(organization, cls.user, "engineer")
         cls.pack = LibraryPack.objects.create(
             slug="aws",
             name="AWS",
@@ -31,20 +31,14 @@ class PreviewOfAnImportedPackTests(APITestCase):
             author="Precogly",
         )
 
-    def test_a_pack_whose_files_are_gone_is_a_404_with_a_message(self):
-        # Imported before the packs moved to precogly/library-packs: the
-        # database has it, this server's packs folder does not.
+    def test_a_preview_reads_the_rows_and_needs_no_files(self):
         self.client.force_authenticate(user=self.user)
         with tempfile.TemporaryDirectory() as empty_libraries:
             (Path(empty_libraries) / "packs").mkdir()
             with override_settings(LIBRARIES_PATH=empty_libraries):
                 response = self.client.get(f"/api/packs/{self.pack.id}/preview/")
 
-        self.assertEqual(response.status_code, 404)
-        self.assertEqual(
-            response.json(),
-            {"error": "Source files for pack 'aws' are not available on this server"},
-        )
+        self.assertEqual(response.status_code, 200, response.content)
 
 
 class CatalogPackViewsTests(APITestCase):
@@ -52,13 +46,9 @@ class CatalogPackViewsTests(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        organization = Organization.objects.create(name="Org", domain="org.test")
-        cls.user = User.objects.create_user(username="lead", email="lead@org.test")
-        OrganizationMember.objects.create(
-            organization=organization,
-            user=cls.user,
-            role=OrganizationMember.Role.SECURITY_TEAM,
-        )
+        organization = make_organization("Org")
+        cls.user = User.objects.create_user(email="lead@org.test")
+        add_member(organization, cls.user)
 
     def setUp(self):
         self.enterContext(override_settings(PACK_CATALOG_URL=CATALOG_URL))
@@ -206,9 +196,9 @@ class PackListCatalogFlagsTests(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        organization = Organization.objects.create(name="Org", domain="org.test")
-        cls.user = User.objects.create_user(username="reader", email="reader@org.test")
-        OrganizationMember.objects.create(organization=organization, user=cls.user)
+        organization = make_organization("Org")
+        cls.user = User.objects.create_user(email="reader@org.test")
+        add_member(organization, cls.user, "engineer")
 
     def setUp(self):
         cache.clear()

@@ -1,6 +1,6 @@
 # Installation
 
-Precogly runs as a set of Docker containers — a React frontend, a Django backend, a PostgreSQL database, and a development-only AI model forwarder. This guide walks you through getting everything running locally.
+Precogly runs as a set of Docker containers: a React frontend, a Django backend, a PostgreSQL database, and a development-only AI model forwarder. This guide walks you through getting everything running locally.
 
 ## Prerequisites
 
@@ -23,12 +23,14 @@ You need the following installed on your machine:
 ### 1. Clone the repository
 
 ```bash
-git clone --branch v0.5.0 https://github.com/precogly/precogly.git
+git clone --branch v0.6.0 https://github.com/precogly/precogly.git
 cd precogly
 ```
 
 !!! tip "Latest stable release"
-    The `--branch v0.5.0` flag checks out the latest stable release. To use the development branch instead, omit it and clone `main`.
+    The `--branch v0.6.0` flag checks out the latest stable release. Omit it to use `main`.
+
+Coming from v0.5? Read [Upgrading to v0.6.0](upgrading.md) first.
 
 ### 2. Start the application
 
@@ -45,31 +47,24 @@ This builds and starts four containers:
 | `db`             | 5432      | PostgreSQL 16 database                           |
 | `lmstudio-proxy` | None      | Development-only forwarder to a host AI provider |
 
-On first launch, the backend automatically:
+On first launch, the development backend:
 
-1. Runs database migrations
-2. Seeds demo data: a superuser, two organizations, three demo library packs, and sample threat models
+1. Runs database migrations.
+2. Seeds a demo organization with OUs, products, three demo library packs and two sample threat models.
 
 ### 3. Log in
 
-Open [http://localhost:5173](http://localhost:5173) and log in with the demo credentials:
+Open [http://localhost:5173](http://localhost:5173). All demo accounts use the password `admin123`.
 
-| Field        | Value                |
-| ------------ | -------------------- |
-| **Email**    | `admin@precogly.dev` |
-| **Password** | `admin123`           |
+| Email | Who |
+| --- | --- |
+| `admin@precogly.dev` | Admin with Approve in every area |
+| `analyst@precogly.dev` | Engineer preset on the "Web team" OU |
+| `grc@precogly.dev` | GRC preset on the whole organization |
 
-Two further accounts are seeded alongside it, sharing the same password. Both exist so
-that role and multi-tenancy behaviour can be exercised locally, and neither is needed to
-work through the product:
+The seed prints this table when it finishes.
 
-| Email                  | Organization      | Role          |
-| ---------------------- | ----------------- | ------------- |
-| `analyst@precogly.dev` | Demo Organization | Member        |
-| `contoso@precogly.dev` | Contoso Financial | Security Team |
-
-The seed prints all three as a table when it finishes, so the credentials are also in the
-`docker compose up` output.
+**Production** does not seed. Instead the backend prints a setup link in its log, where you create the organization and the first Admin. `python manage.py admin_link` in the backend container prints a new one. See [Configuration](configuration.md#first-run).
 
 ## Environment Variables
 
@@ -90,7 +85,7 @@ cp .env.example .env
 | `DEBUG`                  | `True`                         | Django debug mode                    |
 | `ALLOWED_HOSTS`          | `localhost,127.0.0.1`          | Hosts the backend will accept        |
 | `CORS_ALLOWED_ORIGINS`   | `http://localhost:5173`        | Origins allowed for CORS requests    |
-| `FRONTEND_URL`           | `http://localhost:5173`        | Frontend URL used by the backend     |
+| `FRONTEND_URL`           | `http://localhost:5173`        | Address used in links the backend makes |
 
 !!! warning "Production"
     Never use the default `SECRET_KEY` or `POSTGRES_PASSWORD` in production. See [Configuration](configuration.md) for production setup.

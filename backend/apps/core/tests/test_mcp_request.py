@@ -22,9 +22,7 @@ User = get_user_model()
 class WriteScopeTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_user(
-            username="ana@kestrel.test", email="ana@kestrel.test", password="pw"
-        )
+        cls.user = User.objects.create_user(email="ana@kestrel.test", password="pw")
 
     def setUp(self):
         patcher = mock.patch.object(api, "dispatch", return_value=(200, None, None))

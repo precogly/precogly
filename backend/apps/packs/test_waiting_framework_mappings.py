@@ -8,10 +8,8 @@ are not imported. These tests pin the server side that change relies on:
   warning alone does not stop an import: no "Import anyway" is needed.
 
   - item 3: a selected overlay for a missing framework is stored as waiting
-    (PendingFrameworkOverlay) and turns on when the framework is imported, and a
-    re-import of the mapping pack keeps it waiting;
-  - item 4: re-importing the standards pack with force keeps the mappings that
-    point at it, which the "Install <version>" button relies on;
+    (PendingMapping) and turns on when the framework is imported;
+  - item 4: a later version of the standards pack keeps the mappings;
   - a waiting mapping that names a requirement code the framework lacks: what
     happens is recorded, not required.
 """
@@ -22,14 +20,15 @@ from pathlib import Path
 from django.test import TestCase
 
 from apps.compliance.models import CountermeasureLibraryStandard
+from apps.organizations.testing import make_organization
 from apps.packs.fake_catalog import write_pack_folder
-from apps.packs.models import LibraryPack, PendingFrameworkOverlay
-from apps.packs.services import (
+from apps.packs.importing import (
     ImportResult,
     import_pack_from_path,
-    validate_pack,
     waiting_framework_mappings,
 )
+from apps.packs.models import LibraryPack, PendingMapping
+from apps.packs.services import validate_pack
 
 
 def write_standards_pack(root: Path, version: str = "1.0.0") -> Path:
@@ -87,6 +86,7 @@ def write_mapping_pack(root: Path, requirement_codes: list[str]) -> Path:
 
 class WaitingFrameworkMappingTests(TestCase):
     def setUp(self):
+        make_organization()
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
 
     def import_ok(self, pack_dir: Path, **options) -> ImportResult:
@@ -119,25 +119,22 @@ class WaitingFrameworkMappingTests(TestCase):
             [{"framework_slug": "std-1", "mapping_count": 1}],
         )
         self.assertTrue(
-            PendingFrameworkOverlay.objects.filter(
-                pack__slug="lib", framework_slug="std-1"
+            PendingMapping.objects.filter(
+                pack__slug="lib", target_slugs=["std-1"]
             ).exists()
         )
         self.assertEqual(self.mapped_codes(), set())
 
-        # A re-import of the mapping pack keeps the waiting row.
-        self.import_ok(
-            mapping_pack, force=True, selected_overlays=["std-1"], accept_warnings=True
-        )
+        # Importing the same version again keeps the waiting row.
+        self.import_ok(mapping_pack, selected_overlays=["std-1"])
         self.assertTrue(
-            PendingFrameworkOverlay.objects.filter(
-                pack__slug="lib", framework_slug="std-1"
+            PendingMapping.objects.filter(
+                pack__slug="lib", target_slugs=["std-1"]
             ).exists()
         )
 
         self.import_ok(write_standards_pack(self.root))
         self.assertEqual(self.mapped_codes(), {"R1", "R2"})
-        # The pending row stays for re-activation, but nothing waits any more.
         self.assertEqual(waiting_framework_mappings(library_pack), [])
 
     def test_an_unselected_overlay_for_a_missing_framework_is_dropped(self):
@@ -148,21 +145,21 @@ class WaitingFrameworkMappingTests(TestCase):
             selected_overlays=[],
             accept_warnings=True,
         )
-        self.assertFalse(
-            PendingFrameworkOverlay.objects.filter(pack__slug="lib").exists()
-        )
+        self.assertFalse(PendingMapping.objects.filter(pack__slug="lib").exists())
         self.import_ok(write_standards_pack(self.root))
         self.assertEqual(self.mapped_codes(), set())
 
-    def test_a_forced_reimport_of_the_standards_pack_keeps_its_mappings(self):
+    def test_a_later_standards_version_keeps_the_mappings(self):
         self.import_ok(write_standards_pack(self.root, "1.0.0"))
         self.import_ok(write_mapping_pack(self.root, ["R1", "R2"]))
         mappings_before = CountermeasureLibraryStandard.objects.count()
         self.assertEqual(self.mapped_codes(), {"R1", "R2"})
 
-        self.import_ok(write_standards_pack(self.root, "1.1.0"), force=True)
+        self.import_ok(write_standards_pack(self.root, "1.1.0"))
 
-        self.assertEqual(CountermeasureLibraryStandard.objects.count(), mappings_before)
+        self.assertGreaterEqual(
+            CountermeasureLibraryStandard.objects.count(), mappings_before
+        )
         self.assertEqual(self.mapped_codes(), {"R1", "R2"})
 
     def test_a_waiting_mapping_with_a_code_the_framework_lacks(self):

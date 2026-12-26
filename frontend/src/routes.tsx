@@ -3,8 +3,8 @@ import { ThemeMenu } from '@/components/ThemeMenu'
 import { RootRoute } from '@/components/RootRoute'
 import { GuestOnlyNotice } from '@/components/GuestOnlyNotice'
 import {
-  Dashboard,
-  ThreatModels,
+  PortfolioPage,
+  PortfolioItemPage,
   ThreatModelDetail,
   Libraries,
   DFDEditor,
@@ -14,15 +14,21 @@ import {
   Signup,
   ForgotPassword,
   ResetPassword,
-  SharedThreatModelView,
+  Setup,
+  ControlLinkPage,
+  RequirementLinkPage,
+  PlanLinkPage,
+  RiskRegisterPage,
+  RiskLinkPage,
   AcceptInvitation,
   SettingsLayout,
   ProfileSettings,
   OrganizationSettings,
-  MemberManagement,
-  TeamManagement,
-  BusinessUnitsSettings,
-  SystemsSettings,
+  OrgUnitTreeSettings,
+  PortfolioTreeSettings,
+  PeopleSettings,
+  OrgUnitAccessSettings,
+  ChangeHistorySettings,
   AIProviderSettings,
   GuestThreatAnalysis,
   OAuthConsent,
@@ -61,7 +67,12 @@ export const router = createBrowserRouter([
         path: '/reset-password/:uid/:token',
         element: isGuestOnly ? <GuestOnlyNotice /> : <ResetPassword />,
       },
-      // Team invitation route (works for both logged-in and logged-out users)
+      // First run: the link comes from the server's logs
+      {
+        path: '/setup/:token',
+        element: isGuestOnly ? <GuestOnlyNotice /> : <Setup />,
+      },
+      // Invitation route (works for both logged-in and logged-out users)
       {
         path: '/invite/:token',
         element: isGuestOnly ? <Navigate to="/" replace /> : <AcceptInvitation />,
@@ -78,11 +89,6 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  // Public magic link route (no auth required)
-  {
-    path: '/share/:token/:tab?',
-    element: isGuestOnly ? <Navigate to="/" replace /> : <SharedThreatModelView />,
-  },
   // Guest mode DFD editor (no auth required)
   {
     path: '/guest',
@@ -96,9 +102,16 @@ export const router = createBrowserRouter([
     path: '/',
     element: <RootRoute />,
     children: [
-      { index: true, element: <Dashboard /> },
-      { path: 'threat-models', element: <ThreatModels /> },
-      { path: 'threat-models/new', element: <Navigate to="/threat-models" replace /> },
+      { index: true, element: <PortfolioPage /> },
+      { path: 'portfolio/:itemId/:tab?/:view?/:rowId?', element: <PortfolioItemPage /> },
+      { path: 'risk-register', element: <RiskRegisterPage /> },
+      // Links to share: they hold numbers and ids that never change
+      { path: 'controls/:controlNumber', element: <ControlLinkPage /> },
+      { path: 'items/:itemId/requirements/:requirementId', element: <RequirementLinkPage /> },
+      { path: 'plans/:planId', element: <PlanLinkPage /> },
+      { path: 'risks/:riskId', element: <RiskLinkPage /> },
+      { path: 'threat-models', element: <Navigate to="/" replace /> },
+      { path: 'threat-models/new', element: <Navigate to="/" replace /> },
       // One URL per tab, and per view of Threat Analysis (/threat-analysis/components,
       // /use-cases, /table). Bare or unknown segments redirect inside the page.
       { path: 'threat-models/:id/:tab?/:view?', element: <ThreatModelDetail /> },
@@ -121,10 +134,11 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="profile" replace /> },
           { path: 'profile', element: <ProfileSettings /> },
           { path: 'organization', element: <OrganizationSettings /> },
-          { path: 'members', element: <MemberManagement /> },
-          { path: 'teams', element: <TeamManagement /> },
-          { path: 'business-units', element: <BusinessUnitsSettings /> },
-          { path: 'systems', element: <SystemsSettings /> },
+          { path: 'org-units', element: <OrgUnitTreeSettings /> },
+          { path: 'portfolio', element: <PortfolioTreeSettings /> },
+          { path: 'people', element: <PeopleSettings /> },
+          { path: 'org-unit-access', element: <OrgUnitAccessSettings /> },
+          { path: 'change-history', element: <ChangeHistorySettings /> },
           { path: 'ai-providers', element: <AIProviderSettings /> },
           { path: 'authorized-apps', element: <AuthorizedApplicationsSettings /> },
         ],

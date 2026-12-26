@@ -10,7 +10,7 @@ from contextlib import suppress
 from apps.ai.providers.base import AIProviderError
 from apps.ai.resolver import resolve_provider
 from apps.ai.utils import extract_json_object
-from apps.packs.demo_packs import is_demo_pack
+from apps.packs.placement import packs_of_item
 from apps.systems.crossing import (
     ASSET_TYPES,
     BOUNDARY_TYPES,
@@ -28,13 +28,6 @@ from .prompts import (
     NODE_TYPE_TO_CATEGORY,
     VALID_NODE_TYPES,
 )
-
-
-def _is_demo_entry(component_library) -> bool:
-    """True when a ComponentLibrary row comes from a demo pack."""
-    source_pack = component_library.source_pack
-    return is_demo_pack(source_pack.slug if source_pack else None)
-
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +60,7 @@ def generate_dfd_from_analysis(
 ) -> dict:
     """Generate ``canvas_data`` (nodes + edges) from an architecture analysis.
 
-    Fetches the component library scoped to the threat model's connected packs,
+    Fetches the component library scoped to the portfolio item's packs,
     asks the model to produce positioned canvas data, then validates and
     resolves component references.
 
@@ -129,21 +122,18 @@ def generate_dfd_from_analysis(
 def _build_component_library_prompt(threat_model) -> str:
     """Build a compact listing of available component library entries."""
     from apps.systems.models import ComponentLibrary
-    from apps.threat_models.models import ThreatModelLibraryPack
 
-    connected_pack_ids = ThreatModelLibraryPack.objects.filter(
-        threat_model=threat_model
-    ).values_list("library_pack_id", flat=True)
+    packs = packs_of_item(threat_model.portfolio_item_id).values()
 
     entries = (
-        ComponentLibrary.objects.filter(source_pack_id__in=connected_pack_ids)
+        ComponentLibrary.objects.filter(source_pack__in=packs)
         .select_related("source_pack")
         .order_by("name")[:MAX_COMPONENT_LIBRARY_ENTRIES]
     )
 
     lines = []
     for entry in entries:
-        slug = entry.qualified_slug or entry.slug
+        slug = f"{entry.source_pack.slug}/{entry.slug}"
         line = (
             f"slug={slug} | {entry.name} ({entry.category}, kind {entry.kind}, "
             f"{entry.component_type}, {entry.provider})"
@@ -157,34 +147,9 @@ def _validate_and_resolve(
     nodes: list[dict], edges: list[dict], threat_model
 ) -> tuple[list[dict], list[dict]]:
     """Post-process model output: validate types, resolve refs, drop invalid items."""
-    from apps.systems.models import ComponentLibrary
-    from apps.threat_models.models import ThreatModelLibraryPack
+    from apps.diagrams.library import ComponentFinder
 
-    # Build a lookup of available component library entries.
-    connected_pack_ids = list(
-        ThreatModelLibraryPack.objects.filter(threat_model=threat_model).values_list(
-            "library_pack_id", flat=True
-        )
-    )
-
-    library_by_qualified_slug: dict[str, ComponentLibrary] = {}
-    library_by_slug: dict[str, ComponentLibrary] = {}
-
-    if connected_pack_ids:
-        for entry in (
-            ComponentLibrary.objects.filter(source_pack_id__in=connected_pack_ids)
-            .select_related("source_pack")
-            .order_by("id")
-        ):
-            if entry.qualified_slug:
-                library_by_qualified_slug[entry.qualified_slug] = entry
-            if entry.slug:
-                # With demo-aws and the full aws both connected, a bare `s3`
-                # must mean the full pack's row: a demo entry never replaces
-                # one from a full pack. Otherwise the lowest id wins.
-                kept = library_by_slug.get(entry.slug)
-                if kept is None or (_is_demo_entry(kept) and not _is_demo_entry(entry)):
-                    library_by_slug[entry.slug] = entry
+    finder = ComponentFinder(threat_model)
 
     valid_nodes = []
     valid_node_ids: set[str] = set()
@@ -223,10 +188,9 @@ def _validate_and_resolve(
         data = node["data"]
         component_ref = data.get("component_ref")
         if component_ref and node_type in NODE_TYPE_TO_CATEGORY:
-            resolved = library_by_qualified_slug.get(
-                component_ref
-            ) or library_by_slug.get(component_ref)
-            if resolved:
+            resolved = finder.by_ref(component_ref)
+            # Only what the prompt offered: a component of the item's packs.
+            if resolved and resolved.source_pack in finder.packs:
                 data["component_library_id"] = resolved.id
                 data["component_library_name"] = resolved.name
             # Strip component_ref regardless — it served its purpose.

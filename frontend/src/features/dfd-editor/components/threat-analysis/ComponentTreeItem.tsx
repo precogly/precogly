@@ -67,7 +67,8 @@ interface AnalysisTreeItemProps {
   collapsedKeys: Set<string>
   onSelect: (selection: AnalysisSelection) => void
   onToggleCollapsed: (key: string) => void
-  onRequestDeleteComponent: (component: { id: number; name: string }) => void
+  /** Without it the tree is read-only. */
+  onRequestDeleteComponent?: (component: { id: number; name: string }) => void
 }
 
 export function AnalysisTreeItem({
@@ -156,7 +157,7 @@ export function AnalysisTreeItem({
             </div>
           </div>
           <div className="ml-1 flex shrink-0 items-center gap-1">
-            {node.kind === 'component' && node.backendId !== undefined && node.isAnalysisOnly && (
+            {onRequestDeleteComponent && node.kind === 'component' && node.backendId !== undefined && node.isAnalysisOnly && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -171,7 +172,7 @@ export function AnalysisTreeItem({
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             )}
-            {node.kind === 'component' && node.backendId !== undefined && !node.isAnalysisOnly && (
+            {onRequestDeleteComponent && node.kind === 'component' && node.backendId !== undefined && !node.isAnalysisOnly && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="opacity-0 transition-opacity group-hover:opacity-100 touch:opacity-100">
@@ -195,9 +196,9 @@ export function AnalysisTreeItem({
               <Badge variant="outline" className="shrink-0 bg-red-100 text-xs text-red-700 dark:bg-red-950 dark:text-red-300" title={badgeTitle}>
                 {counts.exposed} exposed
               </Badge>
-            ) : counts.addressable > 0 ? (
+            ) : counts.beingAddressed > 0 ? (
               <Badge variant="outline" className="shrink-0 bg-yellow-100 text-xs text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300" title={badgeTitle}>
-                {counts.addressable} in progress
+                {counts.beingAddressed} being addressed
               </Badge>
             ) : null}
             {counts.total > 0 && (

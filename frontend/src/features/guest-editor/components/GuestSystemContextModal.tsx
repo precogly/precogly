@@ -260,7 +260,7 @@ function AssetsView() {
       availability: asset.availability,
       complianceTags: asset.complianceTags,
       dataSensitivity: asset.dataSensitivity,
-      ...(asset.bomRef ? { bomRef: asset.bomRef } : {}),
+      ...(asset.refId ? { refId: asset.refId } : {}),
       ...(asset.passthrough ? { passthrough: asset.passthrough } : {}),
     })
     setComplianceInput('')
@@ -555,7 +555,7 @@ function AssumptionsView() {
       description: assumption.description,
       validity: assumption.validity,
       topic: assumption.topic,
-      ...(assumption.bomRef ? { bomRef: assumption.bomRef } : {}),
+      ...(assumption.refId ? { refId: assumption.refId } : {}),
       ...(assumption.passthrough ? { passthrough: assumption.passthrough } : {}),
     })
     setEditingId(assumption.id)

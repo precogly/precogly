@@ -1,928 +1,798 @@
-"""
-Views for organizations app.
-"""
+"""The organization, its OUs, its people and who can reach what."""
 
-import secrets
-from datetime import timedelta
-
-from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.core.mail import send_mail
-from django.db.models import Count
-from django.utils import timezone
-from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, permissions, status, viewsets
+from django.core.exceptions import ImproperlyConfigured
+from django.core.mail import EmailMessage
+from django.db import transaction
+from django.db.models import Count, ProtectedError, RestrictedError
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.permissions import IsSecurityTeam
-from apps.threat_models.analysis_service import (
-    SHARED,
-    SHARED_THREAT_MODEL_KEYS,
-    build_threat_analysis,
-    shared_technologies,
-)
+from apps.ai.crypto import encrypt
+from apps.core.forms import password_reset_link
+from apps.core.permissions import IsAdmin, IsAdminOrReadOnly
 
+from .access import (
+    is_admin,
+    levels_by_item,
+    record_access_change,
+    risk_assessments_are_on,
+)
+from .invitations import (
+    accept,
+    add_membership,
+    invite,
+    levels_of,
+    open_invitation,
+    send_invitation,
+)
+from .mail import email_is_set_up, smtp_connection, try_to_send
 from .models import (
-    BusinessUnit,
-    MagicLink,
+    AccessChange,
+    AccessLevel,
+    EmailSettings,
+    Membership,
     Organization,
     OrganizationMember,
-    SharedWithMe,
-    Team,
-    TeamInvitation,
-    TeamMembership,
+    OrgUnit,
+    OrgUnitInvitation,
+    OrgUnitType,
+    User,
 )
+from .presets import Area, preset_of
 from .serializers import (
-    BusinessUnitSerializer,
-    MagicLinkSerializer,
-    OrganizationListSerializer,
-    OrganizationMemberListSerializer,
-    OrganizationMemberSerializer,
+    AccessChangeSerializer,
+    AccountSerializer,
+    AddMemberSerializer,
+    EmailSettingsSerializer,
+    InvitationSerializer,
+    MembershipSerializer,
+    NodeTypeSerializer,
     OrganizationSerializer,
-    SharedWithMeSerializer,
-    TeamInvitationSerializer,
-    TeamListSerializer,
-    TeamMembershipSerializer,
-    TeamSerializer,
+    OrgUnitSerializer,
+)
+from .setup import rename_organization
+from .trees import check_place, check_type_changes, ids_below, lock_trees
+
+SETTING_FIELDS = (
+    "name",
+    "threat_model_signoff",
+    "second_approver",
+    "risk_assessments_enabled",
 )
 
-User = get_user_model()
+
+def access_of(user) -> dict:
+    """The person's Admin setting, memberships and highest level per area.
+
+    The app's menus and MCP's ``whoami`` both read this.
+    """
+    levels = levels_by_item(user)
+    risks_on = risk_assessments_are_on()
+    memberships = []
+    for membership in user.memberships.select_related("org_unit"):
+        row_levels = levels_of(membership)
+        if not risks_on:
+            row_levels[f"{Area.RISK_ASSESSMENTS.value}_level"] = AccessLevel.INVISIBLE
+        memberships.append(
+            {
+                "org_unit": membership.org_unit_id,
+                "org_unit_name": membership.org_unit.name,
+                "preset": preset_of(membership),
+                **{
+                    name: AccessLevel(level).name.lower()
+                    for name, level in row_levels.items()
+                },
+            }
+        )
+    return {
+        "is_admin": is_admin(user),
+        "reachable_item_count": len(levels),
+        "highest_levels": {
+            area.value: AccessLevel(
+                max((item.on(area) for item in levels.values()), default=0)
+            ).name.lower()
+            for area in Area
+        },
+        "memberships": memberships,
+    }
 
 
-class OrganizationViewSet(viewsets.ModelViewSet):
-    """ViewSet for Organization CRUD operations."""
+class MyAccessView(APIView):
+    """What the caller may do, for the menus. ``/api/my-access/``."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=dict)
+    def get(self, request):
+        return Response(access_of(request.user))
+
+
+class SignInOptionsView(APIView):
+    """What the sign-in page needs to know. Open to everyone."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses=dict)
+    def get(self, request):
+        return Response({"email_is_set_up": email_is_set_up()})
+
+
+class OrganizationViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """The organization's settings.
+
+    The setup page creates the one organization, and nothing deletes it.
+    """
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Organization.objects.none()
-    permission_classes = [IsAuthenticated]
-    filter_backends = [
-        DjangoFilterBackend,
-        filters.SearchFilter,
-        filters.OrderingFilter,
-    ]
-    filterset_fields = ["plan"]
-    search_fields = ["name", "domain"]
-    ordering_fields = ["name", "created_at"]
-    ordering = ["name"]
-
-    def get_permissions(self):
-        """Apply IsSecurityTeam for write operations and member management."""
-        if self.action in [
-            "create",
-            "update",
-            "partial_update",
-            "destroy",
-            "add_member",
-            "remove_member",
-        ]:
-            return [IsAuthenticated(), IsSecurityTeam()]
-        return [IsAuthenticated()]
+    serializer_class = OrganizationSerializer
+    permission_classes = [IsAuthenticated, IsAdminOrReadOnly]
+    pagination_class = None
 
     def get_queryset(self):
-        """Return organizations the user belongs to."""
-        user = self.request.user
-        org_ids = user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
-        return Organization.objects.filter(id__in=org_ids).prefetch_related("members")
+        """Hidden from accounts nobody has added yet."""
+        return Organization.objects.filter(members__user=self.request.user)
 
-    def get_serializer_class(self):
-        """Return appropriate serializer."""
-        if self.action == "list":
-            return OrganizationListSerializer
-        return OrganizationSerializer
-
-    def perform_create(self, serializer):
-        """Create organization and add creator as admin."""
-        org = serializer.save()
-        OrganizationMember.objects.create(
-            organization=org,
-            user=self.request.user,
-            role=OrganizationMember.Role.SECURITY_TEAM,
+    @transaction.atomic
+    def perform_update(self, serializer):
+        before = {name: getattr(serializer.instance, name) for name in SETTING_FIELDS}
+        organization = serializer.save()
+        after = {name: getattr(organization, name) for name in SETTING_FIELDS}
+        changed = [name for name in SETTING_FIELDS if before[name] != after[name]]
+        if not changed:
+            return
+        if "name" in changed:
+            rename_organization(organization, organization.name)
+        record_access_change(
+            AccessChange.Kind.ORGANIZATION_SETTING,
+            changed_by=self.request.user,
+            before={name: before[name] for name in changed},
+            after={name: after[name] for name in changed},
         )
 
-    @action(detail=True, methods=["get"])
-    def members(self, request, pk=None):
-        """List members of an organization."""
-        org = self.get_object()
-        members = org.members.select_related("user").all()
-        serializer = OrganizationMemberListSerializer(members, many=True)
-        return Response(serializer.data)
 
-    @action(detail=True, methods=["post"], url_path="add-member")
-    def add_member(self, request, pk=None):
-        """Add a member to an organization."""
-        org = self.get_object()
-        serializer = OrganizationMemberSerializer(
-            data={
-                "organization": org.id,
-                "user": request.data.get("user"),
-                "role": request.data.get("role", OrganizationMember.Role.MEMBER),
-            }
-        )
+class NodeTypesView(APIView):
+    """The ordered list of types of one tree.
+
+    PUT replaces the whole list, as "Edit types" saves it: order gives the
+    position, a row without an id is new, and a missing one is deleted.
+    """
+
+    permission_classes = [IsAuthenticated, IsAdminOrReadOnly]
+    type_model = OrgUnitType
+    node_model = OrgUnit
+
+    def _rows(self):
+        return NodeTypeSerializer(
+            self.type_model.objects.order_by("position"), many=True
+        ).data
+
+    @extend_schema(responses=NodeTypeSerializer(many=True))
+    def get(self, request):
+        return Response(self._rows())
+
+    @extend_schema(
+        request=NodeTypeSerializer(many=True), responses=NodeTypeSerializer(many=True)
+    )
+    @transaction.atomic
+    def put(self, request):
+        organization = lock_trees()
+        serializer = NodeTypeSerializer(data=request.data, many=True)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-    @action(detail=True, methods=["post"], url_path="remove-member")
-    def remove_member(self, request, pk=None):
-        """Remove a member from an organization."""
-        org = self.get_object()
-        user_id = request.data.get("user")
-        try:
-            member = org.members.get(user_id=user_id)
-            if member.is_last_security_team_member():
-                return Response(
+        rows = serializer.validated_data
+        names = [row["name"].strip().casefold() for row in rows]
+        if len(set(names)) != len(names):
+            raise ValidationError({"detail": "Two types have the same name."})
+        existing = {
+            row.pk: row
+            for row in self.type_model.objects.filter(organization=organization)
+        }
+        kept_ids = {row["id"] for row in rows if row.get("id")}
+        if kept_ids - set(existing):
+            raise ValidationError({"detail": "One of these types no longer exists."})
+        removed = [row for pk, row in existing.items() if pk not in kept_ids]
+        for node_type in removed:
+            if self.node_model.objects.filter(type=node_type).exists():
+                raise ValidationError(
                     {
-                        "detail": "At least one organization member must remain on the security team."
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
+                        "detail": f"{node_type.name} is still used, so it can't be removed."
+                    }
                 )
-            TeamMembership.objects.filter(
-                team__organization=org, user_id=user_id
-            ).delete()
-            member.delete()
-            return Response(status=status.HTTP_204_NO_CONTENT)
-        except OrganizationMember.DoesNotExist:
-            return Response(
-                {"detail": "Member not found"},
-                status=status.HTTP_404_NOT_FOUND,
+            node_type.delete()
+        # Out of the way first, so two names can be swapped.
+        for pk in kept_ids:
+            self.type_model.objects.filter(pk=pk).update(name=f"\x01{pk}")
+        for position, row in enumerate(rows, start=1):
+            values = {
+                "name": row["name"].strip(),
+                "can_nest": row["can_nest"],
+                "position": position,
+            }
+            if row.get("id"):
+                self.type_model.objects.filter(pk=row["id"]).update(**values)
+            else:
+                self.type_model.objects.create(organization=organization, **values)
+        check_type_changes(self.node_model, self.type_model)
+        return Response(self._rows())
+
+
+class TreeNodeMixin:
+    """Creating, moving and deleting a node of either tree."""
+
+    node_model = None
+
+    def _check_node(self, serializer, node=None):
+        attrs = serializer.validated_data
+        parent = attrs.get("parent", node.parent if node else None)
+        node_type = attrs.get("type", node.type if node else None)
+        if node is not None and node.parent_id is None:
+            if attrs.get("parent") is not None or attrs.get("type") is not None:
+                raise ValidationError(
+                    {"detail": "This is the organization itself. It can't be moved."}
+                )
+        else:
+            check_place(self.node_model, parent=parent, node_type=node_type, node=node)
+        name = attrs.get("name", node.name if node else None)
+        same_name = self.node_model.objects.filter(parent=parent, name__iexact=name)
+        if node is not None:
+            same_name = same_name.exclude(pk=node.pk)
+        if parent is not None and same_name.exists():
+            raise ValidationError(
+                {"name": f"{parent.name} already has something called {name}."}
             )
 
-
-class OrganizationMemberViewSet(viewsets.ModelViewSet):
-    """ViewSet for OrganizationMember CRUD operations."""
-
-    # drf-spectacular reads the model from here; requests go through get_queryset().
-    queryset = OrganizationMember.objects.none()
-    serializer_class = OrganizationMemberSerializer
-    permission_classes = [IsAuthenticated, IsSecurityTeam]
-    filter_backends = [DjangoFilterBackend]
-    filterset_fields = ["organization", "user", "role"]
-
-    def get_queryset(self):
-        """Return memberships for organizations the user belongs to."""
-        user = self.request.user
-        org_ids = user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
-        return OrganizationMember.objects.filter(
-            organization_id__in=org_ids
-        ).select_related("organization", "user")
-
-    def destroy(self, request, *args, **kwargs):
-        """Prevent deleting the final security-team member from an organization."""
-        member = self.get_object()
-        if member.is_last_security_team_member():
-            return Response(
-                {
-                    "detail": "At least one organization member must remain on the security team."
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return super().destroy(request, *args, **kwargs)
-
-
-class BusinessUnitViewSet(viewsets.ModelViewSet):
-    """ViewSet for BusinessUnit CRUD operations."""
-
-    # drf-spectacular reads the model from here; requests go through get_queryset().
-    queryset = BusinessUnit.objects.none()
-    serializer_class = BusinessUnitSerializer
-    permission_classes = [IsAuthenticated, IsSecurityTeam]
-    filter_backends = [
-        DjangoFilterBackend,
-        filters.SearchFilter,
-        filters.OrderingFilter,
-    ]
-    filterset_fields = ["organization", "parent"]
-    search_fields = ["name", "code"]
-    ordering_fields = ["name", "created_at"]
-    ordering = ["name"]
-
-    def get_queryset(self):
-        """Return business units for organizations the user belongs to."""
-        user = self.request.user
-        org_ids = user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
-        return BusinessUnit.objects.filter(organization_id__in=org_ids).select_related(
-            "organization", "parent"
-        )
-
-
-class IsTeamMember(permissions.BasePermission):
-    """
-    Permission check for team membership.
-    - Org admins can LIST/RETRIEVE teams (read-only visibility)
-    - Only explicit team members can perform write operations
-    """
-
-    def has_object_permission(self, request, view, obj):
-        # Safe methods (GET, HEAD, OPTIONS) allowed for org members
-        if request.method in permissions.SAFE_METHODS:
-            return obj.organization.members.filter(user=request.user).exists()
-
-        # Security Team gets unconditional write access
-        if obj.organization.members.filter(
-            user=request.user, role="security_team"
-        ).exists():
-            return True
-
-        # Write operations require explicit team membership
-        return obj.memberships.filter(
-            user=request.user,
-            role__in=["lead", "member"],  # Viewers can't write
-        ).exists()
-
-
-class TeamViewSet(viewsets.ModelViewSet):
-    """ViewSet for Team CRUD operations."""
-
-    # drf-spectacular reads the model from here; requests go through get_queryset().
-    queryset = Team.objects.none()
-    permission_classes = [IsAuthenticated, IsTeamMember]
-    filter_backends = [
-        DjangoFilterBackend,
-        filters.SearchFilter,
-        filters.OrderingFilter,
-    ]
-    filterset_fields = ["organization", "business_unit", "is_default"]
-    search_fields = ["name", "code"]
-    ordering_fields = ["name", "created_at"]
-    ordering = ["name"]
-
-    def get_queryset(self):
-        """
-        Org admins can see all teams in their orgs (visibility).
-        Filtering for 'my teams only' can be done via query param.
-        """
-        user = self.request.user
-        org_ids = user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
-        queryset = Team.objects.filter(organization_id__in=org_ids).select_related(
-            "organization", "business_unit"
-        )
-
-        # Optional filter: only teams user is a member of
-        # Security team members bypass this filter (they manage all teams)
-        my_teams_only = self.request.query_params.get("my_teams", "false")
-        if my_teams_only.lower() == "true":
-            is_security_team = user.organization_memberships.filter(
-                organization_id__in=org_ids,
-                role=OrganizationMember.Role.SECURITY_TEAM,
-            ).exists()
-            if not is_security_team:
-                queryset = queryset.filter(memberships__user=user)
-
-        return queryset
-
-    def get_serializer_class(self):
-        """Return appropriate serializer."""
-        if self.action == "list":
-            return TeamListSerializer
-        return TeamSerializer
-
-    def get_permissions(self):
-        """Skip IsTeamMember for list/create (handled differently)."""
-        if self.action in ["list", "create"]:
-            return [IsAuthenticated()]
-        return super().get_permissions()
-
+    @transaction.atomic
     def perform_create(self, serializer):
-        """Create team and add creator as team lead."""
-        team = serializer.save()
-        TeamMembership.objects.create(
-            team=team,
-            user=self.request.user,
-            role=TeamMembership.Role.LEAD,
-        )
+        organization = lock_trees()
+        self._check_node(serializer)
+        serializer.save(organization=organization)
 
-    def _can_manage_team(self, team, user):
-        """Return True if user is team lead or org security_team."""
-        if team.organization.members.filter(user=user, role="security_team").exists():
-            return True
-        return team.memberships.filter(user=user, role="lead").exists()
+    @transaction.atomic
+    def perform_update(self, serializer):
+        organization = lock_trees()
+        node = serializer.instance
+        self._check_node(serializer, node)
+        serializer.save()
+        if node.parent_id is None and "name" in serializer.validated_data:
+            rename_organization(organization, node.name)
 
-    @action(detail=True, methods=["post"], url_path="change-member-role")
-    def change_member_role(self, request, pk=None):
-        """Change a team member's role."""
-        team = self.get_object()
-
-        if not self._can_manage_team(team, request.user):
-            return Response(
-                {
-                    "detail": "Only team leads and security team members can manage roles."
-                },
-                status=status.HTTP_403_FORBIDDEN,
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        lock_trees()
+        if instance.parent_id is None:
+            raise ValidationError(
+                {"detail": "This is the organization itself. It can't be deleted."}
             )
-
-        user_id = request.data.get("user_id")
-        new_role = request.data.get("role")
-
-        if not user_id or not new_role:
-            return Response(
-                {"error": "user_id and role are required"},
-                status=status.HTTP_400_BAD_REQUEST,
+        if instance.children.exists():
+            raise ValidationError(
+                {"detail": f"Move or delete what is under {instance.name} first."}
             )
-
-        valid_roles = {r[0] for r in TeamMembership.Role.choices}
-        if new_role not in valid_roles:
-            return Response(
-                {
-                    "error": f"Invalid role. Must be one of: {', '.join(sorted(valid_roles))}"
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
+        self.check_can_delete(instance)
         try:
-            membership = team.memberships.get(user_id=user_id)
-        except TeamMembership.DoesNotExist:
-            return Response(
-                {"error": "Member not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            instance.delete()
+        except (ProtectedError, RestrictedError) as error:
+            raise ValidationError(
+                {"detail": f"{instance.name} is still in use, so it can't be deleted."}
+            ) from error
 
-        if membership.role == "lead" and new_role != "lead":
-            remaining_leads = (
-                team.memberships.filter(role="lead").exclude(user_id=user_id).count()
-            )
-            if remaining_leads == 0:
-                return Response(
-                    {"error": "Cannot change role: this is the only team lead."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
+    def check_can_delete(self, instance):
+        """What else stops a delete."""
 
-        membership.role = new_role
-        membership.save(update_fields=["role", "updated_at"])
-        return Response(TeamMembershipSerializer(membership).data)
 
-    @action(detail=True, methods=["get"])
-    def members(self, request, pk=None):
-        """List members of a team."""
-        team = self.get_object()
-        memberships = team.memberships.select_related("user")
-        serializer = TeamMembershipSerializer(memberships, many=True)
-        return Response(serializer.data)
+class OrgUnitViewSet(TreeNodeMixin, viewsets.ModelViewSet):
+    """The OU tree. Admins see all of it; others see their OUs and those below."""
 
-    @action(detail=True, methods=["post"], url_path="add-member")
-    def add_member(self, request, pk=None):
-        """
-        Add existing user to team by user_id.
-        For non-existent users, use invite_member instead.
-        """
-        team = self.get_object()
+    # drf-spectacular reads the model from here; requests go through get_queryset().
+    queryset = OrgUnit.objects.none()
+    serializer_class = OrgUnitSerializer
+    permission_classes = [IsAuthenticated, IsAdminOrReadOnly]
+    pagination_class = None
+    node_model = OrgUnit
 
-        if not self._can_manage_team(team, request.user):
-            return Response(
-                {
-                    "detail": "Only team leads and security team members can add members."
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        user_id = request.data.get("user_id")
-        role = request.data.get("role", "member")
-
-        if not user_id:
-            return Response(
-                {"error": "user_id is required. For new users, use invite_member."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Verify user exists
-        if not User.objects.filter(id=user_id).exists():
-            return Response(
-                {"error": "User not found. Use invite_member for non-existent users."},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        membership, _created = TeamMembership.objects.get_or_create(
-            team=team,
-            user_id=user_id,
-            defaults={"role": role},
+    def get_queryset(self):
+        units = OrgUnit.objects.select_related("type", "parent").annotate(
+            member_count=Count("memberships", distinct=True)
         )
-        return Response(TeamMembershipSerializer(membership).data)
+        if is_admin(self.request.user):
+            return units.prefetch_related("owned_items", "given_items__portfolio_item")
+        own_ids = self.request.user.memberships.values_list("org_unit_id", flat=True)
+        visible = set()
+        for unit_id in own_ids:
+            visible |= ids_below(OrgUnit, unit_id)
+        return units.filter(pk__in=visible)
 
-    @action(detail=True, methods=["post"], url_path="invite-member")
-    def invite_member(self, request, pk=None):
-        """
-        Invite user by email. Works for both existing and non-existent users.
-        - If user exists: creates TeamMembership directly
-        - If user doesn't exist: creates TeamInvitation (pending)
-        """
-        team = self.get_object()
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["with_items"] = is_admin(self.request.user)
+        return context
 
-        if not self._can_manage_team(team, request.user):
-            return Response(
+    def check_can_delete(self, unit):
+        owned = list(unit.owned_items.values_list("name", flat=True)[:3])
+        if owned:
+            raise ValidationError(
                 {
-                    "detail": "Only team leads and security team members can invite members."
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        email = request.data.get("email")
-        role = request.data.get("role", "member")
-
-        if not email:
-            return Response(
-                {"error": "email is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        # Check if user already exists
-        try:
-            existing_user = User.objects.get(email=email)
-            # User exists - create membership directly
-            membership, created = TeamMembership.objects.get_or_create(
-                team=team,
-                user=existing_user,
-                defaults={"role": role},
-            )
-            return Response(
-                {
-                    "status": "added",
-                    "membership": TeamMembershipSerializer(membership).data,
+                    "detail": f"{unit.name} owns {', '.join(owned)}. "
+                    "Give those items another owner first."
                 }
             )
-        except User.DoesNotExist:
-            # User doesn't exist - create invitation
-            invitation, created = TeamInvitation.objects.update_or_create(
-                team=team,
-                email=email,
-                defaults={
-                    "role": role,
-                    "token": secrets.token_urlsafe(32),
-                    "invited_by": request.user,
-                    "status": TeamInvitation.Status.PENDING,
-                    "expires_at": timezone.now() + timedelta(days=7),
-                },
+        if unit.memberships.exists():
+            raise ValidationError(
+                {"detail": f"{unit.name} still has members. Remove them first."}
             )
 
-            # Send invitation email (prints to console in development)
-            frontend_base = (
-                settings.FRONTEND_URL
-                if hasattr(settings, "FRONTEND_URL")
-                else "http://localhost:5173"
+
+class AccountViewSet(
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Everyone with an account, for People and access. Admins only."""
+
+    queryset = User.objects.prefetch_related(
+        "organization_memberships", "memberships__org_unit"
+    ).order_by("name", "email")
+    serializer_class = AccountSerializer
+    permission_classes = [IsAuthenticated, IsAdmin]
+    pagination_class = None
+    http_method_names = ["get", "patch", "post", "head", "options"]
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        organization = lock_trees()
+        person = serializer.instance
+        was_admin = is_admin(person)
+        was_active = person.is_active
+        make_admin = self.request.data.get("is_admin", was_admin)
+        if not isinstance(make_admin, bool):
+            raise ValidationError({"is_admin": "This is either true or false."})
+        if make_admin and not was_admin and person.last_login is None:
+            raise ValidationError(
+                {"is_admin": "Only someone who has signed in can be made Admin."}
             )
-            invite_url = f"{frontend_base}/invite/{invitation.token}"
-            send_mail(
-                subject=f"You've been invited to join {team.name} on Precogly",
-                message=(
-                    f"Hi,\n\n"
-                    f"{request.user.email} has invited you to join the team "
-                    f'"{team.name}" in the organization "{team.organization.name}".\n\n'
-                    f"Click the link below to accept the invitation:\n"
-                    f"{invite_url}\n\n"
-                    f"This invitation expires in 7 days.\n\n"
-                    f"— Precogly"
-                ),
-                from_email=None,  # uses DEFAULT_FROM_EMAIL
-                recipient_list=[email],
+        person = serializer.save()
+        if make_admin != was_admin:
+            OrganizationMember.objects.update_or_create(
+                organization=organization,
+                user=person,
+                defaults={"is_admin": make_admin},
             )
-
-            return Response(
-                {
-                    "status": "invited",
-                    "invitation": TeamInvitationSerializer(invitation).data,
-                },
-                status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+            record_access_change(
+                AccessChange.Kind.ADMIN,
+                changed_by=self.request.user,
+                person=person,
+                before={"is_admin": was_admin},
+                after={"is_admin": make_admin},
             )
-
-    @action(detail=True, methods=["post"], url_path="remove-member")
-    def remove_member(self, request, pk=None):
-        """Remove a member from a team."""
-        team = self.get_object()
-
-        if not self._can_manage_team(team, request.user):
-            return Response(
-                {
-                    "detail": "Only team leads and security team members can remove members."
-                },
-                status=status.HTTP_403_FORBIDDEN,
+        if person.is_active != was_active:
+            record_access_change(
+                AccessChange.Kind.MEMBERSHIP,
+                changed_by=self.request.user,
+                person=person,
+                before={"is_active": was_active},
+                after={"is_active": person.is_active},
             )
-
-        user_id = request.data.get("user_id")
-
-        if not user_id:
-            return Response(
-                {"error": "user_id is required"},
-                status=status.HTTP_400_BAD_REQUEST,
+        if not OrganizationMember.objects.filter(
+            is_admin=True, user__is_active=True
+        ).exists():
+            raise ValidationError(
+                {"detail": "The organization always needs at least one active Admin."}
             )
+        # The rows fetched before the change are stale.
+        person._prefetched_objects_cache = {}
 
-        try:
-            membership = team.memberships.get(user_id=user_id)
-        except TeamMembership.DoesNotExist:
-            return Response(
-                {"error": "Member not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        if membership.role == "lead":
-            remaining_leads = (
-                team.memberships.filter(role="lead").exclude(user_id=user_id).count()
-            )
-            if remaining_leads == 0:
-                return Response(
-                    {"error": "Cannot remove the only team lead."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-        membership.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-    @action(detail=True, methods=["post"])
-    def join(self, request, pk=None):
-        """
-        Allow org member to explicitly join a team.
-        Required for write access to team's threat models.
-        """
-        team = self.get_object()
-        user = request.user
-
-        # Verify user is org member
-        if not team.organization.members.filter(user=user).exists():
-            return Response(
-                {"error": "Not a member of this organization"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
-        membership, created = TeamMembership.objects.get_or_create(
-            team=team,
-            user=user,
-            defaults={"role": TeamMembership.Role.MEMBER},
+    def _record_reset(self, person):
+        record_access_change(
+            AccessChange.Kind.PASSWORD_RESET_LINK,
+            changed_by=self.request.user,
+            person=person,
         )
 
+    def _active_person(self):
+        person = self.get_object()
+        if not person.is_active:
+            raise ValidationError({"detail": "This account is deactivated."})
+        return person
+
+    @extend_schema(request=None, responses=dict)
+    @action(detail=True, methods=["post"], url_path="reset-link")
+    def reset_link(self, request, pk=None):
+        """A password reset link to copy. Recorded: its holder can sign in as them."""
+        person = self._active_person()
+        self._record_reset(person)
+        return Response({"link": password_reset_link(person)})
+
+    @extend_schema(request=None, responses=dict)
+    @action(detail=True, methods=["post"], url_path="send-reset")
+    def send_reset(self, request, pk=None):
+        person = self._active_person()
+        problem = try_to_send(
+            subject="Reset your Precogly password",
+            body="An Admin sent you this link to set a new password:\n\n"
+            f"{password_reset_link(person)}\n",
+            to=person.email,
+        )
+        if problem:
+            raise ValidationError({"detail": problem})
+        self._record_reset(person)
+        return Response({"sent_to": person.email})
+
+
+class MembershipViewSet(
+    mixins.ListModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Who is in which OU, with a level per area. Admins only.
+
+    POST adds someone by email: a membership when they have an account, an
+    invitation when they don't.
+    """
+
+    queryset = Membership.objects.select_related("user", "org_unit").order_by(
+        "user__name", "user__email", "org_unit__name"
+    )
+    serializer_class = MembershipSerializer
+    permission_classes = [IsAuthenticated, IsAdmin]
+    pagination_class = None
+
+    @extend_schema(request=AddMemberSerializer, responses={201: dict})
+    def create(self, request):
+        serializer = AddMemberSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        details = dict(serializer.validated_data)
+        email, org_unit = details.pop("email"), details.pop("org_unit")
+        person = User.objects.filter(email__iexact=email).first()
+        if person is not None and not person.is_active:
+            raise ValidationError(
+                {"email": "This account is deactivated. Activate it first."}
+            )
+        if person is not None:
+            membership = add_membership(
+                user=person,
+                org_unit=org_unit,
+                levels=details,
+                source=Membership.Source.MANUAL,
+                added_by=request.user,
+            )
+            return Response(
+                {"membership": MembershipSerializer(membership).data},
+                status=status.HTTP_201_CREATED,
+            )
+        # Saved first, so a mail server that fails never loses the invitation.
+        with transaction.atomic():
+            invitation = invite(
+                email=email, org_unit=org_unit, levels=details, invited_by=request.user
+            )
+        problem = send_invitation(invitation)
         return Response(
             {
-                "joined": created,
-                "membership": TeamMembershipSerializer(membership).data,
+                "invitation": InvitationSerializer(invitation).data,
+                "email_sent": not problem,
+                "email_problem": problem,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        before = levels_of(serializer.instance)
+        membership = serializer.save()
+        after = levels_of(membership)
+        if before != after:
+            record_access_change(
+                AccessChange.Kind.MEMBERSHIP,
+                changed_by=self.request.user,
+                person=membership.user,
+                org_unit=membership.org_unit,
+                before=before,
+                after=after,
+            )
+
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        record_access_change(
+            AccessChange.Kind.MEMBERSHIP,
+            changed_by=self.request.user,
+            person=instance.user,
+            org_unit=instance.org_unit,
+            before=levels_of(instance),
+        )
+        instance.delete()
+
+
+class InvitationViewSet(
+    mixins.ListModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    viewsets.GenericViewSet,
+):
+    """Open invitations. Deleting one cancels it. Admins only."""
+
+    queryset = OrgUnitInvitation.objects.filter(accepted_at=None).select_related(
+        "org_unit"
+    )
+    serializer_class = InvitationSerializer
+    permission_classes = [IsAuthenticated, IsAdmin]
+    pagination_class = None
+
+    @extend_schema(request=None, responses=dict)
+    @action(detail=True, methods=["post"])
+    def renew(self, request, pk=None):
+        """Another two weeks, and the email again when there is email."""
+        old = self.get_object()
+        invitation = invite(
+            email=old.email,
+            org_unit=old.org_unit,
+            levels=levels_of(old),
+            invited_by=request.user,
+        )
+        problem = send_invitation(invitation)
+        return Response(
+            {
+                "invitation": InvitationSerializer(invitation).data,
+                "email_sent": not problem,
+                "email_problem": problem,
             }
         )
 
 
-class MagicLinkViewSet(viewsets.ModelViewSet):
-    """ViewSet for MagicLink CRUD operations."""
+class AcceptInvitationView(APIView):
+    """The page behind an invitation link.
 
-    # drf-spectacular reads the model from here; requests go through get_queryset().
-    queryset = MagicLink.objects.none()
-    serializer_class = MagicLinkSerializer
-    permission_classes = [IsAuthenticated]
-    filter_backends = [DjangoFilterBackend]
-    filterset_fields = ["threat_model", "is_revoked"]
-
-    def get_queryset(self):
-        """Return magic links for threat models user has access to."""
-        user = self.request.user
-        return MagicLink.objects.filter(
-            threat_model__organization__members__user=user
-        ).select_related("threat_model")
-
-    def perform_create(self, serializer):
-        """Create magic link with token and expiration."""
-        serializer.save(
-            token=secrets.token_urlsafe(32),
-            created_by=self.request.user,
-            expires_at=timezone.now() + timedelta(days=30),
-        )
-
-    @action(detail=True, methods=["post"])
-    def revoke(self, request, pk=None):
-        """Revoke a magic link."""
-        magic_link = self.get_object()
-        magic_link.is_revoked = True
-        magic_link.save(update_fields=["is_revoked"])
-        return Response({"status": "revoked"})
-
-
-class MagicLinkAccessView(APIView):
-    """Public view for accessing a magic link (no auth required)."""
-
-    permission_classes = []  # No auth required
-
-    def get(self, request, token):
-        """Access a threat model via magic link."""
-        try:
-            link = MagicLink.objects.select_related(
-                "threat_model", "threat_model__organization", "created_by"
-            ).get(token=token)
-        except MagicLink.DoesNotExist:
-            return Response(
-                {"error": "Invalid link"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        if not link.is_valid():
-            return Response(
-                {"error": "Link expired or revoked"},
-                status=status.HTTP_410_GONE,
-            )
-
-        link.accessed_count += 1
-        link.save(update_fields=["accessed_count"])
-
-        # If user is logged in, add to their "Shared with Me" list
-        is_authenticated = request.user.is_authenticated
-        saved_to_account = False
-        if is_authenticated:
-            shared_record, created = SharedWithMe.objects.get_or_create(
-                user=request.user,
-                threat_model=link.threat_model,
-                defaults={"magic_link": link},
-            )
-            if not created:
-                # Update access count and last accessed time
-                shared_record.access_count += 1
-                shared_record.save(update_fields=["access_count", "last_accessed_at"])
-            saved_to_account = True
-
-        # Return read-only threat model data
-        from apps.threat_models.serializers import ThreatModelSerializer
-
-        serializer = ThreatModelSerializer(
-            link.threat_model, context={"request": request}
-        )
-
-        # Get threat analysis data first (stats depend on it)
-        threat_analysis = build_threat_analysis(link.threat_model, audience=SHARED)
-
-        # Compute summary stats from real DB data
-        stats = self._compute_stats_from_threat_analysis(
-            threat_analysis, link.threat_model
-        )
-
-        response_data = {
-            "threat_model": {
-                key: value
-                for key, value in serializer.data.items()
-                if key in SHARED_THREAT_MODEL_KEYS
-            },
-            "stats": stats,
-            "threat_analysis": threat_analysis,
-            # The technologies the diagrams reference, so an anonymous viewer's
-            # nodes get their icons and names without the component library API.
-            "technologies": shared_technologies(link.threat_model),
-            "read_only": True,
-            "expires_at": link.expires_at,
-            "is_authenticated": is_authenticated,
-            "saved_to_account": saved_to_account,
-        }
-
-        return Response(response_data)
-
-    def _compute_stats_from_threat_analysis(self, threat_analysis, threat_model):
-        """
-        Compute summary statistics from real DB threat analysis data.
-        Derives threat statuses using the same logic as the frontend deriveThreatStatus.
-        """
-        threats = threat_analysis.get("threats", [])
-
-        # Filter out triaged threats
-        active_threats = [
-            t for t in threats if t.get("triage_status", "open") in ("open", "mitigate")
-        ]
-
-        # Derive threat statuses (mirrors frontend deriveThreatStatus)
-        exposed_count = 0
-        mitigated_count = 0
-        for threat in active_threats:
-            countermeasures = threat.get("countermeasures", [])
-            if not countermeasures:
-                exposed_count += 1
-                continue
-            has_gaps = any(cm.get("status") == "gap" for cm in countermeasures)
-            if has_gaps:
-                exposed_count += 1
-                continue
-            has_planned = any(cm.get("status") == "planned" for cm in countermeasures)
-            has_waived = any(cm.get("status") == "waived" for cm in countermeasures)
-            if has_planned or has_waived:
-                # addressable - not counted as exposed or mitigated
-                continue
-            # All countermeasures are verified/platform
-            mitigated_count += 1
-
-        # Count countermeasures by status
-        all_countermeasures = []
-        for threat in active_threats:
-            all_countermeasures.extend(threat.get("countermeasures", []))
-        total_countermeasures = len(all_countermeasures)
-        verified_count = sum(
-            1
-            for cm in all_countermeasures
-            if cm.get("status") in ("platform", "verified")
-        )
-        gaps_count = sum(1 for cm in all_countermeasures if cm.get("status") == "gap")
-
-        # Counted from rows, across every blueprint of the model, so the shared
-        # page agrees with the report and the analysis screen (F30).
-        category_counts = dict(
-            threat_model.components.values_list("category")
-            .annotate(count=Count("id"))
-            .values_list("category", "count")
-        )
-        processes = (
-            category_counts.get("process", 0)
-            + category_counts.get(None, 0)
-            + category_counts.get("", 0)
-        )
-        datastores = category_counts.get("datastore", 0)
-        human_actors = category_counts.get("external_human_actor", 0)
-        system_actors = category_counts.get("external_system_actor", 0)
-        boundaries = threat_model.zones.count()
-        has_flows = threat_model.flows.exists()
-
-        # Compute progress checklist
-        workspace_data = threat_model.workspace_data or {}
-        system_context = workspace_data.get("systemContext", {})
-        assets = system_context.get("assets", [])
-        progress_checklist = workspace_data.get("progressChecklist", [])
-        manual_progress = {
-            item.get("id"): item.get("checked", False)
-            for item in progress_checklist
-            if item.get("id")
-        }
-
-        total_threats = len(active_threats)
-        progress = {
-            "assets_defined": manual_progress.get("assets_defined", len(assets) > 0),
-            "components_identified": (processes + datastores) > 0,
-            "boundaries_identified": boundaries > 0,
-            "flows_defined": has_flows,
-            "owners_assigned": manual_progress.get("owners_assigned", False),
-            "threats_linked_components": total_threats > 0
-            and (processes + datastores) > 0,
-            "threats_linked_flows": total_threats > 0 and has_flows,
-            "countermeasures_assigned": total_countermeasures > 0,
-        }
-
-        return {
-            "components": {
-                "total": processes + datastores + human_actors + system_actors,
-                "processes": processes,
-                "datastores": datastores,
-                "humanActors": human_actors,
-                "systemActors": system_actors,
-                "boundaries": boundaries,
-            },
-            "threats": {
-                "total": total_threats,
-                "exposed": exposed_count,
-                "mitigated": mitigated_count,
-            },
-            "countermeasures": {
-                "total": total_countermeasures,
-                "verified": verified_count,
-                "gaps": gaps_count,
-            },
-            "progress": progress,
-        }
-
-
-class TeamInvitationViewSet(viewsets.ModelViewSet):
-    """Manage team invitations (for admins/leads)."""
-
-    # drf-spectacular reads the model from here; requests go through get_queryset().
-    queryset = TeamInvitation.objects.none()
-    serializer_class = TeamInvitationSerializer
-    permission_classes = [IsAuthenticated]
-    filter_backends = [DjangoFilterBackend]
-    filterset_fields = ["team", "status"]
-
-    def get_queryset(self):
-        """Show invitations for teams user can manage."""
-        user = self.request.user
-        return TeamInvitation.objects.filter(
-            team__memberships__user=user,
-            team__memberships__role="lead",
-        ).select_related("team", "team__organization", "invited_by")
-
-    @action(detail=True, methods=["post"])
-    def revoke(self, request, pk=None):
-        """Revoke a pending invitation."""
-        invitation = self.get_object()
-        if invitation.status != TeamInvitation.Status.PENDING:
-            return Response(
-                {"error": "Can only revoke pending invitations"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        invitation.status = TeamInvitation.Status.REVOKED
-        invitation.save(update_fields=["status"])
-        return Response({"status": "revoked"})
-
-
-class TeamInvitationAcceptView(APIView):
-    """
-    Accept a team invitation.
-    - GET: returns invitation details (no auth required)
-    - POST: accepts the invitation (requires auth)
+    GET is open, because the person may not have an account yet. POST needs
+    the account the invitation names.
     """
 
-    permission_classes = []  # No auth required for GET
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsAuthenticated()]
 
+    def _invitation(self, token):
+        invitation = open_invitation(token)
+        if invitation is None:
+            raise NotFound(
+                "This invitation can't be used any more. Ask an Admin for a new one."
+            )
+        return invitation
+
+    @extend_schema(responses=dict)
     def get(self, request, token):
-        """Get invitation details (for signup/login page)."""
-        try:
-            invitation = TeamInvitation.objects.select_related(
-                "team", "team__organization"
-            ).get(token=token)
-        except TeamInvitation.DoesNotExist:
-            return Response(
-                {"error": "Invalid invitation"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        if not invitation.is_valid():
-            return Response(
-                {"error": "Invitation expired or already used"},
-                status=status.HTTP_410_GONE,
-            )
-
+        invitation = self._invitation(token)
         return Response(
             {
-                "invitation": TeamInvitationSerializer(invitation).data,
-                "requires_signup": not request.user.is_authenticated,
+                "email": invitation.email,
+                "org_unit_name": invitation.org_unit.name,
+                "organization_name": invitation.org_unit.organization.name,
+                "has_account": User.objects.filter(
+                    email__iexact=invitation.email
+                ).exists(),
             }
         )
 
+    @extend_schema(request=None, responses=dict)
     def post(self, request, token):
-        """Accept the invitation (requires authentication)."""
-        if not request.user.is_authenticated:
-            return Response(
-                {"error": "Must be logged in to accept invitation"},
-                status=status.HTTP_401_UNAUTHORIZED,
+        invitation = self._invitation(token)
+        if request.user.email.lower() != invitation.email.lower():
+            raise PermissionDenied(
+                f"This invitation is for {invitation.email}. "
+                f"You are signed in as {request.user.email}."
             )
+        accept(invitation, request.user)
+        return Response(access_of(request.user))
 
-        try:
-            invitation = TeamInvitation.objects.select_related("team").get(token=token)
-        except TeamInvitation.DoesNotExist:
-            return Response(
-                {"error": "Invalid invitation"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
 
-        if not invitation.is_valid():
-            return Response(
-                {"error": "Invitation expired or already used"},
-                status=status.HTTP_410_GONE,
-            )
+class EmailSettingsView(APIView):
+    """The mail server. The password is never returned."""
 
-        # Verify email matches (optional security check)
-        if invitation.email.lower() != request.user.email.lower():
-            return Response(
-                {"error": "Invitation was sent to a different email address"},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+    permission_classes = [IsAuthenticated, IsAdmin]
 
-        # Accept invitation - creates TeamMembership
-        membership = invitation.accept(request.user)
+    @extend_schema(responses=EmailSettingsSerializer)
+    def get(self, request):
+        email_settings = EmailSettings.objects.first()
+        if email_settings is None:
+            return Response(None)
+        return Response(EmailSettingsSerializer(email_settings).data)
 
-        # Also add to organization if not already a member
-        OrganizationMember.objects.get_or_create(
-            organization=invitation.team.organization,
-            user=request.user,
-            defaults={"role": OrganizationMember.Role.MEMBER},
+    @extend_schema(request=EmailSettingsSerializer, responses=EmailSettingsSerializer)
+    @transaction.atomic
+    def put(self, request):
+        organization = lock_trees()
+        current = EmailSettings.objects.first()
+        serializer = EmailSettingsSerializer(current, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        password = serializer.validated_data.pop("password", None)
+        # A saved password goes only to the server it was entered for.
+        moved = current is not None and (
+            current.host != serializer.validated_data["host"]
+            or current.port != serializer.validated_data["port"]
+            or current.security != serializer.validated_data["security"]
         )
+        if moved and current.encrypted_password and password is None:
+            raise ValidationError(
+                {"password": "Enter the password again for the new mail server."}
+            )
+        email_settings = serializer.save(organization=organization)
+        if password is not None:
+            try:
+                email_settings.encrypted_password = encrypt(password)
+            except ImproperlyConfigured as error:
+                raise ValidationError(
+                    {
+                        "password": "Set AI_SECRET_KEY on the server first. "
+                        "It encrypts this password."
+                    }
+                ) from error
+            email_settings.save(update_fields=["encrypted_password", "updated_at"])
+        self._record({"email": email_settings.host})
+        return Response(EmailSettingsSerializer(email_settings).data)
 
-        return Response(
-            {
-                "status": "accepted",
-                "membership": TeamMembershipSerializer(membership).data,
-            }
-        )
-
-
-class SharedWithMeViewSet(viewsets.ReadOnlyModelViewSet):
-    """
-    ViewSet for listing threat models shared with the current user via magic links.
-    Read-only - users cannot modify these records directly.
-    """
-
-    # drf-spectacular reads the model from here; requests go through get_queryset().
-    queryset = SharedWithMe.objects.none()
-    serializer_class = SharedWithMeSerializer
-    permission_classes = [IsAuthenticated]
-    filter_backends = [filters.OrderingFilter]
-    ordering_fields = ["last_accessed_at", "first_accessed_at", "access_count"]
-    ordering = ["-last_accessed_at"]
-
-    def get_queryset(self):
-        """Return threat models shared with the current user."""
-        return SharedWithMe.objects.filter(user=self.request.user).select_related(
-            "threat_model",
-            "threat_model__organization",
-            "magic_link",
-            "magic_link__created_by",
-        )
-
-    @action(detail=True, methods=["delete"])
-    def remove(self, request, pk=None):
-        """Remove a model from the user's 'Shared with Me' list."""
-        shared_item = self.get_object()
-        shared_item.delete()
+    @transaction.atomic
+    def delete(self, request):
+        if EmailSettings.objects.exists():
+            EmailSettings.objects.all().delete()
+            self._record({"email": None})
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def _record(self, after):
+        record_access_change(
+            AccessChange.Kind.ORGANIZATION_SETTING,
+            changed_by=self.request.user,
+            after=after,
+        )
+
+
+class TestEmailView(APIView):
+    """Send a test email to the caller, and say what went wrong if it fails."""
+
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    @extend_schema(request=None, responses=dict)
+    def post(self, request):
+        email_settings = EmailSettings.objects.first()
+        if email_settings is None:
+            raise ValidationError({"detail": "Save the mail server first."})
+        try:
+            EmailMessage(
+                subject="Precogly test email",
+                body="Email works. Precogly uses it for invitations and password "
+                "resets.",
+                from_email=email_settings.from_address,
+                to=[request.user.email],
+                connection=smtp_connection(email_settings),
+            ).send()
+        except Exception as error:
+            raise ValidationError(
+                {"detail": f"The test email could not be sent: {error}"}
+            ) from error
+        return Response({"sent_to": request.user.email})
+
+
+class AccessChangeViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Who changed access, a setting or the portfolio, newest first. Admins only."""
+
+    queryset = AccessChange.objects.select_related(
+        "changed_by", "person", "org_unit", "portfolio_item"
+    )
+    serializer_class = AccessChangeSerializer
+    permission_classes = [IsAuthenticated, IsAdmin]
+    filterset_fields = ["kind", "person", "org_unit", "portfolio_item"]
+
+
+class SetupChecklistView(APIView):
+    """The checklist on an Admin's empty Portfolio.
+
+    A step is ticked when its page has content. OU access, email and settings
+    are ticked once an Admin has looked at them: POST ``{"reviewed": step}``.
+    POST ``{"hidden": true}`` puts the checklist away.
+    """
+
+    permission_classes = [IsAuthenticated, IsAdmin]
+
+    @extend_schema(responses=dict)
+    def get(self, request):
+        return Response(self._state(Organization.objects.get()))
+
+    @extend_schema(request=dict, responses=dict)
+    @transaction.atomic
+    def post(self, request):
+        from django.utils import timezone
+
+        organization = lock_trees()
+        step = request.data.get("reviewed")
+        if step is not None:
+            if step not in Organization.SetupStep.values:
+                raise ValidationError({"reviewed": "This is not a checklist step."})
+            if step not in organization.reviewed_setup_steps:
+                organization.reviewed_setup_steps.append(step)
+        if "hidden" in request.data:
+            organization.setup_checklist_hidden_at = (
+                timezone.now() if request.data["hidden"] else None
+            )
+        organization.save(
+            update_fields=[
+                "reviewed_setup_steps",
+                "setup_checklist_hidden_at",
+                "updated_at",
+            ]
+        )
+        return Response(self._state(organization))
+
+    @staticmethod
+    def _state(organization) -> dict:
+        from apps.packs.models import LibraryPack
+        from apps.systems.models import OrgUnitAccess, PortfolioItem
+
+        reviewed = set(organization.reviewed_setup_steps)
+        done = {
+            "library-packs": LibraryPack.objects.exists(),
+            "org-units": OrgUnit.objects.exclude(parent=None).exists(),
+            "portfolio": PortfolioItem.objects.exclude(parent=None).exists(),
+            "org-unit-access": "org-unit-access" in reviewed
+            or OrgUnitAccess.objects.exists(),
+            "email": "email" in reviewed or email_is_set_up(),
+            "people": Membership.objects.values("user").distinct().count() > 1
+            or OrgUnitInvitation.objects.filter(accepted_at=None).exists(),
+            "settings": "settings" in reviewed,
+        }
+        return {
+            "steps": [{"id": step, "done": is_done} for step, is_done in done.items()],
+            "hidden": organization.setup_checklist_hidden_at is not None,
+            "has_second_admin": OrganizationMember.objects.filter(
+                is_admin=True, user__is_active=True
+            ).count()
+            > 1,
+        }
+
+
+class ScopeView(APIView):
+    """The remembered scope of Portfolio, Risk Register and Verifications."""
+
+    permission_classes = [IsAuthenticated]
+
+    @staticmethod
+    def _state(member) -> dict:
+        return {
+            "org_unit": member.scope_org_unit_id if member else None,
+            "includes_children": member.scope_includes_children if member else True,
+        }
+
+    @extend_schema(responses=dict)
+    def get(self, request):
+        return Response(self._state(request.user.organization_memberships.first()))
+
+    @extend_schema(
+        request=dict,
+        responses=dict,
+        parameters=[OpenApiParameter("org_unit", int, required=False)],
+    )
+    def put(self, request):
+        member = request.user.organization_memberships.first()
+        if member is None:
+            raise PermissionDenied("Nobody has added you to an OU yet.")
+        unit_id = request.data.get("org_unit")
+        if unit_id is not None:
+            visible = OrgUnitViewSet(request=request).get_queryset()
+            if not str(unit_id).isdecimal() or not visible.filter(pk=unit_id).exists():
+                raise ValidationError({"org_unit": "Choose one of your OUs."})
+        member.scope_org_unit_id = unit_id
+        member.scope_includes_children = bool(
+            request.data.get("includes_children", True)
+        )
+        member.save(
+            update_fields=["scope_org_unit", "scope_includes_children", "updated_at"]
+        )
+        return Response(self._state(member))

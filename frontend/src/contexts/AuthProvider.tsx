@@ -55,10 +55,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // mount, can get 401 with nobody signed in, and clearing the cache then
       // would refetch and 401 again.
       if (!userRef.current) return
-      // Unlike logout(), keep the selected organization and team: the same user
-      // usually signs back in, and WorkspaceProvider ignores a saved selection
-      // that is not one of the signed-in user's. The cache goes, so another
-      // user signing in on this browser never sees the previous user's data.
+      // The cache goes, so another user signing in on this browser never sees the
+      // previous user's data.
       queryClient.clear()
       setUser(null)
     })
@@ -83,8 +81,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Ignore logout API errors - we still want to clear local state
     }
     queryClient.clear()
-    localStorage.removeItem('precogly_current_org')
-    localStorage.removeItem('precogly_current_team')
     setSignedOutByUser(true)
     setUser(null)
   }, [queryClient])

@@ -1,170 +1,128 @@
-"""
-Core permission classes for RBAC.
+"""Permission classes.
 
-Every model-scoped object reaches its threat model through ``threat_model``
-or ``blueprint.threat_model`` (one hop further for rows that hang off a
-component, flow, threat, countermeasure, risk, assumption or response), and
-its organization and owning team through the model (plan section 4.9). An
-inventory system reaches its organization directly. There is no "organization
-is None, so allow" branch: an object with no organization is a shared library
-row, and writing those is the Security Team's.
+Everything in a threat model, and every risk, control, requirement and plan,
+belongs to a portfolio item. What a person may do with it is their level on
+that item for one area (``apps.organizations.access``). Library content and
+settings belong to the installation, and only Admins change them.
 """
 
 from rest_framework import permissions
+from rest_framework.exceptions import NotFound, PermissionDenied
 
-from apps.core.scope import threat_model_id_of
+from apps.core.scope import portfolio_item_id_of, threat_model_id_of
+from apps.organizations.access import (
+    NOT_FOUND_MESSAGE,
+    is_admin,
+    levels_by_item,
+    require_level,
+)
+from apps.organizations.models import AccessLevel
+from apps.organizations.presets import Area
 
 
-def _threat_model_of(obj):
-    """The threat model an object belongs to, or None (a library row, an
-    organization, an inventory system)."""
+class IsAdmin(permissions.BasePermission):
+    """Only Admins, for reading as well."""
+
+    message = "This needs the Admin setting."
+
+    def has_permission(self, request, view):
+        return is_admin(request.user)
+
+
+class IsAdminOrReadOnly(permissions.BasePermission):
+    """Anyone signed in reads; only Admins change."""
+
+    message = "This needs the Admin setting."
+
+    def has_permission(self, request, view):
+        if request.method in permissions.SAFE_METHODS:
+            return bool(request.user and request.user.is_authenticated)
+        return is_admin(request.user)
+
+
+def _highest_level(user, item_id, areas) -> int:
+    levels = levels_by_item(user).get(item_id)
+    if levels is None:
+        return AccessLevel.INVISIBLE
+    return max(levels.on(area) for area in areas)
+
+
+def require_any_level(user, areas, item_id, minimum) -> None:
+    """Raise unless the person has ``minimum`` on the item in one of the areas."""
+    if len(areas) == 1:
+        require_level(user, areas[0], item_id, minimum)
+        return
+    level = _highest_level(user, item_id, areas)
+    if level < AccessLevel.READ:
+        raise NotFound(NOT_FOUND_MESSAGE)
+    if level < minimum:
+        names = " or ".join(Area(area).label for area in areas)
+        raise PermissionDenied(f"This needs {AccessLevel(minimum).label} on {names}.")
+
+
+def refuse_retired(row) -> None:
+    """A retired threat model is read-only, and so is everything in it."""
     from apps.threat_models.models import ThreatModel
 
-    if getattr(obj, "threat_model_id", None):
-        return obj.threat_model
-    model_id = threat_model_id_of(obj)
-    if model_id is None:
-        return None
-    return ThreatModel.objects.select_related("organization", "owning_team").get(
-        pk=model_id
-    )
+    model_id = row.pk if isinstance(row, ThreatModel) else threat_model_id_of(row)
+    if (
+        model_id is not None
+        and ThreatModel.objects.filter(pk=model_id, retired_at__isnull=False).exists()
+    ):
+        raise PermissionDenied("This threat model is retired, so it can't change.")
 
 
-def _get_organization(obj):
-    """The organization an object belongs to, or None for shared rows."""
-    if getattr(obj, "organization_id", None):
-        return obj.organization
-    threat_model = _threat_model_of(obj)
-    if threat_model is not None:
-        return threat_model.organization
-    return None
+class HasItemAccess(permissions.BasePermission):
+    """The person's level on the object's portfolio item.
 
+    A view may set:
 
-def _is_security_team_anywhere(user) -> bool:
-    return user.organization_memberships.filter(role="security_team").exists()
-
-
-class IsSecurityTeam(permissions.BasePermission):
-    """
-    Restricts write operations to security team members.
-    Read operations are allowed for all authenticated users.
-
-    has_permission: gates on security_team role in any org (covers
-    create/list where no object exists yet).
-    has_object_permission: gates on security_team role in the
-    *object's* org, preventing cross-org privilege escalation. A shared row
-    (no organization) is written by anyone who passed has_permission.
+    - ``access_area``: the area it belongs to, Threat Models by default.
+    - ``write_areas``: when Write on any one of several areas is enough.
+    - ``approve_actions``: the actions that need Approve rather than Write.
+    - ``retired_actions``: the actions a retired threat model still allows.
     """
 
     def has_permission(self, request, view):
-        if request.method in permissions.SAFE_METHODS:
-            return True
-        if not request.user.is_authenticated:
-            return False
-        return _is_security_team_anywhere(request.user)
+        return bool(request.user and request.user.is_authenticated)
 
     def has_object_permission(self, request, view, obj):
+        item_id = portfolio_item_id_of(obj)
+        area = getattr(view, "access_area", Area.THREAT_MODELS)
         if request.method in permissions.SAFE_METHODS:
-            return True
-        organization = _get_organization(obj)
-        if organization is None:
-            return _is_security_team_anywhere(request.user)
-        return request.user.organization_memberships.filter(
-            organization=organization,
-            role="security_team",
-        ).exists()
-
-
-class CanWrite(permissions.BasePermission):
-    """
-    Allows read access to all authenticated users.
-    Security team members get unconditional write access in their organization.
-    Regular members must have a non-viewer team role for the object's owning team.
-    A shared row (no organization) is written only by the Security Team.
-    """
-
-    def has_permission(self, request, view):
-        if request.method in permissions.SAFE_METHODS:
-            return True
-
-        return request.user.is_authenticated
-
-    def has_object_permission(self, request, view, obj):
-        if request.method in permissions.SAFE_METHODS:
-            return True
-
-        organization = _get_organization(obj)
-        if organization is None:
-            return _is_security_team_anywhere(request.user)
-
-        # Check org-level role
-        org_membership = request.user.organization_memberships.filter(
-            organization=organization
-        ).first()
-        if org_membership is None:
-            return False
-
-        # Security team gets unconditional write access
-        if org_membership.role == "security_team":
-            return True
-
-        # Regular members: check team role for the object's owning team
-        owning_team = self._get_owning_team(obj)
-        if owning_team is None:
-            return False
-
-        from apps.organizations.models import TeamMembership
-
-        team_membership = TeamMembership.objects.filter(
-            user=request.user, team=owning_team
-        ).first()
-        if team_membership is None:
-            return False
-
-        return team_membership.role != "viewer"
-
-    @staticmethod
-    def _get_owning_team(obj):
-        """The owning team: the model's, reached through the new keys."""
-        if getattr(obj, "owning_team_id", None):
-            return obj.owning_team
-        threat_model = _threat_model_of(obj)
-        if threat_model is not None:
-            return threat_model.owning_team
-        return None
+            minimum, areas = AccessLevel.READ, (area,)
+        elif getattr(view, "action", None) in getattr(view, "approve_actions", ()):
+            minimum, areas = AccessLevel.APPROVE, (area,)
+        else:
+            minimum, areas = AccessLevel.WRITE, getattr(view, "write_areas", (area,))
+        require_any_level(request.user, areas, item_id, minimum)
+        if minimum > AccessLevel.READ and getattr(view, "action", None) not in getattr(
+            view, "retired_actions", ()
+        ):
+            refuse_retired(obj)
+        return True
 
 
 def check_write_access(view, row):
-    """Refuse a write that points at ``row`` unless the caller may write its model.
+    """Refuse a write that points at ``row`` unless the caller may write its item.
 
     Object permissions run only for rows that already exist, so an id sent in
-    a request body (a threat model, a blueprint, a threat, a countermeasure,
-    a component, a flow) is checked here instead. A row in an organization the
-    caller is not a member of reads as missing (404); a row in the caller's
-    organization goes through ``CanWrite`` on its threat model (403).
+    a request body (a threat model, a blueprint, a threat, a control, a
+    component, a flow) is checked here instead. A row the caller can't see
+    reads as missing (404); one they can only read is refused (403).
     """
-    from rest_framework.exceptions import NotFound
-
-    from apps.threat_models.models import ThreatModel
-
-    threat_model = row if isinstance(row, ThreatModel) else _threat_model_of(row)
-    if (
-        threat_model is None
-        or not view.request.user.organization_memberships.filter(
-            organization_id=threat_model.organization_id
-        ).exists()
-    ):
-        raise NotFound(f"{type(row).__name__} {row.pk} not found.")
-    view.check_object_permissions(view.request, threat_model)
+    if portfolio_item_id_of(row) is None:
+        raise NotFound(NOT_FOUND_MESSAGE)
+    view.check_object_permissions(view.request, row)
 
 
 class WritableParentsMixin:
     """Run ``check_write_access`` on every parent a create or update names.
 
-    ``writable_parent_fields`` lists the serializer fields that point at a
-    model-scoped row. Each one present in ``validated_data`` is checked before
-    the row is saved, so neither a create nor a PATCH can attach a row to
-    another organization's model or to a model the caller cannot write.
+    ``writable_parent_fields`` lists the serializer fields that point at a row
+    of a portfolio item. Each one present in ``validated_data`` is checked
+    before the row is saved, so neither a create nor a PATCH can attach a row
+    to an item the caller cannot write.
     """
 
     writable_parent_fields = ()

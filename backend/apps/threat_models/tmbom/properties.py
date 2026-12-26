@@ -4,9 +4,6 @@ Every property Precogly writes into a TM-BOM document is declared here with the
 object it sits on and the type of its value. Export and import both read this
 list, a generator mirrors it into the guest editor, and the importing and
 exporting guide prints it. Anything not in the registry is passthrough.
-
-Registered by the adapter slice that first emits it, so the list grows step by
-step (section 9.3).
 """
 
 import json
@@ -23,19 +20,17 @@ class PropertyOwner(StrEnum):
     THREAT = "threat"
     SCENARIO = "scenario"
     CONTROL = "control"
-    RISK = "risk"
     ZONE = "zone"
     FLOW = "flow"
     ASSET = "asset"
     DATA_STORE = "data-store"
     SCOPE = "scope"
     VISUALIZATION = "visualization"
-    SYSTEM = "system"
+    ITEM = "item"
     PERSONA_PARTY = "persona-party"
     ACTOR = "actor"
     REQUIREMENT = "requirement"
-    EXTERNAL_REFERENCE_THREAT_MODEL = "external-reference:threat-model"
-    EXTERNAL_REFERENCE_PENTEST_REPORT = "external-reference:pentest-report"
+    ASSESSMENT = "assessment"
     DATA_SET = "data-set"
     USE_CASE = "use-case"
 
@@ -64,9 +59,32 @@ class PrecoglyProperty:
             raise ValueError(f"property name must start with {PROPERTY_PREFIX!r}")
 
 
-# Declared in the order the adapter slices add them. Keep names in one place.
+# Keep names in one place. Grouped by the object they sit on.
 REGISTRY: tuple[PrecoglyProperty, ...] = (
-    # Step 1: blueprint structure
+    PrecoglyProperty(
+        "precogly:threat-model-name",
+        PropertyOwner.DOCUMENT,
+        PropertyValueType.STRING,
+        "The threat model's own name. CycloneDX names the system, not the model.",
+    ),
+    PrecoglyProperty(
+        "precogly:threat-model-description",
+        PropertyOwner.DOCUMENT,
+        PropertyValueType.STRING,
+        "The threat model's own description.",
+    ),
+    PrecoglyProperty(
+        "precogly:item",
+        PropertyOwner.DOCUMENT,
+        PropertyValueType.STRING,
+        "The portfolio item the model belongs to: a BOM-Link into the portfolio document.",
+    ),
+    PrecoglyProperty(
+        "precogly:next-threat-number",
+        PropertyOwner.DOCUMENT,
+        PropertyValueType.INTEGER,
+        "The model's next threat number, so a reopened file never reuses one.",
+    ),
     PrecoglyProperty(
         "precogly:out-of-scope",
         PropertyOwner.SCOPE,
@@ -89,8 +107,7 @@ REGISTRY: tuple[PrecoglyProperty, ...] = (
         "precogly:category",
         PropertyOwner.ASSET,
         PropertyValueType.STRING,
-        "Precogly's DFD role of a component: process, datastore, external_human_actor "
-        "or external_system_actor.",
+        "Precogly's DFD role of a component: process, datastore, external_human_actor or external_system_actor.",
     ),
     PrecoglyProperty(
         "precogly:actor-type",
@@ -105,29 +122,70 @@ REGISTRY: tuple[PrecoglyProperty, ...] = (
         "The data sensitivity level chosen on a process or data store.",
     ),
     PrecoglyProperty(
+        "precogly:library-component",
+        PropertyOwner.ASSET,
+        PropertyValueType.JSON,
+        "The library component it was made from: {pack, version, id}. Also read on data stores.",
+    ),
+    PrecoglyProperty(
+        "precogly:component-type",
+        PropertyOwner.ASSET,
+        PropertyValueType.STRING,
+        "The component type copied from the library. Also read on data stores.",
+    ),
+    PrecoglyProperty(
+        "precogly:provider",
+        PropertyOwner.ASSET,
+        PropertyValueType.STRING,
+        "The provider copied from the library; a data store writes it as vendor instead.",
+    ),
+    PrecoglyProperty(
+        "precogly:parent",
+        PropertyOwner.ASSET,
+        PropertyValueType.STRING,
+        "refId of the component this one sits inside. Also read on data stores.",
+    ),
+    PrecoglyProperty(
+        "precogly:relationship",
+        PropertyOwner.ASSET,
+        PropertyValueType.STRING,
+        "On a system asset that stands for another threat model: depends-on, related-to or superseded-by.",
+    ),
+    PrecoglyProperty(
         "precogly:data-store-type",
         PropertyOwner.DATA_STORE,
         PropertyValueType.STRING,
         "Precogly's own data store type value when it is not a spec value.",
     ),
-    # Step 3: scenarios, abstract threats, actors
     PrecoglyProperty(
-        "precogly:next-threat-number",
-        PropertyOwner.DOCUMENT,
-        PropertyValueType.INTEGER,
-        "The model's next threat number, so a reopened file never reuses one (M12).",
+        "precogly:library-threat",
+        PropertyOwner.THREAT,
+        PropertyValueType.JSON,
+        "The library threat it came from: {pack, version, id}.",
+    ),
+    PrecoglyProperty(
+        "precogly:severity",
+        PropertyOwner.THREAT,
+        PropertyValueType.STRING,
+        "The severity a person picked, while likelihood or impact is not set.",
+    ),
+    PrecoglyProperty(
+        "precogly:taxonomy",
+        PropertyOwner.THREAT,
+        PropertyValueType.JSON,
+        "A taxonomy entry that is no spec category and no weakness: {taxonomy_slug, external_id, title}.",
+    ),
+    PrecoglyProperty(
+        "precogly:threat-sources",
+        PropertyOwner.THREAT,
+        PropertyValueType.JSON,
+        "Slugs of the NIST SP 800-30 threat sources, when they are not one origin.",
     ),
     PrecoglyProperty(
         "precogly:number",
         PropertyOwner.SCENARIO,
         PropertyValueType.INTEGER,
-        "The scenario's threat number (T7 is 7).",
-    ),
-    PrecoglyProperty(
-        "precogly:threat-status",
-        PropertyOwner.SCENARIO,
-        PropertyValueType.STRING,
-        "Derived status: exposed, addressable or mitigated.",
+        "The threat's number (T7 is 7).",
     ),
     PrecoglyProperty(
         "precogly:triage-status",
@@ -139,65 +197,25 @@ REGISTRY: tuple[PrecoglyProperty, ...] = (
         "precogly:decision-rationale",
         PropertyOwner.SCENARIO,
         PropertyValueType.STRING,
-        "Rationale recorded with the triage decision.",
-    ),
-    PrecoglyProperty(
-        "precogly:auto-generated",
-        PropertyOwner.SCENARIO,
-        PropertyValueType.BOOLEAN,
-        "True while the scenario is an untouched product of library generation.",
+        "Why the threat was triaged this way.",
     ),
     PrecoglyProperty(
         "precogly:impact-description",
         PropertyOwner.SCENARIO,
         PropertyValueType.STRING,
-        "What the attacker achieves, when the scenario has no impact level to "
-        "carry it as impact.description.",
-    ),
-    PrecoglyProperty(
-        "precogly:instance-categories",
-        PropertyOwner.SCENARIO,
-        PropertyValueType.JSON,
-        "Taxonomy entries added on a library threat's scenario itself, which its "
-        "shared threat definition cannot carry: [{taxonomy_slug, external_id, "
-        "title}]. A custom threat's own categories are on its definition.",
-    ),
-    PrecoglyProperty(
-        "precogly:threat-sources",
-        PropertyOwner.SCENARIO,
-        PropertyValueType.JSON,
-        "Slugs of the NIST SP 800-30 threat sources the scenario cites.",
-    ),
-    PrecoglyProperty(
-        "precogly:split-from",
-        PropertyOwner.SCENARIO,
-        PropertyValueType.STRING,
-        "The ref of the imported scenario this one was split from (H10).",
-    ),
-    PrecoglyProperty(
-        "precogly:taxonomy",
-        PropertyOwner.THREAT,
-        PropertyValueType.JSON,
-        "A taxonomy entry outside the four spec taxonomies: "
-        "{taxonomy_slug, external_id, title}.",
+        "What the attacker achieves.",
     ),
     PrecoglyProperty(
         "precogly:actor-text",
         PropertyOwner.ACTOR,
         PropertyValueType.STRING,
-        "The free-text actor of a scenario, declared once as an actor entry.",
-    ),
-    PrecoglyProperty(
-        "precogly:persona-name",
-        PropertyOwner.PERSONA_PARTY,
-        PropertyValueType.STRING,
-        "The persona's display name (the spec party has none).",
+        "The free-text attacker of a threat, declared once as an actor.",
     ),
     PrecoglyProperty(
         "precogly:persona-symbolic-name",
         PropertyOwner.PERSONA_PARTY,
         PropertyValueType.STRING,
-        "The persona's symbolic name; the match key on import.",
+        "The persona's symbolic name.",
     ),
     PrecoglyProperty(
         "precogly:persona-is-person",
@@ -235,99 +253,36 @@ REGISTRY: tuple[PrecoglyProperty, ...] = (
         PropertyValueType.STRING,
         "The persona's objectives, as text.",
     ),
-    # Step 4: controls, scope, provider, compliance
     PrecoglyProperty(
-        "precogly:next-countermeasure-number",
-        PropertyOwner.DOCUMENT,
-        PropertyValueType.INTEGER,
-        "The model's next countermeasure number (M12).",
-    ),
-    PrecoglyProperty(
-        "precogly:number",
+        "precogly:owning-item",
         PropertyOwner.CONTROL,
-        PropertyValueType.INTEGER,
-        "The control's number (C3 is 3).",
+        PropertyValueType.STRING,
+        "refId of the portfolio item the control belongs to.",
     ),
     PrecoglyProperty(
-        "precogly:control-functions",
+        "precogly:library-countermeasure",
         PropertyOwner.CONTROL,
         PropertyValueType.JSON,
-        "Every control function; the spec's single category holds the first spec value.",
+        "The library countermeasure it came from: {pack, version, id}. Not on a custom control.",
     ),
     PrecoglyProperty(
-        "precogly:control-nature",
-        PropertyOwner.CONTROL,
-        PropertyValueType.STRING,
-        "technical, administrative or physical.",
-    ),
-    PrecoglyProperty(
-        "precogly:priority",
-        PropertyOwner.CONTROL,
-        PropertyValueType.STRING,
-        "The control's priority.",
-    ),
-    PrecoglyProperty(
-        "precogly:due-date",
-        PropertyOwner.CONTROL,
-        PropertyValueType.DATE,
-        "Target completion date (a POA&M scheduled completion date).",
-    ),
-    PrecoglyProperty(
-        "precogly:required-for-release",
-        PropertyOwner.CONTROL,
-        PropertyValueType.BOOLEAN,
-        "True when the control blocks a release.",
-    ),
-    PrecoglyProperty(
-        "precogly:auto-generated",
-        PropertyOwner.CONTROL,
-        PropertyValueType.BOOLEAN,
-        "True while the control is an untouched product of library generation.",
+        "precogly:addresses",
+        PropertyOwner.REQUIREMENT,
+        PropertyValueType.JSON,
+        "refIds of the threats the requirement addresses.",
     ),
     PrecoglyProperty(
         "precogly:source",
-        PropertyOwner.CONTROL,
+        PropertyOwner.REQUIREMENT,
         PropertyValueType.STRING,
-        "Where the control came from, as text (from PR #559).",
+        "threat or test, for a requirement that came from one.",
     ),
-    PrecoglyProperty(
-        "precogly:verified-by",
-        PropertyOwner.CONTROL,
-        PropertyValueType.STRING,
-        "Email of the user who verified the control.",
-    ),
-    PrecoglyProperty(
-        "precogly:waiver-reason",
-        PropertyOwner.CONTROL,
-        PropertyValueType.STRING,
-        "Why a waived control is waived.",
-    ),
-    PrecoglyProperty(
-        "precogly:library",
-        PropertyOwner.CONTROL,
-        PropertyValueType.STRING,
-        "Qualified slug of the library countermeasure the control was made from.",
-    ),
-    PrecoglyProperty(
-        "precogly:mitigates",
-        PropertyOwner.CONTROL,
-        PropertyValueType.JSON,
-        "Refs of the scenarios the control is explicitly linked to (G2).",
-    ),
-    PrecoglyProperty(
-        "precogly:sufficiency",
-        PropertyOwner.CONTROL,
-        PropertyValueType.JSON,
-        "[{requirement, sufficiency}] for each requirement in satisfies.",
-    ),
-    # Step 6: zones and boundaries
     PrecoglyProperty(
         "precogly:trust-level",
         PropertyOwner.ZONE,
         PropertyValueType.INTEGER,
         "The zone's trust level, 0 to 100; absent when not set.",
     ),
-    # Step 7: flows
     PrecoglyProperty(
         "precogly:port",
         PropertyOwner.FLOW,
@@ -346,82 +301,12 @@ REGISTRY: tuple[PrecoglyProperty, ...] = (
         PropertyValueType.JSON,
         "The flow's data classification tags.",
     ),
-    # Step 10: business objectives
     PrecoglyProperty(
-        "precogly:business-objectives",
-        PropertyOwner.SCENARIO,
+        "precogly:flow-data",
+        PropertyOwner.FLOW,
         PropertyValueType.JSON,
-        "Refs of the business objectives this scenario puts at risk; the abstract "
-        "threat carries the union.",
-    ),
-    # Step 13: identity, systems, relationships
-    PrecoglyProperty(
-        "precogly:criticality",
-        PropertyOwner.SYSTEM,
-        PropertyValueType.STRING,
-        "The model's criticality as a spec criticality value (low, moderate, high, critical).",
-    ),
-    PrecoglyProperty(
-        "precogly:lifecycle-state",
-        PropertyOwner.SYSTEM,
-        PropertyValueType.STRING,
-        "The inventory system's lifecycle state (F2).",
-    ),
-    PrecoglyProperty(
-        "precogly:lifecycle-state",
-        PropertyOwner.ASSET,
-        PropertyValueType.STRING,
-        "The lifecycle state of the inventory system a system asset stands for (F2).",
-    ),
-    PrecoglyProperty(
-        "precogly:relationship",
-        PropertyOwner.ASSET,
-        PropertyValueType.STRING,
-        "On a system asset that stands for another threat model: depends_on, "
-        "subsystem_of, related_to or superseded_by (G6).",
-    ),
-    # Step 8: risks
-    PrecoglyProperty(
-        "precogly:statement-generated",
-        PropertyOwner.RISK,
-        PropertyValueType.BOOLEAN,
-        "True when the statement was synthesized from the description or name "
-        "because the risk had none (the spec requires one).",
-    ),
-    # Step 14: the fields the coverage check found without a home (H17)
-    PrecoglyProperty(
-        "precogly:risk-scoring-method",
-        PropertyOwner.DOCUMENT,
-        PropertyValueType.STRING,
-        "The model's scoring method: qualitative-matrix, owasp-risk-rating, fair "
-        "or mozilla-rra. Each rating also names its own methodology.",
-    ),
-    PrecoglyProperty(
-        "precogly:library",
-        PropertyOwner.ASSET,
-        PropertyValueType.STRING,
-        "Qualified slug of the component library row the component was made from. "
-        "Also read on data stores.",
-    ),
-    PrecoglyProperty(
-        "precogly:component-type",
-        PropertyOwner.ASSET,
-        PropertyValueType.STRING,
-        "The component type copied from the library (M16). Also read on data stores.",
-    ),
-    PrecoglyProperty(
-        "precogly:provider",
-        PropertyOwner.ASSET,
-        PropertyValueType.STRING,
-        "The provider copied from the library (M16); a data store writes it as "
-        "vendor instead.",
-    ),
-    PrecoglyProperty(
-        "precogly:parent",
-        PropertyOwner.ASSET,
-        PropertyValueType.STRING,
-        "Ref of the component this one sits inside (a system asset or a process). "
-        "Also read on data stores.",
+        "Per data set the flow carries, how it is protected: "
+        "[{dataSet, protectionMethod, encryptionType, format, sensitivityOverride}].",
     ),
     PrecoglyProperty(
         "precogly:confidentiality",
@@ -451,49 +336,59 @@ REGISTRY: tuple[PrecoglyProperty, ...] = (
         "precogly:placements",
         PropertyOwner.DATA_SET,
         PropertyValueType.JSON,
-        "Per placement, what the spec placement cannot hold: "
-        "[{dataStore, dataState, volume}].",
+        "Per placement, what the spec placement cannot hold: [{dataStore, dataState, volume}].",
     ),
-    PrecoglyProperty(
-        "precogly:flow-data",
-        PropertyOwner.FLOW,
-        PropertyValueType.JSON,
-        "Per data set the flow carries, how it is protected: "
-        "[{dataSet, protectionMethod, encryptionType, format, sensitivityOverride}].",
-    ),
-    PrecoglyProperty(
-        "precogly:assigned-to",
-        PropertyOwner.RISK,
-        PropertyValueType.STRING,
-        "Party ref of the person the risk is assigned to; the owner is the spec field.",
-    ),
-    # Editable use cases and abuse cases
     PrecoglyProperty(
         "precogly:abuse-cases",
         PropertyOwner.USE_CASE,
         PropertyValueType.JSON,
-        "Refs of the abuse cases that misuse this use case; the spec has no field "
-        "for that link.",
+        "refIds of the abuse cases that misuse this use case.",
     ),
     PrecoglyProperty(
-        "precogly:abuse-cases",
-        PropertyOwner.SCENARIO,
+        "precogly:triggered-by-version",
+        PropertyOwner.ASSESSMENT,
+        PropertyValueType.STRING,
+        "BOM-Link of the threat model version that triggered the assessment.",
+    ),
+    PrecoglyProperty(
+        "precogly:ownership",
+        PropertyOwner.ITEM,
         PropertyValueType.JSON,
-        "Refs of the abuse cases this scenario comes from. The abuse case's "
-        "realizes names the abstract threat only, which several scenarios share.",
+        "The owning OU and the OUs with access: {owner, access}, as party refIds.",
+    ),
+    PrecoglyProperty(
+        "precogly:item-type",
+        PropertyOwner.ITEM,
+        PropertyValueType.STRING,
+        "The item's type, such as Product.",
+    ),
+    PrecoglyProperty(
+        "precogly:criticality",
+        PropertyOwner.ITEM,
+        PropertyValueType.STRING,
+        "critical, high, moderate or low.",
+    ),
+    PrecoglyProperty(
+        "precogly:lifecycle-state",
+        PropertyOwner.ITEM,
+        PropertyValueType.STRING,
+        "development, production or decommissioned.",
+    ),
+    PrecoglyProperty(
+        "precogly:data-handled",
+        PropertyOwner.ITEM,
+        PropertyValueType.JSON,
+        "The kinds of data the item handles.",
+    ),
+    PrecoglyProperty(
+        "precogly:data-classification",
+        PropertyOwner.ITEM,
+        PropertyValueType.STRING,
+        "The item's data classification.",
     ),
 )
 
 _BY_NAME = {(entry.name, entry.owner): entry for entry in REGISTRY}
-
-
-def registered_names(owner: PropertyOwner | None = None) -> set[str]:
-    """Names in the registry, optionally for one owner."""
-    return {entry.name for entry in REGISTRY if owner is None or entry.owner == owner}
-
-
-def is_registered(name: str, owner: PropertyOwner) -> bool:
-    return (name, owner) in _BY_NAME
 
 
 def encode_value(value, value_type: PropertyValueType) -> str:
@@ -533,15 +428,16 @@ def read_properties(properties, owner: PropertyOwner) -> dict:
     is JSON, else the last one wins.
     """
     decoded: dict = {}
-    for item in properties or []:
-        if not isinstance(item, dict):
+    for item in properties if isinstance(properties, list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("name"), str):
             continue
-        name = item.get("name")
+        name = item["name"]
         entry = _BY_NAME.get((name, owner))
-        if entry is None:
+        raw = item.get("value", "")
+        if entry is None or not isinstance(raw, str):
             continue
         try:
-            value = decode_value(item.get("value", ""), entry.value_type)
+            value = decode_value(raw, entry.value_type)
         except (ValueError, TypeError):
             continue
         if entry.value_type == PropertyValueType.JSON:
@@ -549,3 +445,11 @@ def read_properties(properties, owner: PropertyOwner) -> dict:
         else:
             decoded[name] = value
     return decoded
+
+
+def json_items(properties: dict, name: str) -> list:
+    """The items of a JSON property; repeated ones and lists are joined."""
+    items = []
+    for value in properties.get(name) or []:
+        items.extend(value if isinstance(value, list) else [value])
+    return items

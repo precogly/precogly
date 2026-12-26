@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,21 +13,21 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MultiSelectCombobox } from '@/components/ui/multi-select-combobox'
 import { DEFAULT_METHODOLOGIES, METHODOLOGIES } from '@/types/domain'
+import { errorMessage } from '@/lib/error-message'
 import { useCreateThreatModel } from '@/features/threat-models/api/threat-models'
-import { useWorkspace } from '@/contexts/WorkspaceContext'
 
 const METHODOLOGY_OPTIONS = METHODOLOGIES.map((option) => ({ value: option.value, label: option.label }))
 
 interface CreateThreatModelDialogProps {
+  portfolioItemId: number
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function CreateThreatModelDialog({ open, onOpenChange }: CreateThreatModelDialogProps) {
+export function CreateThreatModelDialog({ portfolioItemId, open, onOpenChange }: CreateThreatModelDialogProps) {
   const [name, setName] = useState('')
   const [methodologies, setMethodologies] = useState<string[]>(DEFAULT_METHODOLOGIES)
   const navigate = useNavigate()
-  const { currentTeam } = useWorkspace()
   const createMutation = useCreateThreatModel()
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -36,7 +37,7 @@ export function CreateThreatModelDialog({ open, onOpenChange }: CreateThreatMode
     createMutation.mutate(
       {
         name: name.trim(),
-        owningTeam: currentTeam?.id,
+        portfolioItem: portfolioItemId,
         methodologies: methodologies.length > 0 ? methodologies : DEFAULT_METHODOLOGIES,
       },
       {
@@ -46,6 +47,7 @@ export function CreateThreatModelDialog({ open, onOpenChange }: CreateThreatMode
           onOpenChange(false)
           navigate(`/threat-models/${threatModel.id}`)
         },
+        onError: (error) => toast.error(errorMessage(error)),
       }
     )
   }

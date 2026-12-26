@@ -2,7 +2,7 @@
  * The one-actor rule's value helpers (plan J10, K3), kept out of the picker
  * component so fast refresh works.
  */
-import type { CreateThreatPersonaInput } from '@/features/threat-models/api/threats'
+import type { ThreatPersonaInput } from '@/features/threat-models/api/personas'
 
 /**
  * The common threat actors (once called built-in actors). Picking one adds it
@@ -44,7 +44,7 @@ export function commonActorsNotYetAdded<Persona extends { id: number; symbolicNa
 }
 
 /** The new threat actor a common one adds to the model, from the picker or the Manage dialog. */
-export function commonActorPersonaInput(actor: PredefinedActor): CreateThreatPersonaInput {
+export function commonActorPersonaInput(actor: PredefinedActor): ThreatPersonaInput {
   return {
     symbolicName: actor.symbolicName,
     name: actor.label,

@@ -27,9 +27,10 @@ import { USE_CASE_GAP_LABELS, getUseCaseGaps } from '@/features/threat-models/co
 
 interface UseCasesCardProps {
   threatModelId: string
+  canEdit: boolean
 }
 
-export function UseCasesCard({ threatModelId }: UseCasesCardProps) {
+export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
   const { data: useCases = [], isLoading } = useUseCases(threatModelId)
   const deleteMutation = useDeleteUseCase(threatModelId)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -65,10 +66,12 @@ export function UseCasesCard({ threatModelId }: UseCasesCardProps) {
             <BookOpen className="h-4 w-4 text-muted-foreground" />
             Use cases
           </CardTitle>
-          <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={openCreate}>
-            <Plus className="h-3 w-3" />
-            Use case
-          </Button>
+          {canEdit && (
+            <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={openCreate}>
+              <Plus className="h-3 w-3" />
+              Use case
+            </Button>
+          )}
         </div>
       </CardHeader>
       <CardContent>
@@ -79,7 +82,9 @@ export function UseCasesCard({ threatModelId }: UseCasesCardProps) {
           </div>
         ) : useCases.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Describe what the system is for. Then ask how each use case can be abused.
+            {canEdit
+              ? 'Describe what the system is for. Then ask how each use case can be abused.'
+              : 'No use cases.'}
           </p>
         ) : (
           <Table>
@@ -88,7 +93,7 @@ export function UseCasesCard({ threatModelId }: UseCasesCardProps) {
                 <TableHead className="text-xs">Use case</TableHead>
                 <TableHead className="text-xs text-right">Abuse cases</TableHead>
                 <TableHead className="text-xs">Gaps</TableHead>
-                <TableHead className="w-16" />
+                {canEdit && <TableHead className="w-16" />}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -110,28 +115,30 @@ export function UseCasesCard({ threatModelId }: UseCasesCardProps) {
                       ))}
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={() => openEdit(useCase)}
-                        aria-label={`Edit ${useCase.name}`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        onClick={() => setUseCaseToDelete(useCase)}
-                        aria-label={`Delete ${useCase.name}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </TableCell>
+                  {canEdit && (
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => openEdit(useCase)}
+                          aria-label={`Edit ${useCase.name}`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          onClick={() => setUseCaseToDelete(useCase)}
+                          aria-label={`Delete ${useCase.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))}
             </TableBody>

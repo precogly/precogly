@@ -2,6 +2,7 @@ import { ApiError } from '@/lib/api'
 import type { AvailablePacksResponse, ImportFailureBody, SourcePackInfo } from '@/features/libraries/api/packs'
 import type { LibraryPackListItem, ValidationResult, WaitingFramework } from '@/features/libraries/types/packs'
 import type { UnifiedPack } from './unified-pack'
+import { groupByPack } from '../lib/versions'
 
 /** Folder prefix of the demo packs bundled with the app: demo-standards, demo-threat-libraries. */
 const DEMO_FOLDER_PREFIX = 'demo-'
@@ -28,8 +29,9 @@ export function serverErrorMessage(error: unknown): string | null {
 }
 
 /**
- * One list of every pack: those offered (bundled or catalog) and those only in
- * the database. Offered packs come first, in the server's order.
+ * The catalog's list: every pack offered (bundled or catalog), then catalog
+ * packs that are imported but no longer offered. Uploaded packs and the entries
+ * added by hand are not part of the catalog.
  */
 export function buildUnifiedPacks(
   sourcePacks: SourcePackInfo[] | undefined,
@@ -39,7 +41,9 @@ export function buildUnifiedPacks(
   const seenSlugs = new Set<string>()
 
   for (const sourcePack of sourcePacks ?? []) {
-    const databasePack = databasePacks?.find((candidate) => candidate.slug === sourcePack.slug)
+    const sameVersion = databasePacks?.find(
+      (candidate) => candidate.slug === sourcePack.slug && candidate.version === sourcePack.version,
+    )
     packs.push({
       slug: sourcePack.slug,
       name: sourcePack.name,
@@ -57,42 +61,45 @@ export function buildUnifiedPacks(
       requirementCount: sourcePack.requirementCount ?? 0,
       templateCount: sourcePack.templateCount ?? 0,
       isInDatabase: sourcePack.isInDatabase,
-      isImported: sourcePack.isInDatabase || (databasePack?.isImported ?? false),
-      databaseId: databasePack?.id ?? null,
+      isImported: sourcePack.importedVersions.length > 0,
+      importedVersions: sourcePack.importedVersions,
+      isNewer: sourcePack.isNewer,
+      databaseId: sameVersion?.id ?? null,
       dependsOn: sourcePack.dependsOn ?? [],
       source: sourcePack.source ?? 'bundled',
       isDemo: sourcePack.isDemo ?? false,
-      needsUpdate: sourcePack.needsUpdate ?? false,
-      databaseVersion: sourcePack.databaseVersion ?? null,
     })
     seenSlugs.add(sourcePack.slug)
   }
 
-  for (const databasePack of databasePacks ?? []) {
-    if (seenSlugs.has(databasePack.slug)) continue
+  const noLongerOffered = (databasePacks ?? []).filter(
+    (pack) => pack.source === 'catalog' && !seenSlugs.has(pack.slug),
+  )
+  for (const group of groupByPack(noLongerOffered)) {
+    const newest = group.versions[0]
     packs.push({
-      slug: databasePack.slug,
-      name: databasePack.name,
-      description: databasePack.description,
-      version: databasePack.version,
-      packType: databasePack.packType,
-      tags: databasePack.tags,
+      slug: newest.slug,
+      name: newest.name,
+      description: newest.description,
+      version: newest.version,
+      packType: newest.packType,
+      tags: newest.tags,
       relativePath: '',
-      componentCount: 0,
-      threatCount: 0,
-      countermeasureCount: 0,
-      taxonomyCount: 0,
+      componentCount: newest.contentSummary.components,
+      threatCount: newest.contentSummary.threats,
+      countermeasureCount: newest.contentSummary.countermeasures,
+      taxonomyCount: newest.contentSummary.taxonomies,
       taxonomyEntryCount: 0,
-      frameworkCount: 0,
+      frameworkCount: newest.contentSummary.frameworks,
       requirementCount: 0,
-      templateCount: 0,
+      templateCount: newest.contentSummary.templates,
       isInDatabase: true,
-      isImported: databasePack.isImported,
-      databaseId: databasePack.id,
+      isImported: true,
+      importedVersions: group.versions.map((pack) => pack.version),
+      isNewer: false,
+      databaseId: newest.id,
       dependsOn: [],
       isDemo: false,
-      needsUpdate: false,
-      databaseVersion: databasePack.version,
     })
   }
   return packs
@@ -141,20 +148,20 @@ export function collectPacksToImport(requestedPack: UnifiedPack, allPacks: Unifi
  */
 export function importButtonLabel(pack: UnifiedPack, packCount: number): string {
   const dependencyCount = packCount - 1
-  if (pack.isInDatabase) {
-    if (dependencyCount <= 0) return `Install ${pack.version}`
-    return `Install ${pack.version} and import ${dependencyCount} pack${dependencyCount === 1 ? '' : 's'}`
+  if (pack.isImported) {
+    if (dependencyCount <= 0) return `Import ${pack.version}`
+    return `Import ${pack.version} and ${dependencyCount} more pack${dependencyCount === 1 ? '' : 's'}`
   }
   return packCount > 1 ? `Import ${packCount} packs` : 'Import'
 }
 
-export type PackStatusFilter = 'all' | 'imported' | 'not-imported' | 'update-available'
+export type PackStatusFilter = 'all' | 'imported' | 'not-imported' | 'newer-version'
 
 export const PACK_STATUS_LABELS: Record<PackStatusFilter, string> = {
   all: 'All statuses',
   imported: 'Imported',
   'not-imported': 'Not imported',
-  'update-available': 'Update available',
+  'newer-version': 'Newer version',
 }
 
 /** "Imported" includes database-only packs, which a category filter hides. */
@@ -164,8 +171,8 @@ export function matchesStatus(pack: UnifiedPack, status: PackStatusFilter): bool
       return pack.isImported
     case 'not-imported':
       return !pack.isImported
-    case 'update-available':
-      return pack.isImported && pack.needsUpdate
+    case 'newer-version':
+      return pack.isNewer
     default:
       return true
   }
@@ -267,16 +274,16 @@ export function showCatalogUnreachableNotice(flags: CatalogFlags | undefined): b
 }
 
 /**
- * "You are using demo content": for the security team, while every imported
+ * "You are using demo content": for Admins, while every imported
  * pack is a bundled one and the full packs can actually be imported.
  */
 export function showDemoContentNotice(
   flags: CatalogFlags | undefined,
-  isSecurityTeam: boolean,
+  isAdmin: boolean,
   allPacks: UnifiedPack[],
 ): boolean {
   return (
-    isSecurityTeam &&
+    isAdmin &&
     flags?.catalogEnabled === true &&
     flags.catalogAvailable === true &&
     onlyBundledPacksImported(allPacks)
@@ -335,7 +342,7 @@ export function packContentsSummary(pack: UnifiedPack): string {
     return `${contents} The components go into the palette. This pack has no threats of its own.`
   }
   if (pack.frameworkCount > 0) {
-    return `${contents} They appear in compliance reports, and packs that map to them link their countermeasures to them.`
+    return `${contents} Set them on items in Settings, Portfolio tree.`
   }
   if (pack.taxonomyCount > 0) {
     return `${contents} Threats from other packs are tagged with them.`

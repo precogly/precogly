@@ -4,22 +4,13 @@ from .models import (
     ComponentLibraryThreat,
     CountermeasureLibrary,
     ExternalTaxonomy,
-    InstanceCountermeasure,
     InstanceThreat,
-    InstanceThreatTarget,
-    InstanceThreatTaxonomyEntry,
-    PentestFinding,
-    Rating,
-    Risk,
-    RiskResponse,
-    RiskThreat,
     TaxonomyEntry,
     ThreatLibrary,
     ThreatLibraryTaxonomyEntry,
+    ThreatModelVulnerability,
     ThreatPersona,
     ThreatSource,
-    ThreatSourceLink,
-    VerificationTest,
 )
 
 
@@ -27,6 +18,13 @@ from .models import (
 class ThreatLibraryAdmin(admin.ModelAdmin):
     list_display = ["name", "source_pack"]
     list_filter = ["source_pack"]
+    search_fields = ["name", "description"]
+
+
+@admin.register(CountermeasureLibrary)
+class CountermeasureLibraryAdmin(admin.ModelAdmin):
+    list_display = ["name", "category", "cost", "source_pack"]
+    list_filter = ["category", "cost"]
     search_fields = ["name", "description"]
 
 
@@ -41,50 +39,25 @@ class ComponentLibraryThreatAdmin(admin.ModelAdmin):
     list_filter = ["applies_to", "default_level"]
 
 
-@admin.register(CountermeasureLibrary)
-class CountermeasureLibraryAdmin(admin.ModelAdmin):
-    list_display = ["name", "control_nature", "cost"]
-    list_filter = ["control_nature", "cost"]
-    search_fields = ["name", "description"]
-
-
-class InstanceThreatTargetInline(admin.TabularInline):
-    model = InstanceThreatTarget
-    extra = 0
-
-
 @admin.register(InstanceThreat)
 class InstanceThreatAdmin(admin.ModelAdmin):
     list_display = [
         "display_number",
         "threat_model",
-        "threat_name",
-        "threat_library",
+        "name",
+        "triage_status",
+        "shown_severity",
         "whole_system",
-        "status",
-        "rating",
-        "auto_generated",
     ]
-    list_filter = ["status", "rating__level", "whole_system", "auto_generated"]
-    search_fields = ["threat_name", "number"]
-    inlines = [InstanceThreatTargetInline]
+    list_filter = ["triage_status", "whole_system"]
+    search_fields = ["name", "number"]
 
 
-@admin.register(InstanceCountermeasure)
-class InstanceCountermeasureAdmin(admin.ModelAdmin):
-    list_display = [
-        "threat_model",
-        "countermeasure_library",
-        "status",
-        "assigned_owner",
-    ]
-    list_filter = ["status", "required_for_release"]
-
-
-@admin.register(VerificationTest)
-class VerificationTestAdmin(admin.ModelAdmin):
-    list_display = ["name", "method", "passed", "last_run_at"]
-    list_filter = ["method", "passed"]
+@admin.register(ThreatModelVulnerability)
+class ThreatModelVulnerabilityAdmin(admin.ModelAdmin):
+    list_display = ["vulnerability_id", "threat_model", "severity"]
+    list_filter = ["severity"]
+    search_fields = ["vulnerability_id"]
 
 
 @admin.register(ExternalTaxonomy)
@@ -106,42 +79,6 @@ class ThreatLibraryTaxonomyEntryAdmin(admin.ModelAdmin):
     list_filter = ["taxonomy_entry__taxonomy"]
 
 
-@admin.register(PentestFinding)
-class PentestFindingAdmin(admin.ModelAdmin):
-    list_display = [
-        "finding_description",
-        "severity",
-        "reconciliation_status",
-        "threat_model",
-    ]
-    list_filter = ["reconciliation_status", "severity"]
-
-
-@admin.register(Rating)
-class RatingAdmin(admin.ModelAdmin):
-    list_display = ["id", "organization", "methodology", "level", "score"]
-    list_filter = ["methodology", "level"]
-
-
-@admin.register(Risk)
-class RiskAdmin(admin.ModelAdmin):
-    list_display = ["name", "threat_model", "status", "inherent", "residual", "owner"]
-    list_filter = ["status", "inherent__level", "residual__level"]
-    search_fields = ["name", "description"]
-
-
-@admin.register(RiskResponse)
-class RiskResponseAdmin(admin.ModelAdmin):
-    list_display = ["risk", "strategy", "status", "priority", "owner", "target_date"]
-    list_filter = ["strategy", "status", "priority"]
-
-
-@admin.register(RiskThreat)
-class RiskThreatAdmin(admin.ModelAdmin):
-    list_display = ["risk", "threat"]
-    list_filter = ["risk__threat_model"]
-
-
 @admin.register(ThreatPersona)
 class ThreatPersonaAdmin(admin.ModelAdmin):
     list_display = [
@@ -159,14 +96,3 @@ class ThreatPersonaAdmin(admin.ModelAdmin):
 class ThreatSourceAdmin(admin.ModelAdmin):
     list_display = ["name", "slug"]
     search_fields = ["name", "slug"]
-
-
-@admin.register(ThreatSourceLink)
-class ThreatSourceLinkAdmin(admin.ModelAdmin):
-    list_display = ["source", "threat"]
-
-
-@admin.register(InstanceThreatTaxonomyEntry)
-class InstanceThreatTaxonomyEntryAdmin(admin.ModelAdmin):
-    list_display = ["taxonomy_entry", "threat"]
-    list_filter = ["taxonomy_entry__taxonomy"]

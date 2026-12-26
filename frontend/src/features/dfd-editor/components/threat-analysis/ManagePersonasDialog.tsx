@@ -37,10 +37,9 @@ import {
   useDeleteThreatPersona,
   useThreatPersonas,
   useUpdateThreatPersona,
-  type CreateThreatPersonaInput,
   type ThreatPersona,
-  type UpdateThreatPersonaInput,
-} from '@/features/threat-models/api/threats'
+  type ThreatPersonaInput,
+} from '@/features/threat-models/api/personas'
 import { symbolicNameFromName } from './persona-utils'
 import { commonActorPersonaInput, commonActorsNotYetAdded, type PredefinedActor } from './actor-utils'
 
@@ -119,7 +118,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
 
   const handleSave = () => {
     if (!editing || !editing.form.name.trim()) return
-    const data: CreateThreatPersonaInput = {
+    const data: ThreatPersonaInput = {
       symbolicName: symbolicNameFromName(editing.form.name),
       name: editing.form.name.trim(),
       description: editing.form.description,
@@ -139,7 +138,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
       createPersona.mutate(data, { onSuccess, onError })
     } else {
       // The symbolic name is stable; a rename keeps it.
-      const patch: UpdateThreatPersonaInput = { ...data }
+      const patch: Partial<ThreatPersonaInput> = { ...data }
       delete patch.symbolicName
       updatePersona.mutate({ personaId: editing.personaId, data: patch }, { onSuccess, onError })
     }

@@ -8,6 +8,8 @@ export default defineConfig({
   testDir: './src',
   testMatch: '**/__tests__/e2e/**/*.spec.ts',
   timeout: 30_000,
+  // One at a time: the specs share one organization, and some change its settings.
+  workers: 1,
   globalSetup: './e2e/global-setup.ts',
   use: {
     baseURL: 'http://localhost:5173',

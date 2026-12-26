@@ -15,7 +15,7 @@ The DFD editor is where you visually model your system: place components, draw f
 | **Process** | Service, API, or function that handles data |
 | **Data Store** | Database, file system, or cache |
 | **Zone** | A zone with a type and, for trust and network zones, an optional trust level (DMZ, VPC, Purdue level) |
-| **System Scope** | A system or subsystem box; optionally linked to a system in the inventory |
+| **System Scope** | A system or subsystem box; optionally linked to a portfolio item |
 | **Draw Connection** | Draw flows between components |
 | **Boundary** | Create a boundary between two zones |
 | **Show flows** | Filter the canvas by flow type; see the physical view below |
@@ -33,7 +33,7 @@ Use the notation selector in the toolbar to switch between **DFD3** and **Yourdo
 
 ## Generate a DFD from an image
 
-When an [AI provider](../getting-started/configuration.md#ai-threat-suggestions-bring-your-own-model) is configured, click **Generate** to turn an existing architecture diagram into an editable DFD:
+When an [AI provider](../guides/ai-features.md#set-up-an-ai-provider) is configured, click **Generate** to turn an existing architecture diagram into an editable DFD:
 
 1. Enter an application name and optional context.
 2. Upload a JPEG, PNG, or WebP architecture image.
@@ -55,14 +55,14 @@ Click **Export Image** to download the current diagram as a PNG or SVG file. Thi
 | **Process** | Blue, gear icon | Technology, Data sensitivity, Parent process, Kind (Advanced) |
 | **Data Store** | Purple, cylinder | Technology, Store type, Data sensitivity, Kind (Advanced) |
 | **Zone** | Dashed border, shield | Type, Trust level (0 to 100, or not set) for trust and network zones, Zone color |
-| **System Scope** | Solid border, box | System or subsystem, Linked inventory system (optional) |
+| **System Scope** | Solid border, box | System or subsystem, Linked portfolio item (optional) |
 | **Table** | Grid with rows and columns | Header row, column widths, cell text and fill |
 
 Technology dropdowns are populated from your imported library packs. All components support a description field and can be linked to data assets. Drag components into a Zone, System Scope, or Process to nest them (up to 3 levels for process-to-process nesting).
 
 **Kind** (under Advanced) is the CycloneDX asset type of the component: `service`, `api`, `gateway`, `device`, `data-store`, `queue`, `actor`, and so on. It defaults from the component's category (process, data store, actor) and from the library entry, so most users never open it. Set it by hand when the default is wrong, for example `device` for a sensor.
 
-Changing a component's technology keeps the component, its flows, and its threats and their numbers. Library threats that no longer apply and that nobody has edited are removed; edited ones stay with a note in the threat analysis view.
+Changing a component's technology keeps the component, its flows, and its threats and their numbers.
 
 ## Flows and boundaries
 
@@ -80,7 +80,7 @@ Changing a component's technology keeps the component, its flows, and its threat
 
 A flow's authorization list has no control in the panel; an imported value is kept and written back.
 
-Library threats for a flow depend on its type. A library threat written for data flows is not placed on a signal, energy, or physical flow; pack authors say which flow types a threat applies to.
+Library threat suggestions for a flow depend on its type. A threat written for data flows is not suggested for a signal, energy, or physical flow; pack authors say which flow types a threat applies to.
 
 **Boundaries** mark a crossing between two zones. Click **Boundary**, click the first zone, then the second. The boundary line color indicates posture: red (nothing required), amber (authentication or authorization required, not both), green (both). Select a boundary to set its type, authentication and authorization lists, session settings, and, under Advanced, data validation, logging, monitoring, and a rate limit. [Zones and Boundaries](zones-and-boundaries.md) explains each field and the `none` rule.
 
@@ -90,7 +90,7 @@ Library threats for a flow depend on its type. A library threat written for data
 
 ## Templates
 
-Click **Templates** to browse pre-built diagrams and worksheets from your library packs. Search by name, filter by category, and click to insert. DFD templates with library-linked components carry over their threats and countermeasures automatically. Worksheets (e.g., STRIDE per Interaction) insert annotation-only table grids for facilitating a threat modeling session.
+Click **Templates** to browse pre-built diagrams and worksheets from your library packs. Search by name, filter by category, and click to insert. Threats for library components are suggested in [threat analysis](threat-analysis.md). Worksheets (e.g., STRIDE per Interaction) insert annotation-only table grids for facilitating a threat modeling session.
 
 ![Template browser](../assets/images/dfd-browse-templates.png)
 
@@ -98,7 +98,7 @@ Click **Templates** to browse pre-built diagrams and worksheets from your librar
 
 ## Blueprints, DFDs and the primary DFD
 
-A **blueprint** is one structural view of the system: its components, zones, boundaries, flows, data assets, assumptions, out-of-scope items, and diagrams. Every threat model has one blueprint, created with the model and named after it, and most users never see the word. Threats, countermeasures, and risks belong to the model, not to a blueprint, so a threat can target things in several blueprints.
+A **blueprint** is one structural view of the system: its components, zones, boundaries, flows, data assets, assumptions, out-of-scope items, and diagrams. Every threat model has one blueprint, created with the model and named after it, and most users never see the word. Threats belong to the model, not to a blueprint, so a threat can target things in several blueprints.
 
 A model with one blueprint looks as it always did. **Add blueprint** sits in the model's menu. Once a model has two or more, a **Blueprint** switcher appears in the model header and in the editor; it changes which diagrams, components, and zones are shown. **Manage blueprints** lets you rename, describe, reorder, and delete them; model types and a scope description sit under Advanced. The last blueprint cannot be deleted, and deleting one shows a preview of what goes with it, including the threats that would lose their only target.
 
@@ -112,9 +112,9 @@ You can manage DFDs from the **Overview** tab of the workspace:
 - **Edit**: click a DFD card to open it in the editor.
 - **Delete**: open the DFD in the editor and click **Delete**. If you delete the primary DFD, the next oldest DFD in that blueprint is promoted to primary.
 
-### When library threats appear
+### Library threats
 
-Saving the primary DFD adds library threats when a node or flow is first placed, when a component's technology or a flow's type changes, or when a flow is reconnected to a different end. An ordinary save adds nothing, so a library threat you deleted stays deleted. To add a library threat back, use **+ Add** in the Threats column of the threat analysis screen. See [Threat Analysis](threat-analysis.md).
+Saving a diagram adds no threats. Library threats are suggested when you add a threat. See [Threat Analysis](threat-analysis.md#add-a-threat).
 
 ## Keyboard shortcuts
 

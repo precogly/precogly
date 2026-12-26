@@ -1,6 +1,6 @@
 # Development Setup
 
-Use this guide when you want to contribute code or documentation to Precogly. The **recommended local workflow is Docker Compose** because it starts the three core services most contributors need—the React frontend, the Django API, and PostgreSQL—plus a development-only AI model forwarder. You can still run frontend commands such as `npm run dev` directly from `frontend/`, but Docker Compose is the fastest way to get a complete working application with seeded demo data.
+Use this guide when you want to contribute code or documentation to Precogly. The **recommended local workflow is Docker Compose** because it starts the three core services most contributors need (the React frontend, the Django API and PostgreSQL), plus a development-only AI model forwarder. You can still run frontend commands such as `npm run dev` directly from `frontend/`, but Docker Compose is the fastest way to get a complete working application with seeded demo data.
 
 The development stack mounts the backend source, the frontend `src/` directory, and the shared `libraries/` directory (the three bundled demo packs) into the containers. That means most frontend and backend code edits are picked up without rebuilding the whole stack. Rebuild when you change dependencies, Dockerfiles, or other files copied into the images during build.
 
@@ -57,30 +57,19 @@ The first run builds the images, creates the PostgreSQL volume, runs migrations,
 
 The backend API is available at [http://localhost:8000](http://localhost:8000), and the Django admin is available at [http://localhost:8000/admin](http://localhost:8000/admin) with the same demo credentials.
 
-### The other two demo accounts
+### Demo accounts
 
-The seed creates three accounts across two organizations, all sharing the password
-`admin123`. `docker compose up` prints them as a table when seeding finishes.
+The seed creates three accounts, all with the password `admin123`. `docker compose up` prints them when seeding finishes.
 
-| Email | Organization | Role |
+| Email | OU | Access |
 | --- | --- | --- |
-| `admin@precogly.dev` | Demo Organization | Security Team (superuser) |
-| `analyst@precogly.dev` | Demo Organization | Member |
-| `contoso@precogly.dev` | Contoso Financial | Security Team |
+| `admin@precogly.dev` | The organization | Admin, Approve in every area (superuser) |
+| `analyst@precogly.dev` | Web team | Engineer preset |
+| `grc@precogly.dev` | The organization | GRC preset |
 
-`admin@precogly.dev` is the account to use for working through the product. The other two
-exist so that permission and multi-tenancy behaviour is reproducible on a fresh clone.
+Sign in as the other two to see what permission checks change.
 
-With one organization whose one user is on the security team, every queryset is scoped to
-the organization that user belongs to, so a missing scope and a correct scope return
-identical rows — and a role check is indistinguishable from no role check at all. Neither
-class of bug can be reproduced, or regression-tested, on a database shaped like that.
-
-`analyst@precogly.dev` is a member of the demo organization and not on its security team,
-which is what makes read-versus-write permission differences observable.
-`contoso@precogly.dev` belongs to Contoso Financial and to no other organization, so a
-listing that leaks across organizations shows up as extra rows rather than as nothing at
-all.
+The seed also makes a small OU tree (Engineering with two units), a portfolio ("Online services" with "Web app" and "Tenant platform"), and two sample threat models with controls, evidence and a verification plan. Running it again leaves existing data alone.
 
 ## Verify the Stack
 
@@ -125,19 +114,9 @@ docker compose up --build
 
 The `-v` flag deletes the PostgreSQL volume. Use it only for local development data you are comfortable losing.
 
-### Reset after pulling the library-packs change
+### Upgrading from v0.5
 
-Reset your dev database after pulling the change that moved the full packs to the library-packs repository. Otherwise the old sample models and the old full packs stay in your database.
-
-What seed does now:
-
-- It imports only the three demo packs and creates two sample models: "Sample AWS Serverless Web App" and "Sample AWS SaaS Tenant Isolation". The RAG / Generative AI sample and the LNG (OT) sample are gone.
-- It never touches the network.
-- It stops with an error if a demo pack folder is missing.
-- On an existing database it adds the demo packs and the SaaS sample next to the data that is already there.
-- New threat models are connected to every imported pack, demo packs included.
-
-For installs with real data: packs imported earlier keep working. With the catalog reachable, they show as normal "Library repo" rows. With the catalog off or unreachable, they show "Source not available".
+v0.6.0 needs an empty database. Run `docker compose down -v` once.
 
 ## Pack Catalog Settings
 
@@ -145,7 +124,7 @@ The Libraries page lists the three bundled demo packs plus every pack in the [li
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `PACK_CATALOG_URL` | `https://github.com/precogly/library-packs/releases/latest/download/catalog.json` | Where the catalog is read from. The default follows the latest library-packs release, so a pack merged there reaches installs within about 10 minutes with no app release. library-packs publishes a release on every merge that changes a pack, named by date, for example `v2026.11.26.1`. To freeze the packs, set it to one release: `https://github.com/precogly/library-packs/releases/download/<tag>/catalog.json`. Empty turns the catalog off, with no notice shown. Only `http://` and `https://` are accepted: with any other address, such as `file://`, the backend does not start, and the error `precogly.E002` names the address. |
+| `PACK_CATALOG_URL` | `https://github.com/precogly/library-packs/releases/download/catalog-v0.6/catalog.json` | Where the catalog is read from. The default is the catalog for v0.6, whose packs use the current format. A pack published there reaches installs within about 10 minutes with no app release. To freeze the packs, set it to one release: `https://github.com/precogly/library-packs/releases/download/<tag>/catalog.json`. Empty turns the catalog off, with no notice shown. Only `http://` and `https://` are accepted: with any other address, such as `file://`, the backend does not start, and the error `precogly.E002` names the address. |
 | `PACK_DOWNLOAD_MAX_BYTES` | 20 MB | Largest pack download accepted. |
 | `PACK_CATALOG_TTL_SECONDS` | 600 | How long the catalog is kept before it is read again. |
 

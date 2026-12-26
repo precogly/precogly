@@ -9,7 +9,7 @@ import {
   columnEntryForSelection,
 } from '../components/threat-analysis/use-case-view-utils'
 import type { AbuseCase, UseCase } from '@/features/threat-models/types/core'
-import type { AnalysisThreat } from '../types/threat-analysis'
+import { makeThreat } from '@/features/threat-models/__tests__/threat-fixtures'
 
 function makeUseCase(id: number, options: Partial<UseCase> = {}): UseCase {
   return {
@@ -40,22 +40,11 @@ function makeAbuseCase(id: number, useCaseIds: number[], options: Partial<AbuseC
     components: [],
     flows: [],
     threats: [],
-    unlinkedRealizes: [],
     mitigations: [],
     createdAt: '',
     updatedAt: '',
     ...options,
   }
-}
-
-function makeThreat(backendThreatId: number): AnalysisThreat {
-  return {
-    id: `threat-${backendThreatId}`,
-    backendThreatId,
-    number: backendThreatId,
-    displayNumber: `T${backendThreatId}`,
-    threatName: `Threat ${backendThreatId}`,
-  } as AnalysisThreat
 }
 
 const threatRef = (id: number) => ({ id, number: id, displayNumber: `T${id}`, name: `Threat ${id}` })
@@ -106,12 +95,12 @@ describe('threatsForUseCaseSelection', () => {
 
   it('lists the threats of an abuse case', () => {
     const result = threatsForUseCaseSelection({ kind: 'abuseCase', abuseCaseId: 10 }, abuseCases, analysisThreats)
-    expect(result.map((threat) => threat.backendThreatId)).toEqual([1, 2])
+    expect(result.map((threat) => threat.id)).toEqual([1, 2])
   })
 
   it('lists the threats of all abuse cases of a use case, each once', () => {
     const result = threatsForUseCaseSelection({ kind: 'useCase', useCaseId: 1 }, abuseCases, analysisThreats)
-    expect(result.map((threat) => threat.backendThreatId)).toEqual([1, 2, 3])
+    expect(result.map((threat) => threat.id)).toEqual([1, 2, 3])
   })
 
   it('returns the same row objects as the analysis payload and skips ids with no row', () => {
@@ -170,15 +159,15 @@ describe('buildAddThreatPreset', () => {
 
 describe('link existing threat', () => {
   const threats = [
-    { backendThreatId: 1, displayNumber: 'T1', threatName: 'SQL injection' },
-    { backendThreatId: 12, displayNumber: 'T12', threatName: 'Card testing' },
-    { backendThreatId: 3, displayNumber: 'T3', threatName: undefined },
+    { id: 1, displayNumber: 'T1', name: 'SQL injection' },
+    { id: 12, displayNumber: 'T12', name: 'Card testing' },
+    { id: 3, displayNumber: 'T3', name: 'Replay' },
   ]
 
   it('searches by T number or name and leaves out linked threats', () => {
-    expect(filterLinkableThreats(threats, [], 'sql').map((threat) => threat.backendThreatId)).toEqual([1])
-    expect(filterLinkableThreats(threats, [], 't12').map((threat) => threat.backendThreatId)).toEqual([12])
-    expect(filterLinkableThreats(threats, [1], '').map((threat) => threat.backendThreatId)).toEqual([12, 3])
+    expect(filterLinkableThreats(threats, [], 'sql').map((threat) => threat.id)).toEqual([1])
+    expect(filterLinkableThreats(threats, [], 't12').map((threat) => threat.id)).toEqual([12])
+    expect(filterLinkableThreats(threats, [1], '').map((threat) => threat.id)).toEqual([12, 3])
   })
 })
 

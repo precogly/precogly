@@ -12,10 +12,10 @@ libraries/packs/
 ```
 
 - **stride-taxonomy.** The full STRIDE taxonomy pack, the same as in library-packs, so it is not a demo and has no Demo badge. It sits at the same path as there, `taxonomies/stride-taxonomy`. When the library also offers it, the bundled copy is used: STRIDE is a fixed model and does not get content updates.
-- **demo-asvs.** Pack slug `demo-asvs`, framework slug `demo-asvs-4`, display name "Demo: OWASP ASVS subset". It has 44 of the 278 OWASP ASVS 4.0.3 requirements: 33 that `demo-aws` maps to, plus 11 that nothing maps to, so the compliance matrix shows gaps.
+- **demo-asvs.** Pack slug `demo-asvs`, framework slug `demo-asvs-4`, display name "Demo: OWASP ASVS subset". It has 44 of the 278 OWASP ASVS 4.0.3 requirements: 33 that `demo-aws` maps to, plus 11 that nothing maps to, so there are requirements with no control.
 - **demo-aws.** Pack slug `demo-aws`, name "Demo: AWS". It has 10 components (API Gateway, CloudFront, Cognito, DynamoDB, IAM, KMS, Lambda, RDS, S3, WAF), 45 threats, 58 countermeasures, mappings to STRIDE and the demo ASVS only, and two templates: "Demo: Serverless Web Application" and "Demo: SaaS Tenant Isolation".
 
-The `seed` command imports these three packs and creates two sample threat models. These packs are edited here, in this repository.
+The `seed` command imports these three packs and creates a demo organization with two sample threat models. These packs are edited here, in this repository.
 
 ## Naming rules
 

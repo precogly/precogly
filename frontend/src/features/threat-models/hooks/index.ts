@@ -1,1 +1,0 @@
-export { useWorkspaceThreatAnalysis } from './useWorkspaceThreatAnalysis'

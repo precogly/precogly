@@ -13,6 +13,8 @@ import { useUndoHistory } from './useUndoHistory'
 interface UseDiagramStateOptions {
   diagramId: string
   autoSaveInterval?: number // ms, 0 to disable
+  /** Nothing is marked as changed or saved. */
+  readOnly?: boolean
 }
 
 interface UseDiagramStateReturn {
@@ -96,13 +98,15 @@ async function updateDiagramTitle(
 export function useDiagramState({
   diagramId,
   autoSaveInterval = 30000, // 30 seconds default
+  readOnly = false,
 }: UseDiagramStateOptions): UseDiagramStateReturn {
   const queryClient = useQueryClient()
 
   // Local state for nodes and edges
   const [nodes, setNodesInternal] = useState<DiagramNode[]>([])
   const [edges, setEdgesInternal] = useState<DiagramEdge[]>([])
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const [hasChanges, setHasUnsavedChanges] = useState(false)
+  const hasUnsavedChanges = hasChanges && !readOnly
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
   const [initialNotationStyle, setInitialNotationStyle] = useState<DFDNotationStyle>('yourdon')
   const notationStyleRef = useRef<DFDNotationStyle>('yourdon')
@@ -167,7 +171,6 @@ export function useDiagramState({
       // Invalidate related queries so Threat Analysis and other views get fresh data
       const threatModelId = String(updatedDiagram.threatModel)
       queryClient.invalidateQueries({ queryKey: ['threat-models', threatModelId] })
-      queryClient.invalidateQueries({ queryKey: ['threat-model-threats', threatModelId] })
       queryClient.invalidateQueries({ queryKey: ['components', 'analysis', threatModelId] })
       // The blueprint-scoped rows sync rewrote: zones, boundaries, flows
       // (useZones, useBoundaries, useFlows key on these roots).
@@ -179,7 +182,7 @@ export function useDiagramState({
       // A save can delete components and flows that use cases and abuse cases link to
       invalidateUseCaseReaders(queryClient, threatModelId)
 
-      // Merge backend-generated IDs (componentId, trustZoneId, orgsystemId)
+      // Merge backend-generated IDs (componentId, trustZoneId, portfolioItemId)
       // back into local node state so features like Data Assets become available
       // without requiring a page reload
       const savedNodes = (updatedDiagram.canvasData?.nodes || []) as DiagramNode[]
@@ -190,7 +193,7 @@ export function useDiagramState({
         currentNodes.map((node) => {
           const savedData = savedNodeMap.get(node.id)
           if (!savedData) return node
-          const backendKeys = ['componentId', 'trustZoneId', 'orgsystemId'] as const
+          const backendKeys = ['componentId', 'trustZoneId', 'portfolioItemId'] as const
           let updated = false
           const mergedData = { ...node.data }
           for (const key of backendKeys) {
@@ -330,6 +333,7 @@ export function useDiagramState({
 
   // Save now function: accepts an optional notationStyle override to capture the latest value
   const saveNow = useCallback(async (currentNotationStyle?: DFDNotationStyle) => {
+    if (readOnly) return
     const styleToSave = currentNotationStyle ?? notationStyleRef.current
     notationStyleRef.current = styleToSave
     await saveMutation.mutateAsync({
@@ -339,7 +343,7 @@ export function useDiagramState({
       visibleFlowTypes: visibleFlowTypesRef.current,
       blueprint: diagram?.blueprint,
     })
-  }, [nodes, edges, saveMutation, diagram?.blueprint])
+  }, [nodes, edges, readOnly, saveMutation, diagram?.blueprint])
 
   // The flow type filter is canvas data (plan F22): changing it is a change to save.
   const setVisibleFlowTypes = useCallback((visibleFlowTypes: FlowType[] | undefined) => {
