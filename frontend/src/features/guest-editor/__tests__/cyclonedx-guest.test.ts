@@ -724,6 +724,56 @@ describeWithBackend('lenient import', () => {
     assertValidTmBom(result.document, 'third-party round trip')
   })
 
+  it('cascades stale ref removal across boundaries, flows, trustBoundaries, and relationships (#769)', () => {
+    const first = exportDocument(sampleModel())
+    const document = JSON.parse(first.json)
+    const zoneRef = document.blueprints[0].zones[0]['bom-ref']
+    document.blueprints.push({
+      'bom-ref': 'bp-extra',
+      name: 'Extra',
+      modelTypes: ['data-flow'],
+      boundaries: [{ 'bom-ref': 'b1', name: 'B1', zones: [zoneRef, 'deleted-zone'] }],
+      flows: [{ 'bom-ref': 'f1', name: 'F1', type: 'data', source: 'deleted-asset', destination: zoneRef }],
+      relationships: [
+        { 'bom-ref': 'rel-tb', ref: 'tb1' },
+        { 'bom-ref': 'rel-f', ref: 'f1' },
+      ],
+    })
+    document.threats = document.threats ?? {}
+    document.threats.trustBoundaries = [
+      ...(document.threats.trustBoundaries ?? []),
+      { 'bom-ref': 'tb1', name: 'TB1', boundary: 'b1' },
+    ]
+    document.threats.scenarios = [
+      ...(document.threats.scenarios ?? []),
+      { 'bom-ref': 's-stale', name: 'S', affectedAssets: [zoneRef, 'b1', 'f1', 'tb1'] },
+    ]
+
+    const loaded = deserializeCycloneDxToGuest(JSON.stringify(document))
+    const exported = buildGuestDocument({
+      title: loaded.title,
+      nodes: loaded.nodes,
+      edges: loaded.edges,
+      threats: loaded.threats,
+      countermeasures: loaded.countermeasures,
+      systemContext: loaded.systemContext,
+      documentState: loaded.documentState,
+    })
+
+    const extra = exported.document.blueprints![1] as Record<string, unknown>
+    expect(extra.boundaries).toEqual([])
+    expect(extra.flows).toEqual([])
+    expect(extra.relationships).toEqual([])
+    expect((exported.document.threats?.trustBoundaries ?? []).some((tb) => tb['bom-ref'] === 'tb1')).toBe(false)
+    const staleScenario = (exported.document.threats?.scenarios ?? []).find((s) => s['bom-ref'] === 's-stale')
+    expect(staleScenario?.affectedAssets).toEqual([zoneRef])
+    expect(exported.warnings.some((w) => w.includes('B1') && w.includes('left out'))).toBe(true)
+    expect(exported.warnings.some((w) => w.includes('TB1') && w.includes('left out'))).toBe(true)
+    expect(exported.warnings.some((w) => w.includes('F1') && w.includes('left out'))).toBe(true)
+    expect(exported.warnings.some((w) => w.includes('rel-tb') && w.includes('left out'))).toBe(true)
+    expect(exported.warnings.some((w) => w.includes('rel-f') && w.includes('left out'))).toBe(true)
+  })
+
   it('reports a decoded canvas that disagrees with the blueprint on a name', () => {
     const first = exportDocument(sampleModel())
     const document = JSON.parse(first.json)
