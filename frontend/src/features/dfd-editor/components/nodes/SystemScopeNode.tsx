@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { InlineEditableLabel } from './InlineEditableLabel'
 import type { SystemScopeNodeData, DiagramNode } from '../../types'
+import { removeNodes } from '../../lib/remove-nodes'
 
 type SystemScopeNodeType = Node<SystemScopeNodeData, 'systemScope'>
 
@@ -41,25 +42,7 @@ export const SystemScopeNode = memo(function SystemScopeNode({
     const nodes = getNodes() as DiagramNode[]
     const edges = getEdges()
 
-    // Convert children to root nodes with absolute positions
-    const updatedNodes = nodes
-      .filter((n) => n.id !== id)
-      .map((node) => {
-        if (node.parentId === id) {
-          // Get this boundary's position to calculate absolute position
-          const boundary = nodes.find((n) => n.id === id)
-          const boundaryPos = boundary?.position || { x: 0, y: 0 }
-          return {
-            ...node,
-            parentId: undefined,
-            position: {
-              x: node.position.x + boundaryPos.x,
-              y: node.position.y + boundaryPos.y,
-            },
-          }
-        }
-        return node
-      })
+    const updatedNodes = removeNodes(nodes, new Set([id]))
 
     // Remove edges connected to this boundary
     const updatedEdges = edges.filter(
