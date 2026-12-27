@@ -37,7 +37,7 @@ export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagr
   const [hasUnsavedDiagram, setHasUnsavedDiagram] = useState(false)
   const hasUnsavedChanges = hasUnsavedDiagram || hasUnsavedAnalysis
 
-  const { pushToHistory, undo: undoFromHistory, redo: redoFromHistory, canUndo, canRedo } = useUndoHistory()
+  const { pushToHistory, undo: undoFromHistory, redo: redoFromHistory, canUndo, canRedo, clearHistory } = useUndoHistory()
   const nodesRef = useRef<DiagramNode[]>(nodes)
   const edgesRef = useRef<DiagramEdge[]>(edges)
   const nodeDragHistoryRef = useRef(false)
@@ -137,8 +137,10 @@ export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagr
     setTitleInternal(data.title)
     setNodesInternal(data.nodes)
     setEdgesInternal(data.edges)
+    // Undo must not bring back the previous file's diagram.
+    clearHistory()
     setHasUnsavedDiagram(false)
-  }, [])
+  }, [clearHistory])
 
   // Warn before leaving with unsaved changes
   useEffect(() => {
