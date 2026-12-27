@@ -12,13 +12,16 @@ import os
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
+from rest_framework.test import APIClient
 
 from apps.diagrams.models import DFD
 from apps.diagrams.services import sync_dfd_nodes_to_components
 from apps.organizations.models import Organization, OrganizationMember
 from apps.systems.models import Boundary, Flow, OrgsystemComponent, Zone
 from apps.threat_models.digest import SNAPSHOT_FIELDS
+from apps.threat_models.models import Blueprint, ThreatModel
 from apps.threat_models.tmbom import TmBomAdapter
 from apps.threat_models.tmbom.coverage import FIELD_HOMES, NOT_EXPORTED
 from apps.threat_models.tmbom.importer.document import import_document
@@ -367,10 +370,100 @@ class DfdGenerationTests(_ReferenceModelTests):
             ]
         return snapshot
 
-    def test_import_without_visualization_generates_a_canvas_that_round_trips(self):
+    def _without_canvas(self):
         document = self.export()
         for blueprint in document["blueprints"]:
             blueprint.pop("visualizations", None)
+        return document
+
+    def test_generated_canvas_places_parents_before_children_in_either_order(self):
+        for child_first in (False, True):
+            with self.subTest(child_first=child_first):
+                document = self._without_canvas()
+                zones = document["blueprints"][0]["zones"]
+                zones.sort(
+                    key=lambda zone: bool(zone.get("parent")), reverse=child_first
+                )
+                imported = self.import_copy(document)
+                blueprint = imported.default_blueprint
+                nodes = blueprint.dfds.get(is_primary=True).canvas_data["nodes"]
+                by_label = {node["data"]["label"]: node for node in nodes}
+                core = by_label["Core"]
+                worker = by_label["Worker"]
+                self.assertEqual(core["id"], f"z-{blueprint.zones.get(name='Core').id}")
+                self.assertEqual(core["parent_id"], by_label["DMZ"]["id"])
+                self.assertEqual(worker["parent_id"], core["id"])
+                self.assertEqual(worker["position"], {"x": 60, "y": 60})
+                self.assertEqual(core["position"], {"x": 60, "y": 180})
+                self.assertLess(nodes.index(by_label["DMZ"]), nodes.index(core))
+                self.assertLess(nodes.index(core), nodes.index(worker))
+
+    def test_generated_canvas_orders_multiple_trees_and_standalone_zones(self):
+        document = self._without_canvas()
+        zones = document["blueprints"][0]["zones"]
+        for name, parent in (
+            ("Inner", "Middle"),
+            ("Middle", "Outer"),
+            ("Peer", "Other"),
+            ("Outer", None),
+            ("Other", None),
+            ("Standalone", None),
+        ):
+            zone = {"bom-ref": name, "name": name, "type": "trust"}
+            if parent:
+                zone["parent"] = parent
+            zones.append(zone)
+        blueprint = self.import_copy(document).default_blueprint
+        nodes = blueprint.dfds.get(is_primary=True).canvas_data["nodes"]
+        seen = {}
+        for node in nodes:
+            if "parent_id" in node:
+                self.assertIn(node["parent_id"], seen)
+            seen[node["id"]] = node["data"]["label"]
+        self.assertIn("Standalone", seen.values())
+        self.assertEqual(
+            {
+                node["data"]["label"]: seen[node["parent_id"]]
+                for node in nodes
+                if node["type"] == "trustZone" and "parent_id" in node
+            },
+            {"Core": "DMZ", "Inner": "Middle", "Middle": "Outer", "Peer": "Other"},
+        )
+
+    def test_missing_zone_parent_warns_and_leaves_zone_at_top_level(self):
+        document = self._without_canvas()
+        zone = document["blueprints"][0]["zones"][0]
+        zone["parent"] = "missing"
+        imported, summary = import_document(document, self.organization, self.user)
+        self.assertTrue(
+            any("imported without a parent" in w for w in summary["warnings"])
+        )
+        self.assertIsNone(
+            imported.default_blueprint.zones.get(name=zone["name"]).parent_id
+        )
+
+    def test_generated_canvas_rejects_cyclic_zone_parents(self):
+        document = self._without_canvas()
+        first, second = document["blueprints"][0]["zones"][:2]
+        first["parent"] = second["bom-ref"]
+        second["parent"] = first["bom-ref"]
+        client = APIClient()
+        client.force_authenticate(user=self.user)
+        upload = SimpleUploadedFile("cycle.json", json.dumps(document).encode())
+        models = (ThreatModel, Blueprint, Zone, OrgsystemComponent, DFD)
+        before = [model.objects.count() for model in models]
+
+        response = client.post("/api/threat-models/import/cyclonedx/", {"file": upload})
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.json()["detail"],
+            "Cannot lay out zones with a parent cycle or missing parent.",
+        )
+        self.assertEqual([model.objects.count() for model in models], before)
+
+    def test_import_without_visualization_generates_a_canvas_that_round_trips(self):
+        document = self._without_canvas()
         assert_valid_tmbom(document, context="no visualization")
         imported = self.import_copy(document)
         dfd = DFD.objects.get(blueprint=imported.default_blueprint, is_primary=True)
