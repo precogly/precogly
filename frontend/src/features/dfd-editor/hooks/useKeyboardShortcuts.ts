@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import type { DiagramNode, DiagramEdge } from '../types'
+import { removeNodes } from '../lib/remove-nodes'
 
 interface UseKeyboardShortcutsOptions {
   onSave?: () => void
@@ -73,29 +74,7 @@ export function useKeyboardShortcuts({
 
     const selectedNodeIds = new Set(selectedNodes.map((n) => n.id))
 
-    // For boundary nodes, convert children to root nodes
-    const boundaryIds = selectedNodes
-      .filter((n) => n.type === 'trustZone' || n.type === 'systemScope')
-      .map((n) => n.id)
-
-    const updatedNodes = nodes
-      .filter((n) => !selectedNodeIds.has(n.id))
-      .map((n) => {
-        if (n.parentId && boundaryIds.includes(n.parentId)) {
-          const parent = nodes.find((p) => p.id === n.parentId)
-          if (parent) {
-            return {
-              ...n,
-              parentId: undefined,
-              position: {
-                x: n.position.x + parent.position.x,
-                y: n.position.y + parent.position.y,
-              },
-            }
-          }
-        }
-        return n
-      })
+    const updatedNodes = removeNodes(nodes, selectedNodeIds)
 
     const selectedEdgeIds = new Set(selectedEdges.map((e) => e.id))
     const updatedEdges = edges.filter(

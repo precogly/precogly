@@ -26,6 +26,7 @@ import { useKeyboardShortcuts } from '@/features/dfd-editor/hooks/useKeyboardSho
 import { useConnectionMode } from '@/features/dfd-editor/hooks/useConnectionMode'
 import { useBoundaryMode } from '@/features/dfd-editor/hooks/useBoundaryMode'
 import { exportDiagramImage, captureDiagramImage, type ExportImageOptions } from '@/features/dfd-editor/lib/export-diagram-image'
+import { removeNodes } from '@/features/dfd-editor/lib/remove-nodes'
 import type {
   DiagramNode,
   DiagramEdge,
@@ -364,28 +365,7 @@ function GuestDFDEditorContent() {
     // The deletion rule (H9): a threat that loses its last target goes with it.
     guestEditor?.removeDiagramElements(deletedTargetIds)
 
-    const boundaryIds = selectedNodes
-      .filter((node) => node.type === 'trustZone' || node.type === 'systemScope')
-      .map((node) => node.id)
-
-    const updatedNodes = currentNodes
-      .filter((node) => !selectedNodeIds.has(node.id))
-      .map((node) => {
-        if (node.parentId && boundaryIds.includes(node.parentId)) {
-          const parent = currentNodes.find((candidate) => candidate.id === node.parentId)
-          if (parent) {
-            return {
-              ...node,
-              parentId: undefined,
-              position: {
-                x: node.position.x + parent.position.x,
-                y: node.position.y + parent.position.y,
-              },
-            }
-          }
-        }
-        return node
-      })
+    const updatedNodes = removeNodes(currentNodes, selectedNodeIds)
 
     const updatedEdges = currentEdges.filter(
       (edge) =>

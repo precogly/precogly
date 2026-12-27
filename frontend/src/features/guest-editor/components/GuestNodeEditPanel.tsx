@@ -18,6 +18,7 @@ import {
 import { SuggestionCombobox } from '@/features/dfd-editor/components/suggestion-combobox'
 import { COMPONENT_KINDS, ZONE_TYPES, type ComponentKind, type ZoneType } from '@/types/domain'
 import { getComponentKind, getZoneType } from '@/features/dfd-editor/lib/canvas-defaults'
+import { removeNodes } from '@/features/dfd-editor/lib/remove-nodes'
 import { NEW_ZONE_TRUST_LEVEL, getTrustLevel, zoneTypeHasTrustLevel } from '@/features/dfd-editor/lib/zone-trust-level'
 import type {
   DiagramNode,
@@ -82,7 +83,6 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
   }
 
   const handleDelete = () => {
-    const nodes = getNodes() as DiagramNode[]
     const edges = getEdges()
 
     // Threats and countermeasures live outside React Flow's node state. The
@@ -95,29 +95,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         .map((edge) => edge.id),
     ])
 
-    // For container nodes (boundaries or process containers), convert children to root nodes
-    const hasChildren = nodes.some((n) => n.parentId === node.id)
-    if (node.type === 'trustZone' || node.type === 'systemScope' || hasChildren) {
-      const boundaryPos = node.position
-      const updatedNodes = nodes
-        .filter((n) => n.id !== node.id)
-        .map((n) => {
-          if (n.parentId === node.id) {
-            return {
-              ...n,
-              parentId: undefined,
-              position: {
-                x: n.position.x + boundaryPos.x,
-                y: n.position.y + boundaryPos.y,
-              },
-            }
-          }
-          return n
-        })
-      setNodes(updatedNodes)
-    } else {
-      setNodes((nodes) => nodes.filter((n) => n.id !== node.id))
-    }
+    setNodes(removeNodes(getNodes() as DiagramNode[], new Set([node.id])))
 
     // Remove connected edges
     setEdges((currentEdges) =>
