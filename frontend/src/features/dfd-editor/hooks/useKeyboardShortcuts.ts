@@ -1,5 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { useReactFlow } from '@xyflow/react'
+import { withoutSavedIds } from '../lib/saved-ids'
 import type { DiagramNode, DiagramEdge } from '../types'
 
 interface UseKeyboardShortcutsOptions {
@@ -147,6 +148,7 @@ export function useKeyboardShortcuts({
     const newNodes: DiagramNode[] = clipboard.nodes.map((node) => ({
       ...node,
       id: idMap.get(node.id)!,
+      data: withoutSavedIds(node.data),
       position: {
         x: node.position.x + offset,
         y: node.position.y + offset,
@@ -163,6 +165,7 @@ export function useKeyboardShortcuts({
       id: `edge-${timestamp}-${Math.random().toString(36).slice(2, 7)}`,
       source: idMap.get(edge.source) || edge.source,
       target: idMap.get(edge.target) || edge.target,
+      data: edge.data && withoutSavedIds(edge.data),
       selected: false,
     }))
 
