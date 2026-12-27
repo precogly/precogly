@@ -8,6 +8,10 @@ clears nothing (M5, N1). Fields with no control are not on the canvas.
 Mirrors the guest editor's ``deserializeFromStructure``. Fixes #288.
 """
 
+from collections import deque
+
+from rest_framework.exceptions import ValidationError
+
 from apps.systems.crossing import CANVAS_SESSION_KEYS
 
 NODE_WIDTH = 180
@@ -140,9 +144,26 @@ def build_canvas(blueprint) -> dict:
     boundaries = list(blueprint.boundaries.order_by("id"))
 
     zone_node_id = {zone.id: f"z-{zone.id}" for zone in zones}
+    # React Flow resolves parent-relative positions in node order. Walk from
+    # the roots, keeping the original id order among siblings.
+    children: dict[int | None, list] = {}
+    for zone in zones:
+        children.setdefault(zone.parent_id, []).append(zone)
+    top_level = children.get(None, [])
+    pending = deque(top_level)
+    ordered_zones = []
+    while pending:
+        zone = pending.popleft()
+        ordered_zones.append(zone)
+        pending.extend(children.get(zone.id, []))
+    if len(ordered_zones) != len(zones):
+        raise ValidationError(
+            {"detail": "Cannot lay out zones with a parent cycle or missing parent."}
+        )
+
     nodes: list[dict] = []
     zone_nodes: dict[int, dict] = {}
-    for zone in zones:
+    for zone in ordered_zones:
         data = {
             "label": zone.name,
             "trust_zone_id": zone.id,
@@ -170,18 +191,11 @@ def build_canvas(blueprint) -> dict:
         nodes.append(node)
 
     # Size each zone from the bottom of the tree up: children first.
-    def depth(zone):
-        level, current = 0, zone
-        while current.parent_id:
-            level += 1
-            current = next(z for z in zones if z.id == current.parent_id)
-        return level
-
     sizes: dict[int, tuple[int, int]] = {}
-    for zone in sorted(zones, key=depth, reverse=True):
+    for zone in reversed(ordered_zones):
         inner = by_zone.get(zone.id, [])
         width, height = _place(inner, PADDING, PADDING)
-        child_zones = [z for z in zones if z.parent_id == zone.id]
+        child_zones = children.get(zone.id, [])
         cursor_y = PADDING + height + (GAP if inner else 0)
         for child in child_zones:
             child_width, child_height = sizes[child.id]
@@ -221,7 +235,6 @@ def build_canvas(blueprint) -> dict:
 
     cursor_x = 0
     tallest = 0
-    top_level = [zone for zone in zones if not zone.parent_id]
     for zone in _order_by_connections(top_level, weight):
         zone_nodes[zone.id]["position"] = {"x": cursor_x, "y": 0}
         width, height = sizes[zone.id]
