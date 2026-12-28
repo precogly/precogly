@@ -47,7 +47,7 @@ export function useKeyboardShortcuts({
   enabled = true,
   canvasVisible = true,
 }: UseKeyboardShortcutsOptions = {}) {
-  const { getNodes, getEdges, setNodes, setEdges } = useReactFlow()
+  const { getNodes, getEdges, setNodes, setEdges, fitView } = useReactFlow()
 
   const isEditingTarget = useCallback((target: EventTarget | null) => {
     const element = target as HTMLElement | null
@@ -302,7 +302,7 @@ export function useKeyboardShortcuts({
       // Zoom to fit: Cmd/Ctrl + 0
       if (isMod && key === '0') {
         event.preventDefault()
-        // React Flow's fitView is handled by the component itself
+        void fitView()
         return
       }
     }
@@ -351,6 +351,7 @@ export function useKeyboardShortcuts({
     handleDuplicate,
     getNodes,
     getEdges,
+    fitView,
   ])
 
   return {
