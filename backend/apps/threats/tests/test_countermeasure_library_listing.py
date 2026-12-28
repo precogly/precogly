@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.organizations.models import Organization, OrganizationMember
-from apps.threats.models import CountermeasureLibrary
+from apps.threats.models import CountermeasureLibrary, ThreatLibrary
 
 User = get_user_model()
 
@@ -61,3 +61,25 @@ class CountermeasureLibraryListTests(TestCase):
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]["name"], "Encrypt Data at Rest")
         self.assertIn("description", response.data[0])
+
+    def test_filter_by_applicable_threats(self):
+        """Filtering by applicable_threats returns only mapped countermeasures."""
+        threat_a = ThreatLibrary.objects.create(name="SQL Injection")
+        threat_b = ThreatLibrary.objects.create(name="Cross-Site Scripting")
+        cm_a = CountermeasureLibrary.objects.create(
+            name="Parameterized Queries",
+            control_functions=["preventive"],
+        )
+        cm_a.applicable_threats.add(threat_a)
+        cm_b = CountermeasureLibrary.objects.create(
+            name="Output Encoding",
+            control_functions=["preventive"],
+        )
+        cm_b.applicable_threats.add(threat_b)
+
+        response = self.client.get(
+            f"/api/countermeasure-library/?applicable_threats={threat_a.id}"
+        )
+        self.assertEqual(response.status_code, 200)
+        names = [item["name"] for item in response.data]
+        self.assertEqual(names, ["Parameterized Queries"])

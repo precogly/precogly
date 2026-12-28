@@ -803,6 +803,7 @@ class InstanceThreatSerializer(serializers.ModelSerializer):
         sources = validated_data.pop("threat_source_ids", None)
         abuse_cases = validated_data.pop("abuse_case_ids", None)
         validated_data.pop("threat_model", None)
+        previous_triage_status = instance.triage_status
         instance = super().update(instance, validated_data)
         if objectives is not None:
             set_threat_business_objectives(instance, objectives)
@@ -813,6 +814,7 @@ class InstanceThreatSerializer(serializers.ModelSerializer):
             from apps.threat_models.use_cases import set_threat_abuse_cases
 
             set_threat_abuse_cases(instance, abuse_cases)
+        should_recalculate_risks = instance.triage_status != previous_triage_status
         if rating_inputs:
             apply_rating(
                 instance,
@@ -821,6 +823,8 @@ class InstanceThreatSerializer(serializers.ModelSerializer):
                     instance.threat_model, rating_inputs, for_threat=True
                 ),
             )
+            should_recalculate_risks = True
+        if should_recalculate_risks:
             recalculate_risks_for_threat(instance)
         if targets is not None or whole_system is not None:
             if whole_system is None:
