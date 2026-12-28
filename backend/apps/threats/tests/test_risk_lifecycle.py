@@ -199,3 +199,45 @@ class RiskLifecycleApiTests(LifecycleFixture):
             HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(other_user).access_token}"
         )
         self.assertEqual(outsider.get(base).status_code, 404)
+
+    def test_triage_status_change_recalculates_risk_residual(self):
+        """Changing triage_status recalculates linked risk residual ratings."""
+        client = self.api_client()
+        threat = create_instance_threat(
+            self.threat_model, targets=[self.api], threat_name="SSRF", level="high"
+        )
+        control = create_instance_countermeasure(
+            self.threat_model, countermeasure_name="Egress Filter", status="verified"
+        )
+        link_countermeasure(control, threat)
+        risk = create_risk(
+            self.threat_model,
+            name="Reducible Triage Risk",
+            rating_inputs={
+                "likelihood": "likely",
+                "impact": "major",
+            },
+            threat_ids=[threat.id],
+        )
+        reduced_score = risk.residual.score
+        self.assertLess(reduced_score, risk.inherent.score)
+
+        # Moving triage_status out of ACTIVE_TRIAGE_STATUSES excludes the control
+        deactivate = client.patch(
+            f"/api/threats/{threat.id}/",
+            {"triage_status": "accept"},
+            format="json",
+        )
+        self.assertEqual(deactivate.status_code, 200, deactivate.content)
+        risk.refresh_from_db()
+        self.assertEqual(risk.residual.score, risk.inherent.score)
+
+        # Moving triage_status back into ACTIVE_TRIAGE_STATUSES restores reduction
+        reactivate = client.patch(
+            f"/api/threats/{threat.id}/",
+            {"triage_status": "open"},
+            format="json",
+        )
+        self.assertEqual(reactivate.status_code, 200, reactivate.content)
+        risk.refresh_from_db()
+        self.assertEqual(risk.residual.score, reduced_score)

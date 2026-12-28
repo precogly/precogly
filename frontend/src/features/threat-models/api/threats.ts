@@ -369,6 +369,7 @@ function invalidateThreatReaders(queryClient: ReturnType<typeof useQueryClient>)
   queryClient.invalidateQueries({ queryKey: threatKeys.all })
   queryClient.invalidateQueries({ queryKey: analysisKeys.all })
   queryClient.invalidateQueries({ queryKey: ['threat-models'] })
+  queryClient.invalidateQueries({ queryKey: riskKeys.all })
   // Abuse cases list their threats; a use case's diagram threats exclude the
   // ones its abuse cases reach.
   queryClient.invalidateQueries({ queryKey: ['threat-model-abuse-cases'] })
