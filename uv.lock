@@ -674,6 +674,19 @@ wheels = [
 ]
 
 [[package]]
+name = "django-axes"
+version = "9.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "asgiref" },
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/22/5d/dd6018a76816cba7dfe595aaaf320e46d2444762e1789b46307843131aea/django_axes-9.1.1.tar.gz", hash = "sha256:84085f5eec31e5950ccf936e2544bfeada1b1830f991b0cfc9d98bdfaffdd835", size = 268442, upload-time = "2026-12-20T16:30:00.857Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/11/e5/58d03eb1353ba6a71628e88ae9ae8b098e86daa32c98b7eb60eff0479da3/django_axes-9.1.1-py3-none-any.whl", hash = "sha256:bda42845fddfa55aa58f0b5bba0b9d3aecb229e17fc4bd45e6b8ff5030f2043a", size = 80127, upload-time = "2026-12-20T16:29:59.652Z" },
+]
+
+[[package]]
 name = "django-celery-beat"
 version = "2.9.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1703,6 +1716,7 @@ dependencies = [
     { name = "dj-rest-auth" },
     { name = "django" },
     { name = "django-allauth" },
+    { name = "django-axes" },
     { name = "django-cors-headers" },
     { name = "django-environ" },
     { name = "django-filter" },
@@ -1748,6 +1762,7 @@ requires-dist = [
     { name = "dj-rest-auth", specifier = ">=7.0,<8.0" },
     { name = "django", specifier = ">=5.2.20,<5.3" },
     { name = "django-allauth", specifier = ">=65.0,<66.0" },
+    { name = "django-axes", specifier = ">=9.1,<10.0" },
     { name = "django-cors-headers", specifier = ">=4.4,<5.0" },
     { name = "django-environ", specifier = ">=0.11,<1.0" },
     { name = "django-filter", specifier = ">=24.0,<25.0" },

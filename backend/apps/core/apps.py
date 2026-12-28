@@ -7,5 +7,5 @@ class CoreConfig(AppConfig):
     verbose_name = "Core"
 
     def ready(self):
-        # Importing registers the checks; nothing else uses the module.
-        from apps.core import checks  # noqa: F401
+        # Importing registers the checks and the lockout signal receiver.
+        from apps.core import checks, lockout  # noqa: F401

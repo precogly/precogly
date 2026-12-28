@@ -1,6 +1,8 @@
 from urllib.parse import urlencode, urlsplit
 
+from axes.handlers.proxy import AxesProxyHandler
 from django.conf import settings
+from django.contrib.auth import authenticate
 from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponseRedirect
@@ -26,6 +28,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.lockout import account_key
 from apps.oauth.permissions import SignedInInBrowser
 from apps.oauth.serializers import (
     AuthorizationRequestSerializer,
@@ -175,11 +178,9 @@ class DecisionView(AuthorizationRequestMixin, APIView):
         valid    deny      ignored   200, access_denied
         valid    allow     correct   200, code
         valid    allow     wrong     400
+        valid    allow     locked    429
 
-    TODO(AlvinKuruvilla): wrong passwords are not limited here. One limit per user,
-        shared with the JWT login (`/api/auth/login/`, which has none either), is the
-        split-out password rate-limiting PR. The design is in SESSION.md, "Per-user
-        password rate limit".
+    Wrong passwords count towards the same lock as login (apps/core/lockout.py).
     """
 
     permission_classes = [IsAuthenticated, SignedInInBrowser]
@@ -198,10 +199,18 @@ class DecisionView(AuthorizationRequestMixin, APIView):
         except OAuthToolkitError:
             raise NotFound from None
 
-        if allow and not request.user.check_password(
-            decision.validated_data["password"]
-        ):
-            raise ValidationError({"password": "That password is incorrect."})
+        if allow:
+            # Not `check_password`: django-axes only counts what goes through
+            # `authenticate`, which raises a 429 once the account is locked.
+            user = authenticate(
+                request,
+                username=request.user.get_username(),
+                password=decision.validated_data["password"],
+            )
+            if user != request.user:
+                raise ValidationError({"password": "That password is incorrect."})
+            # A login clears the count by itself; this is not a login.
+            AxesProxyHandler.reset_attempts(username=account_key(user))
 
         # The user approved this client, so revoke its earlier tokens and grants:
         # the code issued below becomes its only access. Must stay above

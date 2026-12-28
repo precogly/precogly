@@ -191,6 +191,47 @@ class TestDecidingAnAuthorizationRequest(TestCase):
         assert self.decide(allow=True).status_code == 400
         assert not Grant.objects.exists()
 
+    def login(self, password):
+        return self.client.post(
+            "/api/auth/login/",
+            {"email": self.user.email, "password": password},
+            content_type="application/json",
+        )
+
+    def test_wrong_passwords_share_one_lock_with_login(self):
+        for _ in range(5):
+            assert self.login("wrong").status_code == 400
+        for _ in range(4):
+            assert self.decide(allow=True, password="wrong").status_code == 400
+
+        assert self.decide(allow=True, password="wrong").status_code == 429
+        response = self.decide(allow=True, password=PASSWORD)
+        assert response.status_code == 429
+        assert int(response["Retry-After"]) > 0
+        assert self.login(PASSWORD).status_code == 429
+        assert not Grant.objects.exists()
+        # Denying needs no password, so it still works.
+        assert self.decide(allow=False).status_code == 200
+
+    def test_allowing_clears_the_count(self):
+        for _ in range(9):
+            self.decide(allow=True, password="wrong")
+        assert self.decide(allow=True, password=PASSWORD).status_code == 200
+
+        assert self.decide(allow=True, password="wrong").status_code == 400
+
+    def test_another_accounts_password_is_refused(self):
+        # The allauth backend also reads a username as an email, so a username that is
+        # someone else's email can sign in as them.
+        self.user.username = "other@test.org"
+        self.user.save()
+        User.objects.create_user(
+            username="other", email="other@test.org", password="otherpass123"
+        )
+
+        assert self.decide(allow=True, password="otherpass123").status_code == 400
+        assert not Grant.objects.exists()
+
     def test_a_wrong_password_is_refused_and_the_request_can_be_retried(self):
         assert self.decide(allow=True, password="wrong").status_code == 400
         assert not Grant.objects.exists()

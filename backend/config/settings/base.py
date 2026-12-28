@@ -56,6 +56,7 @@ THIRD_PARTY_APPS = [
     "dj_rest_auth",
     "dj_rest_auth.registration",
     "oauth2_provider",
+    "axes",
 ]
 
 LOCAL_APPS = [
@@ -83,6 +84,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "allauth.account.middleware.AccountMiddleware",
+    # Last, as django-axes asks. Answers a locked Django admin login.
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -281,11 +284,25 @@ ACCOUNT_EMAIL_VERIFICATION = "optional"
 
 # Authentication backends
 AUTHENTICATION_BACKENDS = [
+    # First, so a locked account is refused before its password is checked.
+    "axes.backends.AxesStandaloneBackend",
     # Needed to login by username in Django admin
     "django.contrib.auth.backends.ModelBackend",
     # allauth specific authentication methods, such as login by email
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
+
+# Password lockout (django-axes)
+AXES_LOCKOUT_PARAMETERS = ["username"]  # count per account, not per IP address
+AXES_FAILURE_LIMIT = 10
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+AXES_RESET_ON_SUCCESS = True
+# True would let one guess every 15 minutes keep an account locked forever.
+AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
+# The access log keeps a row per successful login and never deletes it.
+AXES_DISABLE_ACCESS_LOG = True
+AXES_ENABLE_RETRY_AFTER_HEADER = True
+AXES_USERNAME_CALLABLE = "apps.core.lockout.credentials_key"
 
 
 # django-oauth-toolkit's default, declared here because Django's migration autodetector
