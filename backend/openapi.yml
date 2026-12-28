@@ -4604,11 +4604,9 @@ paths:
             valid    deny      ignored   200, access_denied
             valid    allow     correct   200, code
             valid    allow     wrong     400
+            valid    allow     locked    429
 
-        TODO(AlvinKuruvilla): wrong passwords are not limited here. One limit per user,
-            shared with the JWT login (`/api/auth/login/`, which has none either), is the
-            split-out password rate-limiting PR. The design is in SESSION.md, "Per-user
-            password rate limit".
+        Wrong passwords count towards the same lock as login (apps/core/lockout.py).
       tags:
       - oauth
       requestBody:

@@ -40,6 +40,7 @@ dependencies = [
     # Symmetric encryption for per-tenant AI provider API keys at rest (Fernet)
     "cryptography>=50.0,<51.0",
     "jsonschema>=4.25,<5.0",
+    "django-axes>=9.1,<10.0",
 ]
 
 # requirements/development.txt and requirements/production.txt, which layered on
