@@ -390,6 +390,7 @@ class InstanceThreatViewSet(WritableParentsMixin, viewsets.ModelViewSet):
             note_user_edit(threat)
             note_user_edit(existing_cm)
             recalculate_threat_status(threat)
+            recalculate_risks_for_threat(threat)
             return Response(
                 {
                     "countermeasure": InstanceCountermeasureSerializer(
@@ -426,6 +427,7 @@ class InstanceThreatViewSet(WritableParentsMixin, viewsets.ModelViewSet):
         link_countermeasure(instance_cm, threat)
         note_user_edit(threat)
         recalculate_threat_status(threat)
+        recalculate_risks_for_threat(threat)
 
         return Response(
             {
@@ -726,6 +728,7 @@ class InstanceCountermeasureViewSet(WritableParentsMixin, viewsets.ModelViewSet)
         note_user_edit(countermeasure)
         note_user_edit(threat)
         recalculate_threat_status(threat)
+        recalculate_risks_for_threat(threat)
         return Response(
             {"status": "linked", "link_id": link.id}, status=status.HTTP_201_CREATED
         )

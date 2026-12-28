@@ -199,3 +199,85 @@ class RiskLifecycleApiTests(LifecycleFixture):
             HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(other_user).access_token}"
         )
         self.assertEqual(outsider.get(base).status_code, 404)
+
+    def test_apply_and_link_countermeasure_recalculate_risk_residual(self):
+        """Applying or linking a control recalculates linked risk residual ratings."""
+        from apps.threats.models import CountermeasureLibrary
+
+        client = self.api_client()
+        risk = create_risk(
+            self.threat_model,
+            name="Reducible Apply Risk",
+            rating_inputs={
+                "likelihood": "likely",
+                "impact": "major",
+            },
+            threat_ids=[self.threat.id],
+        )
+        self.assertEqual(risk.residual.score, risk.inherent.score)
+
+        # 1. apply_countermeasure with countermeasure_library_id
+        library_cm = CountermeasureLibrary.objects.create(
+            name="WAF Library",
+            default_status="verified",
+        )
+        apply_resp = client.post(
+            f"/api/threats/{self.threat.id}/apply_countermeasure/",
+            {"countermeasure_library_id": library_cm.id},
+            format="json",
+        )
+        self.assertEqual(apply_resp.status_code, 201, apply_resp.content)
+        risk.refresh_from_db()
+        self.assertLess(risk.residual.score, risk.inherent.score)
+
+        # 2. apply_countermeasure with existing_countermeasure_id on a fresh risk
+        threat_2 = create_instance_threat(
+            self.threat_model, targets=[self.api], threat_name="XSS", level="high"
+        )
+        risk_2 = create_risk(
+            self.threat_model,
+            name="Reducible Existing Risk",
+            rating_inputs={
+                "likelihood": "likely",
+                "impact": "major",
+            },
+            threat_ids=[threat_2.id],
+        )
+        existing_cm = create_instance_countermeasure(
+            self.threat_model, countermeasure_name="CSP", status="verified"
+        )
+        apply_existing_resp = client.post(
+            f"/api/threats/{threat_2.id}/apply_countermeasure/",
+            {"existing_countermeasure_id": existing_cm.id},
+            format="json",
+        )
+        self.assertEqual(
+            apply_existing_resp.status_code, 201, apply_existing_resp.content
+        )
+        risk_2.refresh_from_db()
+        self.assertLess(risk_2.residual.score, risk_2.inherent.score)
+
+        # 3. countermeasure link endpoint on a fresh risk
+        threat_3 = create_instance_threat(
+            self.threat_model, targets=[self.api], threat_name="CSRF", level="high"
+        )
+        risk_3 = create_risk(
+            self.threat_model,
+            name="Reducible Link Risk",
+            rating_inputs={
+                "likelihood": "likely",
+                "impact": "major",
+            },
+            threat_ids=[threat_3.id],
+        )
+        control_3 = create_instance_countermeasure(
+            self.threat_model, countermeasure_name="CSRF Token", status="verified"
+        )
+        link_resp = client.post(
+            f"/api/countermeasures/{control_3.id}/link/",
+            {"threat_id": threat_3.id},
+            format="json",
+        )
+        self.assertEqual(link_resp.status_code, 201, link_resp.content)
+        risk_3.refresh_from_db()
+        self.assertLess(risk_3.residual.score, risk_3.inherent.score)
