@@ -136,6 +136,52 @@ class DispatchTests(TestCase):
             "No ThreatModel matches the given query."
         )
 
+    def _token_for(self, user) -> AccessToken:
+        return AccessToken(
+            token="t",
+            client_id="c",
+            scopes=["read"],
+            subject=str(user.pk),
+        )
+
+    def test_list_with_own_organization_id_sees_only_own_org_models(self):
+        # Scenario B: organization_id = the caller's own org — same as no filter.
+        access_token = self._token_for(self.kestrel_user)
+        kestrel_id = self.kestrel_user.organization_memberships.get().organization_id
+        body = async_to_sync(mcp.request)(
+            access_token,
+            "GET",
+            "/api/threat-models/",
+            params={"organization": kestrel_id},
+        )
+        names = [row["name"] for row in body["results"]]
+        assert names == ["Ingest pipeline"]
+
+    def test_list_with_foreign_organization_id_sees_nothing(self):
+        # Scenario C: organization_id = a foreign org the caller is not in — empty.
+        access_token = self._token_for(self.kestrel_user)
+        contoso = Organization.objects.get(name="Contoso")
+        body = async_to_sync(mcp.request)(
+            access_token,
+            "GET",
+            "/api/threat-models/",
+            params={"organization": contoso.pk},
+        )
+        assert body["count"] == 0
+        assert body["results"] == []
+
+    def test_list_with_unknown_organization_id_is_rejected(self):
+        # Scenario D: organization_id = an id that matches no org — 400, not data.
+        access_token = self._token_for(self.kestrel_user)
+
+        with pytest.raises(APIError, match="400"):
+            async_to_sync(mcp.request)(
+                access_token,
+                "GET",
+                "/api/threat-models/",
+                params={"organization": 999999},
+            )
+
     def test_request_raises_on_a_redirect_with_where_it_points(self):
         # Without the trailing slash, Django answers 301 before the view runs, so
         # `request` used to return None as though the PATCH had saved.
