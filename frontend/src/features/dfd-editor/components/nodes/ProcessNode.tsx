@@ -8,15 +8,20 @@ import { DATA_SENSITIVITY_CONFIG } from '../../types'
 import { useTechnologyInfo } from '../../api/component-library'
 import { SvgIcon } from '../SvgIcon'
 import { useDFDNotation } from '../../context/DFDNotationContext'
+import { useMeasuredHandleBounds } from '../../hooks/useMeasuredHandleBounds'
 
 type ProcessNodeType = Node<ProcessNodeData, 'process'>
 
-const HANDLE_CLASS = '!bg-blue-500 !w-2 !h-2 !min-w-0 !min-h-0'
+const HANDLE_CLASS = 'z-10 !bg-blue-500 !w-2 !h-2 !min-w-0 !min-h-0'
 
 /** Shared handles for both leaf and container modes.
  *  Process nodes keep 8 named handles in both modes
  *  (unlike trust zones which have 4) because they still
- *  participate in data flows. */
+ *  participate in data flows.
+ *
+ *  Rendered inside the visible frame, not beside it: a wrapped label makes the
+ *  frame taller than the node box, and the bullets have to stay on the border
+ *  they belong to (#298). The ids are unchanged, so saved edges still resolve. */
 function ProcessHandles() {
   return (
     <>
@@ -41,6 +46,7 @@ export const ProcessNode = memo(function ProcessNode({
   data,
   selected,
 }: NodeProps<ProcessNodeType>) {
+  const visibleFrame = useMeasuredHandleBounds(id)
   const isNewlyInserted = data.isNewlyInserted
   const technologySlug = data.technology || (data as Record<string, unknown>).componentRef as string | undefined
   const { displayName: technologyDisplayName, iconSvg: technologyIcon } = useTechnologyInfo(technologySlug)
@@ -92,10 +98,11 @@ export const ProcessNode = memo(function ProcessNode({
         lineStyle={{ borderColor: '#3b82f6' }}
         handleStyle={{ backgroundColor: '#3b82f6', borderColor: '#3b82f6' }}
       />
-      <ProcessHandles />
       <div
+        ref={visibleFrame}
+        data-node-frame="process"
         className={cn(
-          'w-full transition-all',
+          'relative w-full transition-all',
           isContainer ? 'h-full' : 'min-h-full',
           isContainer
             ? cn(
@@ -123,6 +130,7 @@ export const ProcessNode = memo(function ProcessNode({
           isNewlyInserted && 'ring-2 ring-green-400 ring-offset-2'
         )}
       >
+        <ProcessHandles />
         {isContainer ? (
           <>
             {/* Label badge at top-left */}
