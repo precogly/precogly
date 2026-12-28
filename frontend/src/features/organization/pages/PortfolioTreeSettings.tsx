@@ -13,6 +13,7 @@ import { PortfolioItemFormDialog } from '@/features/organization/components/Port
 import { TreePageHeader } from '@/features/organization/components/TreePageHeader'
 import { TreeTable } from '@/features/organization/components/TreeTable'
 import { useItemFrameworks, useItemPacks } from '@/features/libraries/api/item-packs'
+import type { PackType } from '@/features/libraries/types/packs'
 import {
   useDeletePortfolioItem,
   useItemDeletePreview,
@@ -57,6 +58,9 @@ export function PortfolioTreeSettings() {
     deleteItem.reset()
   }
 
+  const packsOfType = (packType: PackType) =>
+    (itemPacks.data ?? []).filter((row) => row.packType === packType)
+
   return (
     <div className="space-y-4">
       <TreePageHeader
@@ -78,12 +82,16 @@ export function PortfolioTreeSettings() {
           },
           { header: 'Owning OU', cell: (item) => item.owningOrgUnitName },
           {
-            header: 'Library packs',
-            cell: (item) => <ItemPacksCell item={item} rows={itemPacks.data ?? []} />,
+            header: 'Components',
+            cell: (item) => <ItemPacksCell item={item} rows={packsOfType('components')} />,
           },
           {
-            header: 'Frameworks',
+            header: 'Requirements',
             cell: (item) => <ItemPacksCell item={item} rows={itemFrameworks.data ?? []} />,
+          },
+          {
+            header: 'Taxonomies',
+            cell: (item) => <ItemPacksCell item={item} rows={packsOfType('taxonomy')} />,
           },
           {
             header: 'Criticality',

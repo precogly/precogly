@@ -52,6 +52,8 @@ export interface PortfolioItem {
   myLevels: LevelsByArea
   /** The most the person may give on this item. Null: they can't share it. */
   mayShare: AccessLevels | null
+  /** Whether the person chooses its packs, requirement sets and taxonomies. */
+  maySetPacks: boolean
   threatModelCount: number
   createdAt: string
   updatedAt: string

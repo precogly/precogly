@@ -105,9 +105,12 @@ def access_of(user) -> dict:
                 },
             }
         )
+    manager = Manager(user)
     return {
-        "is_admin": is_admin(user),
-        "manages_people": Manager(user).manages_people,
+        "is_admin": manager.is_admin,
+        "manages_people": manager.manages_people,
+        # Admins and OU admins alike: a pack does nothing until it is set on an item.
+        "can_import_packs": manager.manages_people,
         "reachable_item_count": len(levels),
         "highest_levels": {
             area.value: AccessLevel(

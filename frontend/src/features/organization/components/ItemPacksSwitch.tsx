@@ -19,7 +19,7 @@ import { FormError } from './FormError'
 
 interface Side {
   packId: number
-  /** Set to compare one framework's requirements instead of the pack's entries. */
+  /** Set to compare one requirement set instead of the pack's entries. */
   frameworkName?: string
 }
 

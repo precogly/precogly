@@ -84,6 +84,9 @@ export function RequirementTable({
                     })}{' '}
                     {requirement.name}
                   </Link>
+                  {!requirement.name && (
+                    <p className="line-clamp-2 text-muted-foreground">{requirement.description}</p>
+                  )}
                 </TableCell>
                 <TableCell className="whitespace-normal">
                   <SourceText requirement={requirement} item={item} />
@@ -136,7 +139,7 @@ function SourceText({ requirement, item }: { requirement: Requirement; item: Por
     (above) => above.id === (requirement.portfolioItem ?? requirement.frameworkFromItem?.id)
   )
   const source = {
-    framework: 'Framework',
+    framework: 'Requirement set',
     written: 'Written',
     threat: 'Threat',
     test: 'Test',

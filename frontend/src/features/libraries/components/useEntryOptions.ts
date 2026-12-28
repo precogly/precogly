@@ -5,6 +5,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { complianceKeys, useFrameworks } from '@/features/compliance/api/compliance'
+import { requirementText } from '@/features/compliance/lib/requirement-text'
 import type { FrameworkRequirement } from '@/features/compliance/types/compliance'
 import { api } from '@/lib/api'
 import {
@@ -80,7 +81,7 @@ export function useRequirementOptions(linked: number[]): EntryOption[] {
     )
     .map((requirement) => ({
       id: requirement.id,
-      label: `${requirement.sectionCode} ${requirement.name}`,
+      label: `${requirement.sectionCode} ${requirementText(requirement)}`,
       hint: requirement.frameworkName,
     }))
 }

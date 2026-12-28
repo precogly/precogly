@@ -7,7 +7,7 @@ import { makePack } from './pack-fixtures'
 
 function renderCard(
   pack: UnifiedPack,
-  { isAdmin = true, fullVersionPack = null }: { isAdmin?: boolean; fullVersionPack?: UnifiedPack | null } = {},
+  { canImport = true, fullVersionPack = null }: { canImport?: boolean; fullVersionPack?: UnifiedPack | null } = {},
 ): string {
   return renderToStaticMarkup(
     <CatalogPackCard
@@ -15,7 +15,7 @@ function renderCard(
       onImport={() => {}}
       onPreview={() => {}}
       isImporting={false}
-      isAdmin={isAdmin}
+      canImport={canImport}
       fullVersionPack={fullVersionPack}
       onShowFullVersion={() => {}}
     />,
@@ -33,7 +33,7 @@ describe('CatalogPackCard', () => {
 
   it('shows a Demo badge and a Bundled badge on a bundled demo pack', () => {
     const markup = renderCard(
-      makePack({ slug: 'demo-aws', relativePath: 'demo-threat-libraries/demo-aws', source: 'bundled', isDemo: true }),
+      makePack({ slug: 'demo-aws', relativePath: 'demo-component-libraries/demo-aws', source: 'bundled', isDemo: true }),
     )
     expect(markup).toContain('data-testid="demo-pack-badge"')
     expect(markup).toContain('Bundled')
@@ -54,7 +54,7 @@ describe('CatalogPackCard', () => {
     expect(markup).toContain('Bundled')
   })
 
-  it('marks a newer version, lists the imported ones and offers the import to Admins', () => {
+  it('marks a newer version, lists the imported ones and offers the import to those who may', () => {
     const newer = makePack({
       isImported: true,
       isNewer: true,
@@ -66,7 +66,7 @@ describe('CatalogPackCard', () => {
     expect(markup).toContain('Imported: 2026.02.01.1, 2026.01.01.1')
     expect(markup).toContain('Import 2026.03.01.1')
 
-    expect(renderCard(newer, { isAdmin: false })).not.toContain('import-button')
+    expect(renderCard(newer, { canImport: false })).not.toContain('import-button')
   })
 
   it('offers no import of a version that is already imported', () => {
@@ -81,7 +81,7 @@ describe('CatalogPackCard', () => {
     const demo = makePack({
       slug: 'demo-aws',
       source: 'bundled',
-      relativePath: 'demo-threat-libraries/demo-aws',
+      relativePath: 'demo-component-libraries/demo-aws',
       isDemo: true,
     })
     const full = makePack({ slug: 'aws', name: 'AWS' })

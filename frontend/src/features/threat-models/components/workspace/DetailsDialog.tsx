@@ -84,7 +84,7 @@ export function DetailsDialog({
                 : 'No library packs.'}
             </p>
             <p className="text-xs text-muted-foreground">
-              Admins set packs on the portfolio item, in Settings › Portfolio tree.
+              An Admin, or an admin of the OU that owns the item, sets them under Details on the item.
             </p>
           </Section>
           {threatModel.serialNumber && (

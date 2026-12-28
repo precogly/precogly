@@ -14,6 +14,7 @@ from apps.controls.models import STOPPED_STATUSES
 from apps.controls.services import links_no_longer_inherited
 from apps.controls.status import FAILING, NOT_CHECKED, VERIFIED, control_states
 from apps.controls.status import threat_statuses as statuses_of
+from apps.packs.models import LibraryPack
 from apps.packs.placement import packs_of_item
 from apps.threats.models import (
     ACTIVE_TRIAGE_STATUSES,
@@ -227,9 +228,13 @@ def _signal(entry_id, flagged, ok_label, singular, plural, rest) -> dict:
 
 
 def pack_cross_check(facts: ModelFacts) -> list[dict]:
-    """Compares the model with the packs its item uses. Empty without packs."""
+    """Compares the model with the component packs its item uses. Empty without."""
     threat_model = facts.threat_model
-    packs = packs_of_item(threat_model.portfolio_item_id)
+    packs = {
+        slug: pack
+        for slug, pack in packs_of_item(threat_model.portfolio_item_id).items()
+        if pack.pack_type == LibraryPack.PackType.COMPONENTS
+    }
     if not packs:
         return []
     # A drawn system or subsystem is a boundary, not a technology, so no pack

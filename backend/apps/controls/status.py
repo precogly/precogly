@@ -82,6 +82,20 @@ def applicable_requirement_ids(item_id) -> set[int]:
     }
 
 
+def applicable_requirement_keys(item_id) -> set[str]:
+    """``StandardRequirement.same_key`` of what applies to an item."""
+    return {
+        same_key
+        for (same_key,) in _rows(
+            "SELECT keys.same_key "
+            "FROM status_applicable_requirements(ARRAY[%s]::bigint[]) applies "
+            "JOIN status_requirement_key keys "
+            "  ON keys.requirement_id = applies.requirement_id",
+            [item_id],
+        )
+    }
+
+
 def same_requirement_ids(requirement_ids) -> dict[int, set[int]]:
     """Each requirement with its twins in other versions of its framework."""
     found: dict[int, set[int]] = {}

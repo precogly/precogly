@@ -16,6 +16,7 @@ export interface SatisfiedRequirement {
   code: string
   framework: string
   name: string
+  description: string
 }
 
 export interface MitigatedThreat {

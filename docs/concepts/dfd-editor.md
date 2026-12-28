@@ -20,7 +20,7 @@ The DFD editor is where you visually model your system: place components, draw f
 | **Boundary** | Create a boundary between two zones |
 | **Show flows** | Filter the canvas by flow type; see the physical view below |
 | **DFD3 / Yourdon** | Switch the notation used to render diagram nodes |
-| **Templates** | Insert pre-built diagrams or worksheets from library packs |
+| **Templates** | Insert pre-built diagrams from library packs |
 | **Generate** | Build a DFD from an architecture image with a configured AI provider |
 | **Analyze Threats** | Save and navigate to threat analysis |
 | **Export Image** | Download the current diagram as PNG or SVG |
@@ -90,7 +90,7 @@ Library threat suggestions for a flow depend on its type. A threat written for d
 
 ## Templates
 
-Click **Templates** to browse pre-built diagrams and worksheets from your library packs. Search by name, filter by category, and click to insert. Threats for library components are suggested in [threat analysis](threat-analysis.md). Worksheets (e.g., STRIDE per Interaction) insert annotation-only table grids for facilitating a threat modeling session.
+Click **Templates** to browse pre-built diagrams from the library packs set on the model's item or above. Search by name, filter by category, and click to insert. Threats for library components are suggested in [threat analysis](threat-analysis.md).
 
 ![Template browser](../assets/images/dfd-browse-templates.png)
 

@@ -6,12 +6,12 @@ A **requirement** says what a portfolio item must do. A **control** is how it is
 
 | Source | Example |
 | --- | --- |
-| **Framework** | OWASP ASVS V2.1, from a library pack |
+| **Requirement set** | OWASP ASVS V2.1, from a library pack |
 | **Threat** | Added because of a threat in a threat model |
 | **Test** | Found by an exploratory test in a plan |
 | **Written** | "Support staff see only the orders they work on" |
 
-A framework applies to an item when it is set on the item or above it. See [Library Packs](../concepts/library-packs.md#set-packs-and-frameworks-on-items). You can set only some of its requirements.
+A requirement set applies to an item when it is set on the item or above it. See [Library Packs](../concepts/library-packs.md#set-packs-and-requirement-sets-on-items). You can set only some of its requirements.
 
 Requirement numbers (`R1`, `R2`, ...) are unique across the organization. So are control numbers (`C1`, ...).
 
@@ -63,12 +63,12 @@ Someone else reviews it:
 
 You cannot review your own evidence unless the organization's second-approver setting allows it. Reviewed evidence is never deleted.
 
-## Mappings between frameworks
+## Mappings between requirement sets
 
-A pack can say that a requirement in one framework relates to one in another, for example IEC 81001 to FDA premarket. The YAML is in `joins/requirements-{framework}.yaml`. See [Library Packs](../concepts/library-packs.md#join-files).
+A pack can say that a requirement in one set relates to one in another, for example IEC 81001 to FDA premarket. The YAML is in `joins/requirements-{framework}.yaml`. See [Library Packs](../concepts/library-packs.md#join-files).
 
-Countermeasure mappings are in `joins/countermeasures-{framework}.yaml`. They say which framework requirements a library control satisfies.
+Countermeasure mappings are in `joins/countermeasures-{framework}.yaml`. They say which requirements of a set a library control satisfies. The set can come from another pack, named in `links_to`. Until that pack is imported, the links wait.
 
 ## Reports
 
-The [item report](report-generation.md#item-report) has a **Compliance** part: each framework's requirements with status, controls and opt-outs, the requirements you wrote, and the mappings between frameworks.
+The [item report](report-generation.md#item-report) has a **Compliance** part: each requirement set's requirements with status, controls and opt-outs, the requirements you wrote, and the mappings between sets.

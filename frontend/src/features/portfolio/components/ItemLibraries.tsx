@@ -1,12 +1,19 @@
+import { useState } from 'react'
+import { Pencil } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useItemFrameworks, useItemPacks } from '@/features/libraries/api/item-packs'
+import { ItemPacksDialog } from '@/features/organization/components/ItemPacksDialog'
+import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 
-/** The library packs and frameworks that apply to the item, read only. */
-export function ItemLibraries({ itemId }: { itemId: number }) {
-  const { data: packs = [] } = useItemPacks(itemId)
-  const { data: frameworks = [] } = useItemFrameworks(itemId)
+/** What applies to the item. An Admin or an admin of its OU can change it here. */
+export function ItemLibraries({ item }: { item: PortfolioItem }) {
+  const { data: packs = [] } = useItemPacks(item.id)
+  const { data: frameworks = [] } = useItemFrameworks(item.id)
+  const [isEditing, setIsEditing] = useState(false)
   const lists = [
-    { title: 'Library packs', rows: packs },
-    { title: 'Frameworks', rows: frameworks },
+    { title: 'Components', rows: packs.filter((row) => row.packType === 'components') },
+    { title: 'Requirements', rows: frameworks },
+    { title: 'Taxonomies', rows: packs.filter((row) => row.packType === 'taxonomy') },
   ]
 
   return (
@@ -21,7 +28,7 @@ export function ItemLibraries({ itemId }: { itemId: number }) {
               {rows.map((row) => (
                 <li key={row.id}>
                   {row.name} {row.version}
-                  {row.portfolioItem !== itemId && (
+                  {row.portfolioItem !== item.id && (
                     <span className="text-muted-foreground">
                       {' '}
                       · from {row.portfolioItemName}
@@ -33,6 +40,13 @@ export function ItemLibraries({ itemId }: { itemId: number }) {
           )}
         </div>
       ))}
+      {item.maySetPacks && (
+        <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+          <Pencil className="mr-2 h-4 w-4" />
+          Edit
+        </Button>
+      )}
+      {isEditing && <ItemPacksDialog item={item} onClose={() => setIsEditing(false)} />}
     </div>
   )
 }

@@ -7,6 +7,8 @@ import { api } from '@/lib/api'
 import type {
   LibraryPack,
   LibraryPackListItem,
+  PackLink,
+  PackToApply,
   RemovalCheck,
   ValidationResult,
   WaitingFramework,
@@ -30,7 +32,6 @@ export interface SourcePackInfo {
   version: string
   packType: string
   author: string
-  tags: string[]
   path: string
   relativePath: string
   /** This very version is imported. */
@@ -46,11 +47,14 @@ export interface SourcePackInfo {
   /** Entries across the pack's taxonomies, e.g. 116 for CWE. Optional: older servers omit it. */
   taxonomyEntryCount?: number
   frameworkCount?: number
-  /** Requirements across the pack's frameworks, e.g. 28 for CRA. */
+  /** Requirements across the pack's requirement sets, e.g. 28 for CRA. */
   requirementCount?: number
-  /** DFD templates and worksheets in the pack. */
+  /** Diagram templates in the pack. */
   templateCount?: number
-  dependsOn: Array<{ slug: string; name: string; isImported: boolean }>
+  /** Packs it needs. Importing it brings in the missing ones. */
+  dependsOn: PackLink[]
+  /** Taxonomies and requirement packs it links to: a choice, now or later. */
+  linksTo: PackLink[]
   /** "bundled": on this server's disk. "catalog": from the pack library. Optional: older backends omit it. */
   source?: 'bundled' | 'catalog'
   /** A small demo pack bundled with the app, decided by the server from the slug. Optional: older backends omit it. */
@@ -90,16 +94,18 @@ export interface ImportResult {
   warnings: string[]
   /** Dependencies imported first, in order, by this request. */
   dependenciesImported?: string[]
-  /** Frameworks the imported pack maps to that are not imported yet. */
+  /** Requirement sets the imported pack links to that are not imported yet. */
   waitingFrameworks?: WaitingFramework[]
   packId: number | null
-  asksWhereToApply?: boolean
+  /** This pack and those chosen with it. Nothing uses them until they are set on an item. */
+  toApply: PackToApply[]
 }
 
 export interface UploadPreview {
   validation: ValidationResult
   preview: PackPreviewResponse
   dependenciesToImport: string[]
+  linksTo: PackLink[]
 }
 
 /**
@@ -136,7 +142,6 @@ export interface PackPreviewCountermeasure {
   slug: string
   name: string
   category: string
-  cost: string
   description: string
 }
 
@@ -170,27 +175,12 @@ export interface PackPreviewResponse {
     version: string
     packType: string
     author: string
-    tags: string[]
   }
   components: PackPreviewComponent[]
   threats: PackPreviewThreat[]
   countermeasures: PackPreviewCountermeasure[]
   requirements: PackPreviewRequirement[]
   taxonomies: PackPreviewTaxonomy[]
-}
-
-// Types for pack overlays
-export interface OverlayInfo {
-  frameworkId: string
-  frameworkName: string
-  mappingCount: number
-  frameworkExists: boolean
-}
-
-export interface AvailableOverlaysResponse {
-  overlays: OverlayInfo[]
-  total: number
-  availableCount: number
 }
 
 // Query Hooks
@@ -228,8 +218,8 @@ export function useAvailablePacksFromSource() {
 }
 
 /**
- * Import a bundled or catalog pack by slug. The server imports its missing
- * dependencies first. Optionally specify which framework overlays to load.
+ * Import a bundled or catalog pack by slug. The server first imports the packs
+ * it needs and those in `alsoImport`, out of the ones it links to.
  */
 export function useImportSinglePack() {
   const queryClient = useQueryClient()
@@ -237,35 +227,21 @@ export function useImportSinglePack() {
   return useMutation({
     mutationFn: ({
       slug,
-      selectedOverlays,
+      alsoImport,
       skipValidation = false,
     }: {
       slug: string
-      selectedOverlays?: string[] | null
+      alsoImport: string[]
       skipValidation?: boolean
     }) =>
       api.post<ImportResult>('/packs/import_single/', {
         slug,
-        selectedOverlays,
+        alsoImport,
         skipValidation,
       }),
     // onSettled, not onSuccess: a failed import may still have imported some
     // dependencies, and the lists have to show them.
     onSettled: () => queryClient.invalidateQueries(),
-  })
-}
-
-/**
- * Fetch available framework overlays for a pack before import.
- */
-export function usePackOverlays(packPath: string | null) {
-  return useQuery({
-    queryKey: [...packKeys.all, 'overlays', packPath],
-    queryFn: () =>
-      api.get<AvailableOverlaysResponse>(
-        `/packs/available_overlays/?path=${encodeURIComponent(packPath!)}`
-      ),
-    enabled: packPath !== null,
   })
 }
 
@@ -354,11 +330,19 @@ export function usePreviewUpload() {
 export function useImportUpload() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ file, acceptWarnings }: { file: File; acceptWarnings: boolean }) =>
+    mutationFn: ({
+      file,
+      acceptWarnings,
+      alsoImport,
+    }: {
+      file: File
+      acceptWarnings: boolean
+      alsoImport: string[]
+    }) =>
       api.uploadFile<ImportResult>(
         '/packs/upload/',
         file,
-        { confirm: 'true', accept_warnings: String(acceptWarnings) },
+        { confirm: 'true', accept_warnings: String(acceptWarnings), also_import: alsoImport },
         'file'
       ),
     onSettled: () => queryClient.invalidateQueries(),

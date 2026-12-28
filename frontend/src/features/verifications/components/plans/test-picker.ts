@@ -1,5 +1,6 @@
 /** "What to test": each requirement of each item with its controls. Each tick becomes one test. */
 
+import { requirementText } from '@/features/compliance/lib/requirement-text'
 import type { Control } from '../../types/control'
 import type { PlanTestInput } from '../../types/plan'
 import type { Requirement, RequirementStatus } from '../../types/requirement'
@@ -50,7 +51,7 @@ export function pickerRows(
           label: `${requirementLabel({
             code: requirement.code,
             framework: requirement.frameworkName,
-          })} ${requirement.name}`,
+          })} ${requirementText(requirement)}`,
           status: entry.status,
           controls: requirement.controls
             .filter((control) => control.portfolioItem === entry.portfolioItem && control.counts)

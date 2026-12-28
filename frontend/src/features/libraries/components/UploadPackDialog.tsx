@@ -10,6 +10,8 @@ import {
   type UploadPreview,
 } from '@/features/libraries/api/packs'
 import type { ValidationResult } from '@/features/libraries/types/packs'
+import { LinkedPackChoices } from './LinkedPackChoices'
+import { tickedAtTheStart } from './pack-list-helpers'
 
 function UploadedContents({ found }: { found: UploadPreview }) {
   const { preview, validation, dependenciesToImport } = found
@@ -29,7 +31,7 @@ function UploadedContents({ found }: { found: UploadPreview }) {
       </p>
       {dependenciesToImport.length > 0 && (
         <p className="text-muted-foreground">
-          Imported from the catalog first: {dependenciesToImport.join(', ')}
+          Needed, and comes along from the catalog: {dependenciesToImport.join(', ')}
         </p>
       )}
       <ValidationLines validation={validation} />
@@ -63,6 +65,7 @@ export function UploadPackDialog({
   onClose: () => void
 }) {
   const [file, setFile] = useState<File | null>(null)
+  const [alsoImport, setAlsoImport] = useState<string[]>([])
   const previewUpload = usePreviewUpload()
   const importUpload = useImportUpload()
   const found = previewUpload.data
@@ -73,7 +76,11 @@ export function UploadPackDialog({
     setFile(chosen)
     importUpload.reset()
     previewUpload.reset()
-    if (chosen) previewUpload.mutate(chosen)
+    if (chosen) {
+      previewUpload.mutate(chosen, {
+        onSuccess: (preview) => setAlsoImport(tickedAtTheStart(preview.linksTo)),
+      })
+    }
   }
 
   return (
@@ -87,7 +94,7 @@ export function UploadPackDialog({
       onSubmit={() =>
         file &&
         importUpload.mutate(
-          { file, acceptWarnings: hasWarnings },
+          { file, acceptWarnings: hasWarnings, alsoImport },
           {
             onSuccess: (result) => {
               toast.success(`Imported ${result.packName} ${result.version}`)
@@ -109,6 +116,9 @@ export function UploadPackDialog({
         />
       </div>
       {found && <UploadedContents found={found} />}
+      {found && !blocked && (
+        <LinkedPackChoices links={found.linksTo} ticked={alsoImport} onChange={setAlsoImport} />
+      )}
     </FormDialog>
   )
 }

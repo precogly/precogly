@@ -52,10 +52,10 @@ export function RequirementsCard({
   )
 }
 
-/** The Portfolio says how many frameworks; an item says what is missing. */
+/** The Portfolio says how many requirement sets; an item says what is missing. */
 function requirementsDetail(requirements: RequirementFigures, frameworkCount?: number) {
   if (frameworkCount) {
-    return `across ${frameworkCount} ${frameworkCount === 1 ? 'framework' : 'frameworks'}`
+    return `across ${frameworkCount} ${frameworkCount === 1 ? 'requirement set' : 'requirement sets'}`
   }
   return `${requirements.met} / ${requirements.total} · ${requirements.failing} failing · ${requirements.noControl} no control · ${requirements.notChecked} not checked`
 }

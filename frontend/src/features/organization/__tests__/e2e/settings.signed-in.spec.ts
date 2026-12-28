@@ -66,7 +66,7 @@ test('an Admin adds an OU, an item and a member, and gives access', async ({ pag
     await page.getByRole('option').first().click()
     await dialog.getByRole('button', { name: 'Add item' }).click()
     await expect(dialog).toBeHidden()
-    // The new item's packs and frameworks come next; it inherits none here.
+    // The new item's packs and requirement sets come next; it inherits none here.
     await page.getByRole('dialog', { name: `Edit ${itemName}` }).getByRole('button', { name: 'Done' }).click()
     await expect(row(page, itemName)).toBeVisible()
   })

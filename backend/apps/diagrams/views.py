@@ -3,7 +3,6 @@ Views for diagrams app.
 """
 
 from django.db import transaction
-from django.db.models import Q
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
@@ -470,7 +469,6 @@ class DFDTemplatesLibraryViewSet(viewsets.ReadOnlyModelViewSet):
         qs = DFDTemplatesLibrary.objects.all().select_related("source_pack")
         threat_model_id = self.request.query_params.get("threat_model")
         if threat_model_id:
-            from apps.packs.models import LibraryPack
             from apps.packs.placement import packs_of_item
 
             threat_model = (
@@ -484,15 +482,7 @@ class DFDTemplatesLibraryViewSet(viewsets.ReadOnlyModelViewSet):
 
             # A template is offered only where its pack is set, so that its
             # components bring suggestions from that pack.
-            #
-            # A template pack ships no components at all — it is worksheets, not
-            # a technology domain — so nothing in its templates can fail to
-            # resolve. Asking for the pack to be set would make an Admin put a
-            # STRIDE worksheet on a portfolio item as though it described it.
-            qs = qs.filter(
-                Q(source_pack__in=packs)
-                | Q(source_pack__pack_type=LibraryPack.PackType.TEMPLATE)
-            )
+            qs = qs.filter(source_pack__in=packs)
         return qs
 
     @action(detail=True, methods=["get"])

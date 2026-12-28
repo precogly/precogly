@@ -35,7 +35,7 @@ For example, Sam has the Engineer preset on the Payments OU. Payments owns "Paym
 
 ## Admin
 
-**Admin** is a separate switch, not a level. An Admin manages the OU tree, the portfolio tree, people, item access, organization settings, AI providers, library packs and frameworks. Admin alone does not let you open items. There is always at least one active Admin.
+**Admin** is a separate switch, not a level. An Admin manages the OU tree, the portfolio tree, people, item access, organization settings, AI providers, library packs and requirement sets. Admin alone does not let you open items. There is always at least one active Admin.
 
 The first Admin is whoever creates the organization on the first screen of a new installation. They get the Security preset.
 
@@ -44,9 +44,12 @@ The first Admin is whoever creates the organization on the first screen of a new
 Someone can be the **admin of an OU**: turn on **Admin of this OU** for that person's place in the OU. For their OU and the OUs below it, an OU admin can:
 
 - add and invite people, change their levels and remove them, and make other OU admins,
-- share the items those OUs own.
+- share the items those OUs own,
+- import catalog [library packs](library-packs.md), and set, switch or remove packs and requirement sets on the items those OUs own.
 
 An OU admin can only give levels **up to their own**. Sam, OU admin of Payments with the Engineer preset, can add engineers, but nobody with Approve. When a new OU would give its members more on an item than Sam has, Sam cannot add it.
+
+Uploading a pack, adding entries by hand and removing a pack version stay with Admins. An OU admin cannot drop a requirement that is Failing, or has evidence or an opt-out. See [Remove a pack from an item](library-packs.md#remove-a-pack-from-an-item).
 
 An OU admin sees only **People and access** and **Item access** in Settings. The trees, the settings and deactivating accounts stay with Admins.
 
@@ -87,7 +90,7 @@ A new password signs the person out everywhere and disconnects their apps. So do
 
 ## Change history
 
-**Settings > Change history** shows Admins who changed access and organization settings, who created, renamed or deleted portfolio items, and who deleted threat models, controls and risks. The rows stay after the thing itself is deleted.
+**Settings > Change history** shows Admins who changed access and organization settings, who created, renamed or deleted portfolio items, who set, switched or removed packs and requirement sets on an item, and who deleted threat models, controls and risks. The rows stay after the thing itself is deleted.
 
 It is not a full audit log. Sign-ins, for example, are not in it.
 

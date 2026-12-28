@@ -21,7 +21,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { packTypeColors } from '../constants'
+import type { PackContentSummary } from '@/features/libraries/types/packs'
+import { packLabel } from '../lib/pack-types'
 import { serverErrorMessage } from './pack-list-helpers'
 import {
   usePackPreview,
@@ -81,7 +82,7 @@ export function PreviewPackDialog({
                 {preview.pack.name}
               </DialogTitle>
               <DialogDescription className="flex items-center gap-2 flex-wrap">
-                <PackTypeBadge type={preview.pack.packType} />
+                <span className="text-xs">{packLabel(previewCounts(preview))}</span>
                 {preview.pack.author && (
                   <span className="text-xs">by {preview.pack.author}</span>
                 )}
@@ -274,7 +275,6 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
                           {cm.category}
                         </Badge>
                       )}
-                      {cm.cost && <CostBadge cost={cm.cost} />}
                     </div>
                   </div>
                   {cm.description && (
@@ -329,23 +329,18 @@ function EmptyState({ text }: { text: string }) {
   )
 }
 
-function PackTypeBadge({ type }: { type: string }) {
-  return (
-    <Badge variant="secondary" className={packTypeColors[type] || ''}>
-      {type}
-    </Badge>
-  )
-}
-
-function CostBadge({ cost }: { cost: string }) {
-  const colors: Record<string, string> = {
-    low: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
-    medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
-    high: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
+/** A preview has no diagram templates in it, so they are left out of the label. */
+function previewCounts(preview: PackPreviewResponse): PackContentSummary {
+  const requirements = preview.requirements ?? []
+  const taxonomies = preview.taxonomies ?? []
+  return {
+    components: preview.components.length,
+    threats: preview.threats.length,
+    countermeasures: preview.countermeasures.length,
+    templates: 0,
+    frameworks: new Set(requirements.map((requirement) => requirement.frameworkName)).size,
+    requirements: requirements.length,
+    taxonomies: taxonomies.length,
+    taxonomyEntries: taxonomies.reduce((sum, taxonomy) => sum + taxonomy.entryCount, 0),
   }
-  return (
-    <Badge variant="outline" className={colors[cost] || ''}>
-      {cost} cost
-    </Badge>
-  )
 }

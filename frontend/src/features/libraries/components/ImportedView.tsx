@@ -7,6 +7,7 @@ import { usePacks } from '@/features/libraries/api/packs'
 import type { LibraryPackListItem } from '@/features/libraries/types/packs'
 import { errorMessage } from '@/lib/error-message'
 import { itemsByVersion } from '../lib/items-by-version'
+import { byPackType } from '../lib/pack-types'
 import { groupByPack } from '../lib/versions'
 import { ImportedPackRow } from './ImportedPackRow'
 import { RemoveVersionDialog } from './RemoveVersionDialog'
@@ -30,7 +31,7 @@ export function ImportedView() {
         <Package className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
         <h3 className="mb-2 text-lg font-medium">No packs imported</h3>
         <p className="text-muted-foreground">
-          Import a pack from the Catalog to get components, threats, controls and frameworks.
+          Import a pack from the Catalog to get components, requirements and taxonomies.
         </p>
       </div>
     )
@@ -43,15 +44,23 @@ export function ImportedView() {
   )
 
   return (
-    <div className="space-y-3">
-      {groupByPack(packs.data).map((group) => (
-        <ImportedPackRow
-          key={group.slug}
-          group={group}
-          itemNamesByVersion={itemNames}
-          isAdmin={isAdmin}
-          onRemove={setRemoving}
-        />
+    <div className="space-y-6">
+      {byPackType(groupByPack(packs.data), (group) => group.versions[0].packType).map((list) => (
+        <section key={list.type} className="space-y-3" aria-label={list.heading}>
+          <h2 className="text-lg font-semibold">
+            {list.heading}{' '}
+            <span className="font-normal text-muted-foreground">({list.packs.length})</span>
+          </h2>
+          {list.packs.map((group) => (
+            <ImportedPackRow
+              key={group.slug}
+              group={group}
+              itemNamesByVersion={itemNames}
+              isAdmin={isAdmin}
+              onRemove={setRemoving}
+            />
+          ))}
+        </section>
       ))}
       {removing && <RemoveVersionDialog pack={removing} onClose={() => setRemoving(null)} />}
     </div>

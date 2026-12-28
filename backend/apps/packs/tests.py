@@ -6,10 +6,13 @@ from pathlib import Path
 from unittest import mock
 
 import yaml
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 
+from apps.compliance.models import StandardFramework, StandardRequirement
+from apps.organizations.testing import make_organization
 from apps.packs.catalog import CatalogEntry, CatalogResult
 from apps.packs.importing import ImportResult
+from apps.packs.models import LibraryPack
 from apps.packs.services import (
     _dependency_slug,
     _find_pack_dir,
@@ -42,7 +45,7 @@ def _write_pack(base_dir: Path, relative_path: str, slug: str, **overrides) -> P
         "slug": slug,
         "name": slug,
         "version": "1.0.0",
-        "pack_type": "technology",
+        "pack_type": "components",
         "author": "Test",
     }
     pack_meta.update(overrides)
@@ -185,10 +188,11 @@ class DiscoveryAndDisambiguationTests(SimpleTestCase):
                     "demo-taxonomies/stride-taxonomy",
                     slug="stride-taxonomy",
                     name="STRIDE Taxonomy",
+                    pack_type="taxonomy",
                 )
                 _write_pack(
                     base,
-                    "threat-libraries/aws",
+                    "component-libraries/aws",
                     slug="aws",
                     depends_on=["taxonomies/stride-taxonomy"],
                 )
@@ -203,6 +207,7 @@ class DiscoveryAndDisambiguationTests(SimpleTestCase):
                             "slug": "stride-taxonomy",
                             "path": "demo-taxonomies/stride-taxonomy",
                             "name": "STRIDE Taxonomy",
+                            "pack_type": "taxonomy",
                             "is_imported": False,
                         }
                     ],
@@ -220,7 +225,15 @@ class DiscoveryAndDisambiguationTests(SimpleTestCase):
 
                 self.assertEqual(
                     consumer.depends_on,
-                    [{"slug": "cwe", "path": "", "name": "cwe", "is_imported": False}],
+                    [
+                        {
+                            "slug": "cwe",
+                            "path": "",
+                            "name": "cwe",
+                            "pack_type": "",
+                            "is_imported": False,
+                        }
+                    ],
                 )
 
     def test_path_format_string_depends_on_resolves(self):
@@ -248,20 +261,20 @@ class DiscoveryAndDisambiguationTests(SimpleTestCase):
 def _catalog_entry(slug: str, version: str = "2.0.0", **overrides) -> CatalogEntry:
     values = {
         "slug": slug,
-        "path": f"threat-libraries/{slug}",
+        "path": f"component-libraries/{slug}",
         "name": slug.upper(),
         "description": "",
         "version": version,
-        "pack_type": "full",
+        "pack_type": "components",
         "schema_version": 1,
         "author": "",
-        "tags": [],
         "component_count": 1,
         "threat_count": 2,
         "countermeasure_count": 3,
         "taxonomy_count": 0,
         "depends_on": [],
-        "archive": f"threat-libraries__{slug}-{version}.tar.gz",
+        "links_to": [],
+        "archive": f"component-libraries__{slug}-{version}.tar.gz",
         "archive_size": 10,
         "sha256": "a" * 64,
         "release": "v1",
@@ -309,7 +322,7 @@ class MergedDiscoveryTests(SimpleTestCase):
                 sources,
                 {
                     "stride-taxonomy": ("bundled", "demo-taxonomies/stride-taxonomy"),
-                    "azure": ("catalog", "threat-libraries/azure"),
+                    "azure": ("catalog", "component-libraries/azure"),
                 },
             )
             azure = next(pack for pack in packs if pack.slug == "azure")
@@ -325,7 +338,7 @@ class MergedDiscoveryTests(SimpleTestCase):
             base = Path(tmp)
             # STRIDE in a demo- folder is still not a demo: only the slug counts.
             _write_pack(base, "demo-taxonomies/stride-taxonomy", slug="stride-taxonomy")
-            _write_pack(base, "demo-threat-libraries/demo-aws", slug="demo-aws")
+            _write_pack(base, "demo-component-libraries/demo-aws", slug="demo-aws")
             azure_entry = _catalog_entry("azure")
 
             packs, _ = self._discover(base, [azure_entry])
@@ -371,6 +384,7 @@ class MergedDiscoveryTests(SimpleTestCase):
                 "demo-taxonomies/stride-taxonomy",
                 slug="stride-taxonomy",
                 name="STRIDE Taxonomy",
+                pack_type="taxonomy",
             )
             azure = _catalog_entry("azure", depends_on=["taxonomies/stride-taxonomy"])
 
@@ -386,6 +400,7 @@ class MergedDiscoveryTests(SimpleTestCase):
                         "slug": "stride-taxonomy",
                         "path": "demo-taxonomies/stride-taxonomy",
                         "name": "STRIDE Taxonomy",
+                        "pack_type": "taxonomy",
                         "is_imported": True,
                     }
                 ],
@@ -408,7 +423,7 @@ class MergedDiscoveryTests(SimpleTestCase):
     def test_bundled_packs_carry_the_same_counts_as_the_catalog(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            standard_dir = base / "demo-standards" / "demo-asvs"
+            standard_dir = base / "demo-requirements" / "demo-asvs"
             standard_dir.mkdir(parents=True)
             (standard_dir / "pack.yaml").write_text(
                 yaml.safe_dump(
@@ -417,6 +432,7 @@ class MergedDiscoveryTests(SimpleTestCase):
                             "slug": "demo-asvs",
                             "name": "ASVS",
                             "version": "1.0.0",
+                            "pack_type": "requirements",
                         },
                         "frameworks": [
                             {
@@ -444,7 +460,7 @@ class MergedDiscoveryTests(SimpleTestCase):
                 )
             )
             library_dir = _write_pack(
-                base, "demo-threat-libraries/demo-aws", slug="demo-aws"
+                base, "demo-component-libraries/demo-aws", slug="demo-aws"
             )
             (library_dir / "dfd-templates").mkdir()
             for template_name in ("one", "two"):
@@ -484,7 +500,7 @@ class MergedDiscoveryTests(SimpleTestCase):
     def test_a_catalog_that_is_off_or_unavailable_lists_only_bundled_packs(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            _write_pack(base, "demo-threat-libraries/demo-aws", slug="demo-aws")
+            _write_pack(base, "demo-component-libraries/demo-aws", slug="demo-aws")
 
             packs, catalog_result = self._discover(base, [], available=False)
 
@@ -492,12 +508,10 @@ class MergedDiscoveryTests(SimpleTestCase):
             self.assertFalse(catalog_result.available)
 
 
-class TaxonomyReferenceValidationTests(SimpleTestCase):
+class TaxonomyReferenceValidationTests(TestCase):
     """validate_pack catches bad taxonomy slugs in joins/threats-*.yaml (#26)."""
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    def test_validate_rejects_unknown_taxonomy_reference(self, mock_taxonomy_model):
-        mock_taxonomy_model.objects.values_list.return_value = []
+    def test_validate_rejects_unknown_taxonomy_reference(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "bad-pack", slug="bad-pack")
@@ -512,12 +526,9 @@ class TaxonomyReferenceValidationTests(SimpleTestCase):
             taxonomy_errors = [e for e in result.errors if e.ref_type == "taxonomy"]
             self.assertEqual(len(taxonomy_errors), 1)
             self.assertEqual(taxonomy_errors[0].reference, "nonexistent-taxonomy")
-            self.assertIn("taxonomy.yaml", taxonomy_errors[0].message)
-            self.assertIn("not from the pack slug", taxonomy_errors[0].message)
+            self.assertIn("links_to", taxonomy_errors[0].message)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    def test_validate_accepts_valid_taxonomy_reference(self, mock_taxonomy_model):
-        mock_taxonomy_model.objects.values_list.return_value = []
+    def test_validate_accepts_valid_taxonomy_reference(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "good-pack", slug="good-pack")
@@ -536,14 +547,8 @@ class TaxonomyReferenceValidationTests(SimpleTestCase):
             taxonomy_errors = [e for e in result.errors if e.ref_type == "taxonomy"]
             self.assertEqual(len(taxonomy_errors), 0)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
     @mock.patch("apps.packs.services.get_libraries_path")
-    def test_validate_accepts_taxonomy_from_dependency(
-        self, mock_get_libraries_path, mock_lp, mock_taxonomy_model
-    ):
-        mock_taxonomy_model.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_validate_accepts_taxonomy_from_dependency(self, mock_get_libraries_path):
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -561,7 +566,7 @@ class TaxonomyReferenceValidationTests(SimpleTestCase):
                 base,
                 "cwe",
                 slug="cwe",
-                pack_type="threat",
+                pack_type="components",
                 depends_on=["cwe-taxonomy"],
             )
             joins_dir = pack_dir / "joins"
@@ -580,14 +585,10 @@ class TaxonomyReferenceValidationTests(SimpleTestCase):
 # =========================================================================
 
 
-class DuplicateIdValidationTests(SimpleTestCase):
+class DuplicateIdValidationTests(TestCase):
     """validate_pack catches duplicate IDs that would cause silent overwrites."""
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_duplicate_component_ids_are_errors(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_duplicate_component_ids_are_errors(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "dup-pack", slug="dup-pack")
@@ -612,11 +613,7 @@ class DuplicateIdValidationTests(SimpleTestCase):
             self.assertEqual(len(dup_errors), 1)
             self.assertIn("web-server", dup_errors[0].message)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_duplicate_threat_ids_are_errors(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_duplicate_threat_ids_are_errors(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "dup-pack", slug="dup-pack")
@@ -637,29 +634,15 @@ class DuplicateIdValidationTests(SimpleTestCase):
             self.assertEqual(len(dup_errors), 1)
             self.assertIn("sql-injection", dup_errors[0].message)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_duplicate_countermeasure_ids_are_errors(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_duplicate_countermeasure_ids_are_errors(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "dup-pack", slug="dup-pack")
 
             cm_data = {
                 "countermeasures": [
-                    {
-                        "slug": "mfa",
-                        "name": "MFA",
-                        "control_type": "preventive",
-                        "cost": "low",
-                    },
-                    {
-                        "slug": "mfa",
-                        "name": "MFA duplicate",
-                        "control_type": "preventive",
-                        "cost": "low",
-                    },
+                    {"id": "mfa", "name": "MFA"},
+                    {"id": "mfa", "name": "MFA duplicate"},
                 ]
             }
             (pack_dir / "countermeasures.yaml").write_text(yaml.safe_dump(cm_data))
@@ -672,11 +655,7 @@ class DuplicateIdValidationTests(SimpleTestCase):
             self.assertEqual(len(dup_errors), 1)
             self.assertIn("mfa", dup_errors[0].message)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_duplicate_framework_section_codes_are_errors(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_duplicate_framework_section_codes_are_errors(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -688,7 +667,7 @@ class DuplicateIdValidationTests(SimpleTestCase):
                     "slug": "fw-pack",
                     "name": "fw-pack",
                     "version": "1.0.0",
-                    "pack_type": "compliance",
+                    "pack_type": "requirements",
                 },
                 "frameworks": [
                     {
@@ -711,11 +690,7 @@ class DuplicateIdValidationTests(SimpleTestCase):
             self.assertEqual(len(dup_errors), 1)
             self.assertIn("1.1", dup_errors[0].message)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_duplicate_taxonomy_external_ids_are_errors(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_duplicate_taxonomy_external_ids_are_errors(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "tax-pack", slug="tax-pack")
@@ -742,11 +717,7 @@ class DuplicateIdValidationTests(SimpleTestCase):
             self.assertEqual(len(dup_errors), 1)
             self.assertIn("CWE-79", dup_errors[0].message)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_unique_ids_pass_validation(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_unique_ids_pass_validation(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "clean-pack", slug="clean-pack")
@@ -766,91 +737,111 @@ class DuplicateIdValidationTests(SimpleTestCase):
 
 
 # =========================================================================
-# Phase 3: Overlay section_code validation (issue #10)
+# Phase 3: links to requirement sets, and the pack format
 # =========================================================================
 
 
-class OverlaySectionCodeValidationTests(SimpleTestCase):
-    """validate_pack checks overlay section_codes against framework requirements."""
+class RequirementLinkValidationTests(TestCase):
+    """validate_pack checks the requirement sets and codes that joins/ names."""
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    @mock.patch("apps.compliance.models.StandardRequirement")
-    @mock.patch("apps.compliance.models.StandardFramework")
-    def test_an_unknown_section_code_is_a_warning(
-        self, mock_fw, mock_req, mock_lp, mock_taxonomy
-    ):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
-
-        # Framework exists
-        newest = mock_fw.objects.filter.return_value.order_by.return_value
-        newest.first.return_value = mock.MagicMock()
-
-        # Framework has requirements — but not the one we reference
-        mock_req.objects.filter.return_value.values_list.return_value = ["1.1", "1.2"]
-
-        with tempfile.TemporaryDirectory() as tmp:
-            pack_dir = _write_pack(Path(tmp), "overlay-pack", slug="overlay-pack")
-
-            joins_dir = pack_dir / "joins"
-            joins_dir.mkdir()
-            overlay_data = {
-                "framework": "nist-csf",
-                "mappings": [
-                    {"countermeasure": "mfa", "requirements": ["1.1", "BOGUS"]},
-                ],
-            }
-            (joins_dir / "countermeasures-nist-csf.yaml").write_text(
-                yaml.safe_dump(overlay_data)
+    def _pack_linking_to(self, root: Path, framework_slug: str, codes, **meta) -> Path:
+        pack_dir = _write_pack(root, "linking", slug="linking", **meta)
+        (pack_dir / "joins").mkdir()
+        (pack_dir / "joins" / "countermeasures-set.yaml").write_text(
+            yaml.safe_dump(
+                {
+                    "framework": framework_slug,
+                    "mappings": [{"countermeasure": "mfa", "requirements": codes}],
+                }
             )
+        )
+        return pack_dir
 
-            result = validate_pack(pack_dir)
-
-            section_warnings = [
-                w
-                for w in result.warnings
-                if "section_code" in w.message and "BOGUS" in w.message
-            ]
-            self.assertEqual(len(section_warnings), 1)
-
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    @mock.patch("apps.compliance.models.StandardFramework")
-    def test_missing_framework_is_warning(self, mock_fw, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
-
-        # Framework does NOT exist
-        newest = mock_fw.objects.filter.return_value.order_by.return_value
-        newest.first.return_value = None
-
+    def test_an_unknown_section_code_is_a_warning(self):
+        organization = make_organization("Org")
+        pack = LibraryPack.objects.create(
+            slug="nist", name="NIST", version="1", pack_type="requirements"
+        )
+        framework = StandardFramework.objects.create(
+            source_pack=pack, slug="nist-csf", name="NIST CSF"
+        )
+        StandardRequirement.objects.create(
+            organization=organization,
+            framework=framework,
+            source="framework",
+            section_code="1.1",
+        )
         with tempfile.TemporaryDirectory() as tmp:
-            pack_dir = _write_pack(Path(tmp), "overlay-pack", slug="overlay-pack")
-
-            joins_dir = pack_dir / "joins"
-            joins_dir.mkdir()
-            overlay_data = {
-                "framework": "nonexistent-fw",
-                "mappings": [
-                    {"countermeasure": "mfa", "requirements": ["1.1"]},
-                ],
-            }
-            (joins_dir / "countermeasures-nonexistent-fw.yaml").write_text(
-                yaml.safe_dump(overlay_data)
+            result = validate_pack(
+                self._pack_linking_to(Path(tmp), "nist-csf", ["1.1", "BOGUS"])
             )
+        found = [w.message for w in result.warnings if "section_code" in w.message]
+        self.assertEqual(len(found), 1)
+        self.assertIn("BOGUS", found[0])
 
-            result = validate_pack(pack_dir)
+    def test_a_requirement_set_no_linked_pack_has_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = validate_pack(self._pack_linking_to(Path(tmp), "nowhere", ["1.1"]))
+        self.assertEqual(
+            [e.reference for e in result.errors if e.ref_type == "framework"],
+            ["nowhere"],
+        )
 
-            fw_warnings = [
-                w
-                for w in result.warnings
-                if "nonexistent-fw" in w.message and "not found" in w.message
-            ]
-            self.assertEqual(len(fw_warnings), 1)
-            # Should NOT be an error
-            fw_errors = [e for e in result.errors if "nonexistent-fw" in e.message]
-            self.assertEqual(len(fw_errors), 0)
+    @mock.patch("apps.packs.services.get_libraries_path")
+    def test_one_in_a_linked_pack_needs_no_warning(self, mock_get_libraries_path):
+        with tempfile.TemporaryDirectory() as tmp:
+            mock_get_libraries_path.return_value = Path(tmp)
+            linked = _write_pack(
+                Path(tmp), "requirements/nist", slug="nist", pack_type="requirements"
+            )
+            document = yaml.safe_load((linked / "pack.yaml").read_text())
+            document["frameworks"] = [{"slug": "nist-csf", "name": "NIST CSF"}]
+            (linked / "pack.yaml").write_text(yaml.safe_dump(document))
+
+            fine = validate_pack(
+                self._pack_linking_to(
+                    Path(tmp) / "one", "nist-csf", ["1.1"], links_to=["nist"]
+                )
+            )
+            typo = validate_pack(
+                self._pack_linking_to(
+                    Path(tmp) / "two", "nist-cfs", ["1.1"], links_to=["nist"]
+                )
+            )
+        self.assertEqual(fine.errors, [])
+        self.assertEqual([w.field for w in fine.warnings], ["schema_version"])
+        self.assertEqual([e.reference for e in typo.errors], ["nist-cfs"])
+
+
+class PackFormatValidationTests(TestCase):
+    """Three pack types, and no field that nothing reads."""
+
+    def _errors(self, files=None, **meta) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack_dir = _write_pack(Path(tmp), "own", slug="own", **meta)
+            for name, document in (files or {}).items():
+                (pack_dir / name).write_text(yaml.safe_dump(document))
+            return "\n".join(error.message for error in validate_pack(pack_dir).errors)
+
+    def test_an_old_pack_type_is_an_error(self):
+        self.assertIn("Unknown pack_type: 'full'", self._errors(pack_type="full"))
+
+    def test_fields_nothing_reads_are_errors(self):
+        self.assertIn("unknown field: 'tags'", self._errors(tags=["cloud"]))
+        for file_name, key, entry in (
+            ("components.yaml", "components", {"id": "a", "component_type": "x"}),
+            ("threats.yaml", "threats", {"id": "a", "taxonomy_references": []}),
+            ("countermeasures.yaml", "countermeasures", {"id": "a", "cost": "low"}),
+        ):
+            with self.subTest(file_name):
+                self.assertIn(
+                    "unknown field", self._errors({file_name: {key: [entry]}})
+                )
+
+    def test_a_components_pack_contains_no_taxonomy(self):
+        taxonomy = {"taxonomy.yaml": {"taxonomies": [{"slug": "own"}]}}
+        self.assertIn("can't contain", self._errors(taxonomy))
+        self.assertEqual(self._errors(taxonomy, pack_type="taxonomy"), "")
 
 
 # =========================================================================
@@ -858,17 +849,11 @@ class OverlaySectionCodeValidationTests(SimpleTestCase):
 # =========================================================================
 
 
-class DependsOnValidationTests(SimpleTestCase):
+class DependsOnValidationTests(TestCase):
     """validate_pack warns when depends_on references can't be found."""
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
     @mock.patch("apps.packs.services.get_libraries_path")
-    def test_missing_dependency_is_warning(
-        self, mock_get_libraries_path, mock_lp, mock_taxonomy
-    ):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_missing_dependency_is_warning(self, mock_get_libraries_path):
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -890,14 +875,8 @@ class DependsOnValidationTests(SimpleTestCase):
             ]
             self.assertEqual(len(dep_warnings), 1)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
     @mock.patch("apps.packs.services.get_libraries_path")
-    def test_found_dependency_no_warning(
-        self, mock_get_libraries_path, mock_lp, mock_taxonomy
-    ):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_found_dependency_no_warning(self, mock_get_libraries_path):
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -922,15 +901,9 @@ class DependsOnValidationTests(SimpleTestCase):
             ]
             self.assertEqual(len(dep_warnings), 0)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
     @mock.patch("apps.packs.services.get_libraries_path")
-    def test_missing_dependency_is_not_error(
-        self, mock_get_libraries_path, mock_lp, mock_taxonomy
-    ):
+    def test_missing_dependency_is_not_error(self, mock_get_libraries_path):
         """Missing dependencies are warnings, not errors — import should still succeed."""
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -948,15 +921,9 @@ class DependsOnValidationTests(SimpleTestCase):
             dep_errors = [e for e in result.errors if "ghost-pack" in e.message]
             self.assertEqual(len(dep_errors), 0)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
     @mock.patch("apps.packs.services.get_libraries_path")
-    def test_path_format_depends_on_resolves(
-        self, mock_get_libraries_path, mock_lp, mock_taxonomy
-    ):
+    def test_path_format_depends_on_resolves(self, mock_get_libraries_path):
         """depends_on with path-format strings (e.g. 'taxonomies/stride-taxonomy') should resolve."""
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -981,16 +948,12 @@ class DependsOnValidationTests(SimpleTestCase):
             ]
             self.assertEqual(len(dep_warnings), 0)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
     @mock.patch("apps.packs.services.get_libraries_path")
     def test_path_format_dependency_in_another_folder_resolves(
-        self, mock_get_libraries_path, mock_lp, mock_taxonomy
+        self, mock_get_libraries_path
     ):
         """taxonomies/stride-taxonomy finds STRIDE at demo-taxonomies/, and its
         taxonomy slugs are known with an empty database."""
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
 
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -1010,7 +973,7 @@ class DependsOnValidationTests(SimpleTestCase):
             )
             pack_dir = _write_pack(
                 base,
-                "threat-libraries/aws",
+                "component-libraries/aws",
                 slug="aws",
                 depends_on=["taxonomies/stride-taxonomy"],
             )
@@ -1087,7 +1050,7 @@ class FindPackDirBySlugTests(SimpleTestCase):
 # =========================================================================
 
 
-class SlugFormatValidationTests(SimpleTestCase):
+class SlugFormatValidationTests(TestCase):
     """validate_pack warns on non-conforming slug formats."""
 
     def test_is_valid_slug_accepts_good_slugs(self):
@@ -1105,11 +1068,7 @@ class SlugFormatValidationTests(SimpleTestCase):
         self.assertFalse(_is_valid_slug("double--hyphen"))
         self.assertFalse(_is_valid_slug(""))
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_bad_pack_slug_is_warning(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_bad_pack_slug_is_warning(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "Bad_Pack", slug="Bad_Pack")
@@ -1123,11 +1082,7 @@ class SlugFormatValidationTests(SimpleTestCase):
             ]
             self.assertEqual(len(slug_warnings), 1)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_bad_component_id_is_warning(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_bad_component_id_is_warning(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "slug-pack", slug="slug-pack")
@@ -1148,11 +1103,7 @@ class SlugFormatValidationTests(SimpleTestCase):
             ]
             self.assertEqual(len(slug_warnings), 1)
 
-    @mock.patch("apps.packs.services.ExternalTaxonomy")
-    @mock.patch("apps.packs.services.LibraryPack")
-    def test_good_slug_no_warning(self, mock_lp, mock_taxonomy):
-        mock_taxonomy.objects.values_list.return_value = []
-        mock_lp.objects.filter.return_value.exists.return_value = False
+    def test_good_slug_no_warning(self):
 
         with tempfile.TemporaryDirectory() as tmp:
             pack_dir = _write_pack(Path(tmp), "good-pack", slug="good-pack")

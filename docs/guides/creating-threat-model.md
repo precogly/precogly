@@ -7,7 +7,7 @@ The chain you build is: **component, threat, control, evidence**. Requirements a
 ## Before you start
 
 - Add the product or system to the [portfolio](../concepts/org-hierarchy.md).
-- To get suggestions, an Admin sets [library packs](../concepts/library-packs.md) on it. You can also work without packs and write everything yourself.
+- To get suggestions, an Admin, or an admin of the owning OU, sets [library packs](../concepts/library-packs.md) on it. Threat categories come from the taxonomies set there. You can also work without packs and write everything yourself.
 
 ## 1. Create the model
 

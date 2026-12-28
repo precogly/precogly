@@ -47,6 +47,14 @@ def broken_files() -> dict:
     }
 
 
+# A component id that isn't in the usual format is a warning, not an error.
+ODD_FILES = {
+    "components.yaml": {
+        "components": [{"id": "Odd_Id", "name": "Odd", "category": "process"}]
+    }
+}
+
+
 class ImportWithDependenciesTests(TestCase):
     def setUp(self):
         self.enterContext(override_settings(PACK_CATALOG_URL=CATALOG_URL))
@@ -85,10 +93,10 @@ class ImportWithDependenciesTests(TestCase):
 
     def add(self, slug, depends_on=(), files=None, **pack_meta):
         self.catalog.add_pack(
-            "threat-libraries",
+            "component-libraries",
             {
                 "slug": slug,
-                "pack_type": "technology",
+                "pack_type": "components",
                 "depends_on": list(depends_on),
                 **pack_meta,
             },
@@ -103,8 +111,8 @@ class ImportWithDependenciesTests(TestCase):
 
     def test_two_missing_dependencies_are_imported_in_order(self):
         self.add("base")
-        self.add("middle", depends_on=["threat-libraries/base"])
-        self.add("top", depends_on=["threat-libraries/middle", "base"])
+        self.add("middle", depends_on=["component-libraries/base"])
+        self.add("top", depends_on=["component-libraries/middle", "base"])
 
         outcome = import_pack_with_dependencies("top")
 
@@ -125,7 +133,7 @@ class ImportWithDependenciesTests(TestCase):
         self.assertEqual(outcome.dependencies_imported, [])
         self.assertEqual(
             self.catalog.downloads[downloads_before:],
-            ["threat-libraries__top-1.0.0.tar.gz"],
+            ["component-libraries__top-1.0.0.tar.gz"],
         )
 
     def test_a_dependency_with_an_error_stops_the_import(self):
@@ -144,7 +152,7 @@ class ImportWithDependenciesTests(TestCase):
         self.assert_no_download_left()
 
     def test_a_dependency_with_only_a_warning_stops_it_even_with_import_anyway(self):
-        self.add("odd", pack_type="not-a-real-type")
+        self.add("odd", files=ODD_FILES)
         self.add("top", depends_on=["odd"])
 
         outcome = import_pack_with_dependencies("top", accept_warnings=True)
@@ -166,16 +174,52 @@ class ImportWithDependenciesTests(TestCase):
         self.assertEqual(self.imported_slugs(), set())
 
     def test_a_catalog_pack_on_the_bundled_stride(self):
-        self.add("azure", depends_on=["taxonomies/stride-taxonomy"])
+        self.add("azure", links_to=["taxonomies/stride-taxonomy"])
 
-        outcome = import_pack_with_dependencies("azure")
+        outcome = import_pack_with_dependencies(
+            "azure", also_import=["stride-taxonomy"]
+        )
 
         self.assertEqual(outcome.status, "imported", outcome.message)
         self.assertEqual(outcome.dependencies_imported, ["stride-taxonomy"])
         self.assertEqual(
-            self.catalog.downloads, ["threat-libraries__azure-1.0.0.tar.gz"]
+            self.catalog.downloads, ["component-libraries__azure-1.0.0.tar.gz"]
         )
         self.assertEqual(self.imported_slugs(), {"stride-taxonomy", "azure"})
+
+    def test_what_a_pack_only_links_to_is_a_choice(self):
+        self.catalog.add_pack("taxonomies", {"slug": "cwe", "pack_type": "taxonomy"})
+        self.add("ai", links_to=["cwe"])
+        self.add("aws", depends_on=["ai"], links_to=["stride-taxonomy"])
+
+        self.assertEqual(import_pack_with_dependencies("aws").status, "imported")
+        self.assertEqual(self.imported_slugs(), {"ai", "aws"})
+
+        # Later, also one that only the needed pack links to.
+        outcome = import_pack_with_dependencies("aws", also_import=["cwe"])
+        self.assertEqual(outcome.status, "imported", outcome.message)
+        self.assertEqual(self.imported_slugs(), {"ai", "aws", "cwe"})
+
+    def test_a_pack_it_does_not_link_to_is_refused(self):
+        self.add("unrelated")
+        self.add("aws", links_to=["stride-taxonomy"])
+
+        response = self.post_import(slug="aws", alsoImport=["unrelated"])
+
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertIn("unrelated", response.json()["error"])
+        self.assertEqual(self.imported_slugs(), set())
+
+    def test_the_answer_lists_what_can_be_set_on_an_item(self):
+        self.add("aws", links_to=["stride-taxonomy"])
+
+        response = self.post_import(slug="aws", alsoImport=["stride-taxonomy"])
+
+        self.assertEqual(response.status_code, 201, response.content)
+        self.assertEqual(
+            [(pack["slug"], pack["packType"]) for pack in response.json()["toApply"]],
+            [("aws", "components"), ("stride-taxonomy", "taxonomy")],
+        )
 
     def test_a_download_failure_on_a_dependency_stops_the_import(self):
         self.add("base")
@@ -275,7 +319,7 @@ class ImportWithDependenciesTests(TestCase):
         self.assertEqual(self.imported_slugs(), {"base"})
 
     def test_a_requested_pack_with_only_a_warning_offers_import_anyway(self):
-        self.add("odd", pack_type="not-a-real-type")
+        self.add("odd", files=ODD_FILES)
 
         response = self.post_import(slug="odd")
 

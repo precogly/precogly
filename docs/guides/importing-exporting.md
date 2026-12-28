@@ -62,7 +62,7 @@ Anything else is imported. What does not match the schema, or has no place in Pr
 - **Controls** are matched first by `refId`, then by library control. A control that already exists keeps its own values and you get a warning. A new control with an unknown status becomes Proposed. `verified` becomes Implemented.
 - **Controls with no threat** are still added to the item, with a warning.
 - **Evidence** is never imported.
-- **Requirements** are imported only if you have Write on Verifications. A framework requirement links only if that framework is set on the item.
+- **Requirements** are imported only if you have Write on Verifications. A requirement of a requirement set links only if that set is set on the item.
 - **Risks and assessments** are skipped with a warning.
 - **A review or approval** in the file does not approve anything. The new model starts unsigned.
 - **Diagrams** saved by Precogly are restored. For other files a layout is generated.

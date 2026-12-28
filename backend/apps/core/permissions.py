@@ -54,6 +54,16 @@ class IsAdminOrReadOnly(permissions.BasePermission):
         return is_admin(request.user)
 
 
+class SignedInAndNoAppWrites(permissions.BasePermission):
+    """Anyone signed in reads. A change is made in the browser only, and the view
+    checks who may make it: that depends on the row."""
+
+    def has_permission(self, request, view):
+        if request.method not in permissions.SAFE_METHODS:
+            refuse_app(request)
+        return bool(request.user and request.user.is_authenticated)
+
+
 def _highest_level(user, item_id, areas) -> int:
     levels = levels_by_item(user).get(item_id)
     if levels is None:

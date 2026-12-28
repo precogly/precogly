@@ -27,7 +27,7 @@ class ComponentLookupBetweenPacksTests(TestCase):
         library_pack = LibraryPack.objects.create(
             slug=pack_slug,
             name=pack_slug,
-            pack_type=LibraryPack.PackType.FULL,
+            pack_type=LibraryPack.PackType.COMPONENTS,
             version="1.0.0",
             author="Precogly",
         )

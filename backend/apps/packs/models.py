@@ -1,6 +1,7 @@
 """
-Library packs: bundles of components, threats, countermeasures, frameworks,
-taxonomies and diagram templates.
+Library packs. A pack is one of three types: components (with threats,
+countermeasures and diagram templates, each optional), requirements, or a
+taxonomy. A components pack links to the other two and never contains them.
 
 Every version of a pack is its own row, with its own entries, and never changes
 once imported. A newer version sits beside the old one and changes nothing until
@@ -36,13 +37,9 @@ class LibraryPack(TimestampedModel):
     """One version of a pack."""
 
     class PackType(models.TextChoices):
-        TECHNOLOGY = "technology", "Technology Pack"
-        THREAT = "threat", "Threat Pack"
-        COUNTERMEASURE = "countermeasure", "Countermeasure Pack"
-        COMPLIANCE = "compliance", "Compliance Pack"
-        TEMPLATE = "template", "DFD Template Pack"
-        FULL = "full", "Full Stack Pack"  # Contains multiple types
-        TAXONOMY = "taxonomy", "Taxonomy Pack"
+        COMPONENTS = "components", "Components"
+        REQUIREMENTS = "requirements", "Requirements"
+        TAXONOMY = "taxonomy", "Taxonomy"
 
     class Source(models.TextChoices):
         CATALOG = "catalog", "Catalog"
@@ -65,7 +62,6 @@ class LibraryPack(TimestampedModel):
     description = models.TextField(blank=True)
     pack_type = models.CharField(max_length=20, choices=PackType.choices)
     author = models.CharField(max_length=255, blank=True)
-    tags = ArrayField(models.CharField(max_length=50), default=list, blank=True)
 
     class Meta:
         ordering = ["name", "-version_key"]
@@ -112,7 +108,7 @@ class LibraryPackDependency(TimestampedModel):
 
 
 class PendingMapping(TimestampedModel):
-    """Mappings to a framework or taxonomy that is not imported yet. Applied
+    """Links to a requirement set or taxonomy that is not imported yet. Applied
     when it is."""
 
     class Kind(models.TextChoices):
@@ -144,7 +140,7 @@ class PendingMapping(TimestampedModel):
 
 
 class ItemPack(TimestampedModel):
-    """A pack version an Admin set on an item. It applies to every item below,
+    """A pack version set on an item. It applies to every item below,
     and is where a threat model's suggestions come from."""
 
     portfolio_item = models.ForeignKey(

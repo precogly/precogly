@@ -21,8 +21,8 @@ interface StepInfo {
 /** ``firstModels`` is where the first product or system keeps its threat models. */
 const stepsFor = (firstModels: string): Record<SetupStep, StepInfo> => ({
   'library-pack': {
-    title: 'Import a library pack',
-    why: 'It suggests threats and controls while you draw.',
+    title: 'Choose your components, requirements and taxonomies',
+    why: 'Components suggest threats and controls while you draw. Taxonomies are optional.',
     href: '/libraries',
   },
   'portfolio-types': {
@@ -57,7 +57,7 @@ const stepsFor = (firstModels: string): Record<SetupStep, StepInfo> => ({
   },
   portfolio: {
     title: 'Add the rest of your portfolio',
-    why: 'Controls and frameworks set on a product count for every system below it.',
+    why: 'Controls and requirement sets set on a product count for every system below it.',
     href: '/settings/portfolio',
   },
   settings: {

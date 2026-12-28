@@ -10,7 +10,7 @@ Every contribution should be reviewed by a human before it is submitted. AI-assi
 | --- | --- | --- |
 | **Code changes** | You are fixing bugs, improving UI flows, or changing backend behavior | [Development Setup](development-setup.md) |
 | **Documentation changes** | You are fixing existing docs or adding new contributor/user guidance | [Development Setup](development-setup.md) |
-| **Library packs** | You are adding or updating threat libraries, taxonomies, standards, or DFD templates | [Creating Library Packs](creating-library-packs.md) |
+| **Library packs** | You are adding or updating component libraries, requirement sets, taxonomies, or DFD templates | [Creating Library Packs](creating-library-packs.md) |
 
 ## Before You Open a Pull Request
 
@@ -39,7 +39,7 @@ Examples:
 ```text
 docs: add Docker development setup
 fix: prevent schema generation crash
-feat: add OT/ICS threat library pack
+feat: add OT/ICS component library pack
 ```
 
 ## Contributor License Agreement

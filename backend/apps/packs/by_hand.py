@@ -35,7 +35,7 @@ def by_hand_pack(user=None) -> LibraryPack:
             "slug": BY_HAND_PACK_SLUG,
             "name": f"{organization.name} library",
             "description": "Entries an Admin added by hand.",
-            "pack_type": LibraryPack.PackType.FULL,
+            "pack_type": LibraryPack.PackType.COMPONENTS,
         },
     )
     if created:

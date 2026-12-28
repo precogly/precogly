@@ -3,6 +3,7 @@ Serializers for packs app.
 """
 
 from django.db import connection, transaction
+from django.db.models import Count
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
@@ -73,7 +74,6 @@ class LibraryPackListSerializer(serializers.ModelSerializer):
     items_using = serializers.SerializerMethodField()
     is_newest = serializers.SerializerMethodField()
     content_summary = serializers.SerializerMethodField()
-    asks_where_to_apply = serializers.SerializerMethodField()
     taxonomy_versions = serializers.SerializerMethodField()
 
     class Meta:
@@ -87,13 +87,11 @@ class LibraryPackListSerializer(serializers.ModelSerializer):
             "source",
             "pack_type",
             "author",
-            "tags",
             "created_at",
             "waiting_frameworks",
             "items_using",
             "is_newest",
             "content_summary",
-            "asks_where_to_apply",
             "taxonomy_versions",
         ]
         read_only_fields = fields
@@ -110,17 +108,37 @@ class LibraryPackListSerializer(serializers.ModelSerializer):
         return newer_version(pack) is None
 
     def get_content_summary(self, pack) -> dict[str, int]:
-        return {name: getattr(pack, rows).count() for name, rows in CONTENT.items()}
-
-    def get_asks_where_to_apply(self, pack) -> bool:
-        """It holds something to suggest. Frameworks are set in Settings."""
-        return any(
-            getattr(pack, CONTENT[name]).exists()
-            for name in ("components", "threats", "countermeasures")
-        )
+        return {
+            **{name: getattr(pack, rows).count() for name, rows in CONTENT.items()},
+            "requirements": StandardRequirement.objects.filter(
+                framework__source_pack=pack
+            ).count(),
+            "taxonomy_entries": TaxonomyEntry.objects.filter(
+                taxonomy__source_pack=pack
+            ).count(),
+        }
 
     def get_taxonomy_versions(self, pack) -> list[dict]:
         return list(pack.taxonomies.values("name", "version"))
+
+
+class PackToApplySerializer(serializers.ModelSerializer):
+    """A pack that was just imported, for the question where it should apply.
+    Requirement sets are chosen one by one, since a pack can hold several."""
+
+    frameworks = serializers.SerializerMethodField()
+
+    class Meta:
+        model = LibraryPack
+        fields = ["id", "slug", "name", "version", "pack_type", "frameworks"]
+        read_only_fields = fields
+
+    def get_frameworks(self, pack) -> list[dict]:
+        return list(
+            pack.frameworks.annotate(requirement_count=Count("requirements")).values(
+                "id", "slug", "name", "version", "requirement_count"
+            )
+        )
 
 
 class LibraryPackDetailSerializer(LibraryPackListSerializer):
@@ -144,6 +162,7 @@ class ItemPackSerializer(serializers.ModelSerializer):
         source="portfolio_item.name", read_only=True
     )
     slug = serializers.CharField(source="library_pack.slug", read_only=True)
+    pack_type = serializers.CharField(source="library_pack.pack_type", read_only=True)
     name = serializers.CharField(source="library_pack.name", read_only=True)
     version = serializers.CharField(source="library_pack.version", read_only=True)
     newer_version = serializers.SerializerMethodField()
@@ -156,6 +175,7 @@ class ItemPackSerializer(serializers.ModelSerializer):
             "portfolio_item_name",
             "library_pack",
             "slug",
+            "pack_type",
             "name",
             "version",
             "newer_version",
@@ -174,6 +194,7 @@ class ItemFrameworkSerializer(serializers.ModelSerializer):
     portfolio_item_name = serializers.CharField(
         source="portfolio_item.name", read_only=True
     )
+    slug = serializers.CharField(source="framework.slug", read_only=True)
     name = serializers.CharField(source="framework.name", read_only=True)
     version = serializers.CharField(source="framework.version", read_only=True)
     kind = serializers.CharField(source="framework.kind", read_only=True)
@@ -186,7 +207,7 @@ class ItemFrameworkSerializer(serializers.ModelSerializer):
         many=True,
         required=False,
         allow_null=True,
-        help_text="The chosen ones. Leave out for the whole framework",
+        help_text="The chosen ones. Leave out for the whole set",
     )
     newer_version = serializers.SerializerMethodField()
 
@@ -197,6 +218,7 @@ class ItemFrameworkSerializer(serializers.ModelSerializer):
             "portfolio_item",
             "portfolio_item_name",
             "framework",
+            "slug",
             "name",
             "version",
             "kind",
@@ -361,7 +383,6 @@ class ByHandCountermeasureSerializer(ByHandEntrySerializer):
             "name",
             "description",
             "category",
-            "cost",
             "threats",
             "requirements",
         ]
@@ -473,3 +494,9 @@ class PackUploadSerializer(serializers.Serializer):
     file = serializers.FileField()
     confirm = serializers.BooleanField(default=False)
     accept_warnings = serializers.BooleanField(default=False)
+    also_import = serializers.ListField(
+        child=serializers.SlugField(max_length=100),
+        required=False,
+        default=list,
+        help_text="Taxonomy and requirement packs from the catalog it links to",
+    )

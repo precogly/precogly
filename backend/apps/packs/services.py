@@ -17,6 +17,7 @@ import yaml
 from django.conf import settings
 
 from apps.packs.catalog import (
+    PACK_TYPES,
     SLUG_RE,
     CatalogEntry,
     CatalogResult,
@@ -59,7 +60,7 @@ def _find_pack_dir(base_path: Path, pack_path: str) -> Path | None:
 
 
 def _dependency_slug(dependency_entry: str | dict) -> str:
-    """The slug one depends_on entry names. A folder prefix is ignored.
+    """The slug one depends_on or links_to entry names. A folder prefix is ignored.
 
     `taxonomies/stride-taxonomy` and `stride-taxonomy` both name the pack with
     slug `stride-taxonomy`, wherever it sits on disk: the app bundles its demo
@@ -112,7 +113,6 @@ class PackInfo:
     pack_type: str
     schema_version: int = 1
     author: str = ""
-    tags: list = field(default_factory=list)
     # Absolute filesystem path to the pack directory (for callers that
     # need to load files from disk).
     path: str = ""
@@ -129,7 +129,9 @@ class PackInfo:
     framework_count: int = 0
     requirement_count: int = 0
     template_count: int = 0
+    # The packs it needs, and the taxonomy and requirement packs it links to.
     depends_on: list = field(default_factory=list)
+    links_to: list = field(default_factory=list)
     # The catalog entry a catalog pack is downloaded from; None for a bundled
     # pack, whose files are on disk under LIBRARIES_PATH.
     catalog_entry: CatalogEntry | None = None
@@ -160,7 +162,6 @@ class PackInfo:
             "pack_type": self.pack_type,
             "schema_version": self.schema_version,
             "author": self.author,
-            "tags": self.tags,
             "path": self.path,
             "relative_path": self.relative_path,
             "is_in_database": self.is_in_database,
@@ -175,6 +176,7 @@ class PackInfo:
             "requirement_count": self.requirement_count,
             "template_count": self.template_count,
             "depends_on": self.depends_on,
+            "links_to": self.links_to,
             "source": self.source,
             # The one rule for a demo pack is its slug (demo_packs.py); the
             # page shows the Demo badge from this, not from the folder name.
@@ -249,6 +251,9 @@ def _discover_pack(
 
         pack_meta = pack_data.get("pack", {})
         slug = pack_meta.get("slug", pack_dir.name)
+        pack_type = pack_meta.get("pack_type")
+        if pack_type not in PACK_TYPES:
+            raise ValueError(f"pack_type {pack_type!r} is not one of {PACK_TYPES}")
         relative_path = str(pack_dir.relative_to(libraries_path)).replace("\\", "/")
 
         # Count items from separate files
@@ -274,10 +279,9 @@ def _discover_pack(
             name=pack_meta.get("name", slug),
             description=pack_meta.get("description", ""),
             version=str(pack_meta.get("version", "0.0.0")),
-            pack_type=pack_meta.get("pack_type", "technology"),
+            pack_type=pack_type,
             schema_version=pack_meta.get("schema_version", 1),
             author=pack_meta.get("author", ""),
-            tags=pack_meta.get("tags", []),
             path=str(pack_dir),
             relative_path=relative_path,
             imported_versions=existing_packs.get(slug, []),
@@ -289,7 +293,8 @@ def _discover_pack(
             framework_count=framework_count,
             requirement_count=requirement_count,
             template_count=template_count,
-            depends_on=pack_meta.get("depends_on", []),
+            depends_on=pack_meta.get("depends_on") or [],
+            links_to=pack_meta.get("links_to") or [],
         )
     except Exception as e:
         logger.error(f"Error reading pack {pack_dir}: {e}")
@@ -347,7 +352,6 @@ def discover_available_packs() -> tuple[list[PackInfo], CatalogResult]:
                 pack_type=entry.pack_type,
                 schema_version=entry.schema_version,
                 author=entry.author,
-                tags=list(entry.tags),
                 path="",
                 relative_path=entry.path,
                 imported_versions=existing_packs.get(entry.slug, []),
@@ -360,6 +364,7 @@ def discover_available_packs() -> tuple[list[PackInfo], CatalogResult]:
                 requirement_count=entry.requirement_count,
                 template_count=entry.template_count,
                 depends_on=list(entry.depends_on),
+                links_to=list(entry.links_to),
                 catalog_entry=entry,
             )
         )
@@ -429,7 +434,8 @@ def _scan_bundled_packs(existing_packs: dict) -> list[PackInfo]:
 
 
 def _resolve_dependencies(packs: list[PackInfo], existing_packs: dict) -> None:
-    """Turn each pack's raw depends_on entries into {slug, path, name, is_imported}.
+    """Turn raw depends_on and links_to entries into
+    {slug, path, name, pack_type, is_imported}.
 
     A dependency is a slug: `taxonomies/stride-taxonomy` and `stride-taxonomy`
     name the same pack, wherever it sits. `path` in the result is where the
@@ -439,22 +445,20 @@ def _resolve_dependencies(packs: list[PackInfo], existing_packs: dict) -> None:
     for pack_info in packs:
         pack_by_slug.setdefault(pack_info.slug, pack_info)
 
+    def resolve(entry: str | dict) -> dict:
+        slug = _dependency_slug(entry)
+        found = pack_by_slug.get(slug)
+        return {
+            "slug": slug,
+            "path": found.relative_path if found else "",
+            "name": found.name if found else slug,
+            "pack_type": found.pack_type if found else "",
+            "is_imported": slug in existing_packs,
+        }
+
     for pack_info in packs:
-        resolved_dependencies = []
-        for dependency_entry in pack_info.depends_on:
-            dependency_slug = _dependency_slug(dependency_entry)
-            dependency_pack = pack_by_slug.get(dependency_slug)
-            resolved_dependencies.append(
-                {
-                    "slug": dependency_slug,
-                    "path": dependency_pack.relative_path if dependency_pack else "",
-                    "name": dependency_pack.name
-                    if dependency_pack
-                    else dependency_slug,
-                    "is_imported": dependency_slug in existing_packs,
-                }
-            )
-        pack_info.depends_on = resolved_dependencies
+        pack_info.depends_on = [resolve(entry) for entry in pack_info.depends_on]
+        pack_info.links_to = [resolve(entry) for entry in pack_info.links_to]
 
 
 def get_pack_preview_from_source(pack_relative_path: str) -> dict | None:
@@ -467,7 +471,7 @@ def get_pack_preview_from_source(pack_relative_path: str) -> dict | None:
 
     Args:
         pack_relative_path: The pack's path as the pack list gives it (e.g.
-            "demo-threat-libraries/demo-aws", "threat-libraries/azure")
+            "demo-component-libraries/demo-aws", "component-libraries/azure")
 
     Returns:
         Dictionary with pack metadata, components, threats, and countermeasures
@@ -536,7 +540,6 @@ def get_pack_preview_from_database(pack: "LibraryPack") -> dict:
             "version": pack.version,
             "pack_type": pack.pack_type,
             "author": pack.author,
-            "tags": pack.tags,
         },
         "components": entries(
             pack.componentlibrary_entries.all(),
@@ -552,7 +555,6 @@ def get_pack_preview_from_database(pack: "LibraryPack") -> dict:
             "slug",
             "name",
             "category",
-            "cost",
             "description",
         ),
         "requirements": [
@@ -596,12 +598,10 @@ def _extract_pack_preview(pack_dir: Path, pack_data: dict) -> dict:
             for comp in comp_data.get("components", []):
                 components.append(
                     {
-                        "slug": comp.get("slug", comp.get("id", "")),
+                        "slug": comp.get("id", ""),
                         "name": comp.get("name", ""),
                         "category": comp.get("category", ""),
-                        "component_type": comp.get(
-                            "type", comp.get("component_type", "")
-                        ),
+                        "component_type": comp.get("type", ""),
                         "description": comp.get("description", ""),
                     }
                 )
@@ -618,7 +618,7 @@ def _extract_pack_preview(pack_dir: Path, pack_data: dict) -> dict:
             for threat in threat_data.get("threats", []):
                 threats.append(
                     {
-                        "slug": threat.get("slug", threat.get("id", "")),
+                        "slug": threat.get("id", ""),
                         "name": threat.get("name", ""),
                         "taxonomy_entries": [],
                         "description": threat.get("description", ""),
@@ -665,19 +665,16 @@ def _extract_pack_preview(pack_dir: Path, pack_data: dict) -> dict:
             for cm in cm_data.get("countermeasures", []):
                 countermeasures.append(
                     {
-                        "slug": cm.get("slug", cm.get("id", "")),
+                        "slug": cm.get("id", ""),
                         "name": cm.get("name", ""),
-                        "category": (
-                            cm.get("control_functions") or [cm.get("control_type", "")]
-                        )[0],
-                        "cost": cm.get("cost", ""),
+                        "category": (cm.get("control_functions") or [""])[0],
                         "description": cm.get("description", ""),
                     }
                 )
         except Exception as e:
             logger.error(f"Error reading countermeasures.yaml in {pack_dir}: {e}")
 
-    # Extract requirements from frameworks section (for compliance packs)
+    # Extract requirements from the frameworks section
     requirements = []
     for framework in pack_data.get("frameworks", []):
         for req in framework.get("requirements", []):
@@ -728,7 +725,6 @@ def _extract_pack_preview(pack_dir: Path, pack_data: dict) -> dict:
             "version": pack_meta.get("version", ""),
             "pack_type": pack_meta.get("pack_type", ""),
             "author": pack_meta.get("author", ""),
-            "tags": pack_meta.get("tags", []),
         },
         "components": components,
         "threats": threats,
@@ -757,9 +753,6 @@ class ValidationWarning:
     field: str
     message: str
     suggestion: str
-    # Set when the only issue is a framework that is not imported yet: the
-    # mappings are saved and added when it is. The page words these softly.
-    waiting_for_framework: str = ""
 
 
 @dataclass
@@ -795,7 +788,6 @@ class ValidationResult:
                     "field": w.field,
                     "message": w.message,
                     "suggestion": w.suggestion,
-                    "waiting_for_framework": w.waiting_for_framework,
                 }
                 for w in self.warnings
             ],
@@ -803,6 +795,35 @@ class ValidationResult:
             "warning_count": len(self.warnings),
         }
 
+
+# Every key a pack may use. Anything else is refused, so a field that nothing
+# reads can't creep in.
+ALLOWED_PACK_KEYS = {
+    "schema_version",
+    "slug",
+    "name",
+    "version",
+    "pack_type",
+    "description",
+    "author",
+    "depends_on",
+    "links_to",
+}
+ALLOWED_ENTRY_KEYS = {
+    "components": {
+        "id",
+        "name",
+        "description",
+        "category",
+        "type",
+        "kind",
+        "provider",
+        "icon",
+        "parent",
+    },
+    "threats": {"id", "name", "description"},
+    "countermeasures": {"id", "name", "description", "control_functions"},
+}
 
 APPLIES_TO_VALUES = ("component", "flow", "both")
 LEVEL_VALUES = ("info", "low", "medium", "high", "critical")
@@ -814,6 +835,132 @@ LEGACY_ZONE_TYPES = {
     "zoneDmz",
     "zoneExternal",
 }
+
+
+def _refuse_unknown_keys(file_name, ref_type, entry, allowed, reference) -> list:
+    return [
+        ValidationError(
+            file=file_name,
+            line=None,
+            ref_type=ref_type,
+            reference=str(reference),
+            message=f"'{reference}' has an unknown field: '{key}'. Remove it, or use "
+            f"one of: {', '.join(sorted(allowed))}",
+        )
+        for key in entry
+        if key not in allowed
+    ]
+
+
+def _validate_entry_keys(pack_path: Path) -> list:
+    """Errors for fields nothing reads in components, threats and countermeasures."""
+    found = []
+    for key, allowed in ALLOWED_ENTRY_KEYS.items():
+        file_name = f"{key}.yaml"
+        for position, entry in enumerate(
+            _read_yaml_or_empty(pack_path / file_name).get(key) or []
+        ):
+            if isinstance(entry, dict):
+                found += _refuse_unknown_keys(
+                    file_name,
+                    key.removesuffix("s"),
+                    entry,
+                    allowed,
+                    entry.get("id") or f"{key}[{position}]",
+                )
+    return found
+
+
+def _slugs_in(document: dict, key: str) -> set[str]:
+    """The slugs of a list in a YAML file. Anything malformed is left out."""
+    entries = document.get(key)
+    return {
+        entry["slug"]
+        for entry in (entries if isinstance(entries, list) else [])
+        if isinstance(entry, dict) and isinstance(entry.get("slug"), str)
+    }
+
+
+@dataclass
+class _KnownPack:
+    """What can be said about a pack another one names, without a download."""
+
+    pack_type: str = ""
+    # The slugs of its taxonomies and requirement sets. None when they can't be
+    # known, because the pack is only listed in the catalog.
+    taxonomies: set | None = None
+    frameworks: set | None = None
+
+
+def _known_pack(pack_slug: str) -> _KnownPack | None:
+    """The pack on disk, in the database or in the catalog. None for no pack."""
+    if not pack_slug:
+        return None
+    pack_dir = _find_pack_dir_by_slug(get_libraries_path(), pack_slug)
+    if pack_dir is not None:
+        document = _read_yaml_or_empty(pack_dir / "pack.yaml")
+        taxonomies = _read_yaml_or_empty(pack_dir / "taxonomy.yaml")
+        return _KnownPack(
+            pack_type=(document.get("pack") or {}).get("pack_type") or "",
+            taxonomies=_slugs_in(taxonomies, "taxonomies"),
+            frameworks=_slugs_in(document, "frameworks"),
+        )
+    imported = LibraryPack.objects.newest(pack_slug)
+    if imported is not None:
+        return _KnownPack(
+            pack_type=imported.pack_type,
+            taxonomies=set(imported.taxonomies.values_list("slug", flat=True)),
+            frameworks=set(imported.frameworks.values_list("slug", flat=True)),
+        )
+    for entry in load_catalog().entries:
+        if entry.slug == pack_slug:
+            return _KnownPack(pack_type=entry.pack_type)
+    return None
+
+
+class _LinkTargets:
+    """The taxonomies and requirement sets a pack's ``joins/`` may name: its own,
+    those of the packs it names, and those already imported."""
+
+    def __init__(self, pack_path: Path, pack_data: dict, named_packs: list):
+        from apps.compliance.models import StandardFramework
+
+        own_taxonomies = _read_yaml_or_empty(pack_path / "taxonomy.yaml")
+        self.known = {
+            "taxonomy": _slugs_in(own_taxonomies, "taxonomies")
+            | set(ExternalTaxonomy.objects.values_list("slug", flat=True)),
+            "framework": _slugs_in(pack_data, "frameworks")
+            | set(StandardFramework.objects.values_list("slug", flat=True)),
+        }
+        # A linked pack that is only in the catalog can hold the missing one.
+        self.can_tell = {"taxonomy": True, "framework": True}
+        for named in named_packs:
+            if named is None:
+                self.can_tell = {"taxonomy": False, "framework": False}
+                continue
+            for kind, slugs, pack_type in (
+                ("taxonomy", named.taxonomies, LibraryPack.PackType.TAXONOMY),
+                ("framework", named.frameworks, LibraryPack.PackType.REQUIREMENTS),
+            ):
+                if slugs is not None:
+                    self.known[kind] |= slugs
+                elif named.pack_type == pack_type:
+                    self.can_tell[kind] = False
+
+    def error(self, kind: str, slug, file_name: str) -> "ValidationError | None":
+        slug = str(slug or "")
+        if not slug or slug in self.known[kind] or not self.can_tell[kind]:
+            return None
+        noun = "Taxonomy" if kind == "taxonomy" else "Requirement set"
+        return ValidationError(
+            file=f"joins/{file_name}",
+            line=None,
+            ref_type=kind,
+            reference=slug,
+            message=f"{noun} '{slug}' not found. Add the pack that has it to "
+            "links_to in pack.yaml, or correct the name. It can differ from the "
+            "name of its pack.",
+        )
 
 
 def _validate_join_entry(threat_ref: str, threat_entry: dict) -> list:
@@ -1067,29 +1214,73 @@ def validate_pack(pack_path: Path) -> ValidationResult:
             )
         )
 
-    # Valid pack_type enum
-    valid_pack_types = {
-        "technology",
-        "threat",
-        "countermeasure",
-        "compliance",
-        "template",
-        "full",
-        "taxonomy",
-    }
-    pack_type_value = pack_meta.get("pack_type", "")
-    if pack_type_value and pack_type_value not in valid_pack_types:
-        warnings.append(
-            ValidationWarning(
+    errors.extend(
+        _refuse_unknown_keys(
+            "pack.yaml", "pack", pack_meta, ALLOWED_PACK_KEYS, slug or "pack"
+        )
+    )
+    errors.extend(_validate_entry_keys(pack_path))
+
+    # The type decides which list a pack is in, so an unknown one is refused.
+    pack_type_value = pack_meta.get("pack_type")
+    if pack_type_value and pack_type_value not in LibraryPack.PackType.values:
+        errors.append(
+            ValidationError(
                 file="pack.yaml",
-                field="pack_type",
-                message=f"Unknown pack_type: '{pack_type_value}'",
-                suggestion=f"Use one of: {', '.join(sorted(valid_pack_types))}",
+                line=None,
+                ref_type="pack",
+                reference="pack_type",
+                message=f"Unknown pack_type: '{pack_type_value}'. Use one of: "
+                f"{', '.join(LibraryPack.PackType.values)}",
+            )
+        )
+    if pack_type_value == LibraryPack.PackType.COMPONENTS and (
+        pack_data.get("frameworks") or (pack_path / "taxonomy.yaml").exists()
+    ):
+        errors.append(
+            ValidationError(
+                file="pack.yaml",
+                line=None,
+                ref_type="pack",
+                reference="pack_type",
+                message="A components pack can't contain requirement sets or "
+                "taxonomies. Put them in packs of their own and name those in "
+                "links_to.",
             )
         )
 
-    # Validate depends_on entries exist on disk or in DB
-    depends_on_entries = pack_meta.get("depends_on", [])
+    # Packs it links to. Each is optional, so none has to be imported.
+    linked_packs = []
+    for link_entry in pack_meta.get("links_to") or []:
+        linked_slug = _dependency_slug(link_entry)
+        linked_pack = _known_pack(linked_slug)
+        linked_packs.append(linked_pack)
+        if linked_pack is None:
+            catalog = load_catalog()
+            if catalog.available or not catalog.enabled:
+                warnings.append(
+                    ValidationWarning(
+                        file="pack.yaml",
+                        field="links_to",
+                        message=f"No pack '{linked_slug}' is imported or in the catalog",
+                        suggestion="Check the name. Its links are kept, and switch "
+                        "on when a pack with this name is imported.",
+                    )
+                )
+        elif linked_pack.pack_type == LibraryPack.PackType.COMPONENTS:
+            warnings.append(
+                ValidationWarning(
+                    file="pack.yaml",
+                    field="links_to",
+                    message=f"'{linked_slug}' is a components pack",
+                    suggestion="links_to is for taxonomy and requirement packs. Use "
+                    "depends_on for a pack whose threats or controls this one uses.",
+                )
+            )
+
+    # Packs it needs: on disk or in the database
+    needed_packs = []
+    depends_on_entries = pack_meta.get("depends_on") or []
     if depends_on_entries:
         libraries_path = get_libraries_path()
         for dep_entry in depends_on_entries:
@@ -1108,6 +1299,22 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                         suggestion="Import the dependency pack first or verify the slug/path is correct.",
                     )
                 )
+            needed_pack = _known_pack(dep_slug)
+            needed_packs.append(needed_pack)
+            if needed_pack and needed_pack.pack_type in (
+                LibraryPack.PackType.TAXONOMY,
+                LibraryPack.PackType.REQUIREMENTS,
+            ):
+                warnings.append(
+                    ValidationWarning(
+                        file="pack.yaml",
+                        field="depends_on",
+                        message=f"'{dep_slug}' is a "
+                        f"{LibraryPack.PackType(needed_pack.pack_type).label.lower()} "
+                        "pack, which nobody should be made to import",
+                        suggestion="Move it from depends_on to links_to.",
+                    )
+                )
 
     # Framework entries use 'slug' not 'id'; check for duplicate section_codes
     for framework_data in pack_data.get("frameworks", []):
@@ -1116,8 +1323,8 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                 ValidationWarning(
                     file="pack.yaml",
                     field="frameworks[].id",
-                    message=f"Framework uses 'id' instead of 'slug' (id: '{framework_data['id']}')",
-                    suggestion="Rename 'id' to 'slug'. Frameworks use 'slug' because they are shared across packs.",
+                    message=f"Requirement set uses 'id' instead of 'slug' (id: '{framework_data['id']}')",
+                    suggestion="Rename 'id' to 'slug'. They use 'slug' because they are shared across packs.",
                 )
             )
         fw_slug = framework_data.get("slug", framework_data.get("id", ""))
@@ -1126,7 +1333,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                 ValidationWarning(
                     file="pack.yaml",
                     field="frameworks[].slug",
-                    message=f"Framework slug '{fw_slug}' does not match slug format",
+                    message=f"Requirement set slug '{fw_slug}' does not match slug format",
                     suggestion="Slugs should be lowercase alphanumeric with hyphens (e.g. 'my-framework').",
                 )
             )
@@ -1141,7 +1348,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                             line=None,
                             ref_type="framework",
                             reference=section_code,
-                            message=f"Duplicate section_code '{section_code}' in framework '{fw_slug}'",
+                            message=f"Duplicate section_code '{section_code}' in requirement set '{fw_slug}'",
                         )
                     )
                 else:
@@ -1211,7 +1418,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
             }
             seen_component_ids: set[str] = set()
             for i, comp in enumerate(comp_data.get("components", [])):
-                if "id" not in comp and "slug" not in comp:
+                if "id" not in comp:
                     errors.append(
                         ValidationError(
                             file="components.yaml",
@@ -1222,7 +1429,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                         )
                     )
                 else:
-                    comp_id = comp.get("id", comp.get("slug", ""))
+                    comp_id = comp.get("id", "")
                     if comp_id in seen_component_ids:
                         errors.append(
                             ValidationError(
@@ -1251,9 +1458,9 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                             file="components.yaml",
                             line=None,
                             ref_type="component",
-                            reference=comp.get("id", comp.get("slug", f"[{i}]")),
+                            reference=comp.get("id", f"[{i}]"),
                             message=(
-                                f"Component '{comp.get('id', comp.get('slug', f'[{i}]'))}'"
+                                f"Component '{comp.get('id', f'[{i}]')}'"
                                 f" has unknown category: '{category_value}'. Use one of: "
                                 f"{', '.join(sorted(valid_categories))}"
                             ),
@@ -1266,9 +1473,9 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                             file="components.yaml",
                             line=None,
                             ref_type="component",
-                            reference=comp.get("id", comp.get("slug", f"[{i}]")),
+                            reference=comp.get("id", f"[{i}]"),
                             message=(
-                                f"Component '{comp.get('id', comp.get('slug', f'[{i}]'))}'"
+                                f"Component '{comp.get('id', f'[{i}]')}'"
                                 f" has unknown kind: '{kind_value}'. Use a CycloneDX asset type."
                             ),
                         )
@@ -1284,7 +1491,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                 threat_data = yaml.safe_load(f) or {}
             seen_threat_ids: set[str] = set()
             for i, threat in enumerate(threat_data.get("threats", [])):
-                if "id" not in threat and "slug" not in threat:
+                if "id" not in threat:
                     errors.append(
                         ValidationError(
                             file="threats.yaml",
@@ -1295,7 +1502,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                         )
                     )
                 else:
-                    threat_id = threat.get("id", threat.get("slug", ""))
+                    threat_id = threat.get("id", "")
                     if threat_id in seen_threat_ids:
                         errors.append(
                             ValidationError(
@@ -1320,7 +1527,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
         except Exception:
             logger.debug("Failed to parse threats.yaml for validation")
 
-    # Countermeasures must have 'id', check for duplicates, and validate control fields/cost enums
+    # Countermeasures must have 'id', check for duplicates and control functions
     valid_control_functions = {
         "preventive",
         "detective",
@@ -1329,8 +1536,6 @@ def validate_pack(pack_path: Path) -> ValidationResult:
         "recovery",
         "compensating",
     }
-    valid_control_natures = {"technical", "administrative", "physical"}
-    valid_costs = {"low", "medium", "high"}
     cm_file = pack_path / "countermeasures.yaml"
     if cm_file.exists():
         try:
@@ -1338,8 +1543,8 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                 cm_data_raw = yaml.safe_load(f) or {}
             seen_cm_ids: set[str] = set()
             for i, cm in enumerate(cm_data_raw.get("countermeasures", [])):
-                cm_id = cm.get("id", cm.get("slug", ""))
-                if "id" not in cm and "slug" not in cm:
+                cm_id = cm.get("id", "")
+                if "id" not in cm:
                     errors.append(
                         ValidationError(
                             file="countermeasures.yaml",
@@ -1389,52 +1594,6 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                                     suggestion=f"Use one of: {', '.join(sorted(valid_control_functions))}",
                                 )
                             )
-                control_nature_value = cm.get("control_nature", "")
-                if (
-                    control_nature_value
-                    and control_nature_value not in valid_control_natures
-                ):
-                    warnings.append(
-                        ValidationWarning(
-                            file="countermeasures.yaml",
-                            field="control_nature",
-                            message=(
-                                f"Countermeasure '{cm_id or f'[{i}]'}'"
-                                f" has unknown control_nature: '{control_nature_value}'"
-                            ),
-                            suggestion=f"Use one of: {', '.join(sorted(valid_control_natures))}",
-                        )
-                    )
-                control_type_value = cm.get("control_type", "")
-                if (
-                    control_type_value
-                    and control_type_value not in valid_control_functions
-                ):
-                    warnings.append(
-                        ValidationWarning(
-                            file="countermeasures.yaml",
-                            field="control_type",
-                            message=(
-                                f"Countermeasure '{cm_id or f'[{i}]'}'"
-                                f" has unknown control_type: '{control_type_value}'"
-                                " (legacy field, prefer control_functions)"
-                            ),
-                            suggestion=(
-                                "Use control_functions with one of:"
-                                f" {', '.join(sorted(valid_control_functions))}"
-                            ),
-                        )
-                    )
-                cost_value = cm.get("cost", "")
-                if cost_value and cost_value not in valid_costs:
-                    warnings.append(
-                        ValidationWarning(
-                            file="countermeasures.yaml",
-                            field="cost",
-                            message=f"Countermeasure '{cm_id or f'[{i}]'}' has unknown cost: '{cost_value}'",
-                            suggestion=f"Use one of: {', '.join(sorted(valid_costs))}",
-                        )
-                    )
         except Exception:
             logger.debug("Failed to parse countermeasures.yaml for validation")
 
@@ -1454,7 +1613,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
             with open(components_file) as f:
                 comp_data = yaml.safe_load(f) or {}
             for comp in comp_data.get("components", []):
-                comp_id = comp.get("id", comp.get("slug", ""))
+                comp_id = comp.get("id", "")
                 if comp_id:
                     pack_components.add(comp_id)
         except Exception as e:
@@ -1475,7 +1634,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
             with open(threats_file) as f:
                 threat_data = yaml.safe_load(f) or {}
             for threat in threat_data.get("threats", []):
-                threat_id = threat.get("id", threat.get("slug", ""))
+                threat_id = threat.get("id", "")
                 if threat_id:
                     pack_threats.add(threat_id)
         except Exception as e:
@@ -1496,7 +1655,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
             with open(cm_file) as f:
                 cm_data = yaml.safe_load(f) or {}
             for cm in cm_data.get("countermeasures", []):
-                cm_id = cm.get("id", cm.get("slug", ""))
+                cm_id = cm.get("id", "")
                 if cm_id:
                     pack_countermeasures.add(cm_id)
         except Exception as e:
@@ -1512,6 +1671,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
 
     # Validate joins
     joins_dir = pack_path / "joins"
+    link_targets = _LinkTargets(pack_path, pack_data, [*linked_packs, *needed_packs])
     if joins_dir.exists():
         # Validate component-threat joins
         ct_file = joins_dir / "components-threats.yaml"
@@ -1625,68 +1785,16 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                 )
 
         # Validate threat-taxonomy joins
-        # Build pool of known taxonomy slugs
-        known_taxonomy_slugs = set()
-
-        # From this pack's own taxonomy.yaml
-        if taxonomy_file.exists():
-            try:
-                with open(taxonomy_file) as f:
-                    own_tax_data = yaml.safe_load(f) or {}
-                for t in own_tax_data.get("taxonomies", []):
-                    if t.get("slug"):
-                        known_taxonomy_slugs.add(t["slug"])
-            except Exception:
-                logger.debug("Failed to parse taxonomy.yaml for validation")
-
-        # From dependency packs' taxonomy.yaml files
-        dep_entries = pack_meta.get("depends_on", [])
-        if dep_entries:
-            libraries_path = get_libraries_path()
-            for dep_entry in dep_entries:
-                dep_dir = _find_pack_dir_by_slug(
-                    libraries_path, _dependency_slug(dep_entry)
-                )
-                if dep_dir:
-                    dep_tax_file = dep_dir / "taxonomy.yaml"
-                    if dep_tax_file.exists():
-                        try:
-                            with open(dep_tax_file) as f:
-                                dep_tax_data = yaml.safe_load(f) or {}
-                            for t in dep_tax_data.get("taxonomies", []):
-                                if t.get("slug"):
-                                    known_taxonomy_slugs.add(t["slug"])
-                        except Exception:
-                            logger.debug(
-                                "Failed to parse dep taxonomy %s", dep_tax_file
-                            )
-
-        # Fallback: also check database for already-imported taxonomies
-        db_taxonomy_slugs = set(ExternalTaxonomy.objects.values_list("slug", flat=True))
-        known_taxonomy_slugs |= db_taxonomy_slugs
-
         for join_file in joins_dir.glob("threats-*.yaml"):
             if join_file.name == "threats-countermeasures.yaml":
                 continue
             try:
                 with open(join_file) as f:
                     join_data = yaml.safe_load(f) or {}
-                taxonomy_ref = join_data.get("taxonomy", "")
-                if taxonomy_ref and taxonomy_ref not in known_taxonomy_slugs:
-                    errors.append(
-                        ValidationError(
-                            file=f"joins/{join_file.name}",
-                            line=None,
-                            ref_type="taxonomy",
-                            reference=taxonomy_ref,
-                            message=(
-                                f"Taxonomy '{taxonomy_ref}' not found. "
-                                f"Note: taxonomy slugs come from taxonomy.yaml, "
-                                f"not from the pack slug. "
-                                f"Available taxonomies: {sorted(known_taxonomy_slugs)}"
-                            ),
-                        )
-                    )
+                if unknown := link_targets.error(
+                    "taxonomy", join_data.get("taxonomy"), join_file.name
+                ):
+                    errors.append(unknown)
 
                 # Also validate threat references in mappings
                 for mapping in join_data.get("mappings", []):
@@ -1716,7 +1824,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                     )
                 )
 
-    # Validate overlay section_codes against frameworks in the DB
+    # Validate links to requirements against the requirement sets in the DB
     if joins_dir.exists():
         from apps.compliance.models import StandardFramework, StandardRequirement
 
@@ -1736,21 +1844,11 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                     .first()
                 )
                 if not framework:
-                    warnings.append(
-                        ValidationWarning(
-                            file=f"joins/{overlay_file.name}",
-                            field="framework",
-                            message=(
-                                f"Framework '{framework_slug}' not found in database"
-                                " (overlay will be stored as pending)"
-                            ),
-                            suggestion=(
-                                "Import the framework pack first, or the overlay will"
-                                " activate automatically when the framework is imported."
-                            ),
-                            waiting_for_framework=framework_slug,
-                        )
-                    )
+                    # Its links wait until it is imported.
+                    if unknown := link_targets.error(
+                        "framework", framework_slug, overlay_file.name
+                    ):
+                        errors.append(unknown)
                     continue
 
                 # Framework exists — validate each section_code
@@ -1768,7 +1866,7 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                                     field="requirements",
                                     message=(
                                         f"section_code '{req_code}' not found in"
-                                        f" framework '{framework_slug}'"
+                                        f" requirement set '{framework_slug}'"
                                     ),
                                     suggestion="That link will be left out.",
                                 )
@@ -1783,6 +1881,15 @@ def validate_pack(pack_path: Path) -> ValidationResult:
                         message=f"Failed to parse: {e}",
                     )
                 )
+
+        # Links from one requirement set to another
+        for mapping_file in sorted(joins_dir.glob("requirements-*.yaml")):
+            mapping_data = _read_yaml_or_empty(mapping_file)
+            for key in ("source_framework", "framework"):
+                if unknown := link_targets.error(
+                    "framework", mapping_data.get(key), mapping_file.name
+                ):
+                    errors.append(unknown)
 
     # Validate DFD templates
     templates_dir = pack_path / "dfd-templates"
@@ -1834,87 +1941,3 @@ def validate_pack(pack_path: Path) -> ValidationResult:
         errors=errors,
         warnings=warnings,
     )
-
-
-# =============================================================================
-# Overlay Discovery Functions
-# =============================================================================
-
-
-@dataclass
-class OverlayInfo:
-    """Information about an available framework overlay in a pack."""
-
-    framework_id: str
-    framework_name: str
-    mapping_count: int
-    framework_exists: bool
-
-
-def get_available_overlays_for_pack(pack_relative_path: str) -> list[OverlayInfo]:
-    """
-    Get available framework overlays for a pack.
-
-    Scans the pack's joins/ directory for countermeasures-*.yaml files
-    and returns information about each overlay. Works for a bundled or a
-    catalog pack; a catalog pack is downloaded for the length of the call.
-
-    Args:
-        pack_relative_path: The pack's path as the pack list gives it (e.g. "threat-libraries/aws")
-
-    Returns:
-        List of OverlayInfo with framework_id, framework_name, mapping_count, framework_exists
-    """
-    pack_info = available_pack_at(pack_relative_path)
-    if pack_info is None:
-        return []
-    with open_pack(pack_info) as pack_dir:
-        return _overlays_in_pack_dir(pack_dir)
-
-
-def _overlays_in_pack_dir(pack_dir: Path) -> list[OverlayInfo]:
-    from apps.compliance.models import StandardFramework
-
-    joins_dir = pack_dir / "joins"
-    if not joins_dir.exists():
-        return []
-
-    # Get installed frameworks for checking existence
-    installed_frameworks = dict(StandardFramework.objects.values_list("slug", "name"))
-
-    overlays = []
-    for join_file in joins_dir.glob("countermeasures-*.yaml"):
-        # Skip the threat-countermeasure join file
-        if "threats" in join_file.name:
-            continue
-
-        try:
-            with open(join_file) as f:
-                data = yaml.safe_load(f) or {}
-
-            framework_id = data.get("framework", "")
-            if not framework_id:
-                continue
-
-            # Count mappings
-            mappings = data.get("mappings", [])
-            mapping_count = len(mappings)
-
-            # Check if framework exists
-            framework_exists = framework_id in installed_frameworks
-
-            framework_name = installed_frameworks.get(framework_id, framework_id)
-
-            overlays.append(
-                OverlayInfo(
-                    framework_id=framework_id,
-                    framework_name=framework_name,
-                    mapping_count=mapping_count,
-                    framework_exists=framework_exists,
-                )
-            )
-        except Exception as e:
-            logger.error(f"Error reading overlay file {join_file}: {e}")
-            continue
-
-    return overlays

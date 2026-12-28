@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/api'
 
 import {
+  collectLinkedPacks,
   collectPacksToImport,
   dependenciesImportedLine,
   fullVersionOf,
@@ -12,11 +13,10 @@ import {
   isNoUsableResponse,
   matchesStatus,
   onlyBundledPacksImported,
-  onlyWaitingForFrameworks,
   showCatalogUnreachableNotice,
   showDemoContentNotice,
   sortPacksForList,
-  waitingFrameworksLine,
+  tickedAtTheStart,
 } from '../components/pack-list-helpers'
 import { dependency, makePack } from './pack-fixtures'
 
@@ -60,6 +60,32 @@ describe('collectPacksToImport', () => {
     const aws = makePack({ slug: 'aws', dependsOn: [dependency('ghost'), dependency('known', true)] })
 
     expect(collectPacksToImport(aws, [aws])).toEqual({ packs: [], unavailableDependencies: ['ghost'] })
+  })
+})
+
+describe('what a pack links to', () => {
+  const stride = dependency('stride-taxonomy', false, 'taxonomy')
+  const cwe = dependency('cwe', false, 'taxonomy')
+  const asvs = dependency('asvs', true, 'requirements')
+
+  it('includes what the packs it needs link to, each once, and only packs on offer', () => {
+    const ai = makePack({ slug: 'ai', linksTo: [stride, cwe] })
+    const aws = makePack({
+      slug: 'aws',
+      dependsOn: [dependency('ai')],
+      linksTo: [stride, asvs, dependency('ghost', false, '')],
+    })
+    expect(collectLinkedPacks(aws, [aws, ai]).map((link) => link.slug)).toEqual([
+      'asvs',
+      'cwe',
+      'stride-taxonomy',
+    ])
+    expect(collectPacksToImport(aws, [aws, ai]).packs).toEqual([ai])
+  })
+
+  it('ticks only STRIDE at the start, and nothing once it is imported', () => {
+    expect(tickedAtTheStart([stride, cwe, asvs])).toEqual(['stride-taxonomy'])
+    expect(tickedAtTheStart([{ ...stride, isImported: true }, cwe])).toEqual([])
   })
 })
 
@@ -125,7 +151,7 @@ describe('demo content', () => {
     expect(onlyBundledPacksImported([aws])).toBe(false)
   })
 
-  it('the notice shows for Admins while only bundled packs are imported', () => {
+  it('the notice shows for people who can import while only bundled packs are imported', () => {
     expect(showDemoContentNotice(flagsOn, true, [demoAws, stride, aws])).toBe(true)
   })
 
@@ -135,7 +161,7 @@ describe('demo content', () => {
     )
   })
 
-  it('the notice is hidden for other users and when the catalog is off or unreachable', () => {
+  it('the notice is hidden for others and when the catalog is off or unreachable', () => {
     expect(showDemoContentNotice(flagsOn, false, [demoAws, aws])).toBe(false)
     expect(showDemoContentNotice({ catalogEnabled: false, catalogAvailable: false }, true, [demoAws])).toBe(false)
     expect(showDemoContentNotice({ catalogEnabled: true, catalogAvailable: false }, true, [demoAws])).toBe(false)
@@ -200,7 +226,7 @@ describe('a failed import', () => {
       notImported: ['aws'],
     }
     expect(isImportFailureBody(requestedPackWarnings)).toBe(false)
-    expect(dependenciesImportedLine(requestedPackWarnings, packs)).toBe('Dependencies already imported: CWE, capec')
+    expect(dependenciesImportedLine(requestedPackWarnings, packs)).toBe('Already imported: CWE, capec')
     expect(dependenciesImportedLine({ warningCount: 1, dependenciesImported: [] }, packs)).toBeNull()
   })
 
@@ -213,49 +239,5 @@ describe('a failed import', () => {
     expect(isNoUsableResponse(new ApiError('API Error: 502', 502, '<html>Bad Gateway</html>'))).toBe(true)
     expect(isNoUsableResponse(new ApiError('API Error: 504', 504, ''))).toBe(true)
     expect(isNoUsableResponse(new ApiError('API Error: 400', 400, { failedDependency: 'cwe' }))).toBe(false)
-  })
-})
-
-describe('mappings waiting for a framework', () => {
-  const warning = (waitingForFramework = '') => ({
-    file: 'joins/countermeasures-x.yaml',
-    field: 'framework',
-    message: 'm',
-    suggestion: 's',
-    waitingForFramework,
-  })
-  const validation = (warnings: ReturnType<typeof warning>[], errorCount = 0) => ({
-    success: errorCount === 0,
-    packSlug: 'bci-mini',
-    packName: 'BCI Mini',
-    version: '1.0.0',
-    errors: [],
-    warnings,
-    errorCount,
-    warningCount: warnings.length,
-  })
-
-  it('is information only when every warning is a framework not imported yet', () => {
-    expect(onlyWaitingForFrameworks(validation([warning('hipaa-security-2013'), warning('iec-81001-2021')]))).toBe(true)
-    expect(onlyWaitingForFrameworks(validation([warning('hipaa-security-2013'), warning()]))).toBe(false)
-    expect(onlyWaitingForFrameworks(validation([warning('hipaa-security-2013')], 1))).toBe(false)
-    expect(onlyWaitingForFrameworks(validation([]))).toBe(false)
-  })
-
-  it('sums the mappings and names the frameworks', () => {
-    expect(
-      waitingFrameworksLine([
-        { frameworkSlug: 'fda-premarket-2023', mappingCount: 8 },
-        { frameworkSlug: 'hipaa-security-2013', mappingCount: 8 },
-        { frameworkSlug: 'iec-81001-2021', mappingCount: 9 },
-      ]),
-    ).toBe(
-      '25 mappings are waiting for 3 frameworks: fda-premarket-2023, hipaa-security-2013, iec-81001-2021. Import them to see the mappings.',
-    )
-    expect(waitingFrameworksLine([{ frameworkSlug: 'std-1', mappingCount: 1 }])).toBe(
-      '1 mapping is waiting for std-1. Import it to see the mappings.',
-    )
-    expect(waitingFrameworksLine([])).toBeNull()
-    expect(waitingFrameworksLine(undefined)).toBeNull()
   })
 })

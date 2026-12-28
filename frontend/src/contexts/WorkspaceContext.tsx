@@ -7,10 +7,12 @@ export interface WorkspaceContextType {
   /** Null for an account nobody has added to an OU yet. */
   organization: Organization | null
   access: MyAccess | null
-  /** The Admin setting: settings, trees, people and library packs. */
+  /** The Admin setting: settings, trees and people, and removing library packs. */
   isAdmin: boolean
   /** People and access is there for them: an Admin, or an admin of an OU. */
   managesPeople: boolean
+  /** Imports packs from the catalog: an Admin, or an admin of an OU. */
+  canImportPacks: boolean
   /** The organization uses Risk Assessments. */
   usesRisks: boolean
   /** The Risk Register and the Risk Assessments tab exist for this person. */

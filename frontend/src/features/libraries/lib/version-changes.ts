@@ -1,5 +1,6 @@
 /** What differs between two versions of a pack, from their previews. */
 
+import { requirementText } from '@/features/compliance/lib/requirement-text'
 import type { PackPreviewResponse } from '@/features/libraries/api/packs'
 
 export interface VersionChanges {
@@ -55,7 +56,7 @@ export function requirementChanges(
     before.requirements.filter((requirement) => requirement.frameworkName === frameworkNames.before),
     after.requirements.filter((requirement) => requirement.frameworkName === frameworkNames.after),
     (requirement) => requirement.sectionCode,
-    (requirement) => `${requirement.sectionCode} ${requirement.name}`.trim(),
+    (requirement) => `${requirement.sectionCode} ${requirementText(requirement)}`.trim(),
     (requirement) => `${requirement.name}\n${requirement.description}`
   )
 }

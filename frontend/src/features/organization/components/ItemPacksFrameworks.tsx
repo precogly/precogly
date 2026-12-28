@@ -22,14 +22,13 @@ import { useFrameworks } from '@/features/compliance/api/compliance'
 import { FRAMEWORK_KIND_LABELS, type Framework } from '@/features/compliance/types/compliance'
 import {
   useItemFrameworks,
-  useRemoveItemFramework,
   useSetItemFramework,
 } from '@/features/libraries/api/item-packs'
 import { compareVersions } from '@/features/libraries/lib/versions'
 import type { ItemFramework, RequirementToDecide } from '@/features/libraries/types/packs'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
-import { ConfirmDialog } from './ConfirmDialog'
 import { ItemPacksFrameworkForm } from './ItemPacksFrameworkForm'
+import { ItemPacksRemove } from './ItemPacksRemove'
 import { ItemPacksSwitch } from './ItemPacksSwitch'
 import { ListState } from './ListState'
 
@@ -37,8 +36,7 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
   const rows = useItemFrameworks(item.id)
   const frameworks = useFrameworks()
   const setFramework = useSetItemFramework()
-  const removeFramework = useRemoveItemFramework()
-  /** 'new' for "+ Framework", a row to change which requirements it has. */
+  /** 'new' for "Add requirement set", a row to change which requirements it has. */
   const [editing, setEditing] = useState<ItemFramework | 'new' | null>(null)
   const [switching, setSwitching] = useState<{
     row: ItemFramework
@@ -64,7 +62,7 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
 
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-semibold">Frameworks</h3>
+      <h3 className="text-sm font-semibold">Requirements</h3>
       {rows.data.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}
       <ul className="space-y-1">
         {rows.data.map((row) => {
@@ -133,7 +131,7 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
       </ul>
       <Button variant="outline" size="sm" onClick={() => setEditing('new')}>
         <Plus className="mr-1 h-4 w-4" />
-        Framework
+        Add requirement set
       </Button>
 
       {editing && (
@@ -173,19 +171,11 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
         />
       )}
       {removing && (
-        <ConfirmDialog
-          title={`Remove ${removing.name} from ${item.name}?`}
-          description="Its requirements no longer apply here or below."
-          confirmLabel="Remove"
-          isPending={removeFramework.isPending}
-          error={removeFramework.error}
-          onConfirm={() =>
-            removeFramework.mutate(removing.id, { onSuccess: () => setRemoving(null) })
-          }
-          onClose={() => {
-            removeFramework.reset()
-            setRemoving(null)
-          }}
+        <ItemPacksRemove
+          kind="requirements"
+          row={removing}
+          itemName={item.name}
+          onClose={() => setRemoving(null)}
         />
       )}
       {toDecide.length > 0 && (

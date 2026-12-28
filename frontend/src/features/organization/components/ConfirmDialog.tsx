@@ -19,6 +19,7 @@ export function ConfirmDialog({
   confirmLabel,
   nameToType,
   children,
+  canConfirm = true,
   isPending,
   error,
   onConfirm,
@@ -30,6 +31,7 @@ export function ConfirmDialog({
   /** For what can't be undone and takes a lot with it: the name to type first. */
   nameToType?: string
   children?: ReactNode
+  canConfirm?: boolean
   isPending: boolean
   error: unknown
   onConfirm: () => void
@@ -58,7 +60,7 @@ export function ConfirmDialog({
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={isPending || !isNamed}>
+          <Button variant="destructive" onClick={onConfirm} disabled={isPending || !isNamed || !canConfirm}>
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}
           </Button>

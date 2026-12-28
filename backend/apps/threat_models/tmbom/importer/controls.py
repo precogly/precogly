@@ -86,7 +86,7 @@ class RequirementImporter:
         framework = self._framework(name, text_of(data.get("version")))
         if framework is None:
             self.state.warn(
-                f"The framework '{name}' is not in the library here, so its "
+                f"The requirement set '{name}' is not in the library here, so its "
                 f"{len(entries)} requirement(s) were left out. Import its pack and set "
                 "it on the portfolio item."
             )

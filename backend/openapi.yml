@@ -17,6 +17,7 @@ paths:
           enum:
           - admin
           - control
+          - item-libraries
           - membership
           - org-unit
           - org-unit-access
@@ -34,6 +35,7 @@ paths:
           * `organization-setting` - Organization setting
           * `password-reset-link` - Password reset link
           * `portfolio-item` - Portfolio item
+          * `item-libraries` - Packs of an item
           * `org-unit` - OU
           * `threat-model` - Threat model
           * `control` - Control
@@ -4707,9 +4709,12 @@ paths:
     get:
       operationId: item_frameworks_list
       description: |-
-        What an Admin set on portfolio items. ``?portfolio_item=`` lists what
-        applies to that item, its own and inherited. Posting another version of
-        something the item already has switches it.
+        What is set on portfolio items. ``?portfolio_item=`` lists what applies to
+        that item, its own and inherited. Posting another version of something the
+        item already has switches it.
+
+        Admins change any item, OU admins the items their OUs own. An inherited row
+        belongs to the item above, so it is changed there.
       parameters:
       - name: ordering
         required: false
@@ -4743,9 +4748,12 @@ paths:
     post:
       operationId: item_frameworks_create
       description: |-
-        What an Admin set on portfolio items. ``?portfolio_item=`` lists what
-        applies to that item, its own and inherited. Posting another version of
-        something the item already has switches it.
+        What is set on portfolio items. ``?portfolio_item=`` lists what applies to
+        that item, its own and inherited. Posting another version of something the
+        item already has switches it.
+
+        Admins change any item, OU admins the items their OUs own. An inherited row
+        belongs to the item above, so it is changed there.
       parameters:
       - in: query
         name: portfolio_item
@@ -4778,9 +4786,12 @@ paths:
     delete:
       operationId: item_frameworks_destroy
       description: |-
-        What an Admin set on portfolio items. ``?portfolio_item=`` lists what
-        applies to that item, its own and inherited. Posting another version of
-        something the item already has switches it.
+        What is set on portfolio items. ``?portfolio_item=`` lists what applies to
+        that item, its own and inherited. Posting another version of something the
+        item already has switches it.
+
+        Admins change any item, OU admins the items their OUs own. An inherited row
+        belongs to the item above, so it is changed there.
       parameters:
       - in: path
         name: id
@@ -4799,6 +4810,33 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/item-frameworks/{id}/removal-preview/:
+    get:
+      operationId: item_frameworks_removal_preview_retrieve
+      description: What stops applying when this is taken off its item. Changes nothing.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this item framework.
+        required: true
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+      tags:
+      - item-frameworks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/item-frameworks/size/:
     get:
       operationId: item_frameworks_size_retrieve
@@ -4828,9 +4866,12 @@ paths:
     get:
       operationId: item_packs_list
       description: |-
-        What an Admin set on portfolio items. ``?portfolio_item=`` lists what
-        applies to that item, its own and inherited. Posting another version of
-        something the item already has switches it.
+        What is set on portfolio items. ``?portfolio_item=`` lists what applies to
+        that item, its own and inherited. Posting another version of something the
+        item already has switches it.
+
+        Admins change any item, OU admins the items their OUs own. An inherited row
+        belongs to the item above, so it is changed there.
       parameters:
       - name: ordering
         required: false
@@ -4864,9 +4905,12 @@ paths:
     post:
       operationId: item_packs_create
       description: |-
-        What an Admin set on portfolio items. ``?portfolio_item=`` lists what
-        applies to that item, its own and inherited. Posting another version of
-        something the item already has switches it.
+        What is set on portfolio items. ``?portfolio_item=`` lists what applies to
+        that item, its own and inherited. Posting another version of something the
+        item already has switches it.
+
+        Admins change any item, OU admins the items their OUs own. An inherited row
+        belongs to the item above, so it is changed there.
       parameters:
       - in: query
         name: portfolio_item
@@ -4899,9 +4943,12 @@ paths:
     delete:
       operationId: item_packs_destroy
       description: |-
-        What an Admin set on portfolio items. ``?portfolio_item=`` lists what
-        applies to that item, its own and inherited. Posting another version of
-        something the item already has switches it.
+        What is set on portfolio items. ``?portfolio_item=`` lists what applies to
+        that item, its own and inherited. Posting another version of something the
+        item already has switches it.
+
+        Admins change any item, OU admins the items their OUs own. An inherited row
+        belongs to the item above, so it is changed there.
       parameters:
       - in: path
         name: id
@@ -4920,6 +4967,33 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/item-packs/{id}/removal-preview/:
+    get:
+      operationId: item_packs_removal_preview_retrieve
+      description: What stops applying when this is taken off its item. Changes nothing.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this item pack.
+        required: true
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+      tags:
+      - item-packs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/memberships/:
     get:
       operationId: memberships_list
@@ -5950,7 +6024,8 @@ paths:
       description: |-
         ViewSet for browsing and installing library packs.
 
-        Everyone reads. Importing, uploading and removing need the Admin setting.
+        Everyone reads. Admins and OU admins import from the catalog. Uploading and
+        removing need the Admin setting.
       parameters:
       - name: ordering
         required: false
@@ -5963,21 +6038,13 @@ paths:
         schema:
           type: string
           enum:
-          - compliance
-          - countermeasure
-          - full
+          - components
+          - requirements
           - taxonomy
-          - technology
-          - template
-          - threat
         description: |-
-          * `technology` - Technology Pack
-          * `threat` - Threat Pack
-          * `countermeasure` - Countermeasure Pack
-          * `compliance` - Compliance Pack
-          * `template` - DFD Template Pack
-          * `full` - Full Stack Pack
-          * `taxonomy` - Taxonomy Pack
+          * `components` - Components
+          * `requirements` - Requirements
+          * `taxonomy` - Taxonomy
       - name: search
         required: false
         in: query
@@ -6003,7 +6070,8 @@ paths:
       description: |-
         ViewSet for browsing and installing library packs.
 
-        Everyone reads. Importing, uploading and removing need the Admin setting.
+        Everyone reads. Admins and OU admins import from the catalog. Uploading and
+        removing need the Admin setting.
       parameters:
       - in: path
         name: id
@@ -6089,49 +6157,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/LibraryPackDetail'
           description: ''
-  /api/packs/available_overlays/:
-    get:
-      operationId: packs_available_overlays_retrieve
-      description: |-
-        Get available framework overlays for a bundled or catalog pack before
-        installation.
-
-        Query parameters:
-            path: The pack's path as the pack list gives it
-                  (e.g. "demo-threat-libraries/demo-aws", "threat-libraries/azure")
-
-        Returns list of overlays with framework_id, framework_name, mapping_count,
-        and whether the framework is installed. A catalog pack is downloaded for
-        the request; 502 when that fails.
-      tags:
-      - packs
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/LibraryPackDetail'
-          description: ''
   /api/packs/import_single/:
     post:
       operationId: packs_import_single_create
       description: |-
-        Import a bundled or catalog pack by slug, its missing dependencies first.
+        Import a bundled or catalog pack by slug, the packs it needs first.
 
-        Dependencies are imported with all their overlays and never with
-        "Import anyway". When one fails, the response is 400 (or 502 when a
-        download failed) with `failed_dependency`, `dependencies_imported` and
-        `not_imported`, and the requested pack is not imported.
+        `also_import` names the taxonomy and requirement packs to bring along,
+        out of those the pack links to. The others can be imported later, and
+        their links switch on then:
+        {"slug": "aws", "also_import": ["stride-taxonomy", "owasp-asvs"]}
 
-        Provide the pack slug in the request body:
-        {"slug": "aws-technologies", "selectedOverlays": ["owasp-2021", "nist-csf"]}
-
-        The selectedOverlays field is optional:
-        - If omitted (null/undefined), all overlays will be loaded
-        - If empty list [], no overlays will be loaded
-        - If list of framework IDs, only those overlays will be loaded
+        "Import anyway" applies only to the requested pack. When another one
+        fails, the response is 400 (or 502 when a download failed) with
+        `failed_dependency`, `dependencies_imported` and `not_imported`, and the
+        requested pack is not imported.
       tags:
       - packs
       requestBody:
@@ -6162,7 +6202,7 @@ paths:
 
         Query parameters:
             path: The pack's path as the pack list gives it
-                  (e.g. "demo-threat-libraries/demo-aws", "threat-libraries/azure")
+                  (e.g. "demo-component-libraries/demo-aws", "component-libraries/azure")
 
         Returns pack metadata along with all components, threats, and
         countermeasures. A catalog pack is downloaded for the request; 502 when
@@ -8864,8 +8904,7 @@ paths:
       description: |-
         The categories to pick from.
 
-        With ``threat_model``, each category once: from the item's packs, or the
-        newest version of a taxonomy no pack of the item brings.
+        With ``threat_model``, only those of the taxonomies set on its item or above.
       parameters:
       - name: search
         required: false
@@ -8905,8 +8944,7 @@ paths:
       description: |-
         The categories to pick from.
 
-        With ``threat_model``, each category once: from the item's packs, or the
-        newest version of a taxonomy no pack of the item brings.
+        With ``threat_model``, only those of the taxonomies set on its item or above.
       parameters:
       - in: path
         name: id
@@ -13172,6 +13210,7 @@ components:
       - organization-setting
       - password-reset-link
       - portfolio-item
+      - item-libraries
       - org-unit
       - threat-model
       - control
@@ -13185,6 +13224,7 @@ components:
         * `organization-setting` - Organization setting
         * `password-reset-link` - Password reset link
         * `portfolio-item` - Portfolio item
+        * `item-libraries` - Packs of an item
         * `org-unit` - OU
         * `threat-model` - Threat model
         * `control` - Control
@@ -13796,10 +13836,6 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Category845Enum'
           - $ref: '#/components/schemas/BlankEnum'
-        cost:
-          oneOf:
-          - $ref: '#/components/schemas/Cost3cdEnum'
-          - $ref: '#/components/schemas/BlankEnum'
         threats:
           type: array
           items:
@@ -14198,16 +14234,6 @@ components:
         * `acceptable` - Acceptable
         * `unacceptable` - Unacceptable
         * `inconclusive` - Inconclusive
-    ConfidentialityEnum:
-      enum:
-      - low
-      - medium
-      - high
-      type: string
-      description: |-
-        * `low` - Low
-        * `medium` - Medium
-        * `high` - High
     Control:
       type: object
       description: One control. The threats, requirements and rights come with the
@@ -14302,6 +14328,9 @@ components:
           items:
             type: object
             additionalProperties: {}
+          description: |-
+            Each requirement once, also when it is linked in two versions of its
+            set whose text is the same.
           readOnly: true
         mitigates:
           type: array
@@ -14452,6 +14481,9 @@ components:
           items:
             type: object
             additionalProperties: {}
+          description: |-
+            Each requirement once, also when it is linked in two versions of its
+            set whose text is the same.
           readOnly: true
         mitigates:
           type: array
@@ -14576,16 +14608,20 @@ components:
       - portfolioItem
       - status
       - verification
-    Cost3cdEnum:
+    CostEnum:
       enum:
+      - trivial
       - low
       - medium
       - high
+      - extreme
       type: string
       description: |-
+        * `trivial` - Trivial
         * `low` - Low
         * `medium` - Medium
         * `high` - High
+        * `extreme` - Extreme
     CountermeasureLibrary:
       type: object
       properties:
@@ -14622,20 +14658,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/Category845Enum'
           readOnly: true
-        cost:
-          allOf:
-          - $ref: '#/components/schemas/Cost3cdEnum'
-          readOnly: true
         satisfies:
           type: array
           items:
             type: object
             additionalProperties: {}
           readOnly: true
-          description: The framework requirements the library links it to
+          description: The requirements the library links it to
       required:
       - category
-      - cost
       - description
       - id
       - key
@@ -14833,9 +14864,9 @@ components:
           type: string
           maxLength: 100
         confidentiality:
-          $ref: '#/components/schemas/ConfidentialityEnum'
+          $ref: '#/components/schemas/AvailabilityEnum'
         integrity:
-          $ref: '#/components/schemas/IntegrityEnum'
+          $ref: '#/components/schemas/AvailabilityEnum'
         availability:
           $ref: '#/components/schemas/AvailabilityEnum'
         complianceTags: {}
@@ -15423,16 +15454,6 @@ components:
       - id
       - name
       - sectionCode
-    IntegrityEnum:
-      enum:
-      - low
-      - medium
-      - high
-      type: string
-      description: |-
-        * `low` - Low
-        * `medium` - Medium
-        * `high` - High
     IntentEnum:
       enum:
       - accidental
@@ -15516,6 +15537,9 @@ components:
           readOnly: true
         framework:
           type: integer
+        slug:
+          type: string
+          readOnly: true
         name:
           type: string
           readOnly: true
@@ -15536,7 +15560,7 @@ components:
           items:
             type: integer
             nullable: true
-          description: The chosen ones. Leave out for the whole framework
+          description: The chosen ones. Leave out for the whole set
         requirementCount:
           type: integer
           readOnly: true
@@ -15556,6 +15580,7 @@ components:
       - portfolioItem
       - portfolioItemName
       - requirementCount
+      - slug
       - version
     ItemPack:
       type: object
@@ -15574,6 +15599,9 @@ components:
         slug:
           type: string
           readOnly: true
+        packType:
+          type: string
+          readOnly: true
         name:
           type: string
           readOnly: true
@@ -15590,6 +15618,7 @@ components:
       - libraryPack
       - name
       - newerVersion
+      - packType
       - portfolioItem
       - portfolioItemName
       - slug
@@ -15708,12 +15737,6 @@ components:
         author:
           type: string
           readOnly: true
-        tags:
-          type: array
-          items:
-            type: string
-            maxLength: 50
-          readOnly: true
         createdAt:
           type: string
           format: date-time
@@ -15735,10 +15758,6 @@ components:
           additionalProperties:
             type: integer
           readOnly: true
-        asksWhereToApply:
-          type: boolean
-          description: It holds something to suggest. Frameworks are set in Settings.
-          readOnly: true
         taxonomyVersions:
           type: array
           items:
@@ -15757,7 +15776,6 @@ components:
             additionalProperties: {}
           readOnly: true
       required:
-      - asksWhereToApply
       - author
       - contentSummary
       - createdAt
@@ -15771,7 +15789,6 @@ components:
       - packType
       - slug
       - source
-      - tags
       - taxonomyVersions
       - version
       - waitingFrameworks
@@ -15808,12 +15825,6 @@ components:
         author:
           type: string
           readOnly: true
-        tags:
-          type: array
-          items:
-            type: string
-            maxLength: 50
-          readOnly: true
         createdAt:
           type: string
           format: date-time
@@ -15835,10 +15846,6 @@ components:
           additionalProperties:
             type: integer
           readOnly: true
-        asksWhereToApply:
-          type: boolean
-          description: It holds something to suggest. Frameworks are set in Settings.
-          readOnly: true
         taxonomyVersions:
           type: array
           items:
@@ -15846,7 +15853,6 @@ components:
             additionalProperties: {}
           readOnly: true
       required:
-      - asksWhereToApply
       - author
       - contentSummary
       - createdAt
@@ -15858,7 +15864,6 @@ components:
       - packType
       - slug
       - source
-      - tags
       - taxonomyVersions
       - version
       - waitingFrameworks
@@ -16440,22 +16445,14 @@ components:
         * `critical` - Critical
     PackTypeEnum:
       enum:
-      - technology
-      - threat
-      - countermeasure
-      - compliance
-      - template
-      - full
+      - components
+      - requirements
       - taxonomy
       type: string
       description: |-
-        * `technology` - Technology Pack
-        * `threat` - Threat Pack
-        * `countermeasure` - Countermeasure Pack
-        * `compliance` - Compliance Pack
-        * `template` - DFD Template Pack
-        * `full` - Full Stack Pack
-        * `taxonomy` - Taxonomy Pack
+        * `components` - Components
+        * `requirements` - Requirements
+        * `taxonomy` - Taxonomy
     PackUpload:
       type: object
       description: |-
@@ -16471,6 +16468,13 @@ components:
         acceptWarnings:
           type: boolean
           default: false
+        alsoImport:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+            pattern: ^[-a-zA-Z0-9_]+$
+          description: Taxonomy and requirement packs from the catalog it links to
       required:
       - file
     PaginatedAIProviderConfigList:
@@ -17311,10 +17315,6 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Category845Enum'
           - $ref: '#/components/schemas/BlankEnum'
-        cost:
-          oneOf:
-          - $ref: '#/components/schemas/Cost3cdEnum'
-          - $ref: '#/components/schemas/BlankEnum'
         threats:
           type: array
           items:
@@ -17524,6 +17524,9 @@ components:
           items:
             type: object
             additionalProperties: {}
+          description: |-
+            Each requirement once, also when it is linked in two versions of its
+            set whose text is the same.
           readOnly: true
         mitigates:
           type: array
@@ -17623,9 +17626,9 @@ components:
           type: string
           maxLength: 100
         confidentiality:
-          $ref: '#/components/schemas/ConfidentialityEnum'
+          $ref: '#/components/schemas/AvailabilityEnum'
         integrity:
-          $ref: '#/components/schemas/IntegrityEnum'
+          $ref: '#/components/schemas/AvailabilityEnum'
         availability:
           $ref: '#/components/schemas/AvailabilityEnum'
         complianceTags: {}
@@ -18300,6 +18303,10 @@ components:
           readOnly: true
           description: 'The most the caller may give on this item. Null: they can''t
             share it'
+        maySetPacks:
+          type: boolean
+          readOnly: true
+          description: Whether the caller chooses its packs and requirement sets
         threatModelCount:
           type: integer
           readOnly: true
@@ -18719,7 +18726,7 @@ components:
           description: A note about the response. Residual risk never reads it
         cost:
           oneOf:
-          - $ref: '#/components/schemas/RiskResponseCostEnum'
+          - $ref: '#/components/schemas/CostEnum'
           - $ref: '#/components/schemas/BlankEnum'
         priority:
           oneOf:
@@ -19519,6 +19526,10 @@ components:
           readOnly: true
           description: 'The most the caller may give on this item. Null: they can''t
             share it'
+        maySetPacks:
+          type: boolean
+          readOnly: true
+          description: Whether the caller chooses its packs and requirement sets
         threatModelCount:
           type: integer
           readOnly: true
@@ -19534,6 +19545,7 @@ components:
       required:
       - createdAt
       - id
+      - maySetPacks
       - mayShare
       - myLevels
       - name
@@ -20417,7 +20429,7 @@ components:
           description: A note about the response. Residual risk never reads it
         cost:
           oneOf:
-          - $ref: '#/components/schemas/RiskResponseCostEnum'
+          - $ref: '#/components/schemas/CostEnum'
           - $ref: '#/components/schemas/BlankEnum'
         priority:
           oneOf:
@@ -20444,20 +20456,6 @@ components:
       - ownerPerson
       - risk
       - strategy
-    RiskResponseCostEnum:
-      enum:
-      - trivial
-      - low
-      - medium
-      - high
-      - extreme
-      type: string
-      description: |-
-        * `trivial` - Trivial
-        * `low` - Low
-        * `medium` - Medium
-        * `high` - High
-        * `extreme` - Extreme
     RiskResponsePriorityEnum:
       enum:
       - none
@@ -21134,6 +21132,9 @@ components:
           items:
             type: object
             additionalProperties: {}
+          description: |-
+            With ``taxonomies_in_use`` in the context, only those of the item, in
+            the version it uses.
           readOnly: true
       required:
       - description

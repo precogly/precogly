@@ -61,8 +61,8 @@ MODEL_PARAMETER = OpenApiParameter(
 )
 
 
-def packs_for_model(request) -> list | None:
-    """The packs of the item of ``?threat_model=``, or None without one."""
+def item_of_model(request) -> int | None:
+    """The item of ``?threat_model=``, or None without one."""
     asked = request.query_params.get("threat_model", "")
     if not asked:
         return None
@@ -70,7 +70,13 @@ def packs_for_model(request) -> list | None:
         ThreatModel.objects.visible_to(request.user),
         pk=asked if asked.isdecimal() else 0,
     )
-    return list(packs_of_item(threat_model.portfolio_item_id).values())
+    return threat_model.portfolio_item_id
+
+
+def packs_for_model(request) -> list | None:
+    """The packs of that item, or None without one."""
+    item_id = item_of_model(request)
+    return None if item_id is None else list(packs_of_item(item_id).values())
 
 
 # ---------------------------------------------------------------------------
@@ -112,6 +118,14 @@ class ThreatLibraryViewSet(_LibraryViewSet):
         "taxonomy_entries__taxonomy_entry__external_id",
         "taxonomy_entries__taxonomy_entry__title",
     ]
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        # The schema generator has no request.
+        item_id = item_of_model(self.request) if self.request else None
+        if item_id is not None:
+            context["taxonomies_in_use"] = services.taxonomies_in_use(item_id)
+        return context
 
 
 @extend_schema(
@@ -155,8 +169,7 @@ class ExternalTaxonomyViewSet(viewsets.ReadOnlyModelViewSet):
 class TaxonomyEntryViewSet(viewsets.ReadOnlyModelViewSet):
     """The categories to pick from.
 
-    With ``threat_model``, each category once: from the item's packs, or the
-    newest version of a taxonomy no pack of the item brings.
+    With ``threat_model``, only those of the taxonomies set on its item or above.
     """
 
     queryset = TaxonomyEntry.objects.select_related("taxonomy__source_pack")
@@ -172,15 +185,7 @@ class TaxonomyEntryViewSet(viewsets.ReadOnlyModelViewSet):
         packs = packs_for_model(self.request)
         if packs is None:
             return entries
-        set_here = {pack.pk for pack in packs}
-        chosen = {}
-        for taxonomy_id, slug, pack_id in ExternalTaxonomy.objects.order_by(
-            "id"
-        ).values_list("id", "slug", "source_pack_id"):
-            rank = (pack_id in set_here, taxonomy_id)
-            if slug not in chosen or rank > chosen[slug]:
-                chosen[slug] = rank
-        return entries.filter(taxonomy_id__in=[pk for _, pk in chosen.values()])
+        return entries.filter(taxonomy__source_pack__in=packs)
 
 
 # ---------------------------------------------------------------------------
@@ -334,7 +339,13 @@ class ThreatViewSet(viewsets.ModelViewSet):
         entries = {
             entry["id"]: entry
             for entry in ThreatLibrarySerializer(
-                ThreatLibraryViewSet.queryset.filter(pk__in=library_ids), many=True
+                ThreatLibraryViewSet.queryset.filter(pk__in=library_ids),
+                many=True,
+                context={
+                    "taxonomies_in_use": services.taxonomies_in_use(
+                        threat_model.portfolio_item_id
+                    )
+                },
             ).data
         }
         return Response(

@@ -1,5 +1,6 @@
 /** The sections of the item report, for auditors. */
 
+import { requirementText } from '@/features/compliance/lib/requirement-text'
 import { formatDay, signOffLabel } from '@/features/portfolio/lib/figures'
 import { criticalityLabel } from '@/features/portfolio/lib/item-display'
 import { LIFECYCLE_LABELS } from '@/features/portfolio/types/portfolio'
@@ -300,7 +301,7 @@ const KIND_TITLES = {
   guidance: 'Guidance',
   verification: 'Verification',
   awareness: 'Awareness',
-  unspecified: 'Other frameworks',
+  unspecified: 'Other',
 }
 
 /** A parent that only groups others has no status of its own, only one per item. */
@@ -318,7 +319,7 @@ function requirementTable(title: string, requirements: Requirement[]) {
     ['Code', 'Requirement', 'Status', 'Controls', 'Opt-outs and closing'],
     requirements.map((requirement) => [
       requirement.code,
-      requirement.name,
+      requirementText(requirement),
       requirementStatus(requirement),
       [
         ...new Set(
@@ -355,14 +356,14 @@ function compliancePart({ frameworks, requirements, mappings }: NonNullable<Item
   if (mappings.length) {
     blocks.push(
       table(
-        ['Framework', 'Requirement', 'Maps to framework', 'Requirement there'],
+        ['Requirement set', 'Requirement', 'Maps to', 'Requirement there'],
         mappings.map((mapping) => [
           mapping.fromFramework,
           `${mapping.fromCode} ${mapping.fromName}`,
           mapping.toFramework,
           `${mapping.toCode} ${mapping.toName}`,
         ]),
-        'Mappings between frameworks'
+        'Mappings between requirement sets'
       )
     )
   }

@@ -41,6 +41,8 @@ from apps.packs.demo_packs import DEMO_PACK_SLUG_PREFIX
 logger = logging.getLogger(__name__)
 
 SUPPORTED_CATALOG_VERSION = 1
+# The values of LibraryPack.PackType, which this module can't import.
+PACK_TYPES = ("components", "requirements", "taxonomy")
 CATALOG_FETCH_TIMEOUT_SECONDS = 5
 ARCHIVE_CONNECT_TIMEOUT_SECONDS = 5
 ARCHIVE_READ_TIMEOUT_SECONDS = 30
@@ -72,20 +74,22 @@ class CatalogPackError(Exception):
 @dataclass(frozen=True)
 class CatalogEntry:
     slug: str
-    path: str  # "threat-libraries/azure"
+    path: str  # "component-libraries/azure"
     name: str
     description: str
     version: str
     pack_type: str
     schema_version: int
     author: str
-    # Lists cannot be hashed, so they stay out of the hash frozen=True makes.
-    tags: list[str] = field(hash=False)
     component_count: int
     threat_count: int
     countermeasure_count: int
     taxonomy_count: int
-    depends_on: list = field(hash=False)  # raw entries, as in pack.yaml
+    # Raw entries, as in pack.yaml: the packs it needs, and the taxonomy and
+    # requirement packs it links to. Lists cannot be hashed, so they stay out of
+    # the hash frozen=True makes.
+    depends_on: list = field(hash=False)
+    links_to: list = field(hash=False)
     archive: str
     archive_size: int
     sha256: str
@@ -153,6 +157,13 @@ def _count(raw: dict, key: str) -> int:
     )
 
 
+def _pack_references(raw: dict, key: str) -> list:
+    value = raw.get(key)
+    if not isinstance(value, list):
+        return []
+    return [entry for entry in value if isinstance(entry, str | dict)]
+
+
 def _entry_from_raw(raw: object, release: str) -> CatalogEntry:
     """Check one catalog entry. Raises ValueError naming what is wrong."""
     if not isinstance(raw, dict):
@@ -189,8 +200,9 @@ def _entry_from_raw(raw: object, release: str) -> CatalogEntry:
             f"archiveSize {archive_size!r} is not between 1 and the download limit"
         )
     version = raw.get("version", "0.0.0")
-    tags = raw.get("tags") or []
-    depends_on = raw.get("dependsOn") or []
+    pack_type = raw.get("packType")
+    if pack_type not in PACK_TYPES:
+        raise ValueError(f"packType {pack_type!r} is not one of {PACK_TYPES}")
     schema_version = raw.get("schemaVersion", 1)
     return CatalogEntry(
         slug=slug,
@@ -198,19 +210,15 @@ def _entry_from_raw(raw: object, release: str) -> CatalogEntry:
         name=_text(raw, "name", slug) or slug,
         description=_text(raw, "description"),
         version=str(version),
-        pack_type=_text(raw, "packType", "technology") or "technology",
+        pack_type=pack_type,
         schema_version=schema_version if isinstance(schema_version, int) else 1,
         author=_text(raw, "author"),
-        tags=[tag for tag in tags if isinstance(tag, str)]
-        if isinstance(tags, list)
-        else [],
         component_count=_count(raw, "componentCount"),
         threat_count=_count(raw, "threatCount"),
         countermeasure_count=_count(raw, "countermeasureCount"),
         taxonomy_count=_count(raw, "taxonomyCount"),
-        depends_on=[entry for entry in depends_on if isinstance(entry, str | dict)]
-        if isinstance(depends_on, list)
-        else [],
+        depends_on=_pack_references(raw, "dependsOn"),
+        links_to=_pack_references(raw, "linksTo"),
         archive=archive,
         archive_size=archive_size,
         sha256=sha256,

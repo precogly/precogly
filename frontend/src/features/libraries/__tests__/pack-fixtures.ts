@@ -1,5 +1,5 @@
 import type { UnifiedPack } from '../components/unified-pack'
-import type { LibraryPackListItem } from '../types/packs'
+import type { LibraryPackListItem, PackLink } from '../types/packs'
 
 /** A pack for tests; not imported, offered by the catalog, unless overridden. */
 export function makePack(overrides: Partial<UnifiedPack>): UnifiedPack {
@@ -9,9 +9,8 @@ export function makePack(overrides: Partial<UnifiedPack>): UnifiedPack {
     name: slug.toUpperCase(),
     description: '',
     version: '1.0.0',
-    packType: 'full',
-    tags: [],
-    relativePath: `threat-libraries/${slug}`,
+    packType: 'components',
+    relativePath: `component-libraries/${slug}`,
     componentCount: 0,
     threatCount: 0,
     countermeasureCount: 0,
@@ -26,14 +25,20 @@ export function makePack(overrides: Partial<UnifiedPack>): UnifiedPack {
     isNewer: false,
     databaseId: null,
     dependsOn: [],
+    linksTo: [],
     source: 'catalog',
     isDemo: false,
     ...overrides,
   }
 }
 
-export function dependency(slug: string, isImported = false) {
-  return { slug, name: slug.toUpperCase(), isImported }
+/** A pack that another one needs or links to. */
+export function dependency(
+  slug: string,
+  isImported = false,
+  packType: PackLink['packType'] = 'components',
+): PackLink {
+  return { slug, name: slug.toUpperCase(), packType, isImported }
 }
 
 /** One imported version, as the pack list sends it. */
@@ -46,9 +51,8 @@ export function makeVersion(overrides: Partial<LibraryPackListItem>): LibraryPac
     description: '',
     version: '2026.01.01.1',
     source: 'catalog',
-    packType: 'full',
+    packType: 'components',
     author: '',
-    tags: [],
     createdAt: '2026-01-01T00:00:00Z',
     waitingFrameworks: [],
     itemsUsing: 0,
@@ -60,8 +64,9 @@ export function makeVersion(overrides: Partial<LibraryPackListItem>): LibraryPac
       templates: 0,
       taxonomies: 0,
       frameworks: 0,
+      requirements: 0,
+      taxonomyEntries: 0,
     },
-    asksWhereToApply: false,
     taxonomyVersions: [],
     ...overrides,
   }

@@ -56,6 +56,10 @@ export function accessChangeWords(change: AccessChange): string {
       if (!change.before) return `created the portfolio item ${after.name}`
       if (!change.after) return `deleted the portfolio item ${before.name}${withContents(before)}`
       return `renamed the portfolio item ${before.name} to ${after.name}`
+    case 'item-libraries':
+      if (!change.before) return `set ${after.name} on ${item}`
+      if (!change.after) return `removed ${before.name} from ${item}`
+      return `changed ${before.name} on ${item} to ${after.name}`
     case 'org-unit':
       return `deleted the OU ${before.name}${withMembersAndItems(before)}`
     case 'threat-model':

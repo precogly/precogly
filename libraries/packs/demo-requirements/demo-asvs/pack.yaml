@@ -3,7 +3,7 @@ pack:
   slug: demo-asvs
   name: "Demo: OWASP ASVS subset"
   version: 1.0.0
-  pack_type: compliance
+  pack_type: requirements
   author: Precogly
   description: >-
     A subset of OWASP ASVS 4.0.3 (44 of its 278 requirements) for trying Precogly, not for real compliance work.
@@ -11,11 +11,6 @@ pack:
     Adapted from the OWASP Application Security Verification Standard 4.0.3, Copyright 2008-2021 The OWASP Foundation,
     licensed under CC BY-SA 3.0. Changes: a subset of the requirements, under a different pack and framework name.
     This adapted text stays under CC BY-SA 3.0.
-  tags:
-  - demo
-  - compliance
-  - asvs
-  - owasp
 frameworks:
 - slug: demo-asvs-4
   name: "Demo: OWASP ASVS subset"

@@ -42,14 +42,6 @@ export const CONTROL_CATEGORY_LABELS: Record<ControlCategory, string> = {
   recovery: 'Recovery',
 }
 
-export type CountermeasureCost = 'low' | 'medium' | 'high'
-
-export const COST_LABELS: Record<CountermeasureCost, string> = {
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-}
-
 export interface ComponentLibrary {
   id: number
   slug: string
@@ -87,7 +79,6 @@ export interface ThreatLibrary extends LibraryEntry {
 
 export interface CountermeasureLibrary extends LibraryEntry {
   category: ControlCategory | ''
-  cost: CountermeasureCost | ''
   satisfies: Array<{ id: number; framework: string; sectionCode: string }>
 }
 
@@ -146,7 +137,6 @@ export interface ByHandCountermeasure {
   name: string
   description: string
   category: ControlCategory | ''
-  cost: CountermeasureCost | ''
   threats: number[]
   requirements: number[]
 }

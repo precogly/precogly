@@ -107,16 +107,24 @@ class ThreatLibrarySerializer(_LibraryEntrySerializer):
         read_only_fields = fields
 
     def get_taxonomy_entries(self, threat) -> list[dict]:
+        """With ``taxonomies_in_use`` in the context, only those of the item, in
+        the version it uses."""
         entries = {
             link.taxonomy_entry_id: link.taxonomy_entry
             for link in threat.taxonomy_entries.all()
         }
+        in_use = self.context.get("taxonomies_in_use")
+        if in_use is not None:
+            keys = {
+                (entry.taxonomy.slug, entry.external_id) for entry in entries.values()
+            }
+            entries = {key: in_use[key] for key in sorted(keys & in_use.keys())}
         return TaxonomyEntrySerializer(entries.values(), many=True).data
 
 
 class CountermeasureLibrarySerializer(_LibraryEntrySerializer):
     satisfies = serializers.SerializerMethodField(
-        help_text="The framework requirements the library links it to"
+        help_text="The requirements the library links it to"
     )
 
     class Meta:
@@ -124,7 +132,6 @@ class CountermeasureLibrarySerializer(_LibraryEntrySerializer):
         fields = [
             *_LibraryEntrySerializer.ENTRY_FIELDS,
             "category",
-            "cost",
             "satisfies",
         ]
         read_only_fields = fields

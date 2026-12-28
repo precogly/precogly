@@ -53,15 +53,9 @@ class ThreatLibrary(LibraryEntry):
 class CountermeasureLibrary(LibraryEntry):
     """A countermeasure in a library pack. Adding it to an item creates a control."""
 
-    class Cost(models.TextChoices):
-        LOW = "low", "Low"
-        MEDIUM = "medium", "Medium"
-        HIGH = "high", "High"
-
     category = models.CharField(
         max_length=20, choices=ControlCategory.choices, blank=True, default=""
     )
-    cost = models.CharField(max_length=20, choices=Cost.choices, blank=True, default="")
     applicable_threats = models.ManyToManyField(
         ThreatLibrary,
         blank=True,

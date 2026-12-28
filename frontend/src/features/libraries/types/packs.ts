@@ -2,7 +2,7 @@
 
 import type { FrameworkKind } from '@/features/compliance/types/compliance'
 
-export type PackType = 'technology' | 'threat' | 'countermeasure' | 'compliance' | 'template' | 'full' | 'taxonomy'
+export type PackType = 'components' | 'requirements' | 'taxonomy'
 
 export type PackSource = 'catalog' | 'uploaded' | 'by-hand'
 
@@ -13,9 +13,37 @@ export interface PackContentSummary {
   templates: number
   taxonomies: number
   frameworks: number
+  requirements: number
+  taxonomyEntries: number
 }
 
-/** A framework a pack has mappings for, not imported yet: the mappings are saved until it is. */
+/** A pack that another one needs or links to. */
+export interface PackLink {
+  slug: string
+  name: string
+  /** Empty when no pack with this slug is offered. */
+  packType: PackType | ''
+  /** Some version of it. */
+  isImported: boolean
+}
+
+/** A pack that was just imported. Nothing uses it until it is set on an item. */
+export interface PackToApply {
+  id: number
+  slug: string
+  name: string
+  version: string
+  packType: PackType
+  frameworks: Array<{
+    id: number
+    slug: string
+    name: string
+    version: string
+    requirementCount: number
+  }>
+}
+
+/** A requirement set a pack links to, not imported yet: the links are saved until it is. */
 export interface WaitingFramework {
   frameworkSlug: string
   mappingCount: number
@@ -32,13 +60,11 @@ export interface LibraryPackListItem {
   source: PackSource
   packType: PackType
   author: string
-  tags: string[]
   createdAt: string
   waitingFrameworks: WaitingFramework[]
   itemsUsing: number
   isNewest: boolean
   contentSummary: PackContentSummary
-  asksWhereToApply: boolean
   taxonomyVersions: Array<{ name: string; version: string }>
 }
 
@@ -55,18 +81,11 @@ export interface LibraryPack extends LibraryPackListItem {
   frameworks: PackFramework[]
 }
 
-export interface PackFilters {
-  category?: string
-  search?: string
-}
-
 export interface ValidationWarning {
   file: string
   field: string
   message: string
   suggestion: string
-  /** Set when the warning is only a framework not imported yet: its mappings are saved until it is. */
-  waitingForFramework?: string
 }
 
 export interface ValidationError {
@@ -107,17 +126,19 @@ export interface ItemPack {
   portfolioItemName: string
   libraryPack: number
   slug: string
+  packType: PackType
   name: string
   version: string
   newerVersion: { id: number; version: string } | null
 }
 
-/** A framework set on an item, or inherited from one above. */
+/** A requirement set on an item, or inherited from one above. */
 export interface ItemFramework {
   id: number
   portfolioItem: number
   portfolioItemName: string
   framework: number
+  slug: string
   name: string
   version: string
   kind: FrameworkKind
@@ -139,6 +160,20 @@ export interface RequirementToDecide {
 export interface SetFrameworkResponse extends ItemFramework {
   linksAdded: number
   toDecideAgain: RequirementToDecide[]
+}
+
+/** What taking a pack or requirement set off its item would do. */
+export interface ItemRemovalPreview {
+  name: string
+  itemName: string
+  itemsBelow: number
+  /** The item above that sets it too, so it keeps applying. Empty when none. */
+  stillAppliesFrom: string
+  /** How many requirements stop applying. */
+  requirements: number
+  requirementsWithWork: number
+  /** Why this person can't do it. Empty when they can. */
+  refusal: string
 }
 
 export interface FrameworkSize {

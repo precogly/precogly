@@ -24,9 +24,10 @@ import {
   usePacks,
   type ImportResult,
 } from '@/features/libraries/api/packs'
-import type { PackFilters, ValidationResult } from '@/features/libraries/types/packs'
+import type { ValidationResult } from '@/features/libraries/types/packs'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import type { UnifiedPack } from './unified-pack'
+import { byPackType } from '../lib/pack-types'
 import {
   NO_RESPONSE_MESSAGE,
   PACK_STATUS_LABELS,
@@ -38,18 +39,16 @@ import {
   isImportFailureBody,
   isNoUsableResponse,
   matchesStatus,
-  packCategoryFromPath,
   packSourceUrl,
   showCatalogUnreachableNotice,
   showDemoContentNotice,
   sortPacksForList,
-  waitingFrameworksLine,
   type PackStatusFilter,
 } from './pack-list-helpers'
 
 export function CatalogView({ onImported }: { onImported: (result: ImportResult) => void }) {
-  const { isAdmin } = useWorkspace()
-  const [filters, setFilters] = useState<PackFilters>({})
+  const { canImportPacks } = useWorkspace()
+  const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
   const [statusFilter, setStatusFilter] = useState<PackStatusFilter>('all')
   const [catalogNoticeDismissed, setCatalogNoticeDismissed] = useState(false)
@@ -64,9 +63,8 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null)
   const [validationDialogOpen, setValidationDialogOpen] = useState(false)
   const [validationPackSlug, setValidationPackSlug] = useState<string | null>(null)
-  // The overlays ticked in the import dialog, resent with "Import anyway" so the
-  // user's choice is kept. null means every overlay, as from the Validate button.
-  const [validationSelectedOverlays, setValidationSelectedOverlays] = useState<string[] | null>(null)
+  // What was ticked in the import dialog, resent with "Import anyway".
+  const [validationAlsoImport, setValidationAlsoImport] = useState<string[]>([])
   const [failedImport, setFailedImport] = useState<FailedImportSummary | null>(null)
   const [validationProgressLine, setValidationProgressLine] = useState<string | null>(null)
 
@@ -77,108 +75,64 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
   const validateMutation = useValidatePack()
   const [validatingSlug, setValidatingSlug] = useState<string | null>(null)
 
-  // Debounced search: update filters after user stops typing
+  // Search once the person stops typing.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setFilters((prev) => ({ ...prev, search: searchInput || undefined }))
-    }, 300)
+    const timer = setTimeout(() => setSearch(searchInput.trim().toLowerCase()), 300)
     return () => clearTimeout(timer)
   }, [searchInput])
-
-  // Category labels derived from the first segment of relativePath; the bundled
-  // demo packs' `demo-` prefix is dropped (packCategoryFromPath).
-  const categoryLabels: Record<string, string> = {
-    taxonomies: 'Taxonomies',
-    standards: 'Standards',
-    'threat-libraries': 'Threat Libraries',
-  }
 
   // Every pack, unfiltered: the import dialog walks dependencies over it, and
   // the notices and "Full version" links look across it.
   const allPacks = useMemo(() => buildUnifiedPacks(sourcePacks?.packs, dbPacks), [sourcePacks, dbPacks])
 
-  const visiblePacks = useMemo(() => {
-    let filtered = allPacks
-    if (filters.search) {
-      const search = filters.search.toLowerCase()
-      filtered = filtered.filter(
-        (p) =>
-          p.name.toLowerCase().includes(search) ||
-          p.description.toLowerCase().includes(search) ||
-          p.tags.some((t) => t.toLowerCase().includes(search))
-      )
-    }
-    if (filters.category) {
-      // A pack with no path (imported earlier, files no longer offered) has no
-      // category, so a category filter hides it; the "Imported" status finds it.
-      filtered = filtered.filter((p) => packCategoryFromPath(p.relativePath) === filters.category)
-    }
-    filtered = filtered.filter((p) => matchesStatus(p, statusFilter))
-    return sortPacksForList(filtered)
-  }, [allPacks, filters, statusFilter])
+  const visiblePacks = useMemo(
+    () =>
+      sortPacksForList(
+        allPacks.filter(
+          (pack) =>
+            matchesStatus(pack, statusFilter) &&
+            `${pack.name} ${pack.description}`.toLowerCase().includes(search)
+        )
+      ),
+    [allPacks, search, statusFilter]
+  )
 
   const catalogSource = catalogSourceInfo(sourcePacks)
   const catalogUnreachable = showCatalogUnreachableNotice(sourcePacks) && !catalogNoticeDismissed
-  const showDemoNotice = showDemoContentNotice(sourcePacks, isAdmin, allPacks)
-
-  const handleFilterChange = (key: keyof PackFilters, value: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      [key]: value === 'all' ? undefined : value,
-    }))
-  }
+  const showDemoNotice = showDemoContentNotice(sourcePacks, canImportPacks, allPacks)
 
   const handleShowFullVersion = (fullPack: UnifiedPack) => {
     setSearchInput(fullPack.name)
-    setFilters((prev) => ({ ...prev, category: undefined }))
     setStatusFilter('all')
-  }
-
-  const handleImportClick = (pack: UnifiedPack) => {
-    // Open the import dialog to show overlay options
-    setInstallDialogPack(pack)
   }
 
   const packName = (slug: string) => allPacks.find((p) => p.slug === slug)?.name ?? slug
 
-  const handleImportConfirm = async (
-    pack: UnifiedPack,
-    selectedOverlays: string[] | null
-  ) => {
+  const handleImportConfirm = async (pack: UnifiedPack, alsoImport: string[]) => {
     setImportingSlug(pack.slug)
     setInstallDialogPack(null)
     try {
       const result = await importMutation.mutateAsync({
         slug: pack.slug,
-        selectedOverlays,
+        alsoImport,
       })
       const dependencyCount = result.dependenciesImported?.length ?? 0
       const importedWhat =
         dependencyCount > 0
-          ? `${pack.name} and ${dependencyCount} ${dependencyCount === 1 ? 'dependency' : 'dependencies'}`
+          ? `${pack.name} and ${dependencyCount} more ${dependencyCount === 1 ? 'pack' : 'packs'}`
           : pack.name
       onImported(result)
-      const waitingLine = waitingFrameworksLine(result.waitingFrameworks)
       if (result.warnings && result.warnings.length > 0) {
         toast.warning(
           `Imported ${importedWhat} with ${result.warnings.length} warning(s)`,
           {
-            description: [
+            description:
               result.warnings[0] +
-                (result.warnings.length > 1
-                  ? ` (+${result.warnings.length - 1} more)`
-                  : ''),
-              waitingLine,
-            ]
-              .filter(Boolean)
-              .join(' '),
+              (result.warnings.length > 1 ? ` (+${result.warnings.length - 1} more)` : ''),
           }
         )
       } else {
-        toast.success(
-          dependencyCount > 0 ? `Imported ${importedWhat}` : `Successfully imported ${pack.name}`,
-          waitingLine ? { description: waitingLine } : undefined,
-        )
+        toast.success(`Imported ${importedWhat}`)
       }
     } catch (error: unknown) {
       if (isNoUsableResponse(error)) {
@@ -214,7 +168,7 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
       if ((apiError.status === 422 || apiError.status === 400) && 'warningCount' in errorData) {
         setValidationResult(errorData as unknown as ValidationResult)
         setValidationPackSlug(pack.slug)
-        setValidationSelectedOverlays(selectedOverlays)
+        setValidationAlsoImport(alsoImport)
         setFailedImport(null)
         setValidationProgressLine(dependenciesImportedLine(errorData, allPacks))
         setValidationDialogOpen(true)
@@ -251,7 +205,7 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
       if (result.errorCount > 0 || result.warningCount > 0) {
         setValidationResult(result)
         setValidationPackSlug(pack.slug)
-        setValidationSelectedOverlays(null)
+        setValidationAlsoImport([])
         setFailedImport(null)
         setValidationDialogOpen(true)
       } else {
@@ -324,22 +278,6 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
             className="pl-9"
           />
         </div>
-        <Select
-          value={filters.category ?? 'all'}
-          onValueChange={(value) => handleFilterChange('category', value)}
-        >
-          <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="Category" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
-            {Object.entries(categoryLabels).map(([key, label]) => (
-              <SelectItem key={key} value={key}>
-                {label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
         <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as PackStatusFilter)}>
           <SelectTrigger className="w-[170px]" data-testid="pack-status-filter">
             <SelectValue placeholder="Status" />
@@ -354,40 +292,40 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
         </Select>
       </div>
 
-      {/* Result count */}
-      {!isLoading && (
-        <p className="text-sm text-muted-foreground">
-          Showing {visiblePacks.length} pack{visiblePacks.length !== 1 ? 's' : ''}
-        </p>
-      )}
-
-      {/* Pack Grid */}
       {isLoading ? (
         <PacksLoadingNotice />
       ) : visiblePacks.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visiblePacks.map((pack) => (
-            <CatalogPackCard
-              key={pack.slug}
-              pack={pack}
-              onImport={handleImportClick}
-              onPreview={handlePreview}
-              onValidate={handleValidate}
-              isImporting={importingSlug === pack.slug}
-              isValidating={validatingSlug === pack.slug}
-              isAdmin={isAdmin}
-              fullVersionPack={fullVersionOf(pack, allPacks)}
-              onShowFullVersion={handleShowFullVersion}
-              catalogSource={catalogSource}
-            />
-          ))}
-        </div>
+        byPackType(visiblePacks, (pack) => pack.packType).map((group) => (
+          <section key={group.type} className="space-y-3" aria-label={group.heading}>
+            <h2 className="text-lg font-semibold">
+              {group.heading}{' '}
+              <span className="font-normal text-muted-foreground">({group.packs.length})</span>
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {group.packs.map((pack) => (
+                <CatalogPackCard
+                  key={pack.slug}
+                  pack={pack}
+                  onImport={setInstallDialogPack}
+                  onPreview={handlePreview}
+                  onValidate={handleValidate}
+                  isImporting={importingSlug === pack.slug}
+                  isValidating={validatingSlug === pack.slug}
+                  canImport={canImportPacks}
+                  fullVersionPack={fullVersionOf(pack, allPacks)}
+                  onShowFullVersion={handleShowFullVersion}
+                  catalogSource={catalogSource}
+                />
+              ))}
+            </div>
+          </section>
+        ))
       ) : (
         <div className="text-center py-12">
           <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="text-lg font-medium mb-2">No packs found</h3>
           <p className="text-muted-foreground">
-            {filters.search || filters.category || statusFilter !== 'all'
+            {search || statusFilter !== 'all'
               ? 'Try adjusting your search or filters.'
               : 'No library packs are available yet.'}
           </p>
@@ -403,15 +341,15 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
         onOpenChange={setPreviewDialogOpen}
       />
 
-      <ImportPackDialog
-        key={installDialogPack?.slug ?? 'none'}
-        pack={installDialogPack}
-        allPacks={allPacks}
-        catalogSource={catalogSource}
-        open={installDialogPack !== null}
-        onOpenChange={(open) => !open && setInstallDialogPack(null)}
-        onConfirm={handleImportConfirm}
-      />
+      {installDialogPack && (
+        <ImportPackDialog
+          pack={installDialogPack}
+          allPacks={allPacks}
+          catalogSource={catalogSource}
+          onClose={() => setInstallDialogPack(null)}
+          onConfirm={handleImportConfirm}
+        />
+      )}
 
       <ValidationWarningsDialog
         validationResult={validationResult}
@@ -434,23 +372,19 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
                   const result = await importMutation.mutateAsync({
                     slug: validationPackSlug,
                     skipValidation: true,
-                    selectedOverlays: validationSelectedOverlays,
+                    alsoImport: validationAlsoImport,
                   })
                   setValidationDialogOpen(false)
                   setValidationResult(null)
                   setValidationPackSlug(null)
                   onImported(result)
-                  const waitingLine = waitingFrameworksLine(result.waitingFrameworks)
                   if (result.warnings && result.warnings.length > 0) {
                     toast.warning(
                       `Imported with ${result.warnings.length} warning(s)`,
-                      { description: [result.warnings[0], waitingLine].filter(Boolean).join(' ') }
+                      { description: result.warnings[0] }
                     )
                   } else {
-                    toast.success(
-                      `Successfully imported ${result.packName}`,
-                      waitingLine ? { description: waitingLine } : undefined,
-                    )
+                    toast.success(`Imported ${result.packName}`)
                   }
                 } catch {
                   toast.error('Import failed')

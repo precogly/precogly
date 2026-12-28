@@ -23,7 +23,12 @@ class Packs:
     """A pack with a gateway and a queue, two threats and a countermeasure."""
 
     def __init__(self, version="1.0.0"):
-        self.pack = LibraryPack.objects.create(slug="cloud", name="C", version=version)
+        self.pack = LibraryPack.objects.create(
+            slug="cloud",
+            name="C",
+            version=version,
+            pack_type=LibraryPack.PackType.COMPONENTS,
+        )
         entry = {"source_pack": self.pack}
         self.gateway, self.queue = (
             ComponentLibrary.objects.create(

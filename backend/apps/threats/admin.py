@@ -23,8 +23,8 @@ class ThreatLibraryAdmin(admin.ModelAdmin):
 
 @admin.register(CountermeasureLibrary)
 class CountermeasureLibraryAdmin(admin.ModelAdmin):
-    list_display = ["name", "category", "cost", "source_pack"]
-    list_filter = ["category", "cost"]
+    list_display = ["name", "category", "source_pack"]
+    list_filter = ["category"]
     search_fields = ["name", "description"]
 
 

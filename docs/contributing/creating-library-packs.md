@@ -1,13 +1,13 @@
 # Creating Library Packs
 
-Library packs are modular bundles of threat-modeling content: components, threats, countermeasures, taxonomy mappings, compliance overlays, and DFD templates. They are designed for **LLM-assisted authoring with human review**. You prompt an LLM to generate the YAML, review the output for accuracy, validate it, and submit.
+Library packs are modular bundles of threat-modeling content: components, threats, countermeasures, taxonomy mappings, requirement sets, and DFD templates. They are designed for **LLM-assisted authoring with human review**. You prompt an LLM to generate the YAML, review the output for accuracy, validate it, and submit.
 
 !!! note "New packs go to the library-packs repository"
     The full set of packs lives in [precogly/library-packs](https://github.com/precogly/library-packs). Open pull requests for new packs and pack changes there. Its [CONTRIBUTING.md](https://github.com/precogly/library-packs/blob/main/CONTRIBUTING.md) has the submission rules. This repository keeps only three bundled demo packs under `libraries/packs/`.
 
 For background on what library packs are and how they work in the UI, see [Library Packs (Concepts)](../concepts/library-packs.md). For the complete field-level YAML reference, see the [authoring guide](https://github.com/precogly/library-packs/blob/main/docs/authoring-guide.md).
 
-The canonical reference pack is **`aws`** (`packs/threat-libraries/aws/` in library-packs). This guide walks through its structure and uses it as the model for creating your own.
+The canonical reference pack is **`aws`** (`packs/component-libraries/aws/` in library-packs). This guide walks through its structure and uses it as the model for creating your own.
 
 ---
 
@@ -31,27 +31,24 @@ Creating a library pack follows five steps:
 
 Your pack type determines which files you need to create.
 
-| Pack type | What it contains | Required files | Optional files |
-|-----------|-----------------|----------------|----------------|
-| `technology` | Components only | `pack.yaml`, `components.yaml` | `dfd-templates/` |
-| `threat` | Threats + countermeasures | `pack.yaml`, `threats.yaml`, `countermeasures.yaml` | `joins/threats-countermeasures.yaml`, taxonomy joins |
-| `full` | Everything | `pack.yaml`, `components.yaml`, `threats.yaml`, `countermeasures.yaml`, `joins/` | `dfd-templates/`, compliance overlays |
-| `compliance` | Framework definitions | `pack.yaml` with `frameworks:` block (uses `slug`, not `id`) | None |
-| `taxonomy` | Classification entries | `pack.yaml` with `taxonomies:` block (uses `slug`, not `id`) | None |
-| `template` | DFD templates or worksheets only | `pack.yaml`, `dfd-templates/` | None |
+| Pack type | Folder | What it contains | Files |
+|-----------|--------|------------------|-------|
+| `components` | `component-libraries/` | Any mix of components, threats, countermeasures and DFD templates | `pack.yaml`, then any of `components.yaml`, `threats.yaml`, `countermeasures.yaml`, `joins/`, `dfd-templates/` |
+| `requirements` | `requirements/` | Requirement sets | `pack.yaml` with a `frameworks:` block (uses `slug`, not `id`), `joins/` if it links to other sets |
+| `taxonomy` | `taxonomies/` | Threat categories | `pack.yaml`, `taxonomy.yaml` (uses `slug`, not `id`) |
 
-Most community contributions will be `technology` packs (adding components for a new cloud provider or tool) or `full` packs (components with threats and countermeasures).
+Most community contributions are `components` packs. A components pack links to requirement sets and taxonomies with `links_to`. It never contains them.
 
 ---
 
 ## The canonical pack: `aws`
 
-The `aws` pack is a `full` pack that demonstrates every file type. Use it as your template.
+The `aws` pack is a `components` pack that shows every file a components pack can have. Use it as your template.
 
 ### Directory layout
 
 ```
-packs/threat-libraries/aws/    # in the library-packs repository
+packs/component-libraries/aws/    # in the library-packs repository
 ├── pack.yaml                              # Pack metadata
 ├── components.yaml                        # 4 components (S3, Lambda, API Gateway, DynamoDB)
 ├── threats.yaml                           # ~15 threats across all components
@@ -74,7 +71,7 @@ packs/threat-libraries/aws/    # in the library-packs repository
 
 ### Anatomy walkthrough
 
-**`pack.yaml`** defines the pack identity and dependencies:
+**`pack.yaml`** defines the pack identity and the packs it needs or links to:
 
 ```yaml
 pack:
@@ -82,29 +79,30 @@ pack:
   slug: aws
   name: AWS
   version: 1.1.0
-  pack_type: full
+  pack_type: components
   description: |
     AWS pack covering core infrastructure and AI/ML services
     with associated threats and countermeasures.
   author: Precogly
   depends_on:
+    - component-libraries/ai
+  links_to:
     - taxonomies/stride-taxonomy
     - taxonomies/capec
     - taxonomies/cwe
     - taxonomies/mitre-attack
-  tags:
-    - aws
-    - cloud
-    - serverless
-    - technology
-    - saas
+    - requirements/nist-csf
+    - requirements/owasp-asvs
 ```
 
 Key points:
 
 - `schema_version` declares the pack format version. Always use `1` (the current version). This is checked at import time: packs with an unsupported version are rejected.
 - `slug` must be unique, lowercase, hyphens only.
-- `depends_on` lists taxonomy packs (using path-format strings) whose entries the join files reference. Without these, taxonomy mappings won't resolve on import.
+- `depends_on` lists the packs this one really needs, such as one whose threats or countermeasures it uses. They are always imported.
+- `links_to` lists every taxonomy and requirement pack the join files point to. Each is a choice when importing. Links to a pack that is not imported wait, and switch on when it is.
+- Name packs by pack slug. It can differ from the taxonomy or requirement set slug used in a join file: the pack `stride-taxonomy` holds `stride`.
+- Unknown fields are errors in `pack.yaml` and in component, threat and countermeasure entries.
 
 **`components.yaml`** defines the technology building blocks:
 
@@ -145,8 +143,6 @@ countermeasures:
       Prevents accidental public exposure.
     control_functions:
       - preventive
-    control_nature: technical
-    cost: low
 ```
 
 **`joins/components-threats.yaml`** can also say which flows a threat reaches and how severe it starts:
@@ -233,8 +229,8 @@ Use this as a starting point, adapting it to your pack:
 I'm creating a library pack for Precogly, an open-source threat modeling platform.
 The pack covers [TECHNOLOGY/DOMAIN].
 
-Generate the following YAML files for a [pack_type] pack:
-- pack.yaml (slug: [your-slug], pack_type: [type])
+Generate the following YAML files for a components pack:
+- pack.yaml (slug: [your-slug], pack_type: components, links_to: [stride-taxonomy])
 - components.yaml with [N] components
 - threats.yaml with 3-5 threats per component
 - countermeasures.yaml with countermeasures for each threat
@@ -247,11 +243,10 @@ Use these conventions:
 - Threat descriptions: explain what the threat is and how it occurs
 - Countermeasure descriptions: explain what the control does and how it helps
 - control_functions: list of preventive, detective, corrective, deterrent, recovery, compensating
-- control_nature: technical, administrative, or physical
-- cost: low, medium, or high
 - applies_to in component-threat joins: "component", "flow", or "both"
 - flow_types on flow or both links: a list of control, data, energy, event, financial, message, physical, process, signal (or "any"). Never on a "component" link. Without it, a link reaches data, message and event flows only
 - severity on a component-threat link (optional): info, low, medium, high, or critical
+- Use only fields shown in the example. Unknown fields are errors
 - kind on components (optional): a CycloneDX asset type such as device, service, api, gateway, or data-store
 - In DFD templates: zoneType on trustZone nodes is a CycloneDX zone type (use "trust" or "network", never zoneRestricted or other zone* values); trustLevel is an integer 0 to 100; flowType on edges is one of the flow types above; authentication on edges is a list of methods (never the boolean "authenticated")
 
@@ -261,24 +256,25 @@ Reference this example from the aws pack for structure:
 
 ### Example prompts
 
-**Technology pack (components only):**
+**Components only:**
 
 ```
-Create a technology library pack for Google Cloud Platform covering:
+Create a library pack for Google Cloud Platform covering:
 Compute Engine, Cloud Storage, Cloud SQL, Cloud Functions, and Pub/Sub.
 
-Generate pack.yaml and components.yaml only. Use pack_type: technology,
+Generate pack.yaml and components.yaml only. Use pack_type: components,
 slug: gcp-core, provider: gcp.
 ```
 
-**Full pack:**
+**Components, threats and controls:**
 
 ```
-Create a full library pack for Kubernetes covering:
+Create a library pack for Kubernetes covering:
 Pod, Service, Ingress, ConfigMap, and Secret.
 
 Generate all files including threats, countermeasures, and STRIDE mappings.
-Use pack_type: full, slug: kubernetes-core.
+Use pack_type: components, slug: kubernetes-core,
+links_to: [stride-taxonomy].
 Include 3-5 threats per component and appropriate countermeasures.
 ```
 
@@ -314,8 +310,9 @@ LLM-generated content needs careful human review. Check each area:
 - [ ] All IDs follow the `lowercase-hyphen` pattern
 - [ ] IDs referenced in join files match IDs defined in their respective files
 - [ ] No duplicate IDs within any file
-- [ ] `control_functions` and `control_nature` values use only allowed values
-- [ ] `cost` values use only allowed values
+- [ ] `control_functions` values use only allowed values
+- [ ] No unknown fields
+- [ ] `links_to` lists every pack the join files point to
 - [ ] `applies_to` uses only `component`, `flow`, or `both`
 - [ ] `flow_types` uses only flow types or `any`, and is never set on an `applies_to: component` link
 - [ ] Flow threats that should reach `signal`, `control`, `energy` or other non-data flows say so with `flow_types`
@@ -338,9 +335,9 @@ LLM-generated content needs careful human review. Check each area:
 
 ### Automatic validation on import
 
-Validation runs automatically when an Admin clicks **Import** on the Libraries page. If your pack has structural issues (wrong key names, invalid enum values, missing fields), you will see a dialog listing each problem with a suggested fix. Errors block import and must be fixed. Warnings pause the import for review; if they are acceptable, click **Import Anyway** to continue.
+Validation runs automatically when an Admin or OU admin clicks **Import** on the Libraries page. If your pack has structural issues (wrong key names, invalid enum values, missing fields), you will see a dialog listing each problem with a suggested fix. Errors block import and must be fixed. Warnings pause the import for review; if they are acceptable, click **Import Anyway** to continue.
 
-**Warnings** identify issues that would cause data loss (e.g., using `id` instead of `slug` for frameworks):
+**Warnings** identify issues that would cause data loss (e.g., using `id` instead of `slug` for requirement sets):
 
 ![Validation warning dialog](../assets/images/library-packs-validation-warning.png)
 
@@ -357,17 +354,22 @@ POST /api/packs/validate/
 {"slug": "your-pack-slug"}
 ```
 
-This endpoint is for Admins. It checks structural issues (metadata, enums, key names) and reference issues (broken joins, missing components).
+This endpoint is for Admins and OU admins. It checks structural issues (metadata, enums, key names) and reference issues (broken joins, missing components).
 
 ### Common validation issues
 
 | Issue | Message | Fix |
 |---|---|---|
-| Framework uses `id` instead of `slug` | "Framework uses 'id' instead of 'slug'" | Rename `id:` to `slug:` in the frameworks section of pack.yaml |
+| Requirement set uses `id` instead of `slug` | "Requirement set uses 'id' instead of 'slug'" | Rename `id:` to `slug:` in the frameworks section of pack.yaml |
 | Taxonomy uses `id` instead of `slug` | "Taxonomy uses 'id' instead of 'slug'" | Rename `id:` to `slug:` in taxonomy.yaml |
 | Invalid `control_functions` | "Unknown control function" | Use `preventive`, `detective`, `corrective`, `deterrent`, `recovery`, or `compensating` |
-| Invalid `control_nature` | "Unknown control_nature" | Use `technical`, `administrative`, or `physical` |
-| Invalid `cost` | "Unknown cost" | Use `low`, `medium`, or `high` |
+| Unknown field | "has an unknown field" (error) | Remove it. For components use `id` and `type`, not `slug` and `component_type` |
+| Unknown pack type | "Unknown pack_type" (error) | Use `components`, `requirements` or `taxonomy` |
+| Requirement sets or a taxonomy in a components pack | "A components pack can't contain requirement sets or taxonomies" (error) | Move them to their own packs and name those in `links_to` |
+| A join names something no pack has | "Taxonomy '...' not found" or "Requirement set '...' not found" (error) | Add the pack to `links_to`, or correct the name |
+| Unknown pack in `links_to` | "No pack '...' is imported or in the catalog" (warning) | Check the slug |
+| Components pack in `links_to` | "is a components pack" (warning) | Use `depends_on` |
+| Taxonomy or requirement pack in `depends_on` | "which nobody should be made to import" (warning) | Move it to `links_to` |
 | Invalid `category` | "Unknown category" (error) | Use `process`, `datastore`, `external_human_actor`, or `external_system_actor` |
 | Invalid component `kind` | "unknown kind" (error) | Use a CycloneDX asset type such as `device`, `service`, `api`, `gateway` or `data-store`, or remove `kind` |
 | Invalid `applies_to` in a join | "applies_to ... is not one of" (error) | Use `component`, `flow`, or `both` |
@@ -414,11 +416,11 @@ Precogly reads packs from a catalog, so to try your pack you build a catalog fro
 6. Verify:
     - Components appear with correct names, categories, and descriptions
     - Threats show with their taxonomy tags (STRIDE, CWE, etc.)
-    - Countermeasures show with correct control functions, control nature, and cost levels
-    - Compliance mappings appear if you included them
-7. Click **Import**. Validation runs automatically. Fix any reported issues.
+    - Countermeasures show with correct control functions
+    - Requirement mappings appear if you included them
+7. Click **Import** and tick the taxonomies and requirement sets to bring along. Validation runs automatically. Fix any reported issues.
 8. Verify the pack imports successfully (success toast appears).
-9. Set the pack on a portfolio item. In a threat model there, add a component from your pack and check that its threats and controls are suggested.
+9. Set the pack, and its taxonomies, on a portfolio item. In a threat model there, add a component from your pack and check that its threats and controls are suggested.
 
 ---
 
@@ -441,13 +443,12 @@ pack:
   slug: your-pack-slug          # unique, lowercase, hyphens only
   name: Your Pack Name
   version: 1.0.0                # start at 1.0.0 for new packs
-  pack_type: full               # or technology, threat, etc.
+  pack_type: components         # or requirements, taxonomy
   description: |
     Clear description of what this pack covers.
   author: Your Name             # or your GitHub username
-  tags:
-    - relevant
-    - tags
+  links_to:                     # taxonomy and requirement packs your joins point to
+    - stride-taxonomy
 ```
 
 ### Versioning
@@ -470,7 +471,7 @@ All contributed packs are subject to the project's license. By submitting a pack
 
 | Criterion | Minimum |
 |-----------|---------|
-| Components | At least 3 per technology pack |
+| Components | At least 3 per components pack |
 | Threats per component | At least 3 |
 | Countermeasures per threat | At least 1 |
 | STRIDE mappings | Required for every threat |

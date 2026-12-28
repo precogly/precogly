@@ -19,7 +19,7 @@ from .models import (
     InheritanceOptOut,
     VerificationPlan,
 )
-from .status import NOT_APPLICABLE, control_states
+from .status import NOT_APPLICABLE, applicable_requirement_keys, control_states
 
 
 def attach_states(controls, item_id=None) -> list[Control]:
@@ -163,12 +163,29 @@ class ControlSerializer(OwnedSerializerMixin, ControlSummarySerializer):
         library = control.countermeasure_library
         return f"{library.source_pack.slug}/{library.slug}" if library else ""
 
+    def _applies(self, link) -> bool:
+        """Whether a link's requirement still applies to the item it is on. Its
+        requirement set can be off the item by now, and then the link only waits."""
+        if link.requirement.framework_id is None:
+            return True
+        known = self.context.setdefault("applicable_keys", {})
+        if link.portfolio_item_id not in known:
+            known[link.portfolio_item_id] = applicable_requirement_keys(
+                link.portfolio_item_id
+            )
+        return link.requirement.same_key in known[link.portfolio_item_id]
+
     def get_satisfies(self, control) -> list[dict]:
+        """Each requirement once, also when it is linked in two versions of its
+        set whose text is the same."""
         seen = {}
-        for link in control.requirement_links.all():
+        links = [
+            link for link in control.requirement_links.all() if self._applies(link)
+        ]
+        for link in sorted(links, key=lambda link: -link.requirement_id):
             requirement = link.requirement
             seen.setdefault(
-                requirement.pk,
+                requirement.same_key,
                 {
                     "id": requirement.pk,
                     "code": requirement.display_code,
@@ -176,9 +193,10 @@ class ControlSerializer(OwnedSerializerMixin, ControlSummarySerializer):
                     if requirement.framework_id
                     else "",
                     "name": requirement.name,
+                    "description": requirement.description,
                 },
             )
-        return list(seen.values())
+        return sorted(seen.values(), key=lambda row: row["id"])
 
     def get_mitigates(self, control) -> list[dict]:
         readable = self.context.get("readable_items", ())
@@ -530,7 +548,10 @@ class EvidenceTargetSerializer(serializers.ModelSerializer):
         return requirement.display_code
 
     def get_name(self, target) -> str:
-        return (target.control or target.requirement).name
+        if target.control_id:
+            return target.control.name
+        # Those from packs mostly have a text and no name.
+        return target.requirement.name or target.requirement.description
 
 
 class EvidenceSerializer(serializers.ModelSerializer):

@@ -2,15 +2,20 @@
 
 Every version of a pack is its own set of rows, written once and never changed.
 Importing a newer version puts it beside the old one, and applies it to nothing:
-an Admin says where (``placement.py``).
+someone says where (``placement.py``).
 
 A pack can link to another pack's entries (``aws/s3-data-tampering``). The link
 points to the newest version imported at that moment and counts for the same
-entry in every other version. Links to a framework or taxonomy that is not
-imported yet wait as a ``PendingMapping``.
+entry in every other version.
+
+The packs in ``depends_on`` are needed, so they are imported first. Those in
+``links_to`` are a choice: only the ones someone picked come along. Every link is
+kept either way. One to a requirement set or taxonomy that isn't imported waits
+as a ``PendingMapping``, and is applied when it is.
 """
 
 import logging
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -90,6 +95,8 @@ class DependencyImportStatus(StrEnum):
     NOT_FOUND = "not_found"
     # The dependencies form a cycle (message names the packs).
     CYCLE = "cycle"
+    # A pack chosen to come along isn't one it links to (message names it).
+    NOT_LINKED = "not_linked"
     # A dependency did not validate or import (result says why).
     DEPENDENCY_FAILED = "dependency_failed"
     # A pack could not be downloaded (message is safe to show).
@@ -147,18 +154,39 @@ def _missing_dependencies_in_order(
     return ordered
 
 
+def linked_packs(requested: PackInfo, pack_by_slug: dict[str, PackInfo]) -> set[str]:
+    """The packs that this one, or a pack it needs, links to."""
+    linked: set[str] = set()
+    seen: set[str] = set()
+    to_visit = [requested]
+    while to_visit:
+        pack_info = to_visit.pop()
+        if pack_info.slug in seen:
+            continue
+        seen.add(pack_info.slug)
+        linked |= {link["slug"] for link in pack_info.links_to}
+        to_visit += [
+            pack_by_slug[dependency["slug"]]
+            for dependency in pack_info.depends_on
+            if dependency["slug"] in pack_by_slug
+        ]
+    return linked - {""}
+
+
 def import_pack_with_dependencies(
     slug: str,
     *,
-    selected_overlays: list[str] | None = None,
+    also_import: Iterable[str] = (),
     accept_warnings: bool = False,
 ) -> DependencyImportOutcome:
-    """Import a bundled or catalog pack, importing its missing dependencies first.
+    """Import a bundled or catalog pack: first the packs it needs, then those in
+    ``also_import``, then the pack itself.
 
-    Dependencies are imported one at a time with all their overlays and never
-    with accept_warnings: "Import anyway" applies only to the pack the user
-    chose. The first dependency that fails stops the import; the ones imported
-    before it stay, since each is a valid pack on its own.
+    ``also_import`` names taxonomy and requirement packs that this pack, or one
+    it needs, links to. The others come one at a time and never with
+    accept_warnings: "Import anyway" applies only to the pack the user chose. The
+    first one that fails stops the import; those before it stay, since each is a
+    valid pack on its own.
     """
     packs, _ = discover_available_packs()
     pack_by_slug = {pack_info.slug: pack_info for pack_info in packs}
@@ -175,8 +203,26 @@ def import_pack_with_dependencies(
             status=DependencyImportStatus.REQUESTED_FAILED, result=refusal
         )
 
+    linked = linked_packs(requested, pack_by_slug)
+    chosen_slugs = list(dict.fromkeys(also_import))
+    if unlinked := [chosen for chosen in chosen_slugs if chosen not in linked]:
+        return DependencyImportOutcome(
+            status=DependencyImportStatus.NOT_LINKED,
+            message=f"'{requested.name}' has no links to: {', '.join(unlinked)}.",
+        )
     try:
         dependencies = _missing_dependencies_in_order(requested, pack_by_slug)
+        for chosen in chosen_slugs:
+            chosen_pack = pack_by_slug.get(chosen)
+            if chosen_pack is None or chosen_pack.imported_versions:
+                continue
+            waiting = [
+                *_missing_dependencies_in_order(chosen_pack, pack_by_slug),
+                chosen_pack,
+            ]
+            dependencies += [
+                pack for pack in waiting if pack not in [requested, *dependencies]
+            ]
     except ValueError as cycle_error:
         return DependencyImportOutcome(
             status=DependencyImportStatus.CYCLE, message=str(cycle_error)
@@ -206,7 +252,7 @@ def import_pack_with_dependencies(
                 status=DependencyImportStatus.DEPENDENCY_FAILED,
                 result=dependency_result,
                 message=(
-                    f"Dependency '{dependency.name}' could not be imported, so "
+                    f"'{dependency.name}' could not be imported, so "
                     f"'{requested.name}' was not imported."
                 ),
                 dependencies_imported=dependencies_imported,
@@ -218,9 +264,7 @@ def import_pack_with_dependencies(
     try:
         with open_pack(requested) as requested_dir:
             requested_result = import_pack_from_path(
-                requested_dir,
-                selected_overlays=selected_overlays,
-                accept_warnings=accept_warnings,
+                requested_dir, accept_warnings=accept_warnings
             )
     except CatalogPackError as download_error:
         return DependencyImportOutcome(
@@ -264,7 +308,6 @@ def refuse_other_source(slug, source, version="") -> ImportResult | None:
 
 def import_pack_from_path(
     pack_path: Path,
-    selected_overlays: list[str] | None = None,
     skip_validation: bool = False,
     accept_warnings: bool = False,
     source: str = LibraryPack.Source.CATALOG,
@@ -273,8 +316,6 @@ def import_pack_from_path(
 
     Args:
         pack_path: Path to the pack directory containing pack.yaml
-        selected_overlays: Framework slugs to link countermeasures to. None
-            links to all of them, an empty list to none.
         skip_validation: Only for callers that already ran ``validate_pack``;
             never from a request.
         accept_warnings: Import a pack whose validation found warnings but no
@@ -287,14 +328,7 @@ def import_pack_from_path(
     """
     if not skip_validation:
         validation = validate_pack(pack_path)
-        # A framework not imported yet needs no choice: the import dialog has
-        # already said its mappings wait for it (or the user unticked them).
-        needs_a_choice = [
-            warning
-            for warning in validation.warnings
-            if not warning.waiting_for_framework
-        ]
-        if not validation.success or (needs_a_choice and not accept_warnings):
+        if not validation.success or (validation.warnings and not accept_warnings):
             return validation
 
     pack_data = _read(pack_path / "pack.yaml")
@@ -326,7 +360,7 @@ def import_pack_from_path(
 
     try:
         with transaction.atomic():
-            _PackImport(pack_path, pack_data, source, selected_overlays, result).run()
+            _PackImport(pack_path, pack_data, source, result).run()
     except Exception as error:
         logger.exception("Failed to import pack %s", slug)
         result.success = False
@@ -338,21 +372,6 @@ def import_pack_from_path(
     return result
 
 
-def import_bundled_packs() -> list[ImportResult | ValidationResult]:
-    """Import every bundled pack whose version is not there yet."""
-    from .services import discover_packs_from_source
-
-    packs = {pack.slug: pack for pack in discover_packs_from_source()}
-    results, done = [], set()
-    for pack_info in packs.values():
-        for wanted in [*_missing_dependencies_in_order(pack_info, packs), pack_info]:
-            if wanted.slug in done or wanted.is_in_database:
-                continue
-            done.add(wanted.slug)
-            results.append(import_pack_from_path(Path(wanted.path)))
-    return results
-
-
 def _read(file_path: Path) -> dict:
     if not file_path.exists():
         return {}
@@ -361,7 +380,7 @@ def _read(file_path: Path) -> dict:
 
 
 def _entry_slug(entry: dict) -> str:
-    return str(entry.get("id") or entry.get("slug") or "")
+    return str(entry.get("id") or "")
 
 
 def newest_entry(model, qualified_slug: str):
@@ -392,11 +411,10 @@ def newest_taxonomy(slug: str) -> ExternalTaxonomy | None:
 class _PackImport:
     """Writes one pack version. Runs in one transaction."""
 
-    def __init__(self, folder, pack_data, source, selected_overlays, result):
+    def __init__(self, folder, pack_data, source, result):
         self.folder = folder
         self.pack_data = pack_data
         self.source = source
-        self.selected_overlays = selected_overlays
         self.result = result
         self.own_entries: dict[tuple, object] = {}
 
@@ -425,7 +443,6 @@ class _PackImport:
             description=meta.get("description") or "",
             pack_type=meta["pack_type"],
             author=meta.get("author") or "",
-            tags=meta.get("tags") or [],
         )
         self.result.pack_id = self.pack.pk
         LibraryPackDependency.objects.bulk_create(
@@ -495,7 +512,7 @@ class _PackImport:
                 entry,
                 category=entry.get("category") or "process",
                 kind=kind if kind in ASSET_TYPES else "",
-                component_type=entry.get("type") or entry.get("component_type") or "",
+                component_type=entry.get("type") or "",
                 provider=entry.get("provider") or "",
                 icon_svg=read_pack_icon(
                     self.folder, entry.get("icon") or "", entry_slug, self.warn
@@ -539,26 +556,27 @@ class _PackImport:
             "countermeasures.yaml", "countermeasures"
         ):
             # A control has one category, so a list gives its first.
-            functions = entry.get("control_functions") or [entry.get("control_type")]
-            category = functions[0] if functions else ""
-            cost = entry.get("cost") or ""
+            category = (entry.get("control_functions") or [""])[0]
             self._create_entry(
                 CountermeasureLibrary,
                 entry_slug,
                 entry,
                 category=category if category in ControlCategory.values else "",
-                cost=cost if cost in CountermeasureLibrary.Cost.values else "",
             )
             self.result.countermeasures_created += 1
 
     def _load_frameworks(self) -> None:
         for framework in self.pack_data.get("frameworks") or []:
             if not framework.get("slug"):
-                self.warn(f"Skipping framework without slug: {framework.get('name')}")
+                self.warn(
+                    f"Skipping requirement set without slug: {framework.get('name')}"
+                )
                 continue
             kind = framework.get("kind") or StandardFramework.Kind.UNSPECIFIED
             if kind not in StandardFramework.Kind.values:
-                self.warn(f"Framework '{framework['slug']}' has unknown kind '{kind}'")
+                self.warn(
+                    f"Requirement set '{framework['slug']}' has unknown kind '{kind}'"
+                )
                 kind = StandardFramework.Kind.UNSPECIFIED
             row = StandardFramework.objects.create(
                 source_pack=self.pack,
@@ -599,14 +617,11 @@ class _PackImport:
             if "threats" in join_file.name:
                 continue
             data = _read(join_file)
-            framework_slug = data.get("framework") or ""
-            if (
-                self.selected_overlays is not None
-                and framework_slug not in self.selected_overlays
-            ):
-                continue
             self._map_or_wait(
-                PendingMapping.Kind.COUNTERMEASURE, [framework_slug], join_file, data
+                PendingMapping.Kind.COUNTERMEASURE,
+                [data.get("framework")],
+                join_file,
+                data,
             )
         for join_file in sorted(joins.glob("requirements-*.yaml")):
             data = _read(join_file)
@@ -698,7 +713,7 @@ def create_framework_requirements(framework, entries) -> None:
 
     organization = Organization.objects.first()
     if organization is None:
-        raise ValueError("Create the organization before importing a framework.")
+        raise ValueError("Create the organization before importing requirements.")
     for entry in entries:
         if entry.get("section_code"):
             StandardRequirement.objects.create(
@@ -800,7 +815,6 @@ def _link_taxonomy(pack, targets, mappings, warn) -> None:
 
 
 def _link_requirements(pack, targets, mappings, warn) -> None:
-    """Every link is a plain "satisfies": the file's ``sufficiency`` is ignored."""
     framework = targets[0]
     requirements = _by_code(framework)
     for mapping in mappings:
@@ -812,7 +826,9 @@ def _link_requirements(pack, targets, mappings, warn) -> None:
         for code in mapping.get("requirements") or []:
             requirement = requirements.get(str(code))
             if requirement is None:
-                warn(f"Requirement '{code}' not found in framework '{framework.slug}'")
+                warn(
+                    f"Requirement '{code}' not found in requirement set '{framework.slug}'"
+                )
                 continue
             CountermeasureLibraryStandard.objects.get_or_create(
                 source_pack=pack,
@@ -841,7 +857,7 @@ def _link_frameworks(pack, targets, mappings, warn) -> None:
 
 
 def waiting_framework_mappings(pack: LibraryPack) -> list[dict]:
-    """The frameworks this pack has mappings for that are not imported yet."""
+    """The requirement sets this pack has links to that are not imported yet."""
     return [
         {
             "framework_slug": waiting.target_slugs[0],

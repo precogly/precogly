@@ -24,7 +24,7 @@ MCP clients use OAuth instead. See [MCP Server](../guides/mcp.md).
 
 ## Permissions
 
-Every call runs as you and is checked against your levels. See [Roles and Permissions](../concepts/roles-and-permissions.md). Something you cannot read answers `404`, the same as something that does not exist. Admin-only calls change people, trees, settings, packs and AI providers.
+Every call runs as you and is checked against your levels. See [Roles and Permissions](../concepts/roles-and-permissions.md). Something you cannot read answers `404`, the same as something that does not exist. Admin-only calls change people, trees, settings and AI providers, upload or remove packs, and add entries by hand. OU admins can also change the people of their OUs, share their items, import catalog packs and set packs on those items.
 
 Only `setup/`, `sign-in-options/`, `invite/{token}/`, `health/` and the sign-in calls work without a token.
 
@@ -178,7 +178,7 @@ The same image calls also exist at `reference-images/`, `reference-images/upload
 | GET, POST | `threat-control-links/` | The controls on threats |
 | GET, PATCH, DELETE | `threat-control-links/{id}/` | One control on one threat. DELETE with `?delete_control=true` also deletes the control when nothing else needs it |
 | GET | `threat-control-links/{id}/removal/` | Why the control would stay (`stays_because`); empty when it can be deleted |
-| GET | `threat-library/`, `countermeasure-library/`, `taxonomies/`, `taxonomy-entries/`, `threat-sources/` (and `{id}/`) | Library reading |
+| GET | `threat-library/`, `countermeasure-library/`, `taxonomies/`, `taxonomy-entries/`, `threat-sources/` (and `{id}/`) | Library reading. `threat-library/`, `countermeasure-library/` and `taxonomy-entries/` take `?threat_model=` to give only what is set on its item or above |
 
 ### Controls, requirements and verification
 
@@ -205,7 +205,7 @@ The same image calls also exist at `reference-images/`, `reference-images/upload
 | GET, DELETE | `opt-outs/{id}/` | One opt-out |
 | POST | `opt-outs/{id}/decide/`, `opt-outs/{id}/end/` | Decide and end |
 | GET, POST | `activity/` | History and comments |
-| GET | `frameworks/`, `framework-requirements/`, `countermeasure-standards/` (and `{id}/`) | Frameworks and mappings |
+| GET | `frameworks/`, `framework-requirements/`, `countermeasure-standards/` (and `{id}/`) | Requirement sets ("frameworks" in the API) and mappings |
 
 ### Risks
 
@@ -231,13 +231,15 @@ The same image calls also exist at `reference-images/`, `reference-images/upload
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | `packs/`, `packs/{id}/`, `packs/{id}/preview/` | Imported packs |
-| GET | `packs/available_from_source/`, `packs/preview_from_source/`, `packs/available_overlays/` | Packs in the catalog |
-| POST | `packs/import_single/`, `packs/validate/`, `packs/upload/` | Import, check, upload |
+| GET | `packs/available_from_source/`, `packs/preview_from_source/` | Packs in the catalog |
+| POST | `packs/import_single/`, `packs/validate/` | Import and check (Admins and OU admins, browser only). `also_import` lists linked packs to bring along |
+| POST | `packs/upload/` | Upload a pack file (Admins) |
 | DELETE | `packs/{id}/unimport/` | Remove a version. `409` if in use |
-| GET, POST | `item-packs/`, `item-frameworks/` | Packs and frameworks set on items |
+| GET, POST | `item-packs/`, `item-frameworks/` | Packs and requirement sets set on items. Admins, and OU admins on their items |
 | DELETE | `item-packs/{id}/`, `item-frameworks/{id}/` | Remove |
+| GET | `item-packs/{id}/removal-preview/`, `item-frameworks/{id}/removal-preview/` | What would stop applying |
 | GET | `item-frameworks/size/` | How many requirements a choice adds |
-| CRUD | `by-hand/components/`, `by-hand/threats/`, `by-hand/countermeasures/`, `by-hand/requirements/` | Entries added by hand |
+| CRUD | `by-hand/components/`, `by-hand/threats/`, `by-hand/countermeasures/`, `by-hand/requirements/` | Entries added by hand (Admins) |
 | CRUD | `ai-providers/` | AI providers |
 | POST | `ai-providers/{id}/test-connection/` | Test one |
 | GET | `ai-usage/summary/` | Usage |

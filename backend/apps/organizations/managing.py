@@ -2,7 +2,8 @@
 
 An Admin gives anything to anyone. An OU admin looks after the people of their
 OU and the OUs below it, and shares the items those OUs own. They give at most
-their own levels, area by area, and can't raise their own.
+their own levels, area by area, and can't raise their own. They also choose which
+library packs apply to the items those OUs own.
 """
 
 from functools import cached_property
@@ -76,6 +77,11 @@ class Manager:
         if item.owning_org_unit_id not in self.units:
             return None
         return self._item_levels.get(item.pk, NO_ACCESS)
+
+    def may_set_packs(self, item) -> bool:
+        """Whether they choose what applies to an item: its packs, requirement
+        sets and taxonomies. Decided by who owns it, as sharing is."""
+        return self.is_admin or item.owning_org_unit_id in self.units
 
     def limit_of(self, invitation) -> Levels | None:
         if invitation.portfolio_item is not None:

@@ -1,23 +1,14 @@
-"""Compliance mappings to a framework that is not imported yet (catalog plan C8a).
+"""Links to a requirement set or taxonomy that is not imported yet.
 
-The import dialog now ticks every overlay, including those for frameworks that
-are not imported. These tests pin the server side that change relies on:
-
-  Importing a pack that maps to a framework not imported yet validates with a
-  warning ("overlay will be stored as pending") that names the framework. That
-  warning alone does not stop an import: no "Import anyway" is needed.
-
-  - item 3: a selected overlay for a missing framework is stored as waiting
-    (PendingMapping) and turns on when the framework is imported;
-  - item 4: a later version of the standards pack keeps the mappings;
-  - a waiting mapping that names a requirement code the framework lacks: what
-    happens is recorded, not required.
+Nobody has to import what a pack links to. Every link is kept as waiting
+(PendingMapping) and turns on when its target is imported, without importing the
+pack again. A later version of the target keeps the links.
 """
 
 import tempfile
 from pathlib import Path
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from apps.compliance.models import CountermeasureLibraryStandard
 from apps.organizations.testing import make_organization
@@ -29,6 +20,7 @@ from apps.packs.importing import (
 )
 from apps.packs.models import LibraryPack, PendingMapping
 from apps.packs.services import validate_pack
+from apps.threats.models import ThreatLibraryTaxonomyEntry
 
 
 def write_standards_pack(root: Path, version: str = "1.0.0") -> Path:
@@ -40,7 +32,7 @@ def write_standards_pack(root: Path, version: str = "1.0.0") -> Path:
         "  slug: std\n"
         "  name: Standard\n"
         f"  version: {version}\n"
-        "  pack_type: compliance\n"
+        "  pack_type: requirements\n"
         "frameworks:\n"
         "- slug: std-1\n"
         "  name: Standard One\n"
@@ -58,8 +50,19 @@ def write_standards_pack(root: Path, version: str = "1.0.0") -> Path:
 def write_mapping_pack(root: Path, requirement_codes: list[str]) -> Path:
     return write_pack_folder(
         root / "lib",
-        {"slug": "lib", "name": "Library", "version": "1.0.0", "pack_type": "full"},
         {
+            "slug": "lib",
+            "name": "Library",
+            "version": "1.0.0",
+            "pack_type": "components",
+            "links_to": ["std", "cwe-pack"],
+        },
+        {
+            "threats.yaml": {"threats": [{"id": "t1", "name": "Threat one"}]},
+            "joins/threats-cwe.yaml": {
+                "taxonomy": "cwe",
+                "mappings": [{"threat": "t1", "entries": ["CWE-79"]}],
+            },
             "countermeasures.yaml": {
                 "countermeasures": [
                     {
@@ -76,7 +79,6 @@ def write_mapping_pack(root: Path, requirement_codes: list[str]) -> Path:
                     {
                         "countermeasure": "c1",
                         "requirements": requirement_codes,
-                        "sufficiency": "full",
                     }
                 ],
             },
@@ -84,10 +86,38 @@ def write_mapping_pack(root: Path, requirement_codes: list[str]) -> Path:
     )
 
 
+def write_taxonomy_pack(root: Path) -> Path:
+    return write_pack_folder(
+        root / "cwe-pack",
+        {
+            "slug": "cwe-pack",
+            "name": "CWE",
+            "version": "1.0.0",
+            "pack_type": "taxonomy",
+        },
+        {
+            "taxonomy.yaml": {
+                "taxonomies": [
+                    {
+                        "slug": "cwe",
+                        "name": "CWE",
+                        "entries": [{"external_id": "CWE-79", "title": "XSS"}],
+                    }
+                ]
+            }
+        },
+    )
+
+
 class WaitingFrameworkMappingTests(TestCase):
     def setUp(self):
         make_organization()
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        libraries_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(override_settings(LIBRARIES_PATH=str(libraries_dir)))
+        self.root = libraries_dir / "packs"
+        # On disk, so the validator knows them, but not imported.
+        self.standards_pack = write_standards_pack(self.root)
+        self.taxonomy_pack = write_taxonomy_pack(self.root)
 
     def import_ok(self, pack_dir: Path, **options) -> ImportResult:
         result = import_pack_from_path(pack_dir, **options)
@@ -104,53 +134,45 @@ class WaitingFrameworkMappingTests(TestCase):
             ).values_list("requirement__section_code", flat=True)
         )
 
-    def test_a_selected_overlay_for_a_missing_framework_waits_and_then_turns_on(self):
+    def tagged(self) -> set[str]:
+        return set(
+            ThreatLibraryTaxonomyEntry.objects.values_list(
+                "taxonomy_entry__external_id", flat=True
+            )
+        )
+
+    def test_links_wait_without_a_warning_and_then_turn_on(self):
         mapping_pack = write_mapping_pack(self.root, ["R1", "R2"])
+        validation = validate_pack(mapping_pack)
+        self.assertEqual((validation.errors, validation.warnings), ([], []))
 
-        # The page words this warning softly, so it must say which framework.
-        (warning,) = validate_pack(mapping_pack).warnings
-        self.assertEqual(warning.waiting_for_framework, "std-1")
-
-        # No "Import anyway" needed: a framework not imported yet is no problem.
-        self.import_ok(mapping_pack, selected_overlays=["std-1"])
+        self.import_ok(mapping_pack)
         library_pack = LibraryPack.objects.get(slug="lib")
         self.assertEqual(
             waiting_framework_mappings(library_pack),
             [{"framework_slug": "std-1", "mapping_count": 1}],
         )
-        self.assertTrue(
-            PendingMapping.objects.filter(
-                pack__slug="lib", target_slugs=["std-1"]
-            ).exists()
-        )
-        self.assertEqual(self.mapped_codes(), set())
+        self.assertEqual((self.mapped_codes(), self.tagged()), (set(), set()))
 
-        # Importing the same version again keeps the waiting row.
-        self.import_ok(mapping_pack, selected_overlays=["std-1"])
+        # Importing the same version again keeps what waits.
+        self.import_ok(mapping_pack)
         self.assertTrue(
             PendingMapping.objects.filter(
                 pack__slug="lib", target_slugs=["std-1"]
             ).exists()
         )
 
-        self.import_ok(write_standards_pack(self.root))
+        self.import_ok(self.standards_pack)
         self.assertEqual(self.mapped_codes(), {"R1", "R2"})
         self.assertEqual(waiting_framework_mappings(library_pack), [])
+        self.assertEqual(self.tagged(), set())
 
-    def test_an_unselected_overlay_for_a_missing_framework_is_dropped(self):
-        # The old dialog's behaviour: the framework was not imported, so it was
-        # unticked, and nothing was kept for later.
-        self.import_ok(
-            write_mapping_pack(self.root, ["R1"]),
-            selected_overlays=[],
-            accept_warnings=True,
-        )
-        self.assertFalse(PendingMapping.objects.filter(pack__slug="lib").exists())
-        self.import_ok(write_standards_pack(self.root))
-        self.assertEqual(self.mapped_codes(), set())
+        self.import_ok(self.taxonomy_pack)
+        self.assertEqual(self.tagged(), {"CWE-79"})
+        self.assertFalse(PendingMapping.objects.exists())
 
     def test_a_later_standards_version_keeps_the_mappings(self):
-        self.import_ok(write_standards_pack(self.root, "1.0.0"))
+        self.import_ok(self.standards_pack)
         self.import_ok(write_mapping_pack(self.root, ["R1", "R2"]))
         mappings_before = CountermeasureLibraryStandard.objects.count()
         self.assertEqual(self.mapped_codes(), {"R1", "R2"})
@@ -164,16 +186,12 @@ class WaitingFrameworkMappingTests(TestCase):
 
     def test_a_waiting_mapping_with_a_code_the_framework_lacks(self):
         """Records today's behaviour; see the issue draft on silent drops."""
-        self.import_ok(
-            write_mapping_pack(self.root, ["R1", "R9"]),
-            selected_overlays=["std-1"],
-            accept_warnings=True,
-        )
+        self.import_ok(write_mapping_pack(self.root, ["R1", "R9"]))
 
         with self.assertNoLogs("apps.packs.services", level="WARNING"):
-            result = self.import_ok(write_standards_pack(self.root))
+            result = self.import_ok(self.standards_pack)
 
         # R1 turns on. R9 is dropped: no log line at warning level, and nothing
-        # in the framework import's own warnings.
+        # in the import's own warnings.
         self.assertEqual(self.mapped_codes(), {"R1"})
         self.assertFalse(any("R9" in warning for warning in result.warnings))

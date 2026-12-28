@@ -31,6 +31,8 @@ export interface MyAccess {
   isAdmin: boolean
   /** An Admin, or an admin of at least one OU. */
   managesPeople: boolean
+  /** Imports packs from the catalog. */
+  canImportPacks: boolean
   reachableItemCount: number
   highestLevels: LevelsByArea
   memberships: Array<

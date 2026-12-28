@@ -14,7 +14,7 @@ import { ItemTreeChoices } from './ItemTreeChoices'
 import { itemsToApplyTo, type ApplyChoice } from '../lib/where-to-apply'
 import { useCountermeasureOptions } from './useEntryOptions'
 
-/** Whether the organization's own framework is set somewhere. Null while loading. */
+/** Whether the organization's own requirement set is set somewhere. Null while loading. */
 function useByHandFrameworkIsSet(): boolean | null {
   const packs = usePacks()
   const frameworks = useFrameworks()
@@ -74,12 +74,12 @@ export function RequirementEntryForm({
       onClose={onClose}
     >
       <p className="text-sm">
-        Framework: <span className="font-medium">{organization?.name}</span>
-        <span className="text-muted-foreground">, the organization's own framework</span>
+        Requirement set: <span className="font-medium">{organization?.name}</span>
+        <span className="text-muted-foreground">, the organization's own</span>
       </p>
       <TextField
         label="Section"
-        hint="Must be unique in the framework, such as ACC-1."
+        hint="Must be unique in the set, such as ACC-1."
         value={form.sectionCode}
         onChange={(event) => change({ sectionCode: event.target.value })}
         maxLength={50}
@@ -101,7 +101,7 @@ export function RequirementEntryForm({
       {asksWhere && (
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-medium">
-            Where should the {organization?.name} framework apply?
+            Where should the requirements of {organization?.name} apply?
           </legend>
           <RadioGroup value={choice} onValueChange={(value) => setChoice(value as ApplyChoice)}>
             {(

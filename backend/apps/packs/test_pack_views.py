@@ -26,7 +26,7 @@ class PreviewOfAnImportedPackTests(APITestCase):
         cls.pack = LibraryPack.objects.create(
             slug="aws",
             name="AWS",
-            pack_type=LibraryPack.PackType.FULL,
+            pack_type=LibraryPack.PackType.COMPONENTS,
             version="4.0.0",
             author="Precogly",
         )
@@ -42,7 +42,7 @@ class PreviewOfAnImportedPackTests(APITestCase):
 
 
 class CatalogPackViewsTests(APITestCase):
-    """Preview, overlay list and validate download a catalog pack once each."""
+    """Preview and validate download a catalog pack once each."""
 
     @classmethod
     def setUpTestData(cls):
@@ -66,13 +66,15 @@ class CatalogPackViewsTests(APITestCase):
         self.enterContext(override_settings(LIBRARIES_PATH=str(work_dir / "libraries")))
         self.catalog = FakeCatalog(work_dir / "catalog-source")
         self.catalog.add_pack("taxonomies", {"slug": "cwe", "pack_type": "taxonomy"})
+        self.catalog.add_pack("component-libraries", {"slug": "base"})
         self.catalog.add_pack(
-            "threat-libraries",
+            "component-libraries",
             {
                 "slug": "azure",
                 "name": "Azure",
-                "pack_type": "technology",
-                "depends_on": ["taxonomies/stride-taxonomy", "taxonomies/cwe"],
+                "pack_type": "components",
+                "depends_on": ["component-libraries/base"],
+                "links_to": ["taxonomies/stride-taxonomy", "taxonomies/cwe"],
             },
             {
                 "components.yaml": {
@@ -84,10 +86,6 @@ class CatalogPackViewsTests(APITestCase):
                             "type": "Compute",
                         }
                     ]
-                },
-                "joins/countermeasures-nist-csf.yaml": {
-                    "framework": "nist-csf-2",
-                    "mappings": [],
                 },
             },
         )
@@ -104,13 +102,13 @@ class CatalogPackViewsTests(APITestCase):
 
     def assert_one_download_and_nothing_left(self):
         self.assertEqual(
-            self.catalog.downloads, ["threat-libraries__azure-1.0.0.tar.gz"]
+            self.catalog.downloads, ["component-libraries__azure-1.0.0.tar.gz"]
         )
         self.assertEqual(list(self.temporary_root.iterdir()), [])
 
     def test_preview_of_a_catalog_pack(self):
         response = self.client.get(
-            "/api/packs/preview_from_source/", {"path": "threat-libraries/azure"}
+            "/api/packs/preview_from_source/", {"path": "component-libraries/azure"}
         )
 
         self.assertEqual(response.status_code, 200, response.content)
@@ -121,17 +119,22 @@ class CatalogPackViewsTests(APITestCase):
         )
         self.assert_one_download_and_nothing_left()
 
-    def test_overlays_of_a_catalog_pack(self):
-        response = self.client.get(
-            "/api/packs/available_overlays/", {"path": "threat-libraries/azure"}
-        )
+    def test_the_list_says_what_a_pack_links_to_without_a_download(self):
+        response = self.client.get("/api/packs/available_from_source/")
 
         self.assertEqual(response.status_code, 200, response.content)
+        (azure,) = [
+            pack for pack in response.json()["packs"] if pack["slug"] == "azure"
+        ]
         self.assertEqual(
-            [overlay["frameworkId"] for overlay in response.json()["overlays"]],
-            ["nist-csf-2"],
+            [
+                (link["slug"], link["packType"], link["isImported"])
+                for link in azure["linksTo"]
+            ],
+            [("stride-taxonomy", "taxonomy", False), ("cwe", "taxonomy", False)],
         )
-        self.assert_one_download_and_nothing_left()
+        self.assertEqual([needed["slug"] for needed in azure["dependsOn"]], ["base"])
+        self.assertEqual(self.catalog.downloads, [])
 
     def test_validate_lists_the_dependencies_not_imported_yet(self):
         response = self.client.post(
@@ -140,18 +143,9 @@ class CatalogPackViewsTests(APITestCase):
 
         self.assertEqual(response.status_code, 200, response.content)
         body = response.json()
-        self.assertEqual(
-            sorted(body["pendingDependencies"]), ["cwe", "stride-taxonomy"]
-        )
-        # STRIDE is on disk, so only the catalog dependency is "not found".
-        dependency_warnings = [
-            warning["message"]
-            for warning in body["warnings"]
-            if warning["field"] == "depends_on"
-        ]
-        self.assertEqual(
-            dependency_warnings, ["Dependency 'cwe' not found on disk or in database"]
-        )
+        # What it only links to isn't needed, so it isn't waited for.
+        self.assertEqual(body["pendingDependencies"], ["base"])
+        self.assertEqual(body["errors"], [])
         self.assert_one_download_and_nothing_left()
 
     def test_a_download_failure_is_a_502_with_the_message(self):
@@ -159,10 +153,7 @@ class CatalogPackViewsTests(APITestCase):
 
         responses = [
             self.client.get(
-                "/api/packs/preview_from_source/", {"path": "threat-libraries/azure"}
-            ),
-            self.client.get(
-                "/api/packs/available_overlays/", {"path": "threat-libraries/azure"}
+                "/api/packs/preview_from_source/", {"path": "component-libraries/azure"}
             ),
             self.client.post("/api/packs/validate/", {"slug": "azure"}, format="json"),
         ]
@@ -179,7 +170,7 @@ class CatalogPackViewsTests(APITestCase):
 
     def test_an_unknown_or_escaping_path_is_a_404(self):
         for unknown_path in (
-            "threat-libraries/nothing",
+            "component-libraries/nothing",
             "../../etc",
             "demo-taxonomies/../../..",
         ):
@@ -204,13 +195,13 @@ class PackListCatalogFlagsTests(APITestCase):
         cache.clear()
         work_dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
         write_pack_folder(
-            work_dir / "libraries" / "packs" / "demo-threat-libraries" / "demo-aws",
-            {"slug": "demo-aws", "name": "Demo: AWS", "pack_type": "full"},
+            work_dir / "libraries" / "packs" / "demo-component-libraries" / "demo-aws",
+            {"slug": "demo-aws", "name": "Demo: AWS", "pack_type": "components"},
         )
         self.enterContext(override_settings(LIBRARIES_PATH=str(work_dir / "libraries")))
         self.catalog = FakeCatalog(work_dir / "catalog-source")
         self.catalog.add_pack(
-            "threat-libraries", {"slug": "azure", "pack_type": "technology"}
+            "component-libraries", {"slug": "azure", "pack_type": "components"}
         )
         self.mock_get = self.enterContext(mock.patch("apps.packs.catalog.requests.get"))
         self.client.force_authenticate(user=self.user)

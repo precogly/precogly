@@ -9,14 +9,14 @@ import { CatalogView } from '@/features/libraries/components/CatalogView'
 import { ImportedView } from '@/features/libraries/components/ImportedView'
 import { UploadPackDialog } from '@/features/libraries/components/UploadPackDialog'
 import { WhereToApplyDialog } from '@/features/libraries/components/WhereToApplyDialog'
-import { packToApply, uploadedPackToApply, type PackToApply } from '@/features/libraries/lib/where-to-apply'
+import type { PackToApply } from '@/features/libraries/types/packs'
 
 export function Libraries() {
   const { isAdmin } = useWorkspace()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = searchParams.get('tab') === 'imported' ? 'imported' : 'catalog'
   const [dialog, setDialog] = useState<'upload' | 'add' | null>(null)
-  const [applying, setApplying] = useState<PackToApply | null>(null)
+  const [applying, setApplying] = useState<PackToApply[] | null>(null)
 
   const showTab = (tab: string) => setSearchParams(tab === 'catalog' ? {} : { tab })
 
@@ -50,7 +50,7 @@ export function Libraries() {
         </div>
 
         <TabsContent value="catalog" className="mt-6">
-          <CatalogView onImported={(result) => setApplying(packToApply(result))} />
+          <CatalogView onImported={(result) => setApplying(result.toApply)} />
         </TabsContent>
 
         <TabsContent value="imported" className="mt-6">
@@ -60,15 +60,15 @@ export function Libraries() {
 
       {dialog === 'upload' && (
         <UploadPackDialog
-          onImported={async (result) => {
+          onImported={(result) => {
             showTab('imported')
-            setApplying(await uploadedPackToApply(result))
+            setApplying(result.toApply)
           }}
           onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'add' && <AddEntryDialog onClose={() => setDialog(null)} />}
-      {applying && <WhereToApplyDialog pack={applying} onClose={() => setApplying(null)} />}
+      {applying && <WhereToApplyDialog packs={applying} onClose={() => setApplying(null)} />}
     </div>
   )
 }

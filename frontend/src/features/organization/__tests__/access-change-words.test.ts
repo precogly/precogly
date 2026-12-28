@@ -22,6 +22,17 @@ const engineer = { threatModelsLevel: 2, riskAssessmentsLevel: 0, verificationsL
 const custom = { threatModelsLevel: 3, riskAssessmentsLevel: 0, verificationsLevel: 1 }
 
 describe('access change words', () => {
+  it('says what was set on an item, and what was removed', () => {
+    const asvs = { name: 'ASVS 5.0' }
+    expect(words('item-libraries', { after: asvs })).toBe('set ASVS 5.0 on Card authorization')
+    expect(words('item-libraries', { before: asvs })).toBe(
+      'removed ASVS 5.0 from Card authorization'
+    )
+    expect(words('item-libraries', { before: asvs, after: { name: 'ASVS 6.0' } })).toBe(
+      'changed ASVS 5.0 on Card authorization to ASVS 6.0'
+    )
+  })
+
   it('says who became an OU admin, and what was shared', () => {
     expect(
       words('membership', { before: engineer, after: { ...engineer, isOrgUnitAdmin: true } })

@@ -17,7 +17,7 @@ Open-source threat modeling tools lack enterprise features. Commercial tools com
 - An advanced DFD editor: nested components, typed zones, boundaries and flows
 - Threat analysis with use cases and abuse cases, and versions that are signed
 - Controls that items inherit, verified by evidence that someone else reviews
-- Requirements from frameworks, threats and tests, and verification plans for pentests
+- Requirements from requirement sets, threats and tests, and verification plans for pentests
 - Risks and risk assessments with approval
 - Library packs with links to MITRE ATT&CK, CAPEC, CWE, STRIDE and more, from the [library-packs](https://github.com/precogly/library-packs) repository.
 - CycloneDX 2.0 TM-BOM import and export

@@ -1,25 +1,9 @@
 import { ApiError } from '@/lib/api'
 import type { AvailablePacksResponse, ImportFailureBody, SourcePackInfo } from '@/features/libraries/api/packs'
-import type { LibraryPackListItem, ValidationResult, WaitingFramework } from '@/features/libraries/types/packs'
+import type { LibraryPackListItem, PackLink } from '@/features/libraries/types/packs'
 import type { UnifiedPack } from './unified-pack'
+import { counted, joinWithAnd } from '../lib/pack-types'
 import { groupByPack } from '../lib/versions'
-
-/** Folder prefix of the demo packs bundled with the app: demo-standards, demo-threat-libraries. */
-const DEMO_FOLDER_PREFIX = 'demo-'
-
-/**
- * The Libraries page category of a pack, from the first folder of its path.
- *
- * Bundled demo packs sit in `demo-standards/` and `demo-threat-libraries/`.
- * They belong to the same categories as the full packs, so the prefix is
- * dropped. Whether a pack is a demo comes from the server (`isDemo`), not from
- * the folder. A pack with no path (imported earlier, its files no longer
- * offered) has no category.
- */
-export function packCategoryFromPath(relativePath: string): string {
-  const firstFolder = relativePath.split('/')[0] ?? ''
-  return firstFolder.startsWith(DEMO_FOLDER_PREFIX) ? firstFolder.slice(DEMO_FOLDER_PREFIX.length) : firstFolder
-}
 
 /** The server's `error` text from a failed request, when it sent one. */
 export function serverErrorMessage(error: unknown): string | null {
@@ -50,7 +34,6 @@ export function buildUnifiedPacks(
       description: sourcePack.description,
       version: sourcePack.version,
       packType: sourcePack.packType,
-      tags: sourcePack.tags,
       relativePath: sourcePack.relativePath,
       componentCount: sourcePack.componentCount,
       threatCount: sourcePack.threatCount,
@@ -66,6 +49,7 @@ export function buildUnifiedPacks(
       isNewer: sourcePack.isNewer,
       databaseId: sameVersion?.id ?? null,
       dependsOn: sourcePack.dependsOn ?? [],
+      linksTo: sourcePack.linksTo ?? [],
       source: sourcePack.source ?? 'bundled',
       isDemo: sourcePack.isDemo ?? false,
     })
@@ -83,15 +67,14 @@ export function buildUnifiedPacks(
       description: newest.description,
       version: newest.version,
       packType: newest.packType,
-      tags: newest.tags,
       relativePath: '',
       componentCount: newest.contentSummary.components,
       threatCount: newest.contentSummary.threats,
       countermeasureCount: newest.contentSummary.countermeasures,
       taxonomyCount: newest.contentSummary.taxonomies,
-      taxonomyEntryCount: 0,
+      taxonomyEntryCount: newest.contentSummary.taxonomyEntries,
       frameworkCount: newest.contentSummary.frameworks,
-      requirementCount: 0,
+      requirementCount: newest.contentSummary.requirements,
       templateCount: newest.contentSummary.templates,
       isInDatabase: true,
       isImported: true,
@@ -99,10 +82,45 @@ export function buildUnifiedPacks(
       isNewer: false,
       databaseId: newest.id,
       dependsOn: [],
+      linksTo: [],
       isDemo: false,
     })
   }
   return packs
+}
+
+/** Ticked at the start: small, and what the threat form offers as one-click categories. */
+const TICKED_AT_THE_START = 'stride-taxonomy'
+
+/** The linked packs to tick when a choice opens. */
+export function tickedAtTheStart(links: PackLink[]): string[] {
+  return links
+    .filter((link) => link.slug === TICKED_AT_THE_START && !link.isImported)
+    .map((link) => link.slug)
+}
+
+/**
+ * The taxonomies and requirement packs that a pack, or one it needs, links to
+ * and that are offered. Each once.
+ */
+export function collectLinkedPacks(requestedPack: UnifiedPack, allPacks: UnifiedPack[]): PackLink[] {
+  const packBySlug = new Map(allPacks.map((pack) => [pack.slug, pack]))
+  const links = new Map<string, PackLink>()
+  const seenSlugs = new Set<string>()
+  const toVisit = [requestedPack]
+  while (toVisit.length > 0) {
+    const pack = toVisit.pop()!
+    if (seenSlugs.has(pack.slug)) continue
+    seenSlugs.add(pack.slug)
+    for (const link of pack.linksTo) {
+      if (link.packType !== '') links.set(link.slug, link)
+    }
+    for (const needed of pack.dependsOn) {
+      const neededPack = packBySlug.get(needed.slug)
+      if (neededPack) toVisit.push(neededPack)
+    }
+  }
+  return [...links.values()].sort((first, second) => first.name.localeCompare(second.name))
 }
 
 export interface PacksToImport {
@@ -164,7 +182,6 @@ export const PACK_STATUS_LABELS: Record<PackStatusFilter, string> = {
   'newer-version': 'Newer version',
 }
 
-/** "Imported" includes database-only packs, which a category filter hides. */
 export function matchesStatus(pack: UnifiedPack, status: PackStatusFilter): boolean {
   switch (status) {
     case 'imported':
@@ -225,7 +242,7 @@ export function dependenciesImportedLine(data: unknown, allPacks: UnifiedPack[])
   const slugs = (data as { dependenciesImported?: unknown }).dependenciesImported
   if (!Array.isArray(slugs) || slugs.length === 0) return null
   const names = slugs.map((slug) => allPacks.find((pack) => pack.slug === slug)?.name ?? String(slug))
-  return `Dependencies already imported: ${names.join(', ')}`
+  return `Already imported: ${names.join(', ')}`
 }
 
 /**
@@ -274,30 +291,20 @@ export function showCatalogUnreachableNotice(flags: CatalogFlags | undefined): b
 }
 
 /**
- * "You are using demo content": for Admins, while every imported
+ * "You are using demo content": for those who can import, while every imported
  * pack is a bundled one and the full packs can actually be imported.
  */
 export function showDemoContentNotice(
   flags: CatalogFlags | undefined,
-  isAdmin: boolean,
+  canImport: boolean,
   allPacks: UnifiedPack[],
 ): boolean {
   return (
-    isAdmin &&
+    canImport &&
     flags?.catalogEnabled === true &&
     flags.catalogAvailable === true &&
     onlyBundledPacksImported(allPacks)
   )
-}
-
-function counted(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`
-}
-
-/** "a", "a and b", "a, b and c" */
-function joinWithAnd(parts: string[]): string {
-  if (parts.length <= 1) return parts.join('')
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
 /**
@@ -306,28 +313,24 @@ function joinWithAnd(parts: string[]): string {
  *
  *   AWS:  "41 components, 171 threats, 188 countermeasures and 9 diagram templates. The
  *          components go into the palette, and their threats are suggested when you use them."
- *   CRA:  "1 framework with 28 requirements. They appear in compliance reports, ..."
+ *   CRA:  "1 requirement set with 28 requirements. ..."
  *   CWE:  "1 taxonomy with 116 entries. Threats from other packs are tagged with them."
  */
 export function packContentsSummary(pack: UnifiedPack): string {
-  const isTemplatePack = pack.packType === 'template'
   const parts: string[] = []
   if (pack.componentCount > 0) parts.push(counted(pack.componentCount, 'component'))
   if (pack.threatCount > 0) parts.push(counted(pack.threatCount, 'threat'))
   if (pack.countermeasureCount > 0) parts.push(counted(pack.countermeasureCount, 'countermeasure'))
   if (pack.frameworkCount > 0) {
-    parts.push(`${counted(pack.frameworkCount, 'framework')} with ${counted(pack.requirementCount, 'requirement')}`)
+    parts.push(`${counted(pack.frameworkCount, 'requirement set')} with ${counted(pack.requirementCount, 'requirement')}`)
   }
   if (pack.taxonomyCount > 0) {
     parts.push(
       `${counted(pack.taxonomyCount, 'taxonomy', 'taxonomies')} with ${counted(pack.taxonomyEntryCount, 'entry', 'entries')}`,
     )
   }
-  if (pack.templateCount > 0 && !isTemplatePack) parts.push(counted(pack.templateCount, 'diagram template'))
+  if (pack.templateCount > 0) parts.push(counted(pack.templateCount, 'diagram template'))
 
-  if (isTemplatePack && pack.templateCount > 0) {
-    return `${counted(pack.templateCount, 'template')}, offered when you create a diagram.`
-  }
   if (parts.length === 0) {
     return 'Use Preview to see what this pack contains.'
   }
@@ -342,10 +345,10 @@ export function packContentsSummary(pack: UnifiedPack): string {
     return `${contents} The components go into the palette. This pack has no threats of its own.`
   }
   if (pack.frameworkCount > 0) {
-    return `${contents} Set them on items in Settings, Portfolio tree.`
+    return `${contents} They apply to the items you set them on.`
   }
   if (pack.taxonomyCount > 0) {
-    return `${contents} Threats from other packs are tagged with them.`
+    return `${contents} They become the categories of threats on the items you set it on.`
   }
   return contents
 }
@@ -375,29 +378,4 @@ export function catalogSourceInfo(response: AvailablePacksResponse | undefined):
 /** The pack's folder at the listed release on GitHub, or empty when there is none. */
 export function packSourceUrl(source: CatalogSourceInfo | null, relativePath: string): string {
   return source?.packsUrl && relativePath ? `${source.packsUrl}${relativePath}` : ''
-}
-
-/**
- * True when every issue found is a framework not imported yet. Those mappings
- * are saved and added when the framework is imported, so the page words the
- * dialog as information rather than a problem.
- */
-export function onlyWaitingForFrameworks(result: ValidationResult): boolean {
-  return (
-    result.errorCount === 0 &&
-    result.warnings.length > 0 &&
-    result.warnings.every((warning) => Boolean(warning.waitingForFramework))
-  )
-}
-
-/** "25 mappings are waiting for 3 frameworks: a, b, c.", or null when none wait. */
-export function waitingFrameworksLine(waitingFrameworks: WaitingFramework[] | undefined): string | null {
-  if (!waitingFrameworks?.length) return null
-  const mappingTotal = waitingFrameworks.reduce((sum, waiting) => sum + waiting.mappingCount, 0)
-  const frameworkSlugs = waitingFrameworks.map((waiting) => waiting.frameworkSlug).join(', ')
-  const mappingWords = mappingTotal === 1 ? '1 mapping is' : `${mappingTotal} mappings are`
-  if (waitingFrameworks.length === 1) {
-    return `${mappingWords} waiting for ${frameworkSlugs}. Import it to see the mappings.`
-  }
-  return `${mappingWords} waiting for ${waitingFrameworks.length} frameworks: ${frameworkSlugs}. Import them to see the mappings.`
 }

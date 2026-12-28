@@ -1,4 +1,4 @@
-/** The pack versions and frameworks set on portfolio items. */
+/** The pack versions and requirement sets set on portfolio items. */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -6,6 +6,7 @@ import type {
   FrameworkSize,
   ItemFramework,
   ItemPack,
+  ItemRemovalPreview,
   SetFrameworkResponse,
 } from '@/features/libraries/types/packs'
 
@@ -51,6 +52,15 @@ export function useSetItemPack() {
 
 export function useRemoveItemPack() {
   return useLibraryMutation((rowId: number) => api.delete(`/item-packs/${rowId}/`))
+}
+
+/** What taking a row off its item would do, for the question before it. */
+export function useRemovalPreview(kind: 'item-packs' | 'item-frameworks', rowId: number) {
+  return useQuery({
+    queryKey: [kind, 'removal-preview', rowId],
+    queryFn: () => api.get<ItemRemovalPreview>(`/${kind}/${rowId}/removal-preview/`),
+    gcTime: 0,
+  })
 }
 
 export function useSetItemFramework() {

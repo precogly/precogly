@@ -227,6 +227,14 @@ class StandardRequirement(RefIdModel, OwnedModel, TimestampedModel):
         return self.section_code or f"R{self.number}"
 
     @property
+    def same_key(self) -> str:
+        """As ``status_requirement_key`` in the database: the same requirement in
+        every version of its framework whose text did not change."""
+        if self.framework_id is None:
+            return f"R{self.pk}"
+        return f"{self.framework.slug}|{self.section_code}|{self.text_digest}"
+
+    @property
     def is_closed(self) -> bool:
         return self.closed_at is not None
 
@@ -273,7 +281,7 @@ class StandardRequirementMapping(models.Model):
 
 
 class ItemFramework(TimestampedModel):
-    """A framework an Admin set on an item. It applies to every item below."""
+    """A framework set on an item. It applies to every item below."""
 
     portfolio_item = models.ForeignKey(
         "systems.PortfolioItem",

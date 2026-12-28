@@ -74,7 +74,7 @@ export function ItemDetailsDialog({ item }: { item: PortfolioItem }) {
           </Detail>
         </dl>
         <BusinessObjectivesSection item={item} canEdit={canEdit} />
-        <ItemLibraries itemId={item.id} />
+        <ItemLibraries item={item} />
         {isAdmin && (
           <Button variant="outline" asChild>
             <Link to="/settings/portfolio">Edit in Settings</Link>

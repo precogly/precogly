@@ -6,13 +6,13 @@ The **setup guide** on the Portfolio page lists the same steps.
 
 ## 1. Import a library pack
 
-Open **Libraries** and import a pack, such as AWS. It brings components, threats and controls. See [Library Packs](../concepts/library-packs.md).
+Open **Libraries** and import a components pack, such as AWS. It brings components, threats and controls. In the import window, keep STRIDE ticked, and tick any requirement sets you need. You can import the others later. See [Library Packs](../concepts/library-packs.md).
 
 ## 2. Add a product or system
 
 1. Open **Settings > Portfolio tree** and click **Define your types**. Keep the suggestion or use your own words, such as Plant, Line and Device.
 2. Click **Add item**. Give it a name and a type.
-3. The next dialog sets **packs and frameworks**. Add the pack you imported. The items below it get the pack too.
+3. The next dialog sets **packs and requirement sets**. Add the pack you imported and STRIDE. The items below it get them too.
 
 ## 3. Draw a diagram
 

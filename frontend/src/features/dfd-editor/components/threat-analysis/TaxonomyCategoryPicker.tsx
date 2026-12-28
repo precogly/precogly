@@ -67,7 +67,7 @@ export function TaxonomyCategoryPicker({
   className,
 }: TaxonomyCategoryPickerProps) {
   const [searchOpen, setSearchOpen] = useState(false)
-  const { data: allEntries = [] } = useThreatTaxonomies(threatModelId)
+  const { data: allEntries = [], isSuccess: hasLoaded } = useThreatTaxonomies(threatModelId)
   const { data: threatModel } = useThreatModel(threatModelId)
   const methodologies = threatModel?.methodologies ?? DEFAULT_METHODOLOGIES
 
@@ -157,6 +157,9 @@ export function TaxonomyCategoryPicker({
         </div>
       )}
 
+      {hasLoaded && allEntries.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No taxonomies are set on this item.</p>
+      ) : (
       <Popover open={searchOpen} onOpenChange={setSearchOpen} modal>
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-xs" disabled={disabled}>
@@ -192,6 +195,7 @@ export function TaxonomyCategoryPicker({
           </Command>
         </PopoverContent>
       </Popover>
+      )}
     </div>
   )
 }

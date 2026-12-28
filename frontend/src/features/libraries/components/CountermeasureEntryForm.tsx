@@ -3,10 +3,8 @@ import { ChoiceField, NONE, type Choice } from '@/features/organization/componen
 import { TextField } from '@/features/organization/components/TextField'
 import {
   CONTROL_CATEGORY_LABELS,
-  COST_LABELS,
   type ByHandCountermeasure,
   type ControlCategory,
-  type CountermeasureCost,
 } from '@/features/libraries/types/libraries'
 import { DescriptionField, EntryForm } from './EntryForm'
 import { EntryPicker } from './EntryPicker'
@@ -34,7 +32,6 @@ export function CountermeasureEntryForm({
     name: entry?.name ?? '',
     description: entry?.description ?? '',
     category: entry?.category ?? ('' as ControlCategory | ''),
-    cost: entry?.cost ?? ('' as CountermeasureCost | ''),
     threats: entry?.threats ?? [],
     requirements: entry?.requirements ?? [],
   })
@@ -66,12 +63,6 @@ export function CountermeasureEntryForm({
         onChange={(value) =>
           change({ category: value === NONE ? '' : (value as ControlCategory) })
         }
-      />
-      <ChoiceField
-        label="Cost"
-        value={form.cost || NONE}
-        choices={choicesOf(COST_LABELS)}
-        onChange={(value) => change({ cost: value === NONE ? '' : (value as CountermeasureCost) })}
       />
       <EntryPicker
         label="Stops threats"

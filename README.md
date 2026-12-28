@@ -47,7 +47,7 @@ Precogly bridges this gap and democratizes threat modeling for every org in the 
 - An advanced DFD editor: nested components, typed zones, boundaries and flows
 - Threat analysis with use cases and abuse cases, and versions that are signed
 - Controls that items inherit, verified by evidence that someone else reviews
-- Requirements from frameworks, threats and tests, and verification plans for pentests
+- Requirements from requirement sets, threats and tests, and verification plans for pentests
 - Risks and risk assessments with approval
 - Library packs with links to MITRE ATT&CK, CAPEC, CWE, STRIDE and more, from the [library-packs](https://github.com/precogly/library-packs) repository.
 - CycloneDX 2.0 TM-BOM import and export
@@ -64,10 +64,10 @@ Precogly is designed for enterprise workflows. Smaller organizations can use the
 
 ### How is Precogly different?
 
-- **Compliance-aware**: traceability to DORA, CRA, ASVS, NIST CSF, SOC 2 and more. Threats link to security taxonomies and controls to framework requirements.
+- **Compliance-aware**: traceability to DORA, CRA, ASVS, NIST CSF, SOC 2 and more. Threats link to security taxonomies and controls to requirements.
 - **Structured library packs**: components, threats, controls and taxonomy links give you a starting point.
 - **AI-agent ready**: an MCP server and a REST API with OpenAPI docs. See [Self-hosting on AWS with remote MCP](docs/guides/self-hosting-aws.md) and [AI threat model generation](docs/guides/ai-threat-model-generation.md).
-- **Pack ecosystem**: Community and official packs for AWS, Azure, GCP, banking, and compliance frameworks, in the [library-packs](https://github.com/precogly/library-packs) repository. Extend or create your own.
+- **Pack ecosystem**: Community and official packs for AWS, Azure, GCP, banking, and compliance requirements, in the [library-packs](https://github.com/precogly/library-packs) repository. Extend or create your own.
 
 ### Our AI Philosophy
 

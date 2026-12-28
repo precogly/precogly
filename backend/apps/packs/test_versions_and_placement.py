@@ -52,7 +52,6 @@ def cloud_files(threat_name="Tampering"):
                     "id": "encrypt",
                     "name": "Encrypt",
                     "control_functions": ["detective", "preventive"],
-                    "cost": "low",
                 }
             ]
         },
@@ -73,7 +72,6 @@ def cloud_files(threat_name="Tampering"):
                 {
                     "countermeasure": "encrypt",
                     "requirements": ["1.1", "1.2"],
-                    "sufficiency": "partial",
                 }
             ],
         },
@@ -89,7 +87,13 @@ def folder():
 def write_cloud(folder, version, **options):
     return write_pack_folder(
         folder / f"cloud-{version}",
-        {"slug": "cloud", "name": "Cloud", "version": version, "pack_type": "full"},
+        {
+            "slug": "cloud",
+            "name": "Cloud",
+            "version": version,
+            "pack_type": "components",
+            "links_to": ["std-pack"],
+        },
         cloud_files(**options),
     )
 
@@ -101,7 +105,7 @@ def write_standard(folder, version, texts):
             "slug": "std-pack",
             "name": "Std",
             "version": version,
-            "pack_type": "compliance",
+            "pack_type": "requirements",
         },
     )
     import yaml
@@ -124,7 +128,8 @@ def write_standard(folder, version, texts):
 
 
 def load(path, **options):
-    result = import_pack_from_path(path, **options)
+    # The standard often isn't there, which is a warning outside the catalog.
+    result = import_pack_from_path(path, accept_warnings=True, **options)
     assert result.success, result.to_dict()
     return LibraryPack.objects.get(pk=result.pack_id)
 
@@ -162,7 +167,7 @@ def test_a_newer_version_changes_nothing_until_an_admin_switches(folder, tree, a
 
 def test_importing_the_same_version_again_changes_nothing(folder, tree):
     first = load(write_cloud(folder, "2026.1.9.1"))
-    again = import_pack_from_path(folder / "cloud-2026.1.9.1")
+    again = import_pack_from_path(folder / "cloud-2026.1.9.1", accept_warnings=True)
     assert again.success and not again.created and again.pack_id == first.pk
     assert LibraryPack.objects.count() == 1
 
@@ -185,7 +190,7 @@ def test_a_countermeasure_takes_its_first_function_and_links_plainly(folder, tre
     load(write_standard(folder, "2026.1.1.1", {"1.1": "One", "1.2": "Two"}))
     load(write_cloud(folder, "2026.1.9.1"))
     countermeasure = CountermeasureLibrary.objects.get()
-    assert (countermeasure.category, countermeasure.cost) == ("detective", "low")
+    assert countermeasure.category == "detective"
     assert countermeasure.standard_mappings.count() == 2
 
 
@@ -293,7 +298,13 @@ def archive(pack_dir: Path) -> SimpleUploadedFile:
 def write_own_pack(folder, slug="quillfin", version="2026.3.1.1", **meta):
     return write_pack_folder(
         folder / slug,
-        {"slug": slug, "name": slug, "version": version, "pack_type": "full", **meta},
+        {
+            "slug": slug,
+            "name": slug,
+            "version": version,
+            "pack_type": "components",
+            **meta,
+        },
         {
             "components.yaml": {
                 "components": [
@@ -341,7 +352,7 @@ def test_an_upload_with_a_taken_name_is_refused(folder, tree):
     pack_dir = write_standard(folder / "own", "2026.9.1.1", {"1.1": "One"})
     text = (pack_dir / "pack.yaml").read_text().replace("std-pack", "our-pack")
     (pack_dir / "pack.yaml").write_text(text)
-    with pytest.raises(ValidationError, match="framework 'std' belongs to"):
+    with pytest.raises(ValidationError, match="requirement set 'std' belongs to"):
         preview_upload(archive(pack_dir))
 
 

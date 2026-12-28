@@ -73,7 +73,7 @@ Open Precogly. The first screen creates your account and your organization. Do t
 
 3. **Library packs.** Import them again from **Libraries**. Packs now come from the v0.6 catalog. Then set them on your products in **Settings › Portfolio tree**. See [Library Packs](../concepts/library-packs.md).
 
-Set packs and frameworks **before** you import threat models, so controls and requirements can link.
+Set packs and requirement sets **before** you import threat models, so controls and requirements can link.
 
 ## 6. Bring your threat models back
 

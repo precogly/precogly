@@ -15,8 +15,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.compliance.models import ItemFramework, StandardRequirement
-from apps.core.permissions import IsAdmin, IsAdminOrReadOnly
+from apps.core.permissions import IsAdmin, SignedInAndNoAppWrites
 from apps.organizations.access import is_admin, levels_by_item
+from apps.organizations.managing import ManagesAccess
 from apps.organizations.trees import ids_above
 from apps.systems.models import ComponentLibrary, PortfolioItem
 from apps.threats.models import CountermeasureLibrary, ThreatLibrary
@@ -28,7 +29,15 @@ from .importing import (
     waiting_framework_mappings,
 )
 from .models import ItemPack, LibraryPack
-from .placement import framework_size, pack_uses, set_framework, set_pack
+from .placement import (
+    framework_size,
+    lock_and_check_may_set,
+    pack_uses,
+    remove_from_item,
+    set_framework,
+    set_pack,
+    what_removing_does,
+)
 from .serializers import (
     ByHandComponentSerializer,
     ByHandCountermeasureSerializer,
@@ -38,12 +47,12 @@ from .serializers import (
     ItemPackSerializer,
     LibraryPackDetailSerializer,
     LibraryPackListSerializer,
+    PackToApplySerializer,
     PackUploadSerializer,
 )
 from .services import (
     ValidationResult,
     discover_available_packs,
-    get_available_overlays_for_pack,
     get_pack_preview_from_database,
     get_pack_preview_from_source,
     open_pack,
@@ -56,7 +65,8 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
     """
     ViewSet for browsing and installing library packs.
 
-    Everyone reads. Importing, uploading and removing need the Admin setting.
+    Everyone reads. Admins and OU admins import from the catalog. Uploading and
+    removing need the Admin setting.
     """
 
     permission_classes = [IsAuthenticated]
@@ -67,20 +77,11 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
         filters.OrderingFilter,
     ]
     filterset_fields = ["pack_type"]
-    search_fields = ["name", "description", "author", "tags"]
+    search_fields = ["name", "description", "author"]
     ordering_fields = ["name", "created_at"]
     ordering = ["name"]
 
-    def get_queryset(self):
-        """Return all packs, optionally filtered by tag."""
-        queryset = LibraryPack.objects.all()
-
-        # Filter by tag if provided
-        tag = self.request.query_params.get("tag")
-        if tag:
-            queryset = queryset.filter(tags__contains=[tag])
-
-        return queryset
+    queryset = LibraryPack.objects.all()
 
     def get_serializer_class(self):
         """Return appropriate serializer."""
@@ -124,29 +125,28 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
     @action(
         detail=False,
         methods=["post"],
-        permission_classes=[IsAuthenticated, IsAdminOrReadOnly],
+        permission_classes=[IsAuthenticated, ManagesAccess],
     )
     def import_single(self, request):
         """
-        Import a bundled or catalog pack by slug, its missing dependencies first.
+        Import a bundled or catalog pack by slug, the packs it needs first.
 
-        Dependencies are imported with all their overlays and never with
-        "Import anyway". When one fails, the response is 400 (or 502 when a
-        download failed) with `failed_dependency`, `dependencies_imported` and
-        `not_imported`, and the requested pack is not imported.
+        `also_import` names the taxonomy and requirement packs to bring along,
+        out of those the pack links to. The others can be imported later, and
+        their links switch on then:
+        {"slug": "aws", "also_import": ["stride-taxonomy", "owasp-asvs"]}
 
-        Provide the pack slug in the request body:
-        {"slug": "aws-technologies", "selectedOverlays": ["owasp-2021", "nist-csf"]}
-
-        The selectedOverlays field is optional:
-        - If omitted (null/undefined), all overlays will be loaded
-        - If empty list [], no overlays will be loaded
-        - If list of framework IDs, only those overlays will be loaded
+        "Import anyway" applies only to the requested pack. When another one
+        fails, the response is 400 (or 502 when a download failed) with
+        `failed_dependency`, `dependencies_imported` and `not_imported`, and the
+        requested pack is not imported.
         """
         slug = request.data.get("slug")
-        selected_overlays = request.data.get(
-            "selected_overlays"
-        )  # camelCase auto-converted by middleware
+        also_import = request.data.get("also_import") or []
+        if not isinstance(also_import, list) or not all(
+            isinstance(chosen, str) for chosen in also_import
+        ):
+            raise ValidationError({"also_import": "Give a list of pack slugs."})
         # "Import anyway" accepts warnings only; errors always refuse (S2).
         accept_warnings = bool(request.data.get("skip_validation", False))
 
@@ -158,7 +158,7 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
 
         outcome = import_pack_with_dependencies(
             slug,
-            selected_overlays=selected_overlays,
+            also_import=also_import,
             accept_warnings=accept_warnings,
         )
         progress = {
@@ -172,7 +172,7 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
                 return Response(
                     {"error": outcome.message}, status=status.HTTP_404_NOT_FOUND
                 )
-            case DependencyImportStatus.CYCLE:
+            case DependencyImportStatus.CYCLE | DependencyImportStatus.NOT_LINKED:
                 return Response(
                     {"error": outcome.message}, status=status.HTTP_400_BAD_REQUEST
                 )
@@ -217,16 +217,18 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             case DependencyImportStatus.IMPORTED:
-                # It applies to nothing until an Admin says where.
+                # They apply to nothing until someone says where.
                 imported_pack = LibraryPack.objects.get(pk=outcome.result.pack_id)
+                chosen_packs = [LibraryPack.objects.newest(s) for s in also_import]
                 return Response(
                     {
                         **outcome.result.to_dict(),
                         **progress,
                         "waiting_frameworks": waiting_framework_mappings(imported_pack),
-                        "asks_where_to_apply": LibraryPackListSerializer().get_asks_where_to_apply(
-                            imported_pack
-                        ),
+                        "to_apply": [
+                            PackToApplySerializer(pack).data
+                            for pack in [imported_pack, *filter(None, chosen_packs)]
+                        ],
                     },
                     status=status.HTTP_201_CREATED,
                 )
@@ -245,7 +247,7 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
 
         Query parameters:
             path: The pack's path as the pack list gives it
-                  (e.g. "demo-threat-libraries/demo-aws", "threat-libraries/azure")
+                  (e.g. "demo-component-libraries/demo-aws", "component-libraries/azure")
 
         Returns pack metadata along with all components, threats, and
         countermeasures. A catalog pack is downloaded for the request; 502 when
@@ -274,53 +276,10 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
 
         return Response(preview_data)
 
-    @action(detail=False, methods=["get"])
-    def available_overlays(self, request):
-        """
-        Get available framework overlays for a bundled or catalog pack before
-        installation.
-
-        Query parameters:
-            path: The pack's path as the pack list gives it
-                  (e.g. "demo-threat-libraries/demo-aws", "threat-libraries/azure")
-
-        Returns list of overlays with framework_id, framework_name, mapping_count,
-        and whether the framework is installed. A catalog pack is downloaded for
-        the request; 502 when that fails.
-        """
-        pack_path = request.query_params.get("path")
-
-        if not pack_path:
-            return Response(
-                {"error": "Pack path is required"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            overlays = get_available_overlays_for_pack(pack_path)
-        except CatalogPackError as error:
-            return _download_failed(error)
-
-        return Response(
-            {
-                "overlays": [
-                    {
-                        "framework_id": o.framework_id,
-                        "framework_name": o.framework_name,
-                        "mapping_count": o.mapping_count,
-                        "framework_exists": o.framework_exists,
-                    }
-                    for o in overlays
-                ],
-                "total": len(overlays),
-                "available_count": sum(1 for o in overlays if o.framework_exists),
-            }
-        )
-
     @action(
         detail=False,
         methods=["post"],
-        permission_classes=[IsAuthenticated, IsAdminOrReadOnly],
+        permission_classes=[IsAuthenticated, ManagesAccess],
     )
     def validate(self, request):
         """
@@ -421,12 +380,21 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
         if not sent.validated_data["confirm"]:
             return Response(preview_upload(uploaded_file))
         result, dependencies = import_upload(
-            uploaded_file, accept_warnings=sent.validated_data["accept_warnings"]
+            uploaded_file,
+            accept_warnings=sent.validated_data["accept_warnings"],
+            also_import=sent.validated_data["also_import"],
         )
         answer = {**result.to_dict(), "dependencies_imported": dependencies}
         if isinstance(result, ValidationResult):
             return Response(answer, status=422 if result.success else 400)
-        return Response(answer, status=201 if result.success else 400)
+        if not result.success:
+            return Response(answer, status=400)
+        slugs = [result.pack_slug, *sent.validated_data["also_import"]]
+        packs = [LibraryPack.objects.newest(slug) for slug in dict.fromkeys(slugs)]
+        answer["to_apply"] = [
+            PackToApplySerializer(pack).data for pack in packs if pack is not None
+        ]
+        return Response(answer, status=201)
 
 
 class SetOnItemViewSet(
@@ -435,11 +403,14 @@ class SetOnItemViewSet(
     mixins.ListModelMixin,
     viewsets.GenericViewSet,
 ):
-    """What an Admin set on portfolio items. ``?portfolio_item=`` lists what
-    applies to that item, its own and inherited. Posting another version of
-    something the item already has switches it."""
+    """What is set on portfolio items. ``?portfolio_item=`` lists what applies to
+    that item, its own and inherited. Posting another version of something the
+    item already has switches it.
 
-    permission_classes = [IsAuthenticated, IsAdminOrReadOnly]
+    Admins change any item, OU admins the items their OUs own. An inherited row
+    belongs to the item above, so it is changed there."""
+
+    permission_classes = [SignedInAndNoAppWrites]
     pagination_class = None
     model = None
     joins: tuple[str, ...] = ()
@@ -460,6 +431,20 @@ class SetOnItemViewSet(
             )
         return rows if is_admin(user) else rows.filter(portfolio_item__in=reachable)
 
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        lock_and_check_may_set(self.request.user, instance.portfolio_item_id)
+        remove_from_item(instance, self.request.user)
+
+    @extend_schema(responses=dict)
+    @action(detail=True, methods=["get"], url_path="removal-preview")
+    def removal_preview(self, request, pk=None):
+        """What stops applying when this is taken off its item. Changes nothing."""
+        row = self.get_object()
+        with transaction.atomic():
+            lock_and_check_may_set(request.user, row.portfolio_item_id)
+            return Response(what_removing_does(row, request.user))
+
 
 ITEM_PARAMETER = OpenApiParameter("portfolio_item", int)
 
@@ -471,9 +456,11 @@ class ItemPackViewSet(SetOnItemViewSet):
     joins = ("library_pack",)
     serializer_class = ItemPackSerializer
 
+    @transaction.atomic
     def perform_create(self, serializer):
+        item = serializer.validated_data["portfolio_item"]
         serializer.instance = set_pack(
-            serializer.validated_data["portfolio_item"],
+            lock_and_check_may_set(self.request.user, item.pk),
             serializer.validated_data["library_pack"],
             self.request.user,
         )
@@ -486,12 +473,15 @@ class ItemFrameworkViewSet(SetOnItemViewSet):
     joins = ("framework__source_pack",)
     serializer_class = ItemFrameworkSerializer
 
+    @transaction.atomic
     def create(self, request, *args, **kwargs):
         sent = self.get_serializer(data=request.data)
         sent.is_valid(raise_exception=True)
         chosen = sent.validated_data.get("requirements")
         row, told = set_framework(
-            sent.validated_data["portfolio_item"],
+            lock_and_check_may_set(
+                request.user, sent.validated_data["portfolio_item"].pk
+            ),
             sent.validated_data["framework"],
             request.user,
             None if chosen is None else [requirement.pk for requirement in chosen],

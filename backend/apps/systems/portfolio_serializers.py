@@ -31,6 +31,9 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
     may_share = serializers.SerializerMethodField(
         help_text="The most the caller may give on this item. Null: they can't share it"
     )
+    may_set_packs = serializers.SerializerMethodField(
+        help_text="Whether the caller chooses its packs and requirement sets"
+    )
     threat_model_count = serializers.IntegerField(read_only=True, default=0)
     links = serializers.JSONField(required=False)
 
@@ -60,6 +63,7 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
             "links",
             "my_levels",
             "may_share",
+            "may_set_packs",
             "threat_model_count",
             "created_at",
             "updated_at",
@@ -91,6 +95,9 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
 
     def get_may_share(self, item) -> dict | None:
         return levels_as_words(self.context["manager"].may_share(item))
+
+    def get_may_set_packs(self, item) -> bool:
+        return self.context["manager"].may_set_packs(item)
 
     def validate_links(self, links):
         return self._checked(validate_links, links)

@@ -57,7 +57,7 @@ export function PackContents({ packId }: { packId: number }) {
           <li key={countermeasure.slug}>{countermeasure.name}</li>
         ))}
       </Section>
-      <Section title="Frameworks" count={pack.data.frameworks.length}>
+      <Section title="Requirement sets" count={pack.data.frameworks.length}>
         {pack.data.frameworks.map((framework) => {
           const requirementCount = requirements.filter(
             (requirement) => requirement.frameworkName === framework.name

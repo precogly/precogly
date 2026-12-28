@@ -30,7 +30,7 @@ Each item has:
 - An **owning OU**.
 - Optional details: description, criticality, lifecycle, owner, data handled and data classification, **version**, date of placing on the market and end of support.
 
-Controls, library packs and frameworks set on an item also apply to the items below it.
+Controls, library packs and requirement sets set on an item also apply to the items below it. Admins set packs on any item, and [OU admins](roles-and-permissions.md#ou-admin) on the items their OUs own.
 
 An Admin can delete an item. Everything below it and on it goes too, signed threat models included. The dialog lists it, and asks for the item's name.
 

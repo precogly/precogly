@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/table'
 import type { LibraryPackListItem } from '@/features/libraries/types/packs'
 import type { PackGroup } from '../lib/versions'
-import { packTypeColors } from '../constants'
+import { packLabel } from '../lib/pack-types'
 import { ByHandEntries } from './ByHandEntries'
 import { contentSummaryLine } from './content-summary'
 import { PackContents } from './PackContents'
@@ -27,7 +27,7 @@ export function ImportedPackRow({
   onRemove,
 }: {
   group: PackGroup
-  /** The items a version, or one of its frameworks, is set on. */
+  /** The items a version, or one of its requirement sets, is set on. */
   itemNamesByVersion: Map<number, string[]>
   isAdmin: boolean
   onRemove: (pack: LibraryPackListItem) => void
@@ -41,9 +41,7 @@ export function ImportedPackRow({
     <section className="rounded-lg border" aria-label={group.name}>
       <div className="flex items-center gap-2 p-4 pb-2">
         <h3 className="font-semibold">{group.name}</h3>
-        <Badge variant="secondary" className={packTypeColors[newest.packType]}>
-          {newest.packType}
-        </Badge>
+        <span className="text-sm text-muted-foreground">{packLabel(newest.contentSummary)}</span>
         {sourceLabel && <Badge variant="outline">{sourceLabel}</Badge>}
       </div>
 
@@ -92,7 +90,7 @@ export function ImportedPackRow({
                       className="block text-xs text-amber-700 dark:text-amber-300"
                       data-testid="waiting-frameworks"
                     >
-                      Mappings waiting for a framework:{' '}
+                      Links that switch on when you import:{' '}
                       {pack.waitingFrameworks
                         .map((waiting) => `${waiting.frameworkSlug} (${waiting.mappingCount})`)
                         .join(', ')}

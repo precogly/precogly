@@ -13,6 +13,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         access,
         isAdmin: access?.isAdmin ?? false,
         managesPeople: access?.managesPeople ?? false,
+        canImportPacks: access?.canImportPacks ?? false,
         usesRisks: organization?.riskAssessmentsEnabled ?? true,
         showsRisks: (access?.highestLevels.riskAssessments ?? 'invisible') !== 'invisible',
         isLoading: organizationLoading || accessLoading,

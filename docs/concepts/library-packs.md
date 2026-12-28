@@ -1,20 +1,24 @@
 # Library Packs
 
-Library packs are ready-made threat modeling content: components, threats, controls and framework mappings. An Admin imports them, then sets them on portfolio items.
+Library packs are ready-made threat modeling content: components, threats, controls, requirements and threat categories. You import them, then set them on portfolio items.
 
 ## What is in a pack
 
-A pack can hold any of:
+There are three types of pack.
 
-- **Components**, such as Amazon S3 or PostgreSQL.
-- **Threats** for those components.
-- **Countermeasures**: the library's controls that stop the threats.
-- **Taxonomy mappings** to STRIDE, MITRE ATT&CK, CAPEC and CWE.
-- **Framework requirements**, such as OWASP ASVS, and mappings from countermeasures to them.
-- **Mappings between frameworks**.
-- **DFD templates** and **worksheets**.
+| Type | Contains | Example |
+| --- | --- | --- |
+| `components` | Any mix of components, threats, countermeasures (the library's controls) and DFD templates, each optional | `aws`, `ot-ics` |
+| `requirements` | One or more **requirement sets**, such as the levels of OWASP ASVS | `nist-csf`, `pci-dss` |
+| `taxonomy` | Threat categories | `stride-taxonomy`, `capec` |
+
+A components pack links to requirement sets and taxonomies. It never contains them.
+
+The YAML key `frameworks` and the API keep the word "framework". On screen it is "requirement set".
 
 Threats from a pack are **suggestions**. Adding a component does not add threats by itself. You pick them in [threat analysis](threat-analysis.md).
+
+The **Libraries** page lists packs under **Components**, **Requirements** and **Taxonomies**. Each card says what is inside, such as "Components only" or "3 requirement sets, 278 requirements".
 
 ## Where packs come from
 
@@ -30,33 +34,23 @@ Listing the catalog downloads only `catalog.json`. When you preview or import a 
 
 If the catalog cannot be reached, imported packs still work, and an Admin can upload a pack as a file.
 
-## Pack types
-
-| Type         | Contains                                                   | Example                         |
-| ------------ | ---------------------------------------------------------- | ------------------------------- |
-| `technology` | Components only                                            | `aws`, `azure`, `gcp`           |
-| `full`       | Components + threats + countermeasures + joins + templates | `aws`                           |
-| `compliance` | Framework definitions with requirements                    | `nist-csf`, `pci-dss`           |
-| `taxonomy`   | External threat classification taxonomies                  | `stride-taxonomy`, `capec` |
-| `template`   | DFD templates or worksheets only                           | `stride-worksheets`             |
-
 ## YAML structure
 
-Every pack is a directory, organized by category (`taxonomies/`, `standards/`, `threat-libraries/`, `worksheets/`). Only `pack.yaml` is required. Other files depend on the pack type.
+Every pack is a directory, in a folder for its type (`component-libraries/`, `requirements/`, `taxonomies/`). Only `pack.yaml` is required. Other files depend on the pack type.
 
-The full set lives in the [library-packs](https://github.com/precogly/library-packs) repository under `packs/`. This repository keeps only three small packs under `libraries/packs/`, for tests and development: two demo packs and the STRIDE taxonomy they depend on.
+The full set lives in the [library-packs](https://github.com/precogly/library-packs) repository under `packs/`. This repository keeps only three small packs under `libraries/packs/`, for tests and development: two demo packs and the STRIDE taxonomy they link to.
 
 ```
 libraries/packs/
 ├── taxonomies/stride-taxonomy
-├── demo-standards/demo-asvs
-└── demo-threat-libraries/demo-aws
+├── demo-requirements/demo-asvs
+└── demo-component-libraries/demo-aws
 ```
 
 The example below shows the layout of the full `aws` pack.
 
 ```
-threat-libraries/aws/
+component-libraries/aws/
 ├── pack.yaml                    # Pack metadata (required)
 ├── components.yaml              # Component definitions
 ├── threats.yaml                 # Threat definitions
@@ -69,7 +63,7 @@ threat-libraries/aws/
 │   ├── threats-capec.yaml             # Threat → CAPEC mappings
 │   ├── countermeasures-nist-csf.yaml  # Countermeasure → NIST CSF mappings
 │   ├── countermeasures-soc2.yaml      # Countermeasure → SOC 2 mappings
-│   └── requirements-fda-premarket.yaml # Cross-framework requirement mapping
+│   └── requirements-fda-premarket.yaml # Mapping between requirement sets
 └── dfd-templates/
     └── s3-lambda.yaml           # Pre-built DFD template
 ```
@@ -82,22 +76,28 @@ pack:
   slug: aws
   name: AWS
   version: 1.1.0
-  pack_type: full
+  pack_type: components
   description: |
     AWS pack covering core infrastructure and AI/ML services
     with associated threats and countermeasures.
   author: Precogly
   depends_on:
+    - component-libraries/ai
+  links_to:
     - taxonomies/stride-taxonomy
     - taxonomies/capec
     - taxonomies/cwe
-    - taxonomies/mitre-attack
-  tags:
-    - aws
-    - cloud
-    - technology
-    - saas
+    - requirements/owasp-asvs
 ```
+
+| Key | Means |
+| --- | --- |
+| `depends_on` | Packs this one really needs, such as one whose threats it uses. Always imported with it |
+| `links_to` | Taxonomy and requirement packs its `joins/` point to. Importing them is a choice |
+
+Name a pack by its slug. A folder in front is ignored. The slug of a pack can differ from the slug of what it holds: the pack `stride-taxonomy` holds the taxonomy `stride`.
+
+Unknown fields are errors in `pack.yaml` and in component, threat and countermeasure entries.
 
 `schema_version` declares which version of the pack format this pack uses. The app checks this at import time and rejects packs with an unsupported version. This is separate from `version`, which tracks changes to the pack's content.
 
@@ -135,8 +135,6 @@ countermeasures:
       Enable S3 Block Public Access at account and bucket level.
     control_functions:        # list: preventive | detective | corrective | deterrent | recovery | compensating
       - preventive
-    control_nature: technical # technical | administrative | physical
-    cost: low                 # low | medium | high
 ```
 
 ### Join files
@@ -181,7 +179,7 @@ mappings:
     entries: [information-disclosure]
 ```
 
-**countermeasures-{framework}.yaml**: maps countermeasures to compliance requirements:
+**countermeasures-{framework}.yaml**: maps countermeasures to requirements of a set:
 
 ```yaml
 framework: nist-csf-2
@@ -192,7 +190,7 @@ mappings:
       - "PR.AC-4"
 ```
 
-**requirements-{framework}.yaml**: maps requirements between two compliance frameworks:
+**requirements-{framework}.yaml**: maps requirements between two requirement sets:
 
 ```yaml
 framework: fda-premarket-2023
@@ -204,7 +202,7 @@ mappings:
       - "FDA-PM-1"
 ```
 
-These mappings appear in the item report. See [Requirements and Compliance](../guides/compliance-mapping.md#mappings-between-frameworks). Older packs may set a `sufficiency` key. Precogly ignores it.
+These mappings appear in the item report. See [Requirements and Compliance](../guides/compliance-mapping.md#mappings-between-requirement-sets).
 
 ### DFD templates
 
@@ -240,44 +238,77 @@ edges:
 
 Two older keys are retired and now fail validation: the boolean `authenticated` on edges (use `authentication`), and the old zone values `zoneInternet`, `zoneDmz`, `zoneInternal`, `zoneRestricted` and `zoneExternal` (use `trust` or `network`, and set `trustLevel`). The pack format version stays `1`. See the [authoring guide](https://github.com/precogly/library-packs/blob/main/docs/authoring-guide.md) for the full field reference.
 
+## Who can do what
+
+| Action | Admin | OU admin |
+| --- | --- | --- |
+| Import or check a catalog pack | Yes | Yes |
+| Set, switch or remove packs and requirement sets on an item | Any item | Items owned by their OU or the OUs below |
+| Upload a pack file, add entries by hand | Yes | No |
+| Remove a version | Yes | No |
+
+This is done in the browser. Connected apps cannot.
+
 ## Upload a pack or add entries
 
 Admins can also:
 
-- **Upload pack**: a `.tar.gz` or `.tgz` file, at most 20 MB. It needs a slug (lowercase letters, digits, hyphens) and a version later than any you have. The name must not be used by a catalog pack or another pack.
+- **Upload pack**: a `.tar.gz` or `.tgz` file, at most 20 MB. It needs a slug (lowercase letters, digits, hyphens) and a version later than any you have. The name must not be used by a catalog pack or another pack. You tick the linked taxonomies and requirement sets to bring along, as with a catalog pack.
 - **+ Add**: one component, threat, countermeasure or requirement by hand.
 
 ## Import a pack
 
-Only an Admin can import.
+Admins and OU admins can import from the catalog.
 
 1. Open **Libraries**.
-2. Filter or search, and preview a pack.
-3. Click **Import**. You can choose which framework mappings to include.
-4. In **Where should this apply?**, pick **The whole organization**, **Some items** or **Decide later**.
+2. Search or filter, and preview a pack.
+3. Click **Import**. The window shows:
+    - **Needed:** packs from `depends_on`. They are always imported.
+    - **Taxonomies:** tick the ones to bring along. Only STRIDE is ticked at the start.
+    - **Requirement sets:** tick the ones to bring along. None is ticked at the start.
+4. In **Where should this apply?**, pick **The whole organization**, **Some items** or **Decide later**. You see only the items you may set packs on.
 
-A pack suggests nothing until it is set on an item.
+Importing changes nothing until a pack is set on an item.
 
-**Dependencies are imported for you.** Importing the full `aws` pack also imports the taxonomy packs it needs. The dialog lists them. If one fails, the import stops and says what was imported.
+You can import what you left out later. Its links switch on by themselves.
 
-Mappings to a framework you have not imported are kept. They switch on when you import that framework.
+If a needed or ticked pack fails, the import stops and says what was imported.
 
-## Set packs and frameworks on items
+## Set packs and requirement sets on items
 
-In **Settings > Portfolio tree**, open an item's packs and frameworks:
+Open the packs of an item in **Settings > Portfolio tree**, or open the item, click **Details**, then **Edit**. There are three lists:
 
-- **Add pack**: choose a pack and a version. It applies to the item and everything below it.
-- **Frameworks**: set a whole framework, or pick some of its requirements.
+- **Components:** choose a pack and a version.
+- **Requirements:** set a whole requirement set, or pick some of its requirements.
+- **Taxonomies:** choose a taxonomy pack and a version.
+
+Each applies to the item and everything below it, including items other OUs own.
 
 For example, set "OWASP ASVS" on "Online shop" so that every system under it has those requirements.
 
+A threat model offers only the taxonomies set on its item or above. If none is set, there are no categories to pick. A new threat from the library gets only the categories of those taxonomies.
+
 An item branch uses one version of a pack. Different branches can use different versions. So a new version does not change work that uses an old one.
 
-When a newer version exists you see it on the item. Switching a framework version can leave some links behind. They are listed under **To decide again**.
+When a newer version exists you see it on the item. Switching a requirement set's version can leave some links behind. They are listed under **To decide again**.
+
+## Remove a pack from an item
+
+Taking a pack off an item deletes no work. It changes only what applies from now on.
+
+| Removed | What stops | What stays |
+| --- | --- | --- |
+| Components pack | Its components, templates, threats and controls are no longer offered | Those already in use |
+| Taxonomy | Its categories are no longer offered | Categories already on threats |
+| Requirement set | Its requirements no longer apply to the item and the items below | Evidence, opt-outs and links to controls. They are hidden, and count again when the set is put back |
+
+- If an item above sets the same thing, it still applies. Something inherited can only be removed where it is set.
+- An OU admin cannot drop a requirement that is Failing, or has evidence or an opt-out. This covers removing the set, choosing fewer requirements and switching version. An Admin can.
+- [Change history](roles-and-permissions.md#change-history) records what was set, switched or removed.
 
 ## Remove a version
 
-On the **Imported** tab, click **Remove** on a version. It is refused while something still uses it, such as another pack that depends on it.
+An Admin can remove a version on the **Imported** tab. It is refused while something still uses it, such as an item or another pack that links to it.
 
 ## How to author a library pack
 
@@ -289,8 +320,8 @@ To try a pack locally before you open a pull request, see [Creating library pack
 
 ## Troubleshooting
 
-**Threats have no STRIDE categories.** The taxonomy pack was missing. Import it, then import the content pack again.
+**Threats have no STRIDE categories.** Import the STRIDE pack, and set it on the model's item or an item above. Library threats you add after that get the categories.
 
-**No suggestions in a threat model.** Set the pack on the model's portfolio item, or on an item above it.
+**No suggestions in a threat model.** Set a components pack on the model's portfolio item, or on an item above it.
 
-**A requirement does not show.** Set the framework on the item. Importing it is not enough.
+**A requirement does not show.** Set the requirement set on the item. Importing it is not enough.

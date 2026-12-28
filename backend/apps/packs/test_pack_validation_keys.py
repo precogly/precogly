@@ -2,10 +2,9 @@
 
 import tempfile
 from pathlib import Path
-from unittest.mock import patch
 
 import yaml
-from django.test import SimpleTestCase
+from django.test import TestCase
 
 from apps.packs.importing import import_pack_from_path
 from apps.packs.services import ValidationResult, validate_pack
@@ -26,7 +25,7 @@ def _pack(root: Path, *, components=None, joins=None, template=None) -> Path:
                 "slug": "keys",
                 "name": "Keys",
                 "version": "1.0.0",
-                "pack_type": "technology",
+                "pack_type": "components",
                 "schema_version": 1,
             }
         },
@@ -55,23 +54,11 @@ def _pack(root: Path, *, components=None, joins=None, template=None) -> Path:
     return root
 
 
-class KeyValidationTests(SimpleTestCase):
+class KeyValidationTests(TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
-        # The validator reads the installed taxonomies and packs; this is a
-        # SimpleTestCase, so both are stubbed as empty.
-        for target in (
-            "apps.packs.services.ExternalTaxonomy",
-            "apps.packs.services.LibraryPack",
-        ):
-            patcher = patch(target)
-            mocked = patcher.start()
-            mocked.objects.values_list.return_value = []
-            mocked.objects.filter.return_value.exists.return_value = False
-            mocked.objects.filter.return_value.first.return_value = None
-            self.addCleanup(patcher.stop)
 
     def _messages(self, result):
         return "\n".join(error.message for error in result.errors)

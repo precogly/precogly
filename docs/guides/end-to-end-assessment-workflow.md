@@ -14,7 +14,7 @@ From an empty portfolio item to evidence an auditor can read. Example: a "Paymen
 
 ## 1. Set up
 
-Add "Payment API" to the portfolio with its owning OU and criticality. Set library packs and frameworks on it, or on an item above. See [Organization and Portfolio](../concepts/org-hierarchy.md).
+Add "Payment API" to the portfolio with its owning OU and criticality. Set library packs and requirement sets on it, or on an item above. See [Organization and Portfolio](../concepts/org-hierarchy.md).
 
 ## 2. Model threats
 

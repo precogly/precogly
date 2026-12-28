@@ -6,6 +6,3 @@ pack:
   version: 1.0.0
   pack_type: taxonomy
   author: Precogly
-  tags:
-  - stride
-  - threat-classification

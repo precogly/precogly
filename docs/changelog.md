@@ -13,6 +13,7 @@ This release is built around one organization per installation. Threat models, r
 - **Removed:** teams, business units, the system inventory, magic links and sharing, the old review flow, the Risk Analysis and Pentest tabs, sufficiency, waivers, compliance drift, and file uploads as evidence.
 - **Roles are replaced** by access levels and presets.
 - **Import library packs again** from the v0.6 catalog.
+- **The pack format changed.** Three pack types: `components`, `requirements` and `taxonomy`. New `links_to` key. Folders are `component-libraries`, `requirements` and `taxonomies`. Pack `tags`, countermeasure `cost` and `control_nature`, worksheets and other unused fields are gone, and unknown fields are errors. "Framework" is now "requirement set" on screen.
 - **One way to run Precogly.** `docker compose up --build` starts it on port 80, on a laptop and on a server. `docker-compose.prod.yml` is gone. Remove your old `.env`: Precogly makes its own keys, and a server needs only `FRONTEND_URL` and a database password. Needs Docker Compose 2.24 or newer.
 - **Demo accounts and sample data are gone.** Precogly starts empty.
 - **Working on the code** uses `docker-compose.dev.yml`.
@@ -46,7 +47,7 @@ This release is built around one organization per installation. Threat models, r
 
 - Controls belong to portfolio items, are inherited by items below, and are numbered across the organization.
 - Evidence is text and links. Someone else reviews it.
-- Requirements come from frameworks, threats, tests, or are written by hand.
+- Requirements come from requirement sets, threats, tests, or are written by hand.
 - Verification plans hold pentests and other checks, with tests and results.
 
 ### Risks
@@ -56,7 +57,12 @@ This release is built around one organization per installation. Threat models, r
 
 ### Libraries
 
-- Packs and frameworks are set on portfolio items. Several versions of a pack can be in use side by side.
+- Packs and requirement sets are set on portfolio items. Several versions of a pack can be in use side by side.
+- Libraries lists packs as Components, Requirements and Taxonomies.
+- Importing a pack lists the taxonomies and requirement sets it links to. You choose which to bring along. Only STRIDE is ticked at the start. The rest can be imported later, and their links switch on by themselves.
+- A threat model offers only the taxonomies set on its item or above.
+- OU admins can import catalog packs, and set, switch or remove packs on the items their OUs own.
+- Taking a pack off an item deletes no work. An OU admin cannot drop a requirement that is Failing, or has evidence or an opt-out.
 
 ### Files and agents
 

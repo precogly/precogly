@@ -8,8 +8,8 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import type { UnifiedPack } from './unified-pack'
-import { packTypeColors } from '../constants'
+import { countsOf, type UnifiedPack } from './unified-pack'
+import { packLabel } from '../lib/pack-types'
 import type { CatalogSourceInfo } from './pack-list-helpers'
 import { PackBadge } from './PackBadge'
 
@@ -20,7 +20,7 @@ export function CatalogPackCard({
   onValidate,
   isImporting,
   isValidating,
-  isAdmin,
+  canImport,
   fullVersionPack = null,
   onShowFullVersion,
   catalogSource = null,
@@ -31,7 +31,7 @@ export function CatalogPackCard({
   onValidate?: (pack: UnifiedPack) => void
   isImporting: boolean
   isValidating?: boolean
-  isAdmin: boolean
+  canImport: boolean
   /** For a demo pack: its full version, when the list offers it. */
   fullVersionPack?: UnifiedPack | null
   onShowFullVersion?: (fullPack: UnifiedPack) => void
@@ -50,13 +50,10 @@ export function CatalogPackCard({
           <div>
             <h3 className="font-semibold">{pack.name}</h3>
             <p className="text-xs text-muted-foreground">{pack.version}</p>
-            <div className="flex items-center gap-1">
-              <Badge
-                variant="secondary"
-                className={`text-xs ${packTypeColors[pack.packType] || 'bg-muted text-muted-foreground'}`}
-              >
-                {pack.packType}
-              </Badge>
+            <p className="text-xs text-muted-foreground" data-testid="pack-label">
+              {packLabel(countsOf(pack))}
+            </p>
+            <div className="mt-1 flex items-center gap-1">
               {pack.isDemo && (
                 <Badge variant="outline" className="text-xs" data-testid="demo-pack-badge">
                   Demo
@@ -112,7 +109,7 @@ export function CatalogPackCard({
 
       {pack.dependsOn.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Depends on: {pack.dependsOn.map((d) => d.name).join(', ')}
+          Needs: {pack.dependsOn.map((d) => d.name).join(', ')}
         </p>
       )}
 
@@ -127,7 +124,7 @@ export function CatalogPackCard({
             <Eye className="h-4 w-4 mr-1" />
             Preview
           </Button>
-          {isAdmin && onValidate && (
+          {canImport && onValidate && (
             <Button
               size="sm"
               variant="ghost"
@@ -155,7 +152,7 @@ export function CatalogPackCard({
               <Check className="mr-1 h-3 w-3" />
               Imported
             </Badge>
-          ) : isAdmin ? (
+          ) : canImport ? (
             <Button size="sm" onClick={() => onImport(pack)} disabled={isImporting} data-testid="import-button">
               {isImporting ? (
                 <Loader2 className="mr-2 h-3 w-3 animate-spin" />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { requirementText } from '@/features/compliance/lib/requirement-text'
 import { FormDialog } from '@/features/organization/components/FormDialog'
 import { errorMessage } from '@/lib/error-message'
 import { announceChange } from '../../api/approvals'
@@ -45,7 +46,7 @@ export function ControlRequirements({
                 className="text-primary underline-offset-4 hover:underline"
                 to={`/portfolio/${itemId}/verifications/requirements/${requirement.id}`}
               >
-                {requirementLabel(requirement)} {requirement.name}
+                {requirementLabel(requirement)} {requirementText(requirement)}
               </Link>
               {canWrite && (
                 <RemoveRequirement control={control} requirement={requirement} itemId={itemId} />
@@ -144,7 +145,7 @@ function AddRequirementsDialog({
       title={`Add requirements to ${control.displayNumber}`}
       description={
         requirements.data && available.length === 0
-          ? 'This item has no other requirements. Write one under Requirements, or set a framework on the item in Settings.'
+          ? 'This item has no other requirements. Write one under Requirements, or add a requirement set to the item under Details.'
           : undefined
       }
       submitLabel="Add"
@@ -169,7 +170,7 @@ function AddRequirementsDialog({
           label: `${requirementLabel({
             code: requirement.code,
             framework: requirement.frameworkName,
-          })} ${requirement.name}`,
+          })} ${requirementText(requirement)}`,
         }))}
         selected={selected}
         onChange={setSelected}

@@ -21,13 +21,14 @@ import {
   type FrameworkKind,
   type FrameworkRequirement,
 } from '@/features/compliance/types/compliance'
+import { requirementText } from '@/features/compliance/lib/requirement-text'
 import { useFrameworkSize, useSetItemFramework } from '@/features/libraries/api/item-packs'
 import type { ItemFramework } from '@/features/libraries/types/packs'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { sectionsOf } from '../lib/framework-sections'
 import { FormDialog } from './FormDialog'
 
-/** Sets a framework on an item, whole or in part. With `row`, changes which part. */
+/** Sets a requirement set on an item, whole or in part. With `row`, changes which part. */
 export function ItemPacksFrameworkForm({
   item,
   row,
@@ -50,12 +51,12 @@ export function ItemPacksFrameworkForm({
 
   return (
     <FormDialog
-      title={row ? `${row.name} on ${item.name}` : `Set a framework on ${item.name}`}
-      submitLabel={row ? 'Save' : 'Set framework'}
+      title={row ? `${row.name} on ${item.name}` : `Add a requirement set to ${item.name}`}
+      submitLabel={row ? 'Save' : 'Add'}
       isPending={setFramework.isPending}
       canSubmit={framework !== undefined && (!onlySome || picked.length > 0)}
       error={setFramework.error ?? requirements.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+      className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
       onSubmit={() =>
         framework &&
         setFramework.mutate(
@@ -121,7 +122,7 @@ export function ItemPacksFrameworkForm({
   )
 }
 
-/** Grouped by kind. Each version of a framework is its own choice. */
+/** Grouped by kind. Each version of a set is its own choice. */
 function FrameworkSelect({
   frameworks,
   value,
@@ -133,10 +134,10 @@ function FrameworkSelect({
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor="framework">Framework</Label>
+      <Label htmlFor="framework">Requirement set</Label>
       <Select value={value ? String(value) : ''} onValueChange={(chosen) => onChange(Number(chosen))}>
         <SelectTrigger id="framework" className="w-full">
-          <SelectValue placeholder="Choose a framework" />
+          <SelectValue placeholder="Choose one" />
         </SelectTrigger>
         <SelectContent>
           {(Object.keys(FRAMEWORK_KIND_LABELS) as FrameworkKind[])
@@ -159,7 +160,7 @@ function FrameworkSelect({
       </Select>
       {frameworks.length === 0 && (
         <p className="text-xs text-muted-foreground">
-          No other framework is imported. Import one on the Libraries page.
+          No other requirement set is imported. Import one on the Libraries page.
         </p>
       )}
     </div>
@@ -179,7 +180,7 @@ function RequirementChoices({
   const wanted = search.trim().toLowerCase()
   const sections = sectionsOf(
     requirements.filter((requirement) =>
-      `${requirement.sectionCode} ${requirement.name}`.toLowerCase().includes(wanted)
+      `${requirement.sectionCode} ${requirementText(requirement)}`.toLowerCase().includes(wanted)
     )
   )
   const tick = (ids: number[], checked: boolean) =>
@@ -197,12 +198,13 @@ function RequirementChoices({
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      <div className="max-h-60 space-y-1 overflow-y-auto rounded-md border p-2">
+      <div className="max-h-[45vh] space-y-1 overflow-y-auto rounded-md border p-2">
         {sections.map((section) => {
           const ids = section.requirements.map((requirement) => requirement.id)
           const chosen = ids.filter((id) => picked.includes(id)).length
           return (
-            <details key={section.name} open={wanted !== ''}>
+            // Open, so the texts show at once. A search opens those a person closed.
+            <details key={`${section.name}-${wanted !== ''}`} open>
               <summary className="cursor-pointer text-sm">
                 <Checkbox
                   className="mr-2 align-middle"
@@ -225,7 +227,10 @@ function RequirementChoices({
                       checked={picked.includes(requirement.id)}
                       onCheckedChange={(checked) => tick([requirement.id], checked === true)}
                     />
-                    {requirement.sectionCode} {requirement.name}
+                    <span>
+                      <span className="font-medium">{requirement.sectionCode}</span>{' '}
+                      {requirementText(requirement)}
+                    </span>
                   </label>
                 ))}
               </div>

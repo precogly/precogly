@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/lib/api'
 
 import type { SourcePackInfo } from '../api/packs'
-import { buildUnifiedPacks, packCategoryFromPath, serverErrorMessage } from '../components/pack-list-helpers'
+import { buildUnifiedPacks, serverErrorMessage } from '../components/pack-list-helpers'
 import { makeVersion } from './pack-fixtures'
 
 function sourcePack(overrides: Partial<SourcePackInfo>): SourcePackInfo {
@@ -12,11 +12,10 @@ function sourcePack(overrides: Partial<SourcePackInfo>): SourcePackInfo {
     name: 'Pack',
     description: '',
     version: '1.0.0',
-    packType: 'full',
+    packType: 'components',
     author: '',
-    tags: [],
     path: '',
-    relativePath: 'threat-libraries/pack',
+    relativePath: 'component-libraries/pack',
     isInDatabase: false,
     importedVersions: [],
     isNewer: false,
@@ -25,21 +24,10 @@ function sourcePack(overrides: Partial<SourcePackInfo>): SourcePackInfo {
     countermeasureCount: 0,
     taxonomyCount: 0,
     dependsOn: [],
+    linksTo: [],
     ...overrides,
   }
 }
-
-describe('packCategoryFromPath', () => {
-  it.each([
-    ['demo-standards/demo-asvs', 'standards'],
-    ['demo-threat-libraries/demo-aws', 'threat-libraries'],
-    ['taxonomies/stride-taxonomy', 'taxonomies'],
-    ['threat-libraries/aws', 'threat-libraries'],
-    ['', ''],
-  ])('%s is category %s', (relativePath, category) => {
-    expect(packCategoryFromPath(relativePath)).toBe(category)
-  })
-})
 
 describe('buildUnifiedPacks', () => {
   it('previews the offered version from the database only when that version is imported', () => {
@@ -66,7 +54,7 @@ describe('buildUnifiedPacks', () => {
   it("takes isDemo from the server, not from the pack's folder", () => {
     const packs = buildUnifiedPacks(
       [
-        sourcePack({ slug: 'demo-aws', relativePath: 'demo-threat-libraries/demo-aws', isDemo: true }),
+        sourcePack({ slug: 'demo-aws', relativePath: 'demo-component-libraries/demo-aws', isDemo: true }),
         sourcePack({ slug: 'stride-taxonomy', relativePath: 'demo-taxonomies/stride-taxonomy', isDemo: false }),
         sourcePack({ slug: 'older-server' }),
       ],

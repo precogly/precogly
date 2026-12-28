@@ -50,10 +50,12 @@ export async function fillSharedOrganization(api: APIRequestContext): Promise<vo
   for (const slug of PACKS) await post('/api/packs/import_single/', { slug })
   const packs = await listAll<Named & { slug: string }>(api, '/api/packs/')
   const frameworks = await listAll<Named>(api, '/api/frameworks/')
-  await post('/api/item-packs/', {
-    portfolioItem: product,
-    libraryPack: packs.find((pack) => pack.slug === 'demo-aws')!.id,
-  })
+  for (const slug of ['demo-aws', 'stride-taxonomy']) {
+    await post('/api/item-packs/', {
+      portfolioItem: product,
+      libraryPack: packs.find((pack) => pack.slug === slug)!.id,
+    })
+  }
   await post('/api/item-frameworks/', {
     portfolioItem: product,
     framework: frameworks.find((framework) => /ASVS/.test(framework.name))!.id,

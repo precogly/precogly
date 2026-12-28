@@ -228,7 +228,7 @@ export const api = {
   uploadFile: async <T>(
     endpoint: string,
     file: File,
-    additionalData?: Record<string, string>,
+    additionalData?: Record<string, string | string[]>,
     fieldName: string = 'image'
   ): Promise<T> => {
     const formData = new FormData()
@@ -237,7 +237,8 @@ export const api = {
 
     if (additionalData) {
       Object.entries(additionalData).forEach(([key, value]) => {
-        formData.append(key, value)
+        // A list is sent as the same field several times.
+        for (const single of [value].flat()) formData.append(key, single)
       })
     }
 

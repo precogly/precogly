@@ -338,10 +338,26 @@ LINK_SETTERS = {
 }
 
 
-def library_taxonomy_entries(threat_library):
-    return TaxonomyEntry.objects.filter(
+def taxonomies_in_use(item_id) -> dict[tuple[str, str], TaxonomyEntry]:
+    """The categories of the taxonomies set on an item or above it, by taxonomy
+    slug and external id: the same category in every version of its pack."""
+    from apps.packs.placement import packs_of_item
+
+    return {
+        (entry.taxonomy.slug, entry.external_id): entry
+        for entry in TaxonomyEntry.objects.filter(
+            taxonomy__source_pack__in=packs_of_item(item_id).values()
+        ).select_related("taxonomy")
+    }
+
+
+def library_taxonomy_entries(threat_library, item_id) -> list[TaxonomyEntry]:
+    """The tags a library threat brings to an item: only of taxonomies in use."""
+    in_use = taxonomies_in_use(item_id)
+    linked = TaxonomyEntry.objects.filter(
         threat_libraries__threat_library=threat_library
-    ).distinct()
+    ).values_list("taxonomy__slug", "external_id")
+    return [in_use[key] for key in sorted(set(linked)) if key in in_use]
 
 
 # ---------------------------------------------------------------------------
@@ -376,7 +392,9 @@ def create_threat(
         if "severity" not in fields:
             fields["severity"] = library_severity(threat_library, targets)
         if "taxonomy_entries" not in links:
-            links["taxonomy_entries"] = library_taxonomy_entries(threat_library)
+            links["taxonomy_entries"] = library_taxonomy_entries(
+                threat_library, threat_model.portfolio_item_id
+            )
     if number is None:
         number = allocate_threat_numbers(threat_model.pk, 1)[0]
     threat = InstanceThreat.objects.create(
