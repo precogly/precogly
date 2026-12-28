@@ -273,7 +273,7 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
         <Alert data-testid="catalog-unreachable-notice">
           <WifiOff />
           <AlertDescription className="flex items-start justify-between gap-2">
-            <span>The pack library could not be reached. Bundled and imported packs are shown.</span>
+            <span>The pack library could not be reached. Imported packs still work, and you can upload a pack as a file.</span>
             <Button
               size="sm"
               variant="ghost"

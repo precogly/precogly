@@ -375,6 +375,18 @@ REGISTRY: tuple[PrecoglyProperty, ...] = (
         "development, production or decommissioned.",
     ),
     PrecoglyProperty(
+        "precogly:placed-on-market-on",
+        PropertyOwner.ITEM,
+        PropertyValueType.STRING,
+        "The date the item was placed on the market, as YYYY-MM-DD.",
+    ),
+    PrecoglyProperty(
+        "precogly:support-ends-on",
+        PropertyOwner.ITEM,
+        PropertyValueType.STRING,
+        "The date its support ends, as YYYY-MM-DD.",
+    ),
+    PrecoglyProperty(
         "precogly:data-handled",
         PropertyOwner.ITEM,
         PropertyValueType.JSON,

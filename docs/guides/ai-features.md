@@ -61,9 +61,9 @@ Operators can configure a fallback provider with environment variables. This is 
 | `AI_MODEL` | `local-model` | Model identifier sent to the endpoint. |
 | `AI_API_KEY` | _(empty)_ | Optional key for the operator fallback. |
 | `AI_REQUEST_TIMEOUT` | `60` | Request timeout in seconds. |
-| `AI_SECRET_KEY` | _(empty)_ | Fernet key used to encrypt organization provider keys at rest. Required when organization keys are stored through the UI. |
+| `AI_SECRET_KEY` | made on the first start | Fernet key that encrypts the saved provider keys. |
 
-See [Configuration](../getting-started/configuration.md) for the complete operator environment table and examples for LM Studio, Ollama, and OpenAI.
+See [Configuration](../getting-started/configuration.md) for all settings, and for a model on the same machine.
 
 ## AI Threat Suggestions
 

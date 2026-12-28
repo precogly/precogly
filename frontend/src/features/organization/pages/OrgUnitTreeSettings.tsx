@@ -1,25 +1,26 @@
 /** Settings, OU tree. */
 
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import {
   useDeleteOrgUnit,
+  useOrgUnitDeletePreview,
   useOrgUnits,
   useOrgUnitTypes,
   useSaveOrgUnitTypes,
   useUpdateOrgUnit,
 } from '@/features/organization/api/organizations'
-import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
+import { DeleteNodeDialog } from '@/features/organization/components/DeleteNodeDialog'
 import { EditTypesDialog } from '@/features/organization/components/EditTypesDialog'
 import { ListState } from '@/features/organization/components/ListState'
 import { MoveDialog } from '@/features/organization/components/MoveDialog'
 import { OrgUnitFormDialog } from '@/features/organization/components/OrgUnitFormDialog'
-import { SettingsPageHeader } from '@/features/organization/components/SettingsPageHeader'
+import { TreePageHeader } from '@/features/organization/components/TreePageHeader'
 import { TreeTable } from '@/features/organization/components/TreeTable'
-import { TypesLine } from '@/features/organization/components/TypesLine'
 import type { OrgUnit } from '@/features/organization/types/organization'
+import { orgUnitDeleteLines } from '@/features/organization/lib/what-goes'
+
+const SUGGESTED_TYPES = ['Department', 'Team']
 
 type OpenDialog =
   | { kind: 'add' }
@@ -34,6 +35,9 @@ export function OrgUnitTreeSettings() {
   const moveUnit = useUpdateOrgUnit()
   const deleteUnit = useDeleteOrgUnit()
   const [dialog, setDialog] = useState<OpenDialog>(null)
+  const deletePreview = useOrgUnitDeletePreview(
+    dialog?.kind === 'delete' ? dialog.unit.id : undefined
+  )
 
   if (!units.data || !types.data) return <ListState error={units.error ?? types.error} />
 
@@ -46,15 +50,13 @@ export function OrgUnitTreeSettings() {
 
   return (
     <div className="space-y-4">
-      <SettingsPageHeader
+      <TreePageHeader
         title="OU tree"
-        description={<TypesLine types={types.data} onEdit={() => setDialog({ kind: 'types' })} />}
-        actions={
-          <Button onClick={() => setDialog({ kind: 'add' })}>
-            <Plus className="mr-1 h-4 w-4" />
-            Add OU
-          </Button>
-        }
+        types={types.data}
+        hasNodes={units.data.some((node) => node.parent !== null)}
+        addLabel="Add OU"
+        onAdd={() => setDialog({ kind: 'add' })}
+        onEditTypes={() => setDialog({ kind: 'types' })}
       />
 
       <TreeTable
@@ -85,7 +87,13 @@ export function OrgUnitTreeSettings() {
         />
       )}
       {dialog?.kind === 'types' && (
-        <EditTypesDialog title="OU types" types={types.data} save={saveTypes} onClose={close} />
+        <EditTypesDialog
+          title="OU types"
+          types={types.data}
+          suggestedNames={SUGGESTED_TYPES}
+          save={saveTypes}
+          onClose={close}
+        />
       )}
       {dialog?.kind === 'move' && (
         <MoveDialog
@@ -97,10 +105,10 @@ export function OrgUnitTreeSettings() {
         />
       )}
       {dialog?.kind === 'delete' && (
-        <ConfirmDialog
-          title={`Delete ${dialog.unit.name}?`}
-          description="This can't be undone."
-          confirmLabel="Delete"
+        <DeleteNodeDialog
+          name={dialog.unit.name}
+          lines={deletePreview.data && orgUnitDeleteLines(deletePreview.data)}
+          previewError={deletePreview.error}
           isPending={deleteUnit.isPending}
           error={deleteUnit.error}
           onConfirm={() =>

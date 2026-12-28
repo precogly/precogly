@@ -81,8 +81,8 @@ skip that confirmation prompt; it does not change what gets deleted.
 
 ## Compose overlay
 
-The canonical stack lives in `docker-compose.yml` and is shared with Docker,
-which already pins `db.image` to the fully qualified
+The development stack lives in `docker-compose.dev.yml` and is shared with Docker.
+It already pins `db.image` to the fully qualified
 `docker.io/library/postgres:16-alpine` reference so rootless Podman never
 prompts for a registry. For rootless Podman without subuid delegation, layer
 the small
@@ -95,14 +95,14 @@ overlay on top of it. The overlay adds only:
   restricted user namespace.
 
 Docker users and hosts with subuid delegation don't need it. Everything else
-(image, build targets, mounts, ports, env) comes from `docker-compose.yml`
+(image, build targets, mounts, ports, env) comes from `docker-compose.dev.yml`
 unchanged.
 
 ## Bringing up the stack
 
 ```bash
 cd precogly
-podman-compose -f docker-compose.yml -f podman-compose.override.yml up -d
+podman-compose -f docker-compose.dev.yml -f podman-compose.override.yml up -d
 ```
 
 Verify:
@@ -122,13 +122,16 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5173/
 # 200
 ```
 
-Open `http://localhost:5173` in a browser and log in with the seeded demo
-credentials from the [Installation](installation.md) guide.
+Open `http://localhost:5173` in a browser and create your organization.
+
+To use Precogly rather than work on its code, layer the overlay on
+`docker-compose.yml` instead. It opens port 80, which rootless Podman may not
+use, so put `PRECOGLY_PORT=8080` in `.env` and open `http://localhost:8080`.
 
 ## Tearing down
 
 ```bash
-podman-compose -f docker-compose.yml -f podman-compose.override.yml down
+podman-compose -f docker-compose.dev.yml -f podman-compose.override.yml down
 podman volume rm precogly_postgres_data     # optional: wipe database
 ```
 
@@ -147,5 +150,5 @@ podman volume rm precogly_postgres_data     # optional: wipe database
 If your host administrator adds an entry to `/etc/subuid` and
 `/etc/subgid` for your account (e.g. `youruser:100000:65536`), you can
 remove `ignore_chown_errors`, `default_sysctls`, and drop the overlay,
-then `podman system migrate` to pick up the new range. `docker-compose.yml`
-works on its own either way.
+then `podman system migrate` to pick up the new range. The compose files
+work on their own either way.

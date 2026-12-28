@@ -18,41 +18,45 @@ While v0.5 is still running:
 
 Also save by hand anything the export does not hold: evidence files, reference images, reports, review records, comments and pentest findings.
 
-## 2. Change your settings
+## 2. Remove your old settings
 
-| Setting | Change |
+Move the old `.env` away. v0.6.0 runs without one, and old values such as `DEBUG`, `DJANGO_SETTINGS_MODULE` and `SECRET_KEY` get in the way.
+
+On a server, make a new `.env`:
+
+```bash
+FRONTEND_URL=https://precogly.example.com
+POSTGRES_PASSWORD=a-strong-database-password
+```
+
+What changed:
+
+| Before | Now |
 | --- | --- |
-| `SETUP_ORGANIZATION_NAME` | New, optional. Fills in the setup page |
-| `SETUP_ADMIN_EMAIL` | New, optional. Fills in the setup page |
-| `PACK_CATALOG_URL` | The default now points at the v0.6 catalog. If your `.env` sets the old one, remove it |
+| `docker-compose.prod.yml` | Gone. `docker-compose.yml` is the one way to run Precogly |
+| Port 5173 on a laptop | Port 80: open `http://localhost`. `PRECOGLY_PORT` changes it |
+| `SECRET_KEY` and `AI_SECRET_KEY` in `.env` | Precogly makes them itself |
+| `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, the two `MCP_` addresses | They follow `FRONTEND_URL` |
+| `workshop.py`, the settings file of the AWS guide | Not needed |
+| Demo accounts and sample data | Gone. Precogly starts empty |
 
-No setting was removed. Production now refuses to start with a missing, short or published `SECRET_KEY`, and `docker-compose.prod.yml` opens port 80 only. Email is now set up in the app, under **Settings › Organization**. Invitations and password resets use that server. See [Configuration](configuration.md).
+See [Configuration](configuration.md).
 
 ## 3. Start v0.6.0 with a new database
 
 ```bash
+docker compose down -v      # deletes the database volume
 git fetch --tags
 git checkout v0.6.0
-docker compose down -v      # deletes the database volume
 docker compose up --build
 ```
-
-For production, add `-f docker-compose.yml -f docker-compose.prod.yml` to the `docker compose` commands.
 
 !!! warning
     `down -v` deletes all data in the database. Export and back up first.
 
 ## 4. Create the first Admin
 
-**Production:** the backend prints a setup link in its log. It works for 24 hours. Open it, name the organization and create your account.
-
-```bash
-docker compose logs backend
-# or print a new link
-docker compose exec backend python manage.py admin_link
-```
-
-**Development:** `docker compose up` seeds a demo organization instead. See [Installation](installation.md).
+Open Precogly. The first screen creates your account and your organization. Do this straight after the start: whoever opens it first can claim it.
 
 ## 5. Set up the organization
 

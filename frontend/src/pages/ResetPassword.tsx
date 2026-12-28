@@ -6,6 +6,8 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Shield, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import { useConfirmPasswordReset } from '@/api/auth'
+import { PasswordRules } from '@/components/PasswordRules'
+import { errorMessage } from '@/lib/error-message'
 
 export function ResetPassword() {
   const { uid, token } = useParams<{ uid: string; token: string }>()
@@ -24,11 +26,6 @@ export function ResetPassword() {
       return
     }
 
-    if (password1.length < 8) {
-      setError('Password must be at least 8 characters')
-      return
-    }
-
     if (!uid || !token) {
       setError('Invalid reset link')
       return
@@ -37,17 +34,7 @@ export function ResetPassword() {
     confirmReset.mutate(
       { uid, token, newPassword1: password1, newPassword2: password2 },
       {
-        onError: (err) => {
-          const apiError = err as { data?: Record<string, string[]> }
-          if (apiError.data && typeof apiError.data === 'object') {
-            const messages = Object.entries(apiError.data)
-              .map(([field, msgs]) => `${field}: ${Array.isArray(msgs) ? msgs.join(', ') : msgs}`)
-              .join('; ')
-            setError(messages || 'Failed to reset password')
-          } else {
-            setError((err as Error)?.message || 'Failed to reset password')
-          }
-        },
+        onError: (err) => setError(errorMessage(err, 'Failed to reset password')),
       }
     )
   }
@@ -136,6 +123,7 @@ export function ResetPassword() {
                 autoComplete="new-password"
                 autoFocus
               />
+              <PasswordRules />
             </div>
 
             <div className="space-y-2">

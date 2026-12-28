@@ -1,29 +1,30 @@
 /** Settings, Portfolio tree. The only place items are created. */
 
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { useOrgUnits } from '@/features/organization/api/organizations'
-import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
+import { DeleteNodeDialog } from '@/features/organization/components/DeleteNodeDialog'
 import { EditTypesDialog } from '@/features/organization/components/EditTypesDialog'
 import { ListState } from '@/features/organization/components/ListState'
 import { ItemPacksCell } from '@/features/organization/components/ItemPacksCell'
 import { ItemPacksDialog } from '@/features/organization/components/ItemPacksDialog'
 import { MoveDialog } from '@/features/organization/components/MoveDialog'
 import { PortfolioItemFormDialog } from '@/features/organization/components/PortfolioItemFormDialog'
-import { SettingsPageHeader } from '@/features/organization/components/SettingsPageHeader'
+import { TreePageHeader } from '@/features/organization/components/TreePageHeader'
 import { TreeTable } from '@/features/organization/components/TreeTable'
-import { TypesLine } from '@/features/organization/components/TypesLine'
 import { useItemFrameworks, useItemPacks } from '@/features/libraries/api/item-packs'
 import {
   useDeletePortfolioItem,
+  useItemDeletePreview,
   useManagedPortfolioItems,
   usePortfolioItemTypes,
   useSavePortfolioItemTypes,
   useUpdatePortfolioItem,
 } from '@/features/portfolio/api/portfolio'
 import { CRITICALITY_LABELS, type PortfolioItem } from '@/features/portfolio/types/portfolio'
+import { itemDeleteLines } from '@/features/organization/lib/what-goes'
+
+const SUGGESTED_TYPES = ['Product line', 'Product', 'System']
 
 type OpenDialog =
   | { kind: 'add' }
@@ -41,6 +42,9 @@ export function PortfolioTreeSettings() {
   const moveItem = useUpdatePortfolioItem()
   const deleteItem = useDeletePortfolioItem()
   const [dialog, setDialog] = useState<OpenDialog>(null)
+  const deletePreview = useItemDeletePreview(
+    dialog?.kind === 'delete' ? dialog.item.id : undefined
+  )
 
   if (!items.data || !types.data || !units.data) {
     return <ListState error={items.error ?? types.error ?? units.error} />
@@ -55,15 +59,13 @@ export function PortfolioTreeSettings() {
 
   return (
     <div className="space-y-4">
-      <SettingsPageHeader
+      <TreePageHeader
         title="Portfolio tree"
-        description={<TypesLine types={types.data} onEdit={() => setDialog({ kind: 'types' })} />}
-        actions={
-          <Button onClick={() => setDialog({ kind: 'add' })}>
-            <Plus className="mr-1 h-4 w-4" />
-            Add item
-          </Button>
-        }
+        types={types.data}
+        hasNodes={items.data.some((node) => node.parent !== null)}
+        addLabel="Add item"
+        onAdd={() => setDialog({ kind: 'add' })}
+        onEditTypes={() => setDialog({ kind: 'types' })}
       />
 
       <TreeTable
@@ -114,6 +116,7 @@ export function PortfolioTreeSettings() {
         <EditTypesDialog
           title="Portfolio types"
           types={types.data}
+          suggestedNames={SUGGESTED_TYPES}
           save={saveTypes}
           onClose={close}
         />
@@ -128,10 +131,10 @@ export function PortfolioTreeSettings() {
         />
       )}
       {dialog?.kind === 'delete' && (
-        <ConfirmDialog
-          title={`Delete ${dialog.item.name}?`}
-          description="This can't be undone."
-          confirmLabel="Delete"
+        <DeleteNodeDialog
+          name={dialog.item.name}
+          lines={deletePreview.data && itemDeleteLines(deletePreview.data)}
+          previewError={deletePreview.error}
           isPending={deleteItem.isPending}
           error={deleteItem.error}
           onConfirm={() =>

@@ -3,9 +3,12 @@
 A person's level on an item, for one area: take the item and the items above
 it; find the OUs with access to any of them (the owning OU, plus
 ``OrgUnitAccess``); take the person's memberships in those OUs or in any OU
-above them; the highest level wins. Every page, API call, MCP call and import
+above them, and what was shared with the person directly (``PersonAccess``); the
+highest level wins. Every page, API call, MCP call and import
 asks here.
 """
+
+from dataclasses import replace
 
 from django.db import connection
 from django.db.models.expressions import RawSQL
@@ -42,6 +45,10 @@ WITH RECURSIVE person_unit AS (
     SELECT given.portfolio_item_id, threat_models, risk_assessments, verifications
     FROM systems_orgunitaccess given
     JOIN person_unit ON person_unit.unit_id = given.org_unit_id
+    UNION
+    SELECT portfolio_item_id, threat_models_level, risk_assessments_level,
+           verifications_level
+    FROM systems_personaccess WHERE user_id = %s
 ), reached AS (
     SELECT item_id, threat_models, risk_assessments, verifications FROM opened
     UNION
@@ -59,8 +66,8 @@ def risk_assessments_are_on() -> bool:
     )
 
 
-def levels_by_item(user) -> dict[int, Levels]:
-    """Every item the person can reach, with their level per area on it."""
+def stored_levels_by_item(user) -> dict[int, Levels]:
+    """As ``levels_by_item``, also with Risk Assessments switched off."""
     if not user or not user.is_authenticated:
         return {}
     with connection.cursor() as cursor:
@@ -68,13 +75,19 @@ def levels_by_item(user) -> dict[int, Levels]:
             _LEVELS_SQL  # noqa: S608 - no input in it
             + "SELECT item_id, max(threat_models), max(risk_assessments), "
             "max(verifications) FROM reached GROUP BY item_id",
-            [user.pk],
+            [user.pk, user.pk],
         )
-        rows = cursor.fetchall()
-    risks_on = risk_assessments_are_on()
+        return {item_id: Levels(*levels) for item_id, *levels in cursor.fetchall()}
+
+
+def levels_by_item(user) -> dict[int, Levels]:
+    """Every item the person can reach, with their level per area on it."""
+    levels = stored_levels_by_item(user)
+    if not levels or risk_assessments_are_on():
+        return levels
     return {
-        item_id: Levels(threat_models, risks if risks_on else 0, verifications)
-        for item_id, threat_models, risks, verifications in rows
+        item_id: replace(row, risk_assessments=AccessLevel.INVISIBLE)
+        for item_id, row in levels.items()
     }
 
 
@@ -102,7 +115,7 @@ def reachable_item_ids(user, area=None, minimum=AccessLevel.READ):
         condition = f"WHERE {area.value} >= {int(minimum)}"
     return RawSQL(  # noqa: S611 - the area and level are ours, the user is a parameter
         f"{_LEVELS_SQL} SELECT item_id FROM reached {condition}",  # noqa: S608
-        [user.pk],
+        [user.pk, user.pk],
     )
 
 
@@ -178,8 +191,11 @@ def people_who_reach(item):
                 SELECT above.id, above.parent_id
                 FROM organizations_orgunit above JOIN unit ON unit.parent_id = above.id
             )
-            SELECT DISTINCT user_id FROM organizations_membership
+            SELECT user_id FROM organizations_membership
             WHERE org_unit_id IN (SELECT id FROM unit)
+            UNION
+            SELECT user_id FROM systems_personaccess
+            WHERE portfolio_item_id IN (SELECT id FROM line)
             """,
             [item.pk],
         )

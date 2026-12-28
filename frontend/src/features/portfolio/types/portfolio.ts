@@ -1,6 +1,12 @@
 /** The portfolio tree. backend/apps/systems/portfolio_serializers.py */
 
-import type { LevelsByArea, Person } from '@/features/organization/types/organization'
+import type {
+  AccessLevels,
+  AccessPreset,
+  Invitation,
+  LevelsByArea,
+  Person,
+} from '@/features/organization/types/organization'
 
 export type ItemCriticality = 'critical' | 'high' | 'moderate' | 'low'
 export type ItemLifecycleState = 'development' | 'production' | 'decommissioned'
@@ -35,11 +41,17 @@ export interface PortfolioItem {
   description: string
   criticality: ItemCriticality | ''
   lifecycleState: ItemLifecycleState | ''
+  version: string
+  /** Dates as YYYY-MM-DD. */
+  placedOnMarketOn: string | null
+  supportEndsOn: string | null
   dataHandled: string[]
   dataClassification: string
   certifications: Certification[]
   links: WebLink[]
   myLevels: LevelsByArea
+  /** The most the person may give on this item. Null: they can't share it. */
+  mayShare: AccessLevels | null
   threatModelCount: number
   createdAt: string
   updatedAt: string
@@ -57,6 +69,9 @@ export type PortfolioItemInput = Partial<
     | 'description'
     | 'criticality'
     | 'lifecycleState'
+    | 'version'
+    | 'placedOnMarketOn'
+    | 'supportEndsOn'
     | 'dataHandled'
     | 'dataClassification'
     | 'certifications'
@@ -72,6 +87,30 @@ export interface OrgUnitAccess {
   orgUnitName: string
   grantedBy: Person | null
   createdAt: string
+}
+
+/** An item shared with one person, whatever OU they are in. */
+export interface PersonAccess extends AccessLevels {
+  id: number
+  portfolioItem: number
+  person: Person
+  preset: AccessPreset
+  grantedBy: Person | null
+  createdAt: string
+}
+
+export interface ShareItemInput extends AccessLevels {
+  email: string
+  portfolioItem: number
+}
+
+/** What the Share dialog shows. ``via`` names the item above that the access comes from. */
+export interface ItemSharing {
+  mayGive: AccessLevels
+  orgUnits: Array<{ id: number | null; orgUnitName: string; owns: boolean; via: string | null }>
+  people: Array<PersonAccess & { via: string | null }>
+  invitations: Invitation[]
+  orgUnitsToAdd: Array<{ id: number; name: string; parentName: string | null }>
 }
 
 export const CRITICALITY_LABELS: Record<ItemCriticality, string> = {

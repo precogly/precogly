@@ -19,7 +19,7 @@ Open-source threat modeling tools lack enterprise features. Commercial tools com
 - Controls that items inherit, verified by evidence that someone else reviews
 - Requirements from frameworks, threats and tests, and verification plans for pentests
 - Risks and risk assessments with approval
-- Library packs with links to MITRE ATT&CK, CAPEC, CWE, STRIDE and more, from the [library-packs](https://github.com/precogly/library-packs) repository. A fresh install bundles three small demo packs
+- Library packs with links to MITRE ATT&CK, CAPEC, CWE, STRIDE and more, from the [library-packs](https://github.com/precogly/library-packs) repository.
 - CycloneDX 2.0 TM-BOM import and export
 - An MCP server that lets AI agents use Precogly's API as you, with your access
 
@@ -40,7 +40,7 @@ cd precogly
 docker compose up --build
 ```
 
-Open [http://localhost:5173](http://localhost:5173) and log in with `admin@precogly.dev` / `admin123` (demo data, for local use).
+Open [http://localhost](http://localhost) and create your organization. If port 80 is taken, see [Installation](getting-started/installation.md#start-precogly).
 
 ## Tech Stack
 

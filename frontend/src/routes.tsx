@@ -14,7 +14,6 @@ import {
   Signup,
   ForgotPassword,
   ResetPassword,
-  Setup,
   ControlLinkPage,
   RequirementLinkPage,
   PlanLinkPage,
@@ -66,11 +65,6 @@ export const router = createBrowserRouter([
       {
         path: '/reset-password/:uid/:token',
         element: isGuestOnly ? <GuestOnlyNotice /> : <ResetPassword />,
-      },
-      // First run: the link comes from the server's logs
-      {
-        path: '/setup/:token',
-        element: isGuestOnly ? <GuestOnlyNotice /> : <Setup />,
       },
       // Invitation route (works for both logged-in and logged-out users)
       {

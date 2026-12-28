@@ -13,7 +13,7 @@ export function ForgotPassword() {
   const [submitted, setSubmitted] = useState(false)
   const requestReset = useRequestPasswordReset()
   const signInOptions = useSignInOptions()
-  const hasNoEmail = signInOptions.data?.emailIsSetUp === false
+  const hasNoEmail = signInOptions.data?.canResetByEmail === false
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

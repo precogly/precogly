@@ -162,15 +162,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Library packs
 #
-# The directory holding the pack sources, containing `packs/`. It is one setting
-# rather than a search of paths relative to BASE_DIR, because the container mounts
-# it somewhere BASE_DIR cannot reach: a guess that misses leaves every library
-# catalog empty, which reads as an empty database rather than as a missing mount.
-LIBRARIES_PATH = Path(env("LIBRARIES_PATH", default=str(BASE_DIR.parent / "libraries")))
+# A folder on this server with packs to offer next to the catalog's, in `packs/`.
+# Empty means none. Development uses the three small packs the tests work with.
+LIBRARIES_PATH = env("LIBRARIES_PATH", default="")
 
 # The pack catalog: catalog.json of a precogly/library-packs release, listing
-# every full pack. The Libraries page shows those packs next to the bundled demo
-# packs, and downloads one only to preview, validate or import it.
+# every pack. The Libraries page shows them, and downloads one only to preview,
+# validate or import it.
 #
 # The default follows the library-packs branch for v0.6, so a pack merged there
 # reaches this install without an app release. An older app reads its own
@@ -289,10 +287,6 @@ REST_AUTH = {
 
 # Precogly's own user model: the email address is the sign-in name.
 AUTH_USER_MODEL = "organizations.User"
-
-# The setup page starts with these, when they are set.
-SETUP_ORGANIZATION_NAME = env("SETUP_ORGANIZATION_NAME", default="")
-SETUP_ADMIN_EMAIL = env("SETUP_ADMIN_EMAIL", default="")
 
 
 # django-allauth settings
@@ -469,10 +463,8 @@ SPECTACULAR_SETTINGS = {
 
 
 # CORS Settings
-CORS_ALLOWED_ORIGINS = env.list(
-    "CORS_ALLOWED_ORIGINS",
-    default=["http://localhost:5173", "http://127.0.0.1:5173"],
-)
+# None by default: the app and its API share one address.
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_CREDENTIALS = True
 
 
@@ -482,8 +474,10 @@ CORS_ALLOW_CREDENTIALS = True
 EMAIL_BACKEND = "apps.organizations.mail.OrganizationEmailBackend"
 DEFAULT_FROM_EMAIL = "noreply@precogly.dev"
 
-# Frontend URL for password reset links
-FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+# The address people open, such as https://precogly.example.com. Without it an Admin
+# still copies and sends working links (apps/core/address.py), but nobody can ask for
+# a password reset by email.
+FRONTEND_URL = env("FRONTEND_URL", default="").rstrip("/")
 
 
 # AI threat suggestions
@@ -514,8 +508,8 @@ AI_REQUEST_TIMEOUT = env.int("AI_REQUEST_TIMEOUT", default=60)
 #   deny-private     public addresses only
 #
 # Permissive here because running a model beside Precogly is what a local install
-# is for — docker-compose.yml carries a socat sidecar so that http://localhost:1234
-# reaches the host. production.py tightens it, which is where the deployment has
+# is for — docker-compose.dev.yml carries a socat sidecar so that
+# http://localhost:1234 reaches the host. production.py tightens it, which is where the deployment has
 # already said it is exposed.
 AI_PROVIDER_URL_POLICY = env.str("AI_PROVIDER_URL_POLICY", default="allow-loopback")
 
@@ -525,8 +519,7 @@ AI_PROVIDER_URL_POLICY = env.str("AI_PROVIDER_URL_POLICY", default="allow-loopba
 #
 # AI_SECRET_KEY encrypts those per-tenant API keys at rest (Fernet). It is kept
 # separate from SECRET_KEY so the model-key encryption secret can be rotated or
-# scoped independently of Django's signing key. It is only required once an
-# operator stores a non-empty API key; local setups with no key (e.g. LM Studio)
-# can leave it unset. Rotating it invalidates already-stored keys, which must
+# scoped independently of Django's signing key. The mail password is encrypted with
+# it too. Production makes one itself when it has KEYS_DIR. Rotating it invalidates already-stored keys, which must
 # then be re-entered.
 AI_SECRET_KEY = env("AI_SECRET_KEY", default="")

@@ -2,6 +2,7 @@ import { RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Analytics } from '@vercel/analytics/react'
 import { Toaster } from '@/components/ui/sonner'
+import { FirstRun } from '@/components/FirstRun'
 import { router } from './routes'
 import { AuthProvider } from './contexts/AuthProvider'
 
@@ -20,7 +21,9 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <FirstRun onDone={() => router.navigate('/')}>
+          <RouterProvider router={router} />
+        </FirstRun>
         <Toaster position="bottom-right" richColors />
       </AuthProvider>
       {import.meta.env.VITE_ENABLE_ANALYTICS === 'true' && <Analytics />}

@@ -5,9 +5,14 @@ from rest_framework import serializers
 from apps.core.links import validate_links
 from apps.organizations.models import AccessLevel
 from apps.organizations.presets import NO_ACCESS, Area
-from apps.organizations.serializers import PersonSerializer
+from apps.organizations.serializers import (
+    LEVEL_FIELDS,
+    LevelsMixin,
+    PersonSerializer,
+    levels_as_words,
+)
 
-from .models import OrgUnitAccess, PortfolioItem
+from .models import OrgUnitAccess, PersonAccess, PortfolioItem
 
 
 class PortfolioItemSerializer(serializers.ModelSerializer):
@@ -23,6 +28,9 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
         help_text="The items above this one, from the root down"
     )
     my_levels = serializers.SerializerMethodField()
+    may_share = serializers.SerializerMethodField(
+        help_text="The most the caller may give on this item. Null: they can't share it"
+    )
     threat_model_count = serializers.IntegerField(read_only=True, default=0)
     links = serializers.JSONField(required=False)
 
@@ -43,11 +51,15 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
             "description",
             "criticality",
             "lifecycle_state",
+            "version",
+            "placed_on_market_on",
+            "support_ends_on",
             "data_handled",
             "data_classification",
             "certifications",
             "links",
             "my_levels",
+            "may_share",
             "threat_model_count",
             "created_at",
             "updated_at",
@@ -77,6 +89,9 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
         levels = self.context["levels"].get(item.pk, NO_ACCESS)
         return {area.value: AccessLevel(levels.on(area)).name.lower() for area in Area}
 
+    def get_may_share(self, item) -> dict | None:
+        return levels_as_words(self.context["manager"].may_share(item))
+
     def validate_links(self, links):
         return self._checked(validate_links, links)
 
@@ -103,7 +118,26 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
             attrs["owner_name"] = ""
         elif attrs.get("owner_name"):
             attrs["owner"] = None
+        self._check_dates(attrs)
         return attrs
+
+    def _check_dates(self, attrs):
+        placed, ends = (
+            attrs.get(name, getattr(self.instance, name, None))
+            for name in ("placed_on_market_on", "support_ends_on")
+        )
+        if placed and ends and ends < placed:
+            raise serializers.ValidationError(
+                {
+                    "support_ends_on": "Support can't end before the date of placing "
+                    "on the market."
+                }
+            )
+        is_root = self.instance is not None and self.instance.parent_id is None
+        if is_root and (placed or ends or attrs.get("version")):
+            raise serializers.ValidationError(
+                "The organization itself has no version or support dates."
+            )
 
 
 class OrgUnitAccessSerializer(serializers.ModelSerializer):
@@ -121,3 +155,28 @@ class OrgUnitAccessSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "created_at"]
+
+
+class PersonAccessSerializer(LevelsMixin, serializers.ModelSerializer):
+    person = PersonSerializer(source="user", read_only=True)
+    granted_by = PersonSerializer(read_only=True)
+
+    class Meta:
+        model = PersonAccess
+        fields = [
+            "id",
+            "portfolio_item",
+            "person",
+            *LEVEL_FIELDS,
+            "granted_by",
+            "source",
+            "created_at",
+        ]
+        read_only_fields = ["id", "portfolio_item", "source", "created_at"]
+
+
+class ShareItemSerializer(LevelsMixin, serializers.Serializer):
+    email = serializers.EmailField(max_length=254)
+    portfolio_item = serializers.PrimaryKeyRelatedField(
+        queryset=PortfolioItem.objects.all()
+    )

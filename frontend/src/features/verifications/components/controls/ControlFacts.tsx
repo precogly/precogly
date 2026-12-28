@@ -4,7 +4,6 @@ import { ExternalLink } from 'lucide-react'
 import { ownerLabel } from '@/lib/owner-label'
 import { CONTROL_STATUS_LABELS } from '@/types/verification'
 import { CATEGORY_LABELS, type Control, type MitigatedThreat } from '../../types/control'
-import { requirementLabel } from '../format'
 
 function threatsByModel(threats: MitigatedThreat[]): MitigatedThreat[][] {
   const models = new Map<number, MitigatedThreat[]>()
@@ -15,13 +14,7 @@ function threatsByModel(threats: MitigatedThreat[]): MitigatedThreat[][] {
 }
 
 /** What the drawer says about a control, all of it visible without its proof. */
-export function ControlFacts({
-  control,
-  viewedItemId,
-}: {
-  control: Control
-  viewedItemId: number
-}) {
+export function ControlFacts({ control }: { control: Control }) {
   const owner = ownerLabel(control)
   const facts: Array<[string, ReactNode]> = [
     ['Item', control.itemName],
@@ -68,20 +61,6 @@ export function ControlFacts({
               </Fragment>
             ))}{' '}
             in {threats[0].threatModelName}
-          </p>
-        )),
-    ],
-    [
-      'Satisfies',
-      control.satisfies?.length > 0 &&
-        control.satisfies.map((requirement) => (
-          <p key={requirement.id}>
-            <Link
-              className="underline-offset-4 hover:underline"
-              to={`/portfolio/${viewedItemId}/verifications/requirements/${requirement.id}`}
-            >
-              {requirementLabel(requirement)} {requirement.name}
-            </Link>
           </p>
         )),
     ],

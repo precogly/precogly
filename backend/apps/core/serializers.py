@@ -11,6 +11,7 @@ from dj_rest_auth.serializers import (
     PasswordResetSerializer as BasePasswordResetSerializer,
 )
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework import serializers
 
 from .forms import CustomPasswordResetForm
@@ -54,22 +55,25 @@ class SignUpSerializer(RegisterSerializer):
     invitation = serializers.CharField(write_only=True)
     name = serializers.CharField(max_length=255, required=False, allow_blank=True)
 
+    @transaction.atomic
+    def save(self, request):
+        return super().save(request)
+
     def custom_signup(self, request, user):
+        from apps.organizations.invitations import accept
+
         user.name = self.validated_data.get("name", "")
         user.save(update_fields=["name"])
+        accept(self.open_invitation, user)
 
     def validate(self, data):
-        from apps.organizations.invitations import open_invitation
+        from apps.organizations.invitations import NOT_USABLE, open_invitation
 
         data = super().validate(data)
         invitation = open_invitation(data["invitation"])
         if invitation is None:
-            raise serializers.ValidationError(
-                {
-                    "invitation": "This invitation can't be used any more. "
-                    "Ask an Admin for a new one."
-                }
-            )
+            raise serializers.ValidationError({"invitation": NOT_USABLE})
+        self.open_invitation = invitation
         if data["email"].lower() != invitation.email.lower():
             raise serializers.ValidationError(
                 {"email": f"This invitation is for {invitation.email}."}

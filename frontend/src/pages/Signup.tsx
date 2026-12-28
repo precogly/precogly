@@ -1,27 +1,26 @@
 import { useState } from 'react'
-import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-dom'
+import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Shield, Loader2, Eye, EyeOff } from 'lucide-react'
-import type { ApiError } from '@/lib/api'
-import { safeRedirect } from '@/features/organization/lib/redirect'
+import { PasswordRules } from '@/components/PasswordRules'
+import { errorMessage } from '@/lib/error-message'
 
 export function Signup() {
   const { register } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [searchParams] = useSearchParams()
 
   // An invitation link sends its address along, and the way back to it
   const redirectParam = searchParams.get('redirect')
   const invitedEmail = searchParams.get('email')
+  const sharedItem = Number(searchParams.get('item')) || null
   const invitation = redirectParam?.startsWith('/invite/')
     ? decodeURIComponent(redirectParam.slice('/invite/'.length))
     : ''
-  const from = safeRedirect(redirectParam || (location.state as { from?: string })?.from)
 
   const [name, setName] = useState('')
   const [email, setEmail] = useState(invitedEmail || '')
@@ -41,28 +40,14 @@ export function Signup() {
       return
     }
 
-    if (password1.length < 8) {
-      setError('Password must be at least 8 characters')
-      return
-    }
-
     setIsLoading(true)
 
     try {
       await register({ email, password1, password2, name: name.trim(), invitation })
-      navigate(from, { replace: true })
+      // The new account has accepted the invitation already.
+      navigate(sharedItem ? `/portfolio/${sharedItem}` : '/', { replace: true })
     } catch (err) {
-      const apiError = err as ApiError
-      if (apiError.data && typeof apiError.data === 'object') {
-        // Parse validation errors from DRF
-        const errors = apiError.data as Record<string, string[]>
-        const messages = Object.entries(errors)
-          .map(([field, msgs]) => `${field}: ${msgs.join(', ')}`)
-          .join('; ')
-        setError(messages || 'Registration failed')
-      } else {
-        setError(err instanceof Error ? err.message : 'Registration failed')
-      }
+      setError(errorMessage(err))
     } finally {
       setIsLoading(false)
     }
@@ -165,6 +150,7 @@ export function Signup() {
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              <PasswordRules />
             </div>
 
             <div className="space-y-2">

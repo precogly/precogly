@@ -111,7 +111,7 @@ class MembershipAdmin(admin.ModelAdmin):
 
 @admin.register(OrgUnitInvitation)
 class OrgUnitInvitationAdmin(admin.ModelAdmin):
-    list_display = ["email", "org_unit", "expires_at", "accepted_at"]
+    list_display = ["email", "org_unit", "portfolio_item", "expires_at", "accepted_at"]
     search_fields = ["email"]
 
 

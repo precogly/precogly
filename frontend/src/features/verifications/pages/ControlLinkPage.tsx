@@ -6,6 +6,7 @@ import { ListState } from '@/features/organization/components/ListState'
 import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
 import { useControlByNumber } from '../api/controls'
 import { ControlFacts } from '../components/controls/ControlFacts'
+import { ControlRequirements } from '../components/controls/ControlRequirements'
 import { formatDay } from '../components/format'
 
 /** /controls/C9 */
@@ -41,7 +42,8 @@ export function ControlLinkPage() {
         )}
         <CopyLinkButton path={`/controls/${control.displayNumber}`} />
       </div>
-      <ControlFacts control={control} viewedItemId={control.portfolioItem} />
+      <ControlFacts control={control} />
+      <ControlRequirements control={control} itemId={control.portfolioItem} canWrite={false} />
       <p className="text-sm text-muted-foreground">Read only.</p>
     </div>
   )

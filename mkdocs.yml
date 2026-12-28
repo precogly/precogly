@@ -1,5 +1,5 @@
 site_name: Precogly Documentation
-site_description: Documentation for Precogly: the open-source threat modeling platform
+site_description: "Documentation for Precogly: the open-source threat modeling platform"
 site_url: https://precogly.github.io/precogly
 repo_url: https://github.com/precogly/precogly
 repo_name: precogly/precogly
@@ -65,6 +65,7 @@ nav:
       - AI Features: guides/ai-features.md
       - AI Threat Model Generation: guides/ai-threat-model-generation.md
       - MCP Server: guides/mcp.md
+      - Self-Hosting on AWS: guides/self-hosting-aws.md
   - Recipes:
       - IEC 62443: recipes/iec-62443.md
       - EU Banking: recipes/eu-banking.md

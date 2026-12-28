@@ -7,6 +7,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Shield, Loader2, Eye, EyeOff } from 'lucide-react'
+import { ApiError } from '@/lib/api'
+import { errorMessage } from '@/lib/error-message'
+
+const WRONG_SIGN_IN =
+  "That email and password don't match. If you were invited, open your invitation link first."
 
 export function Login() {
   const [searchParams] = useSearchParams()
@@ -41,7 +46,9 @@ export function Login() {
       await login({ email, password })
       navigate(from, { replace: true })
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      // The same words for every refusal, so they never tell who has an account.
+      const isRefused = err instanceof ApiError && err.status === 400
+      setError(isRefused ? WRONG_SIGN_IN : errorMessage(err))
     } finally {
       setIsLoading(false)
     }
@@ -137,10 +144,6 @@ export function Login() {
             ) : (
               'No account yet? Ask an Admin to invite you.'
             )}
-          </p>
-
-          <p className="mt-2 text-center text-xs text-muted-foreground">
-            Demo: admin@precogly.dev / admin123
           </p>
         </CardContent>
       </Card>

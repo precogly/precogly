@@ -12,11 +12,12 @@ import {
 } from '@/features/organization/api/organizations'
 import { FormError } from '@/features/organization/components/FormError'
 import type { InvitationDetails } from '@/features/organization/types/organization'
+import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
 
 export function AcceptInvitation() {
   const { token = '' } = useParams<{ token: string }>()
-  const { isLoading: isCheckingSignIn } = useAuth()
+  const { user, isLoading: isCheckingSignIn } = useAuth()
   const { data, error, isLoading } = useInvitationDetails(token)
 
   if (isLoading || isCheckingSignIn) {
@@ -27,18 +28,23 @@ export function AcceptInvitation() {
     )
   }
 
+  // The server's way to tell a used link from one that never worked.
+  const isUsed = error instanceof ApiError && error.status === 410
+
   // Only without details: accepting makes a refetch fail, the link being used up.
   if (!data) {
     return (
       <Frame>
-        <p role="alert" className="text-sm text-destructive text-center">
-          {errorMessage(error, 'Could not open this invitation.')}
-        </p>
-        <p className="text-center">
-          <Link to="/login" className="text-sm text-primary hover:underline">
-            Go to sign in
-          </Link>
-        </p>
+        {isUsed ? (
+          <p className="text-center text-sm">You've already used this invitation.</p>
+        ) : (
+          <p role="alert" className="text-sm text-destructive text-center">
+            {errorMessage(error, 'Could not open this invitation.')}
+          </p>
+        )}
+        <Button asChild className="w-full" variant={isUsed ? 'default' : 'outline'}>
+          {user ? <Link to="/">Open Precogly</Link> : <Link to="/login">Sign in</Link>}
+        </Button>
       </Frame>
     )
   }
@@ -46,7 +52,7 @@ export function AcceptInvitation() {
   return (
     <Frame>
       <p className="text-center text-sm text-muted-foreground">
-        You're invited to <strong className="text-foreground">{data.orgUnitName}</strong> at{' '}
+        You're invited to <strong className="text-foreground">{data.placeName}</strong> at{' '}
         <strong className="text-foreground">{data.organizationName}</strong>, as{' '}
         <strong className="text-foreground">{data.email}</strong>.
       </p>
@@ -59,11 +65,13 @@ function InvitationActions({ token, details }: { token: string; details: Invitat
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const acceptInvitation = useAcceptInvitation()
+  const firstPage = details.portfolioItem ? `/portfolio/${details.portfolioItem}` : '/'
 
   if (!user) {
     const query = new URLSearchParams({
       redirect: `/invite/${encodeURIComponent(token)}`,
       email: details.email,
+      ...(details.portfolioItem && { item: String(details.portfolioItem) }),
     })
     return (
       <Button asChild className="w-full">
@@ -95,7 +103,7 @@ function InvitationActions({ token, details }: { token: string; details: Invitat
       <Button
         className="w-full"
         disabled={acceptInvitation.isPending}
-        onClick={() => acceptInvitation.mutate(token, { onSuccess: () => navigate('/') })}
+        onClick={() => acceptInvitation.mutate(token, { onSuccess: () => navigate(firstPage) })}
       >
         {acceptInvitation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Accept

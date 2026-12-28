@@ -18,19 +18,23 @@ paths:
           - admin
           - control
           - membership
+          - org-unit
           - org-unit-access
           - organization-setting
           - password-reset-link
+          - person-access
           - portfolio-item
           - risk
           - threat-model
         description: |-
           * `membership` - Membership
           * `org-unit-access` - OU access
+          * `person-access` - Shared item
           * `admin` - Admin setting
           * `organization-setting` - Organization setting
           * `password-reset-link` - Password reset link
           * `portfolio-item` - Portfolio item
+          * `org-unit` - OU
           * `threat-model` - Threat model
           * `control` - Control
           * `risk` - Risk
@@ -4506,7 +4510,9 @@ paths:
   /api/invitations/:
     get:
       operationId: invitations_list
-      description: Open invitations. Deleting one cancels it. Admins only.
+      description: |-
+        Open invitations. Deleting one cancels it. For Admins, and for OU admins
+        those to their own OUs and items.
       parameters:
       - name: ordering
         required: false
@@ -4536,7 +4542,9 @@ paths:
   /api/invitations/{id}/:
     put:
       operationId: invitations_update
-      description: Open invitations. Deleting one cancels it. Admins only.
+      description: |-
+        Open invitations. Deleting one cancels it. For Admins, and for OU admins
+        those to their own OUs and items.
       parameters:
       - in: path
         name: id
@@ -4569,7 +4577,9 @@ paths:
           description: ''
     patch:
       operationId: invitations_partial_update
-      description: Open invitations. Deleting one cancels it. Admins only.
+      description: |-
+        Open invitations. Deleting one cancels it. For Admins, and for OU admins
+        those to their own OUs and items.
       parameters:
       - in: path
         name: id
@@ -4601,7 +4611,9 @@ paths:
           description: ''
     delete:
       operationId: invitations_destroy
-      description: Open invitations. Deleting one cancels it. Admins only.
+      description: |-
+        Open invitations. Deleting one cancels it. For Admins, and for OU admins
+        those to their own OUs and items.
       parameters:
       - in: path
         name: id
@@ -4912,7 +4924,8 @@ paths:
     get:
       operationId: memberships_list
       description: |-
-        Who is in which OU, with a level per area. Admins only.
+        Who is in which OU, with a level per area. For Admins, and for OU admins in
+        their own OUs.
 
         POST adds someone by email: a membership when they have an account, an
         invitation when they don't.
@@ -4945,7 +4958,8 @@ paths:
     post:
       operationId: memberships_create
       description: |-
-        Who is in which OU, with a level per area. Admins only.
+        Who is in which OU, with a level per area. For Admins, and for OU admins in
+        their own OUs.
 
         POST adds someone by email: a membership when they have an account, an
         invitation when they don't.
@@ -4977,7 +4991,8 @@ paths:
     put:
       operationId: memberships_update
       description: |-
-        Who is in which OU, with a level per area. Admins only.
+        Who is in which OU, with a level per area. For Admins, and for OU admins in
+        their own OUs.
 
         POST adds someone by email: a membership when they have an account, an
         invitation when they don't.
@@ -5014,7 +5029,8 @@ paths:
     patch:
       operationId: memberships_partial_update
       description: |-
-        Who is in which OU, with a level per area. Admins only.
+        Who is in which OU, with a level per area. For Admins, and for OU admins in
+        their own OUs.
 
         POST adds someone by email: a membership when they have an account, an
         invitation when they don't.
@@ -5050,7 +5066,8 @@ paths:
     delete:
       operationId: memberships_destroy
       description: |-
-        Who is in which OU, with a level per area. Admins only.
+        Who is in which OU, with a level per area. For Admins, and for OU admins in
+        their own OUs.
 
         POST adds someone by email: a membership when they have an account, an
         invitation when they don't.
@@ -5465,7 +5482,9 @@ paths:
   /api/org-unit-access/:
     get:
       operationId: org_unit_access_list
-      description: The OUs that reach an item they don't own. Admins only.
+      description: |-
+        The OUs that reach an item they don't own. For Admins, and for the admins
+        of the OU that owns the item.
       parameters:
       - name: ordering
         required: false
@@ -5502,7 +5521,9 @@ paths:
           description: ''
     post:
       operationId: org_unit_access_create
-      description: The OUs that reach an item they don't own. Admins only.
+      description: |-
+        The OUs that reach an item they don't own. For Admins, and for the admins
+        of the OU that owns the item.
       tags:
       - org-unit-access
       requestBody:
@@ -5529,7 +5550,9 @@ paths:
   /api/org-unit-access/{id}/:
     delete:
       operationId: org_unit_access_destroy
-      description: The OUs that reach an item they don't own. Admins only.
+      description: |-
+        The OUs that reach an item they don't own. For Admins, and for the admins
+        of the OU that owns the item.
       parameters:
       - in: path
         name: id
@@ -5769,6 +5792,29 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/org-units/{id}/delete-preview/:
+    get:
+      operationId: org_units_delete_preview_retrieve
+      description: What deleting this OU does to its members and items.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this org unit.
+        required: true
+      tags:
+      - org-units
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/organizations/:
     get:
       operationId: organizations_list
@@ -6197,7 +6243,11 @@ paths:
   /api/people/:
     get:
       operationId: people_list
-      description: Everyone with an account, for People and access. Admins only.
+      description: |-
+        Everyone with an account, for People and access.
+
+        An OU admin sees the people of their OUs, and only those memberships. The
+        account itself (Admin, active, password) is for Admins.
       parameters:
       - name: ordering
         required: false
@@ -6227,7 +6277,11 @@ paths:
   /api/people/{id}/:
     get:
       operationId: people_retrieve
-      description: Everyone with an account, for People and access. Admins only.
+      description: |-
+        Everyone with an account, for People and access.
+
+        An OU admin sees the people of their OUs, and only those memberships. The
+        account itself (Admin, active, password) is for Admins.
       parameters:
       - in: path
         name: id
@@ -6248,7 +6302,11 @@ paths:
           description: ''
     patch:
       operationId: people_partial_update
-      description: Everyone with an account, for People and access. Admins only.
+      description: |-
+        Everyone with an account, for People and access.
+
+        An OU admin sees the people of their OUs, and only those memberships. The
+        account itself (Admin, active, password) is for Admins.
       parameters:
       - in: path
         name: id
@@ -6305,7 +6363,11 @@ paths:
   /api/people/{id}/send-reset/:
     post:
       operationId: people_send_reset_create
-      description: Everyone with an account, for People and access. Admins only.
+      description: |-
+        Everyone with an account, for People and access.
+
+        An OU admin sees the people of their OUs, and only those memberships. The
+        account itself (Admin, active, password) is for Admins.
       parameters:
       - in: path
         name: id
@@ -6325,6 +6387,133 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/person-access/:
+    get:
+      operationId: person_access_list
+      description: |-
+        Items shared with one person. For Admins, and for the admins of the OU
+        that owns the item.
+
+        POST shares by email: at once with someone who has an account, with an
+        invitation for anyone else.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - person-access
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PersonAccess'
+          description: ''
+    post:
+      operationId: person_access_create
+      description: |-
+        Items shared with one person. For Admins, and for the admins of the OU
+        that owns the item.
+
+        POST shares by email: at once with someone who has an account, with an
+        invitation for anyone else.
+      tags:
+      - person-access
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareItem'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShareItem'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShareItem'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/person-access/{id}/:
+    patch:
+      operationId: person_access_partial_update
+      description: |-
+        Items shared with one person. For Admins, and for the admins of the OU
+        that owns the item.
+
+        POST shares by email: at once with someone who has an account, with an
+        invitation for anyone else.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this person access.
+        required: true
+      tags:
+      - person-access
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPersonAccess'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPersonAccess'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPersonAccess'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonAccess'
+          description: ''
+    delete:
+      operationId: person_access_destroy
+      description: |-
+        Items shared with one person. For Admins, and for the admins of the OU
+        that owns the item.
+
+        POST shares by email: at once with someone who has an account, with an
+        invitation for anyone else.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this person access.
+        required: true
+      tags:
+      - person-access
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/portfolio-item-types/:
     get:
       operationId: portfolio_item_types_list
@@ -6594,11 +6783,8 @@ paths:
   /api/portfolio-items/{id}/delete-preview/:
     get:
       operationId: portfolio_items_delete_preview_retrieve
-      description: |-
-        Portfolio items: everyone reads those they can reach, Admins edit them.
-
-        The Admin setting opens Settings, not the items themselves. So an Admin
-        who can't reach an item sees it only with ``?manage=true``.
+      description: What deleting this item takes with it, also for an Admin who can't
+        open it.
       parameters:
       - in: path
         name: id
@@ -6696,6 +6882,34 @@ paths:
     get:
       operationId: portfolio_items_report_retrieve
       description: The item report, with what the person may see.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this portfolio item.
+        required: true
+      - in: query
+        name: manage
+        schema:
+          type: boolean
+        description: 'For Admins: every item, also those they can''t open'
+      tags:
+      - portfolio-items
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/portfolio-items/{id}/sharing/:
+    get:
+      operationId: portfolio_items_sharing_retrieve
+      description: Who has access to this item, for the people who may share it.
       parameters:
       - in: path
         name: id
@@ -8493,7 +8707,7 @@ paths:
   /api/setup/:
     get:
       operationId: setup_retrieve
-      description: Check a setup link, and create the organization with it.
+      description: Whether Precogly still needs its organization, and creating it.
       tags:
       - setup
       security:
@@ -8507,7 +8721,7 @@ paths:
           description: ''
     post:
       operationId: setup_create
-      description: Check a setup link, and create the organization with it.
+      description: Whether Precogly still needs its organization, and creating it.
       tags:
       - setup
       requestBody:
@@ -8535,11 +8749,10 @@ paths:
     get:
       operationId: setup_checklist_retrieve
       description: |-
-        The checklist on an Admin's empty Portfolio.
+        The setup list on Portfolio, one for all Admins. Nothing ticks by itself.
 
-        A step is ticked when its page has content. OU access, email and settings
-        are ticked once an Admin has looked at them: POST ``{"reviewed": step}``.
-        POST ``{"hidden": true}`` puts the checklist away.
+        POST ``{"step": step, "done": true}`` ticks a step, and ``false`` unticks it.
+        POST ``{"hidden": true}`` puts the list away, and ``false`` brings it back.
       tags:
       - setup-checklist
       security:
@@ -8555,11 +8768,10 @@ paths:
     post:
       operationId: setup_checklist_create
       description: |-
-        The checklist on an Admin's empty Portfolio.
+        The setup list on Portfolio, one for all Admins. Nothing ticks by itself.
 
-        A step is ticked when its page has content. OU access, email and settings
-        are ticked once an Admin has looked at them: POST ``{"reviewed": step}``.
-        POST ``{"hidden": true}`` puts the checklist away.
+        POST ``{"step": step, "done": true}`` ticks a step, and ``false`` unticks it.
+        POST ``{"hidden": true}`` puts the list away, and ``false`` brings it back.
       tags:
       - setup-checklist
       requestBody:
@@ -12955,10 +13167,12 @@ components:
       enum:
       - membership
       - org-unit-access
+      - person-access
       - admin
       - organization-setting
       - password-reset-link
       - portfolio-item
+      - org-unit
       - threat-model
       - control
       - risk
@@ -12966,10 +13180,12 @@ components:
       description: |-
         * `membership` - Membership
         * `org-unit-access` - OU access
+        * `person-access` - Shared item
         * `admin` - Admin setting
         * `organization-setting` - Organization setting
         * `password-reset-link` - Password reset link
         * `portfolio-item` - Portfolio item
+        * `org-unit` - OU
         * `threat-model` - Threat model
         * `control` - Control
         * `risk` - Risk
@@ -13124,6 +13340,9 @@ components:
           maxLength: 254
         orgUnit:
           type: integer
+        isOrgUnitAdmin:
+          type: boolean
+          default: false
       required:
       - email
       - orgUnit
@@ -15228,6 +15447,7 @@ components:
         * `persistent` - Persistent
     Invitation:
       type: object
+      description: An invitation to an OU or to an item; the other one is null.
       properties:
         id:
           type: integer
@@ -15239,7 +15459,15 @@ components:
         orgUnit:
           type: integer
           readOnly: true
+          nullable: true
         orgUnitName:
+          type: string
+          readOnly: true
+        portfolioItem:
+          type: integer
+          readOnly: true
+          nullable: true
+        portfolioItemName:
           type: string
           readOnly: true
         threatModelsLevel:
@@ -15251,12 +15479,15 @@ components:
         preset:
           type: string
           readOnly: true
+        isOrgUnitAdmin:
+          type: boolean
         expiresAt:
           type: string
           format: date-time
           readOnly: true
         link:
           type: string
+          description: Empty when it gives more than the caller may give
           readOnly: true
       required:
       - email
@@ -15265,6 +15496,8 @@ components:
       - link
       - orgUnit
       - orgUnitName
+      - portfolioItem
+      - portfolioItemName
       - preset
       - riskAssessmentsLevel
       - threatModelsLevel
@@ -15753,6 +15986,8 @@ components:
         preset:
           type: string
           readOnly: true
+        isOrgUnitAdmin:
+          type: boolean
         source:
           allOf:
           - $ref: '#/components/schemas/MembershipSourceEnum'
@@ -15962,9 +16197,17 @@ components:
             additionalProperties: {}
           readOnly: true
           description: The items the OU owns or was given. Items below are included.
+        mayGive:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+          description: 'The most the caller may give someone here. Null: not theirs
+            to manage'
       required:
       - id
       - items
+      - mayGive
       - memberCount
       - name
       - parent
@@ -17601,6 +17844,7 @@ components:
           readOnly: true
     PatchedInvitation:
       type: object
+      description: An invitation to an OU or to an item; the other one is null.
       properties:
         id:
           type: integer
@@ -17612,7 +17856,15 @@ components:
         orgUnit:
           type: integer
           readOnly: true
+          nullable: true
         orgUnitName:
+          type: string
+          readOnly: true
+        portfolioItem:
+          type: integer
+          readOnly: true
+          nullable: true
+        portfolioItemName:
           type: string
           readOnly: true
         threatModelsLevel:
@@ -17624,12 +17876,15 @@ components:
         preset:
           type: string
           readOnly: true
+        isOrgUnitAdmin:
+          type: boolean
         expiresAt:
           type: string
           format: date-time
           readOnly: true
         link:
           type: string
+          description: Empty when it gives more than the caller may give
           readOnly: true
     PatchedMembership:
       type: object
@@ -17656,6 +17911,8 @@ components:
         preset:
           type: string
           readOnly: true
+        isOrgUnitAdmin:
+          type: boolean
         source:
           allOf:
           - $ref: '#/components/schemas/MembershipSourceEnum'
@@ -17696,6 +17953,13 @@ components:
             additionalProperties: {}
           readOnly: true
           description: The items the OU owns or was given. Items below are included.
+        mayGive:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+          description: 'The most the caller may give someone here. Null: not theirs
+            to manage'
     PatchedOrganization:
       type: object
       description: The organization's settings. Everyone reads them; Admins change
@@ -17850,6 +18114,40 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedPersonAccess:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        portfolioItem:
+          type: integer
+          readOnly: true
+        person:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        threatModelsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        riskAssessmentsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        verificationsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        preset:
+          type: string
+          readOnly: true
+        grantedBy:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/PersonAccessSourceEnum'
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
     PatchedPlan:
       type: object
       description: |-
@@ -17969,6 +18267,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/LifecycleStateEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        version:
+          type: string
+          maxLength: 100
+        placedOnMarketOn:
+          type: string
+          format: date
+          nullable: true
+        supportEndsOn:
+          type: string
+          format: date
+          nullable: true
         dataHandled:
           type: array
           items:
@@ -17984,6 +18293,13 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
+        mayShare:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+          description: 'The most the caller may give on this item. Null: they can''t
+            share it'
         threatModelCount:
           type: integer
           readOnly: true
@@ -18950,6 +19266,59 @@ components:
       - email
       - id
       - name
+    PersonAccess:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        portfolioItem:
+          type: integer
+          readOnly: true
+        person:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        threatModelsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        riskAssessmentsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        verificationsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        preset:
+          type: string
+          readOnly: true
+        grantedBy:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/PersonAccessSourceEnum'
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - createdAt
+      - grantedBy
+      - id
+      - person
+      - portfolioItem
+      - preset
+      - riskAssessmentsLevel
+      - source
+      - threatModelsLevel
+      - verificationsLevel
+    PersonAccessSourceEnum:
+      enum:
+      - manual
+      - invitation
+      type: string
+      description: |-
+        * `manual` - Shared by someone
+        * `invitation` - Invitation
     Plan:
       type: object
       description: |-
@@ -19117,6 +19486,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/LifecycleStateEnum'
           - $ref: '#/components/schemas/BlankEnum'
+        version:
+          type: string
+          maxLength: 100
+        placedOnMarketOn:
+          type: string
+          format: date
+          nullable: true
+        supportEndsOn:
+          type: string
+          format: date
+          nullable: true
         dataHandled:
           type: array
           items:
@@ -19132,6 +19512,13 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
+        mayShare:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+          description: 'The most the caller may give on this item. Null: they can''t
+            share it'
         threatModelCount:
           type: integer
           readOnly: true
@@ -19147,6 +19534,7 @@ components:
       required:
       - createdAt
       - id
+      - mayShare
       - myLevels
       - name
       - ownerPerson
@@ -20117,37 +20505,31 @@ components:
     Setup:
       type: object
       properties:
-        token:
-          type: string
-          writeOnly: true
-        organizationName:
-          type: string
-          maxLength: 255
-        name:
-          type: string
-          maxLength: 255
         email:
           type: string
           format: email
           maxLength: 254
+        name:
+          type: string
+          maxLength: 255
         password:
           type: string
           writeOnly: true
+        organizationName:
+          type: string
+          maxLength: 255
       required:
       - email
+      - name
       - organizationName
       - password
-      - token
     SetupState:
       type: object
       properties:
-        organizationName:
-          type: string
-        adminEmail:
-          type: string
+        isOpen:
+          type: boolean
       required:
-      - adminEmail
-      - organizationName
+      - isOpen
     Severity32eEnum:
       enum:
       - negligible
@@ -20162,6 +20544,31 @@ components:
         * `medium` - Medium
         * `high` - High
         * `critical` - Critical
+    ShareItem:
+      type: object
+      properties:
+        threatModelsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        riskAssessmentsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        verificationsLevel:
+          $ref: '#/components/schemas/VerificationsLevelEnum'
+        preset:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        portfolioItem:
+          type: integer
+      required:
+      - email
+      - portfolioItem
+      - preset
+      - riskAssessmentsLevel
+      - threatModelsLevel
+      - verificationsLevel
     SignMethodEnum:
       enum:
       - attested

@@ -1,12 +1,15 @@
+import path from 'node:path'
 import { expect, request, type APIRequestContext, type Browser, type Page } from '@playwright/test'
 
 /**
- * For the signed-in specs: the seeded accounts, and the API calls that set up
+ * For the signed-in specs: the accounts of e2e/start.setup.ts, and the API calls that set up
  * rows of a spec's own, so no spec depends on what another left behind.
  */
 
-const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8000'
-const PASSWORD = process.env.E2E_PASSWORD ?? 'admin123'
+export const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8000'
+export const PASSWORD = 'correct-horse-battery'
+export const SIGNED_IN_STORAGE_STATE = path.join(process.cwd(), 'e2e', '.auth', 'signed-in.json')
+export const ADMIN_NAME = 'Ada Admin'
 
 export const ACCOUNTS = {
   admin: 'admin@precogly.dev',
@@ -20,12 +23,16 @@ export function uniqueName(prefix: string): string {
   return `${prefix} ${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`
 }
 
-async function tokensFor(account: Account): Promise<{ access: string; refresh: string }> {
+export async function tokensFor(account: Account): Promise<{ access: string; refresh: string }> {
   const api = await request.newContext({ baseURL: API_URL })
   const response = await api.post('/api/auth/login/', {
     data: { email: ACCOUNTS[account], password: PASSWORD },
   })
-  expect(response.ok(), await response.text()).toBe(true)
+  expect(
+    response.ok(),
+    'These specs need an empty installation, or one they set up themselves: ' +
+      (await response.text()),
+  ).toBe(true)
   const tokens = await response.json()
   await api.dispose()
   return tokens
@@ -39,7 +46,7 @@ export async function apiAs(account: Account): Promise<APIRequestContext> {
   })
 }
 
-/** A page of its own, signed in as one of the seeded accounts. */
+/** A page of its own, signed in as one of the accounts. */
 export async function pageAs(browser: Browser, account: Account): Promise<Page> {
   const { access, refresh } = await tokensFor(account)
   const context = await browser.newContext()
@@ -53,7 +60,7 @@ export async function pageAs(browser: Browser, account: Account): Promise<Page> 
   return context.newPage()
 }
 
-async function ok<T>(response: Awaited<ReturnType<APIRequestContext['get']>>): Promise<T> {
+export async function ok<T>(response: Awaited<ReturnType<APIRequestContext['get']>>): Promise<T> {
   expect(response.ok(), `${response.url()} ${await response.text()}`).toBe(true)
   return (await response.json()) as T
 }
@@ -73,7 +80,7 @@ export async function itemNamed(api: APIRequestContext, name: string): Promise<n
 }
 
 /**
- * A threat model of the spec's own on a seeded item, with the demo pack's AWS
+ * A threat model of the spec's own on a shared item, with the demo pack's AWS
  * serverless diagram, so its components get library threats suggested.
  */
 export async function createModelWithDiagram(
@@ -107,7 +114,7 @@ export async function createSystem(api: APIRequestContext, name = uniqueName('E2
   )
   const sibling = items.find((row) => row.name === 'Web app')
   const product = items.find((row) => row.name === 'Online services')
-  if (!sibling || !product) throw new Error('The demo items are not seeded')
+  if (!sibling || !product) throw new Error('The shared items are missing')
   const item = await ok<Named>(
     await api.post('/api/portfolio-items/', {
       data: { name, parent: product.id, type: sibling.type },

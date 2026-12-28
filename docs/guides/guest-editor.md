@@ -1,7 +1,7 @@
 # Guest Editor
 
 The guest editor provides a local, account-free threat-modeling workflow at
-[`/guest`](http://localhost:5173/guest). You can define context, draw a DFD, record
+[`/guest`](http://localhost/guest). You can define context, draw a DFD, record
 threats and controls, and save the model as CycloneDX 2.0 TM-BOM JSON, the same
 shape the signed-in workspace exports and imports.
 

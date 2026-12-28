@@ -1,12 +1,20 @@
+# Precogly, ready to use:
+#
+#   docker compose up --build
+#
+# Then open http://localhost and create your organization. Nothing needs to be set
+# first. On a server, put FRONTEND_URL=https://precogly.example.com in .env. The
+# other settings are in docs/getting-started/configuration.md.
+#
+# To work on Precogly's own code, use docker-compose.dev.yml instead.
 services:
   db:
     image: docker.io/library/postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-precogly}
       POSTGRES_USER: ${POSTGRES_USER:-precogly}
+      # Only the backend reaches the database: no port is open to the outside.
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-precogly_dev_password}
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -29,61 +37,72 @@ services:
       # both sit above `backend/`. See the note at the top of backend/Dockerfile.
       context: .
       dockerfile: backend/Dockerfile
-      target: dev
+      target: prod
     volumes:
-      - ./backend:/app/backend
-      # settings.LIBRARIES_PATH defaults here. It holds the three bundled demo packs;
-      # the mount keeps edits to them live. The full packs come from the pack catalog.
-      - ./libraries:/app/libraries
-      # Read-only: the docs example test validates the TM-BOM sample in the guides.
-      - ./docs:/app/docs:ro
-      # The MCP server is served from this process (backend/config/mcp_mount.py).
-      # uv installs the workspace member editable, so this mount is what makes an
-      # edit under mcp/ take effect without a rebuild.
-      - ./mcp:/app/mcp
-    ports:
-      - "8000:8000"
+      # The keys Precogly makes for itself on the first start. Without them nobody
+      # stays signed in, and saved passwords and AI keys can't be read.
+      - keys_data:/app/keys
+      # Reference images uploaded to threat models
+      - media_data:/app/backend/media
     env_file:
       - path: .env
         required: false
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-precogly}:${POSTGRES_PASSWORD:-precogly_dev_password}@db:5432/${POSTGRES_DB:-precogly}
-      DJANGO_SETTINGS_MODULE: config.settings.development
-      ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,backend
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      KEYS_DIR: /app/keys
+      FRONTEND_URL: ${FRONTEND_URL:-}
+      MCP_RESOURCE_URL: ${MCP_RESOURCE_URL:-${FRONTEND_URL:-http://localhost}/mcp}
+      MCP_ISSUER_URL: ${MCP_ISSUER_URL:-${FRONTEND_URL:-http://localhost}}
       # cryptography 50 bundles an OpenSSL that probes ARM CPU features at import.
       # On recent Apple Silicon the Docker VM advertises SME/SVE but faults on
       # them, so the backend dies with "Illegal instruction" (exit 132). Turning
       # off OpenSSL's ARM probing avoids those code paths. No effect on x86.
       OPENSSL_armcap: "0"
+    healthcheck:
+      # The server listens only once the database is up to date. A request would
+      # have to know the address and whether it is HTTPS; a connection doesn't.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5m
+      start_interval: 1s
+    # For lmstudio-proxy, which shares this network and so can't set it itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy
 
-  # Dev-only forwarder so the backend container can reach a model server
-  # (e.g. LM Studio) running on the host via plain http://localhost:1234.
-  # It shares the backend's network namespace, so its listen on :1234 IS
-  # the backend's loopback, and forwards to the host. This keeps stored
-  # provider base URLs portable (http://localhost:1234/v1) instead of
-  # baking in the Docker-only host.docker.internal hostname.
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: prod
+    ports:
+      # The only open port. It passes API, MCP and OAuth calls on to the backend.
+      - "${PRECOGLY_PORT:-80}:80"
+    depends_on:
+      # Or the page would open before Precogly can say that it needs setting up.
+      backend:
+        condition: service_healthy
+        # nginx looks up the backend's address once, when it starts.
+        restart: true
+
+  # Off, unless .env has COMPOSE_PROFILES=local-ai. Lets the backend reach a model
+  # server (such as LM Studio) that runs on this machine, at http://localhost:1234:
+  # it shares the backend's network, so its port 1234 is the backend's own.
+  # AI_PROVIDER_URL_POLICY=allow-loopback is needed too.
   lmstudio-proxy:
+    profiles: ["local-ai"]
     image: alpine/socat
     network_mode: "service:backend"
     command: TCP-LISTEN:1234,fork,reuseaddr TCP:host.docker.internal:1234
     depends_on:
       - backend
 
-  frontend:
-    build:
-      context: ./frontend
-      target: dev
-    volumes:
-      - ./frontend/src:/app/src
-    ports:
-      - "5173:5173"
-    environment:
-      API_URL: http://backend:8000
-    depends_on:
-      - backend
-
 volumes:
   postgres_data:
+  keys_data:
+  media_data:

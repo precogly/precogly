@@ -3,19 +3,27 @@
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import EmailMessage
 from django.db import transaction
-from django.db.models import Count, ProtectedError, RestrictedError
+from django.db.models import Count, Prefetch
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.exceptions import (
+    APIException,
+    NotFound,
+    PermissionDenied,
+    ValidationError,
+)
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.ai.crypto import encrypt
-from apps.core.forms import password_reset_link
+from apps.core.address import address_open_in
+from apps.core.forms import can_reset_by_email, password_reset_link
 from apps.core.permissions import IsAdmin, IsAdminOrReadOnly
 from apps.core.sign_ins import end_access
+from config import version
 
 from .access import (
     is_admin,
@@ -24,14 +32,20 @@ from .access import (
     risk_assessments_are_on,
 )
 from .invitations import (
+    ALREADY_USED,
+    NOT_USABLE,
     accept,
+    active_account,
     add_membership,
+    invitation_behind,
     invite,
     levels_of,
+    membership_values,
     open_invitation,
     send_invitation,
 )
 from .mail import email_is_set_up, smtp_connection, try_to_send
+from .managing import Manager, ManagesAccess
 from .models import (
     AccessChange,
     AccessLevel,
@@ -84,6 +98,7 @@ def access_of(user) -> dict:
                 "org_unit": membership.org_unit_id,
                 "org_unit_name": membership.org_unit.name,
                 "preset": preset_of(membership),
+                "is_org_unit_admin": membership.is_org_unit_admin,
                 **{
                     name: AccessLevel(level).name.lower()
                     for name, level in row_levels.items()
@@ -92,6 +107,7 @@ def access_of(user) -> dict:
         )
     return {
         "is_admin": is_admin(user),
+        "manages_people": Manager(user).manages_people,
         "reachable_item_count": len(levels),
         "highest_levels": {
             area.value: AccessLevel(
@@ -110,7 +126,13 @@ class MyAccessView(APIView):
 
     @extend_schema(responses=dict)
     def get(self, request):
-        return Response(access_of(request.user))
+        return Response(
+            {
+                **access_of(request.user),
+                "version": version.release(),
+                "commit": version.commit(),
+            }
+        )
 
 
 class SignInOptionsView(APIView):
@@ -121,7 +143,12 @@ class SignInOptionsView(APIView):
 
     @extend_schema(responses=dict)
     def get(self, request):
-        return Response({"email_is_set_up": email_is_set_up()})
+        return Response(
+            {
+                "email_is_set_up": email_is_set_up(),
+                "can_reset_by_email": can_reset_by_email(),
+            }
+        )
 
 
 class OrganizationViewSet(
@@ -275,20 +302,11 @@ class TreeNodeMixin:
             raise ValidationError(
                 {"detail": "This is the organization itself. It can't be deleted."}
             )
-        if instance.children.exists():
-            raise ValidationError(
-                {"detail": f"Move or delete what is under {instance.name} first."}
-            )
-        self.check_can_delete(instance)
-        try:
-            instance.delete()
-        except (ProtectedError, RestrictedError) as error:
-            raise ValidationError(
-                {"detail": f"{instance.name} is still in use, so it can't be deleted."}
-            ) from error
+        self.delete_node(instance)
 
-    def check_can_delete(self, instance):
-        """What else stops a delete."""
+    def delete_node(self, instance):
+        """Delete the node with everything below it, and record who did."""
+        raise NotImplementedError
 
 
 class OrgUnitViewSet(TreeNodeMixin, viewsets.ModelViewSet):
@@ -315,22 +333,80 @@ class OrgUnitViewSet(TreeNodeMixin, viewsets.ModelViewSet):
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
-        context["with_items"] = is_admin(self.request.user)
+        context["manager"] = Manager(self.request.user)
+        context["with_items"] = context["manager"].is_admin
         return context
 
-    def check_can_delete(self, unit):
-        owned = list(unit.owned_items.values_list("name", flat=True)[:3])
-        if owned:
-            raise ValidationError(
-                {
-                    "detail": f"{unit.name} owns {', '.join(owned)}. "
-                    "Give those items another owner first."
-                }
-            )
-        if unit.memberships.exists():
-            raise ValidationError(
-                {"detail": f"{unit.name} still has members. Remove them first."}
-            )
+    def delete_node(self, unit):
+        """The OUs below go too. Their items move to the parent OU, which nobody
+        gains from: its members reach everything in the OUs below already."""
+        from apps.systems.models import OrgUnitAccess, PortfolioItem
+
+        gone = what_an_org_unit_leaves(unit)
+        unit_ids = ids_below(OrgUnit, unit.pk)
+        owned = PortfolioItem.objects.filter(owning_org_unit__in=unit_ids)
+        # An owner needs no access row of its own.
+        OrgUnitAccess.objects.filter(
+            org_unit=unit.parent_id, portfolio_item__in=owned
+        ).delete()
+        owned.update(owning_org_unit=unit.parent_id)
+        OrgUnit.objects.filter(pk__in=unit_ids).delete()
+        record_access_change(
+            AccessChange.Kind.ORG_UNIT,
+            changed_by=self.request.user,
+            before={
+                "name": unit.name,
+                "org_units": gone["org_units"],
+                "members": gone["members"],
+                "items": gone["items"],
+                "moved_to": unit.parent.name,
+            },
+        )
+
+    @extend_schema(responses=dict)
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="delete-preview",
+        permission_classes=[IsAuthenticated, IsAdmin],
+    )
+    def delete_preview(self, request, pk=None):
+        """What deleting this OU does to its members and items."""
+        unit = self.get_object()
+        return Response(
+            {
+                **what_an_org_unit_leaves(unit),
+                "moved_to": unit.parent.name if unit.parent else None,
+            }
+        )
+
+
+def what_an_org_unit_leaves(unit) -> dict:
+    """The names of the OUs below, and of the people and items that lose this OU."""
+    from apps.systems.models import PortfolioItem
+
+    unit_ids = ids_below(OrgUnit, unit.pk)
+    return {
+        "org_units": list(
+            OrgUnit.objects.filter(pk__in=unit_ids - {unit.pk})
+            .order_by("name")
+            .values_list("name", flat=True)
+        ),
+        "members": sorted(
+            {
+                person.name or person.email
+                for person in User.objects.filter(memberships__org_unit__in=unit_ids)
+            }
+        ),
+        "invitations": OrgUnitInvitation.objects.filter(
+            org_unit__in=unit_ids, accepted_at=None
+        ).count(),
+        "items": list(
+            PortfolioItem.objects.filter(owning_org_unit__in=unit_ids)
+            .order_by("name")
+            .values_list("name", flat=True)
+        ),
+    }
 
 
 class AccountViewSet(
@@ -339,15 +415,33 @@ class AccountViewSet(
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Everyone with an account, for People and access. Admins only."""
+    """Everyone with an account, for People and access.
 
-    queryset = User.objects.prefetch_related(
-        "organization_memberships", "memberships__org_unit"
-    ).order_by("name", "email")
+    An OU admin sees the people of their OUs, and only those memberships. The
+    account itself (Admin, active, password) is for Admins.
+    """
+
+    # drf-spectacular reads the model from here; requests go through get_queryset().
+    queryset = User.objects.none()
     serializer_class = AccountSerializer
-    permission_classes = [IsAuthenticated, IsAdmin]
     pagination_class = None
     http_method_names = ["get", "patch", "post", "head", "options"]
+
+    def get_permissions(self):
+        reads = self.action in ("list", "retrieve")
+        return [IsAuthenticated(), ManagesAccess() if reads else IsAdmin()]
+
+    def get_queryset(self):
+        manager = Manager(self.request.user)
+        shown = Membership.objects.filter(
+            manager.in_reach(org_unit="org_unit")
+        ).select_related("org_unit", "user")
+        people = User.objects.prefetch_related(
+            "organization_memberships", Prefetch("memberships", queryset=shown)
+        ).order_by("name", "email")
+        if manager.is_admin:
+            return people
+        return people.filter(pk__in=shown.values("user"))
 
     @transaction.atomic
     def perform_update(self, serializer):
@@ -415,7 +509,9 @@ class AccountViewSet(
         """A password reset link to copy. Recorded: its holder can sign in as them."""
         person = self._active_person()
         self._record_reset(person)
-        return Response({"link": password_reset_link(person)})
+        return Response(
+            {"link": password_reset_link(person, address_open_in(self.request))}
+        )
 
     @extend_schema(request=None, responses=dict)
     @action(detail=True, methods=["post"], url_path="send-reset")
@@ -424,7 +520,7 @@ class AccountViewSet(
         problem = try_to_send(
             subject="Reset your Precogly password",
             body="An Admin sent you this link to set a new password:\n\n"
-            f"{password_reset_link(person)}\n",
+            f"{password_reset_link(person, address_open_in(self.request))}\n",
             to=person.email,
         )
         if problem:
@@ -439,62 +535,83 @@ class MembershipViewSet(
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Who is in which OU, with a level per area. Admins only.
+    """Who is in which OU, with a level per area. For Admins, and for OU admins in
+    their own OUs.
 
     POST adds someone by email: a membership when they have an account, an
     invitation when they don't.
     """
 
-    queryset = Membership.objects.select_related("user", "org_unit").order_by(
-        "user__name", "user__email", "org_unit__name"
-    )
+    # drf-spectacular reads the model from here; requests go through get_queryset().
+    queryset = Membership.objects.none()
     serializer_class = MembershipSerializer
-    permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, ManagesAccess]
     pagination_class = None
+
+    def get_queryset(self):
+        return (
+            Membership.objects.filter(
+                Manager(self.request.user).in_reach(org_unit="org_unit")
+            )
+            .select_related("user", "org_unit")
+            .order_by("user__name", "user__email", "org_unit__name")
+        )
 
     @extend_schema(request=AddMemberSerializer, responses={201: dict})
     def create(self, request):
         serializer = AddMemberSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        details = dict(serializer.validated_data)
-        email, org_unit = details.pop("email"), details.pop("org_unit")
-        person = User.objects.filter(email__iexact=email).first()
-        if person is not None and not person.is_active:
-            raise ValidationError(
-                {"email": "This account is deactivated. Activate it first."}
-            )
-        if person is not None:
-            membership = add_membership(
-                user=person,
-                org_unit=org_unit,
-                levels=details,
-                source=Membership.Source.MANUAL,
-                added_by=request.user,
-            )
-            return Response(
-                {"membership": MembershipSerializer(membership).data},
-                status=status.HTTP_201_CREATED,
-            )
-        # Saved first, so a mail server that fails never loses the invitation.
+        levels = dict(serializer.validated_data)
+        email, org_unit = levels.pop("email"), levels.pop("org_unit")
+        make_admin = levels.pop("is_org_unit_admin")
         with transaction.atomic():
-            invitation = invite(
-                email=email, org_unit=org_unit, levels=details, invited_by=request.user
+            lock_trees()
+            manager = Manager(request.user)
+            person = active_account(email)
+            existing = Membership.objects.filter(user=person, org_unit=org_unit).first()
+            manager.check_gives(
+                manager.may_give_in(org_unit.pk),
+                levels,
+                before=levels_of(existing) if existing else None,
+                person=person,
             )
-        problem = send_invitation(invitation)
-        return Response(
-            {
-                "invitation": InvitationSerializer(invitation).data,
-                "email_sent": not problem,
-                "email_problem": problem,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+            if person is not None:
+                membership = add_membership(
+                    user=person,
+                    org_unit=org_unit,
+                    levels=levels,
+                    source=Membership.Source.MANUAL,
+                    added_by=request.user,
+                    is_org_unit_admin=make_admin,
+                )
+                return Response(
+                    {"membership": MembershipSerializer(membership).data},
+                    status=status.HTTP_201_CREATED,
+                )
+            invitation = invite(
+                email=email,
+                org_unit=org_unit,
+                levels=levels,
+                invited_by=request.user,
+                is_org_unit_admin=make_admin,
+            )
+        # Sent once it is saved, so a mail server that fails never loses it.
+        return invitation_response(request, invitation, status.HTTP_201_CREATED)
 
     @transaction.atomic
     def perform_update(self, serializer):
-        before = levels_of(serializer.instance)
+        lock_trees()
+        manager = Manager(self.request.user)
+        membership = serializer.instance
+        before = membership_values(membership)
+        manager.check_gives(
+            manager.may_give_in(membership.org_unit_id),
+            {**before, **serializer.validated_data},
+            before=before,
+            person=membership.user,
+        )
         membership = serializer.save()
-        after = levels_of(membership)
+        after = membership_values(membership)
         if before != after:
             record_access_change(
                 AccessChange.Kind.MEMBERSHIP,
@@ -512,9 +629,23 @@ class MembershipViewSet(
             changed_by=self.request.user,
             person=instance.user,
             org_unit=instance.org_unit,
-            before=levels_of(instance),
+            before=membership_values(instance),
         )
         instance.delete()
+
+
+def invitation_response(request, invitation, status_code=status.HTTP_200_OK):
+    """Email an invitation, and give back its link and whether the email went."""
+    problem = send_invitation(invitation, address_open_in(request))
+    context = {"request": request, "manager": Manager(request.user)}
+    return Response(
+        {
+            "invitation": InvitationSerializer(invitation, context=context).data,
+            "email_sent": not problem,
+            "email_problem": problem,
+        },
+        status=status_code,
+    )
 
 
 class InvitationViewSet(
@@ -523,34 +654,70 @@ class InvitationViewSet(
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
-    """Open invitations. Deleting one cancels it. Admins only."""
+    """Open invitations. Deleting one cancels it. For Admins, and for OU admins
+    those to their own OUs and items."""
 
-    queryset = OrgUnitInvitation.objects.filter(accepted_at=None).select_related(
-        "org_unit"
-    )
+    # drf-spectacular reads the model from here; requests go through get_queryset().
+    queryset = OrgUnitInvitation.objects.none()
     serializer_class = InvitationSerializer
-    permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, ManagesAccess]
     pagination_class = None
+
+    def get_queryset(self):
+        manager = Manager(self.request.user)
+        return OrgUnitInvitation.objects.filter(
+            manager.in_reach(org_unit="org_unit", item="portfolio_item"),
+            accepted_at=None,
+        ).select_related("org_unit", "portfolio_item")
+
+    def get_serializer_context(self):
+        return {
+            **super().get_serializer_context(),
+            "manager": Manager(self.request.user),
+        }
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        lock_trees()
+        manager = Manager(self.request.user)
+        invitation = serializer.instance
+        before = levels_of(invitation)
+        manager.check_gives(
+            manager.limit_of(invitation),
+            {**before, **serializer.validated_data},
+            before=before,
+        )
+        if invitation.portfolio_item_id and serializer.validated_data.get(
+            "is_org_unit_admin"
+        ):
+            raise ValidationError(
+                {"is_org_unit_admin": "This invitation is to an item, not to an OU."}
+            )
+        serializer.save()
 
     @extend_schema(request=None, responses=dict)
     @action(detail=True, methods=["post"])
     def renew(self, request, pk=None):
         """Another two weeks, and the email again when there is email."""
-        old = self.get_object()
-        invitation = invite(
-            email=old.email,
-            org_unit=old.org_unit,
-            levels=levels_of(old),
-            invited_by=request.user,
-        )
-        problem = send_invitation(invitation)
-        return Response(
-            {
-                "invitation": InvitationSerializer(invitation).data,
-                "email_sent": not problem,
-                "email_problem": problem,
-            }
-        )
+        with transaction.atomic():
+            lock_trees()
+            old = self.get_object()
+            manager = Manager(request.user)
+            manager.check_gives(manager.limit_of(old), levels_of(old))
+            invitation = invite(
+                email=old.email,
+                org_unit=old.org_unit,
+                portfolio_item=old.portfolio_item,
+                levels=levels_of(old),
+                invited_by=request.user,
+                is_org_unit_admin=old.is_org_unit_admin,
+            )
+        return invitation_response(request, invitation)
+
+
+class InvitationUsed(APIException):
+    status_code = status.HTTP_410_GONE
+    default_detail = ALREADY_USED
 
 
 class AcceptInvitationView(APIView):
@@ -567,11 +734,13 @@ class AcceptInvitationView(APIView):
 
     def _invitation(self, token):
         invitation = open_invitation(token)
-        if invitation is None:
-            raise NotFound(
-                "This invitation can't be used any more. Ask an Admin for a new one."
-            )
-        return invitation
+        if invitation is not None:
+            return invitation
+        used = invitation_behind(token)
+        if used is not None and used.accepted_at is not None:
+            # Whoever comes back to their link has an account: they need to sign in.
+            raise InvitationUsed
+        raise NotFound(NOT_USABLE)
 
     @extend_schema(responses=dict)
     def get(self, request, token):
@@ -579,8 +748,9 @@ class AcceptInvitationView(APIView):
         return Response(
             {
                 "email": invitation.email,
-                "org_unit_name": invitation.org_unit.name,
-                "organization_name": invitation.org_unit.organization.name,
+                "place_name": invitation.place.name,
+                "portfolio_item": invitation.portfolio_item_id,
+                "organization_name": Organization.objects.get().name,
                 "has_account": User.objects.filter(
                     email__iexact=invitation.email
                 ).exists(),
@@ -697,11 +867,10 @@ class AccessChangeViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
 
 
 class SetupChecklistView(APIView):
-    """The checklist on an Admin's empty Portfolio.
+    """The setup list on Portfolio, one for all Admins. Nothing ticks by itself.
 
-    A step is ticked when its page has content. OU access, email and settings
-    are ticked once an Admin has looked at them: POST ``{"reviewed": step}``.
-    POST ``{"hidden": true}`` puts the checklist away.
+    POST ``{"step": step, "done": true}`` ticks a step, and ``false`` unticks it.
+    POST ``{"hidden": true}`` puts the list away, and ``false`` brings it back.
     """
 
     permission_classes = [IsAuthenticated, IsAdmin]
@@ -713,19 +882,22 @@ class SetupChecklistView(APIView):
     @extend_schema(request=dict, responses=dict)
     @transaction.atomic
     def post(self, request):
-        from django.utils import timezone
-
         organization = lock_trees()
-        step = request.data.get("reviewed")
-        if step is not None:
+        ticked = set(organization.reviewed_setup_steps)
+        if "step" in request.data:
+            step, done = request.data["step"], request.data.get("done")
             if step not in Organization.SetupStep.values:
-                raise ValidationError({"reviewed": "This is not a checklist step."})
-            if step not in organization.reviewed_setup_steps:
-                organization.reviewed_setup_steps.append(step)
+                raise ValidationError({"step": "This is not a step of the list."})
+            if not isinstance(done, bool):
+                raise ValidationError({"done": "This is either true or false."})
+            ticked = ticked | {step} if done else ticked - {step}
         if "hidden" in request.data:
             organization.setup_checklist_hidden_at = (
                 timezone.now() if request.data["hidden"] else None
             )
+        organization.reviewed_setup_steps = [
+            step for step in Organization.SetupStep.values if step in ticked
+        ]
         organization.save(
             update_fields=[
                 "reviewed_setup_steps",
@@ -737,28 +909,12 @@ class SetupChecklistView(APIView):
 
     @staticmethod
     def _state(organization) -> dict:
-        from apps.packs.models import LibraryPack
-        from apps.systems.models import OrgUnitAccess, PortfolioItem
-
-        reviewed = set(organization.reviewed_setup_steps)
-        done = {
-            "library-packs": LibraryPack.objects.exists(),
-            "org-units": OrgUnit.objects.exclude(parent=None).exists(),
-            "portfolio": PortfolioItem.objects.exclude(parent=None).exists(),
-            "org-unit-access": "org-unit-access" in reviewed
-            or OrgUnitAccess.objects.exists(),
-            "email": "email" in reviewed or email_is_set_up(),
-            "people": Membership.objects.values("user").distinct().count() > 1
-            or OrgUnitInvitation.objects.filter(accepted_at=None).exists(),
-            "settings": "settings" in reviewed,
-        }
         return {
-            "steps": [{"id": step, "done": is_done} for step, is_done in done.items()],
+            "steps": [
+                {"id": step, "done": step in organization.reviewed_setup_steps}
+                for step in Organization.SetupStep.values
+            ],
             "hidden": organization.setup_checklist_hidden_at is not None,
-            "has_second_admin": OrganizationMember.objects.filter(
-                is_admin=True, user__is_active=True
-            ).count()
-            > 1,
         }
 
 

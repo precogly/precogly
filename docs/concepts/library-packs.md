@@ -23,13 +23,12 @@ The **Libraries** page has two tabs: **Catalog** and **Imported**.
 | Badge or source | Meaning |
 | --- | --- |
 | **Library repo** | From the [library-packs](https://github.com/precogly/library-packs) catalog |
-| **Bundled**, **Demo** | Three small packs shipped with Precogly |
 | Uploaded | A pack file an Admin uploaded |
 | Added by hand | Entries typed in on the Libraries page |
 
-Listing the catalog downloads only `catalog.json`. When you preview or import a pack, Precogly downloads it, checks its SHA-256 and size (at most 20 MB), and removes the temporary files afterwards. The address is the `PACK_CATALOG_URL` setting. See [Development Setup](../contributing/development-setup.md#pack-catalog-settings).
+Listing the catalog downloads only `catalog.json`. When you preview or import a pack, Precogly downloads it, checks its SHA-256 and size (at most 20 MB), and removes the temporary files afterwards. The address is the `PACK_CATALOG_URL` setting. See [Configuration](../getting-started/configuration.md#library-packs).
 
-If the catalog cannot be reached, bundled and imported packs still work.
+If the catalog cannot be reached, imported packs still work, and an Admin can upload a pack as a file.
 
 ## Pack types
 
@@ -45,7 +44,7 @@ If the catalog cannot be reached, bundled and imported packs still work.
 
 Every pack is a directory, organized by category (`taxonomies/`, `standards/`, `threat-libraries/`, `worksheets/`). Only `pack.yaml` is required. Other files depend on the pack type.
 
-The full set lives in the [library-packs](https://github.com/precogly/library-packs) repository under `packs/`. This repository keeps only three bundled packs under `libraries/packs/`: two small demo packs and the full STRIDE taxonomy they depend on.
+The full set lives in the [library-packs](https://github.com/precogly/library-packs) repository under `packs/`. This repository keeps only three small packs under `libraries/packs/`, for tests and development: two demo packs and the STRIDE taxonomy they depend on.
 
 ```
 libraries/packs/

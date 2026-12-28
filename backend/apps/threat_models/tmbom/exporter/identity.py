@@ -40,6 +40,8 @@ def threat_model_link(threat_model) -> str:
 def item_component(item, refs: RefRegistry) -> dict:
     """The portfolio item, as every document declares it."""
     component = {"type": "application", "refId": refs.ref(item), "name": item.name}
+    if item.version:
+        component["version"] = item.version
     if item.description:
         component["description"] = item.description
     return component

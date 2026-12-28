@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { PasswordRules } from '@/components/PasswordRules'
 import { Button } from '@/components/ui/button'
 import { Loader2, Check, AlertCircle } from 'lucide-react'
 
@@ -111,6 +112,7 @@ export function ProfileSettings() {
                 onChange={(e) => setNewPassword1(e.target.value)}
                 required
               />
+              <PasswordRules />
             </div>
 
             <div className="space-y-2">

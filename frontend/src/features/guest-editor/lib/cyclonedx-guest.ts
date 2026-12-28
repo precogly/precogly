@@ -118,6 +118,7 @@ import {
   GUEST_SESSION_PROPERTY,
 } from './guest-properties'
 import { computedSeverity, toSeverity } from './severity'
+import { madeByWords, toolComponent } from '@/lib/precogly-version'
 import { CONTROL_STATUS_LABELS, type ControlStatus } from '@/types/verification'
 
 // ---------------------------------------------------------------------------
@@ -125,7 +126,6 @@ import { CONTROL_STATUS_LABELS, type ControlStatus } from '@/types/verification'
 // ---------------------------------------------------------------------------
 
 export const GUEST_TOOL_NAME = 'Precogly Guest Editor'
-export const GUEST_TOOL_VERSION = '3.0.0'
 
 const THREAT_STATUSES: readonly ThreatStatus[] = ['open', 'accept', 'mitigate', 'delegate', 'eliminate']
 const CONTROL_FUNCTIONS: readonly ControlFunction[] = ['preventive', 'detective', 'corrective', 'deterrent', 'recovery', 'compensating']
@@ -1243,7 +1243,7 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
   const definitions = { ...keptDefinitions, components: [component, ...otherComponents] }
   const metadata: JsonObject = {
     timestamp: new Date().toISOString(),
-    tools: { components: [{ type: 'application', name: GUEST_TOOL_NAME, version: GUEST_TOOL_VERSION }] },
+    tools: { components: [toolComponent(GUEST_TOOL_NAME)] },
     ...deepClone(kept.metadata),
   }
 
@@ -2417,7 +2417,7 @@ export function deserializeCycloneDxToGuest(json: string): DeserializedFile {
   }
   const specVersion = asString(parsed.specVersion)
   if (!specVersion.startsWith('2.')) {
-    throw new Error(`Unsupported CycloneDX version '${specVersion || 'unknown'}'. Only version 2.x files are supported.`)
+    throw new Error(`Unsupported CycloneDX version '${specVersion || 'unknown'}'. Only version 2.x files are supported.${madeByWords(parsed)}`)
   }
 
   const legacySystemContext = upgradeLegacyGuestFile(parsed)

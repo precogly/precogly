@@ -1,17 +1,12 @@
-"""The first run: a one-time link to the page that creates the organization.
+"""The first run: whoever opens Precogly first creates its organization.
 
-While no organization exists, every start prints a link in the backend's logs.
-The page opens only with that link, so nobody who reaches a fresh server first
-can claim it. Creating the organization closes the page for good.
+While there is no organization every page shows the first screen. Creating the
+organization closes it for good. Until then the install is empty, so if the wrong
+person gets there first, nothing is lost: wipe it and start again.
 """
 
-from urllib.parse import quote
-
-from django.conf import settings
-from django.core import signing
 from django.db import connection, transaction
 
-from apps.core.sign_ins import end_access
 from apps.organizations.models import (
     Membership,
     Organization,
@@ -20,31 +15,14 @@ from apps.organizations.models import (
     User,
 )
 from apps.organizations.presets import PRESETS
-from apps.systems.models import PortfolioItem, PortfolioItemType
+from apps.systems.models import PortfolioItem
 
-SETUP_LINK_SALT = "precogly.setup-link"
-SETUP_LINK_MAX_AGE_SECONDS = 24 * 60 * 60
 # Any fixed number: it names the lock that lets one setup run at a time.
 SETUP_LOCK_ID = 706_706
 
 
 class SetupClosed(Exception):
     """An organization already exists."""
-
-
-def make_setup_link() -> str:
-    token = signing.dumps("setup", salt=SETUP_LINK_SALT)
-    return f"{settings.FRONTEND_URL.rstrip('/')}/setup/{quote(token)}"
-
-
-def setup_token_is_valid(token: str) -> bool:
-    try:
-        value = signing.loads(
-            token, salt=SETUP_LINK_SALT, max_age=SETUP_LINK_MAX_AGE_SECONDS
-        )
-    except signing.BadSignature:
-        return False
-    return value == "setup"
 
 
 @transaction.atomic
@@ -55,8 +33,8 @@ def create_organization(
 
     Raises ``SetupClosed`` when there is an organization already.
 
-    The lock makes two people submitting the page at once queue up, so the
-    second one finds the organization of the first.
+    The lock makes two people submitting the first screen at once queue up, so
+    the second one finds the organization of the first.
     """
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [SETUP_LOCK_ID])
@@ -64,14 +42,7 @@ def create_organization(
         raise SetupClosed
     organization = Organization.objects.create(name=organization_name)
     root_unit, _root_item = create_roots(organization)
-    # An account can exist already, made in the Django admin. Whoever holds the
-    # link decides the password, and earlier sign-ins end.
-    user = User.objects.filter(email__iexact=email).first() or User(email=email)
-    user.is_active = True
-    user.name = name or user.name
-    user.set_password(password)
-    user.save()
-    end_access(user)
+    user = User.objects.create_user(email, password, name=name)
     OrganizationMember.objects.create(
         organization=organization, user=user, is_admin=True
     )
@@ -92,10 +63,6 @@ def create_roots(organization) -> tuple[OrgUnit, PortfolioItem]:
     root_item = PortfolioItem.objects.create(
         organization=organization, name=organization.name, owning_org_unit=root_unit
     )
-    for position, type_name in enumerate(PortfolioItemType.STARTER_SET, start=1):
-        PortfolioItemType.objects.create(
-            organization=organization, name=type_name, position=position
-        )
     return root_unit, root_item
 
 

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Settings as the seeded Admin: add an OU and a portfolio item, invite someone
+ * Settings as the Admin: add an OU and a portfolio item, invite someone
  * into the OU by email, and give the OU access to the item.
  *
  * Every row carries a timestamp, and afterEach removes what is left over.
@@ -89,11 +89,13 @@ test('an Admin adds an OU, an item and a member, and gives access', async ({ pag
 
   await test.step('give the OU access to the item', async () => {
     await page.goto('/settings/org-unit-access')
-    await page.getByRole('button', { name: 'Give access' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Give access' })
-    await choose(page, 'Portfolio item', itemName)
-    await choose(page, 'OU', unitName)
-    await dialog.getByRole('button', { name: 'Give access' }).click()
+    await page.getByRole('button', { name: `Share ${itemName}` }).click()
+    const dialog = page.getByRole('dialog', { name: `Share "${itemName}"` })
+    await dialog.getByLabel('Add a person or an OU').fill(unitName)
+    await expect(dialog).toContainText(`The members of ${unitName} get their own levels`)
+    await dialog.getByRole('button', { name: 'Share', exact: true }).click()
+    await expect(dialog.getByText(`${unitName} (OU)`)).toBeVisible()
+    await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(row(page, itemName)).toContainText(unitName)
   })
@@ -113,7 +115,9 @@ test('an Admin adds an OU, an item and a member, and gives access', async ({ pag
     ]) {
       await page.goto(url)
       await page.getByRole('button', { name: `Delete ${name}` }).click()
-      await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+      const dialog = page.getByRole('dialog')
+      await dialog.getByRole('textbox').fill(name)
+      await dialog.getByRole('button', { name: 'Delete' }).click()
       await expect(row(page, name)).toHaveCount(0)
     }
   })

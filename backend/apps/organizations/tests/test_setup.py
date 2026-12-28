@@ -1,12 +1,11 @@
-"""The first run: only the link from the server's logs can claim a new server."""
+"""The first run: whoever opens a new server first claims it, once."""
 
 from datetime import timedelta
 from io import StringIO
-from unittest import mock
 from urllib.parse import unquote
 
 from allauth.account.models import EmailAddress
-from django.core import mail, signing
+from django.core import mail
 from django.core.management import CommandError, call_command
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -24,10 +23,8 @@ from apps.organizations.models import (
 )
 from apps.organizations.presets import PRESETS, preset_of
 from apps.organizations.setup import (
-    SETUP_LINK_SALT,
     SetupClosed,
     create_organization,
-    make_setup_link,
 )
 from apps.organizations.testing import add_member, make_organization, root_unit
 from apps.systems.models import PortfolioItem, PortfolioItemType
@@ -45,37 +42,44 @@ def admin_link(*arguments) -> str:
     return output.getvalue()
 
 
-class SetupPageTests(APITestCase):
-    def details(self, **changes):
-        return {
-            "token": token_from(make_setup_link()),
-            "organizationName": "Harbour Bank",
-            "email": "Vikram@Harbour.test",
-            "password": PASSWORD,
-        } | changes
+class FirstScreenTests(APITestCase):
+    details = {
+        "email": "Vikram@Harbour.test",
+        "name": "Vikram",
+        "password": PASSWORD,
+        "organizationName": "Harbour Bank",
+    }
 
-    def test_the_link_creates_the_organization_and_its_first_admin(self):
-        response = self.client.post("/api/setup/", self.details(), format="json")
+    def submit(self, **changes):
+        return self.client.post("/api/setup/", self.details | changes, format="json")
+
+    def is_open(self):
+        return self.client.get("/api/setup/").json()["isOpen"]
+
+    def test_it_creates_the_organization_and_its_first_admin(self):
+        self.assertTrue(self.is_open())
+        response = self.submit()
         self.assertEqual(response.status_code, 201, response.content)
         organization = Organization.objects.get()
         self.assertEqual(organization.name, "Harbour Bank")
         self.assertEqual(organization.state.next_control_number, 1)
         member = OrganizationMember.objects.get()
-        self.assertEqual(member.user.email, "vikram@harbour.test")
+        self.assertEqual(
+            (member.user.email, member.user.name), ("vikram@harbour.test", "Vikram")
+        )
         self.assertTrue(member.is_admin)
+        self.assertFalse(member.user.is_staff)
         root_unit = OrgUnit.objects.get()
         root_item = PortfolioItem.objects.get()
         self.assertEqual({root_unit.name, root_item.name}, {"Harbour Bank"})
         self.assertEqual(root_item.owning_org_unit, root_unit)
+        # The organization names its own types first.
+        self.assertFalse(PortfolioItemType.objects.exists())
         membership = Membership.objects.get()
         self.assertEqual(
             (membership.org_unit, membership.source), (root_unit, "install")
         )
         self.assertEqual(preset_of(membership), "security")
-        self.assertEqual(
-            list(PortfolioItemType.objects.values_list("name", flat=True)),
-            ["Product line", "Product", "System"],
-        )
         signed_in = self.client.post(
             "/api/auth/login/",
             {"email": "VIKRAM@harbour.test", "password": PASSWORD},
@@ -83,31 +87,13 @@ class SetupPageTests(APITestCase):
         )
         self.assertEqual(signed_in.status_code, 200, signed_in.content)
 
-    def test_a_wrong_or_missing_link_is_refused(self):
-        for token in ("", "guess", signing.dumps("setup", salt="something-else")):
-            response = self.client.post(
-                "/api/setup/", self.details(token=token), format="json"
-            )
-            self.assertEqual(response.status_code, 403)
-        self.assertFalse(Organization.objects.exists())
-        self.assertFalse(User.objects.exists())
-
-    def test_the_link_stops_working_after_a_day(self):
-        with mock.patch("django.core.signing.time.time", return_value=1_000_000):
-            old_token = signing.dumps("setup", salt=SETUP_LINK_SALT)
-        with mock.patch(
-            "django.core.signing.time.time", return_value=1_000_000 + 86_401
-        ):
-            response = self.client.get("/api/setup/", {"token": old_token})
-        self.assertEqual(response.status_code, 403)
-
-    def test_the_page_is_closed_once_the_organization_exists(self):
-        details = self.details()
-        self.client.post("/api/setup/", details, format="json")
-        again = self.client.post(
-            "/api/setup/", details | {"email": "thief@evil.test"}, format="json"
-        )
-        self.assertEqual(again.status_code, 410)
+    def test_it_closes_for_good(self):
+        self.submit()
+        self.assertFalse(self.is_open())
+        # The same answer for a new address and for one with an account.
+        for email in ("thief@evil.test", "vikram@harbour.test"):
+            again = self.submit(email=email)
+            self.assertEqual(again.status_code, 410)
         self.assertEqual(Organization.objects.count(), 1)
         self.assertEqual(User.objects.count(), 1)
         with self.assertRaises(SetupClosed):
@@ -115,39 +101,35 @@ class SetupPageTests(APITestCase):
                 organization_name="Second", email="a@b.test", password=PASSWORD
             )
 
-    def test_a_weak_password_is_refused(self):
-        response = self.client.post(
-            "/api/setup/", self.details(password="password"), format="json"
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("password", response.json())
+    def test_every_field_is_needed_and_a_weak_password_is_refused(self):
+        for changes in (
+            {"password": "password"},
+            {"name": ""},
+            {"email": "nobody"},
+            {"organizationName": " "},
+        ):
+            response = self.submit(**changes)
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(set(response.json()), set(changes))
         self.assertFalse(Organization.objects.exists())
 
-    def test_the_install_settings_fill_in_the_form(self):
-        with self.settings(
-            SETUP_ORGANIZATION_NAME="Quillfin", SETUP_ADMIN_EMAIL="a@quillfin.test"
-        ):
-            response = self.client.get(
-                "/api/setup/", {"token": token_from(make_setup_link())}
-            )
-        self.assertEqual(
-            response.json(),
-            {"organizationName": "Quillfin", "adminEmail": "a@quillfin.test"},
-        )
+    def test_it_never_takes_over_an_existing_account(self):
+        User.objects.create_superuser("root@harbour.test", PASSWORD)
+        response = self.submit(email="Root@harbour.test", password="another-secret-9")
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(User.objects.get().check_password(PASSWORD))
+        self.assertFalse(Organization.objects.exists())
 
 
 class AdminLinkCommandTests(APITestCase):
-    def test_it_prints_a_working_setup_link_before_setup(self):
-        output = admin_link("--setup-only")
-        token = token_from(output.strip())
-        response = self.client.get("/api/setup/", {"token": token})
-        self.assertEqual(response.status_code, 200)
+    def test_before_setup_it_points_to_the_browser(self):
+        with self.assertRaisesMessage(CommandError, "Open it in your browser"):
+            admin_link()
 
-    def test_after_setup_it_prints_a_working_reset_link(self):
+    def test_it_prints_a_working_reset_link(self):
         create_organization(
             organization_name="Org", email="admin@org.test", password=PASSWORD
         )
-        self.assertEqual(admin_link("--setup-only"), "")
         uid, token = admin_link().strip().rsplit("/", 2)[-2:]
         response = self.client.post(
             "/api/auth/password/reset/confirm/",
@@ -184,7 +166,7 @@ class AccountTests(APITestCase):
             levels=PRESETS["engineer"].as_fields(),
             invited_by=None,
         )
-        return token_from(invitation_link(invitation))
+        return token_from(invitation_link(invitation, "https://org.test"))
 
     def sign_up(self, email, invitation):
         return self.client.post(
@@ -198,11 +180,39 @@ class AccountTests(APITestCase):
             format="json",
         )
 
-    def test_signing_up_gives_an_account_and_no_membership(self):
-        response = self.sign_up("new@org.test", self.invitation("new@org.test"))
+    def test_signing_up_accepts_the_invitation(self):
+        token = self.invitation("new@org.test")
+        self.assertEqual(self.client.get(f"/api/invite/{token}/").status_code, 200)
+        response = self.sign_up("new@org.test", token)
         self.assertEqual(response.status_code, 201, response.content)
-        self.assertFalse(OrganizationMember.objects.exists())
+        membership = Membership.objects.get()
+        self.assertEqual(membership.user.email, "new@org.test")
+        self.assertEqual(
+            (preset_of(membership), membership.source), ("engineer", "invitation")
+        )
         self.assertEqual(Organization.objects.count(), 1)
+
+        # Whoever opens the link again is told that it worked.
+        again = self.client.get(f"/api/invite/{token}/")
+        self.assertEqual(again.status_code, 410)
+        self.assertIn("already used", again.json()["detail"])
+        unknown = self.client.get("/api/invite/made-up/")
+        self.assertEqual(unknown.status_code, 404)
+
+    def test_a_refused_password_leaves_the_invitation_open(self):
+        token = self.invitation("new@org.test")
+        response = self.client.post(
+            "/api/auth/registration/",
+            {
+                "email": "new@org.test",
+                "password1": "password",
+                "password2": "password",
+                "invitation": token,
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.client.get(f"/api/invite/{token}/").status_code, 200)
 
     def test_nobody_signs_up_without_an_invitation_for_that_address(self):
         token = self.invitation("kim@org.test")
@@ -252,7 +262,9 @@ class AccountTests(APITestCase):
         tokens = self.sign_in("ana@x.test")
         self.app_token(ana)
         ana.refresh_from_db()  # The link depends on the last sign-in.
-        *_, uid, token = password_reset_link(ana).rstrip("/").split("/")
+        *_, uid, token = (
+            password_reset_link(ana, "https://org.test").rstrip("/").split("/")
+        )
         new = "another-long-secret-9"
         response = self.client.post(
             "/api/auth/password/reset/confirm/",
@@ -297,14 +309,6 @@ class AccountTests(APITestCase):
         self.assertFalse(self.still_works(tokens)[1])
         self.assertFalse(AccessToken.objects.filter(user=ana).exists())
 
-    def test_setup_ends_earlier_sign_ins_of_the_first_admin(self):
-        User.objects.create_user("boss@x.test", PASSWORD)
-        tokens = self.sign_in("boss@x.test")
-        create_organization(
-            organization_name="Org", email="boss@x.test", password="another-secret-9"
-        )
-        self.assertEqual(self.still_works(tokens), (False, False))
-
     def test_an_email_is_one_account_however_it_is_typed(self):
         first, second = (self.invitation("ana@x.test") for _ in range(2))
         # A new invitation replaces the first one for the same OU.
@@ -316,13 +320,45 @@ class AccountTests(APITestCase):
         self.assertEqual(User.objects.count(), 1)
         self.assertEqual(EmailAddress.objects.count(), 1)
 
-    def test_a_password_reset_email_carries_a_link_to_the_app(self):
-        User.objects.create_user("ana@x.test", PASSWORD)
+    def ask_for_a_reset(self):
+        """As an attacker would: the request names another site as its own."""
         response = self.client.post(
-            "/api/auth/password/reset/", {"email": "Ana@x.test"}, format="json"
+            "/api/auth/password/reset/",
+            {"email": "Ana@x.test"},
+            format="json",
+            HTTP_ORIGIN="https://evil.test",
         )
         self.assertEqual(response.status_code, 200, response.content)
-        self.assertIn("/reset-password/", mail.outbox[0].body)
+
+    def test_a_password_reset_email_uses_only_the_address_of_the_server(self):
+        User.objects.create_user("ana@x.test", PASSWORD)
+        with self.settings(FRONTEND_URL="https://precogly.org.test"):
+            self.ask_for_a_reset()
+        self.assertIn("https://precogly.org.test/reset-password/", mail.outbox[0].body)
+        with self.settings(FRONTEND_URL=""):
+            self.ask_for_a_reset()
+            options = self.client.get("/api/sign-in-options/").json()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertFalse(options["canResetByEmail"])
+
+    def test_an_admin_gets_links_to_the_address_they_have_open(self):
+        organization = make_organization()
+        admin = User.objects.create_user("boss@x.test", PASSWORD)
+        add_member(organization, admin)
+        self.client.force_authenticate(admin)
+        self.invitation("kim@org.test")
+        page = {"HTTP_REFERER": "http://threats.corp:8080/settings/people"}
+        [invitation] = self.client.get("/api/invitations/", **page).json()
+        self.assertTrue(
+            invitation["link"].startswith("http://threats.corp:8080/invite/")
+        )
+        reset = self.client.post(
+            f"/api/people/{admin.pk}/reset-link/",
+            HTTP_ORIGIN="http://threats.corp:8080",
+        )
+        self.assertTrue(
+            reset.json()["link"].startswith("http://threats.corp:8080/reset-password/")
+        )
 
     def test_the_admin_site_can_list_and_add_accounts(self):
         self.client.force_login(User.objects.create_superuser("root@x.test", PASSWORD))

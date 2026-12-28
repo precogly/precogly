@@ -1,7 +1,7 @@
-/** Settings, OU access: the OUs that reach items they don't own. */
+/** Settings, Item access: who reaches which item, apart from the OU that owns it. */
 
 import { useState } from 'react'
-import { Lock, Plus, X } from 'lucide-react'
+import { Lock, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -14,11 +14,8 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
-import { useOrgUnits } from '@/features/organization/api/organizations'
-import { GiveAccessDialog } from '@/features/organization/components/GiveAccessDialog'
 import { ListState } from '@/features/organization/components/ListState'
 import { SettingsPageHeader } from '@/features/organization/components/SettingsPageHeader'
-import { useReviewedStep } from '@/features/organization/components/useReviewedStep'
 import {
   lastChangeText,
   shortDate,
@@ -28,42 +25,64 @@ import {
 import {
   useManagedPortfolioItems,
   useOrgUnitAccess,
+  usePersonAccess,
   useRemoveAccess,
+  useRemovePersonAccess,
 } from '@/features/portfolio/api/portfolio'
-import type { OrgUnitAccess } from '@/features/portfolio/types/portfolio'
+import { ShareDialog } from '@/features/portfolio/components/ShareDialog'
+import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
+import { PRESET_LABELS } from '@/features/organization/lib/presets'
 import { errorMessage } from '@/lib/error-message'
 import { treeRows } from '@/lib/tree'
 
 export function OrgUnitAccessSettings() {
   const items = useManagedPortfolioItems()
-  const units = useOrgUnits()
   const accesses = useOrgUnitAccess()
+  const people = usePersonAccess()
   const removeAccess = useRemoveAccess()
+  const removePerson = useRemovePersonAccess()
   const { organization } = useWorkspace()
-  const [isGiving, setIsGiving] = useState(false)
-  useReviewedStep('org-unit-access')
+  const [sharing, setSharing] = useState<PortfolioItem | null>(null)
 
-  if (!items.data || !units.data || !accesses.data) {
-    return <ListState error={items.error ?? units.error ?? accesses.error} />
+  const removed = (name: string) => ({
+    onSuccess: () => toast.success(`Removed ${name}`),
+    onError: (error: unknown) => toast.error(errorMessage(error)),
+  })
+
+  if (!items.data || !accesses.data || !people.data) {
+    return <ListState error={items.error ?? accesses.error ?? people.error} />
   }
 
-  const remove = (access: OrgUnitAccess) =>
-    removeAccess.mutate(access.id, {
-      onSuccess: () => toast.success(`Removed ${access.orgUnitName}`),
-      onError: (error) => toast.error(errorMessage(error)),
-    })
+  /** The OUs and the people an item was shared with, in one list. */
+  const sharedWith = (item: PortfolioItem) => [
+    ...accesses.data
+      .filter((access) => access.portfolioItem === item.id)
+      .map((access) => ({
+        key: `org-unit-${access.id}`,
+        name: access.orgUnitName,
+        detail: 'OU',
+        grantedBy: access.grantedBy,
+        createdAt: access.createdAt,
+        remove: () => removeAccess.mutate(access.id, removed(access.orgUnitName)),
+      })),
+    ...people.data
+      .filter((access) => access.portfolioItem === item.id)
+      .map((access) => ({
+        key: `person-${access.id}`,
+        name: access.person.name || access.person.email,
+        detail: PRESET_LABELS[access.preset],
+        grantedBy: access.grantedBy,
+        createdAt: access.createdAt,
+        remove: () =>
+          removePerson.mutate(access.id, removed(access.person.name || access.person.email)),
+      })),
+  ]
 
   return (
     <div className="space-y-4">
       <SettingsPageHeader
-        title="OU access"
-        description="Access to an item includes every item below it."
-        actions={
-          <Button onClick={() => setIsGiving(true)}>
-            <Plus className="mr-1 h-4 w-4" />
-            Give access
-          </Button>
-        }
+        title="Item access"
+        description="The OU that owns an item always has access. Access to an item includes every item below it."
       />
 
       <Card className="py-0">
@@ -72,13 +91,16 @@ export function OrgUnitAccessSettings() {
             <TableRow>
               <TableHead className="pl-4">Portfolio item</TableHead>
               <TableHead>Owning OU</TableHead>
-              <TableHead>Other OUs with access</TableHead>
+              <TableHead>Shared with</TableHead>
               <TableHead>Given by</TableHead>
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {treeRows(items.data).map(({ node: item, depth }) => {
-              const given = accesses.data.filter((access) => access.portfolioItem === item.id)
+              const given = sharedWith(item)
               return (
                 <TableRow key={item.id}>
                   <TableCell className="pl-4 font-medium">
@@ -91,16 +113,17 @@ export function OrgUnitAccessSettings() {
                   <TableCell className="whitespace-normal">
                     {given.length === 0 && '-'}
                     {given.map((access) => (
-                      <div key={access.id} className="flex items-center gap-1 h-8">
-                        {access.orgUnitName}
+                      <div key={access.key} className="flex items-center gap-1 h-8">
+                        {access.name}
+                        <span className="text-muted-foreground">· {access.detail}</span>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="h-6 w-6"
-                          aria-label={`Remove ${access.orgUnitName} from ${item.name}`}
+                          aria-label={`Remove ${access.name} from ${item.name}`}
                           title="Remove access"
-                          disabled={removeAccess.isPending}
-                          onClick={() => remove(access)}
+                          disabled={removeAccess.isPending || removePerson.isPending}
+                          onClick={access.remove}
                         >
                           <X className="h-3 w-3" />
                         </Button>
@@ -110,11 +133,21 @@ export function OrgUnitAccessSettings() {
                   <TableCell>
                     {given.length === 0 && '-'}
                     {given.map((access) => (
-                      <div key={access.id} className="flex items-center h-8">
+                      <div key={access.key} className="flex items-center h-8">
                         {access.grantedBy?.name || access.grantedBy?.email || '-'},{' '}
                         {shortDate(access.createdAt)}
                       </div>
                     ))}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Share ${item.name}`}
+                      onClick={() => setSharing(item)}
+                    >
+                      Share
+                    </Button>
                   </TableCell>
                 </TableRow>
               )
@@ -139,14 +172,7 @@ export function OrgUnitAccessSettings() {
         </p>
       )}
 
-      {isGiving && (
-        <GiveAccessDialog
-          items={items.data}
-          units={units.data}
-          accesses={accesses.data}
-          onClose={() => setIsGiving(false)}
-        />
-      )}
+      {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} />}
     </div>
   )
 }

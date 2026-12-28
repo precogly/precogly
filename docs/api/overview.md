@@ -8,7 +8,7 @@ Precogly has a REST API built with Django REST Framework. The OpenAPI schema is 
 | `/api/redoc/` | ReDoc |
 | `/api/schema/` | OpenAPI 3.0 schema (YAML) |
 
-All paths start with `/api/`, for example `http://localhost:8000/api/`.
+All paths start with `/api/`, for example `https://precogly.example.com/api/`.
 
 ## Format
 
@@ -48,7 +48,7 @@ Most lists are paged, 20 per page, with `count`, `next`, `previous` and `results
 | GET, PUT, PATCH | `auth/user/` | Your profile |
 | POST | `auth/password/change/`, `auth/password/reset/`, `auth/password/reset/confirm/` | Passwords |
 | POST | `auth/token/refresh/`, `auth/token/verify/` | Tokens |
-| GET, POST | `setup/` | Create the organization and first Admin from a setup link |
+| GET, POST | `setup/` | Create the organization and first Admin. Closed (`410`) once it exists |
 | GET, POST | `invite/{token}/` | Read and accept an invitation |
 | GET | `sign-in-options/` | What the sign-in page offers |
 | GET | `oauth/authorization-request/` | A pending consent request |
@@ -67,6 +67,8 @@ Most lists are paged, 20 per page, with `count`, `next`, `previous` and `results
 | GET, PUT | `org-unit-types/` | OU types |
 | GET, POST | `org-unit-access/` | OUs given access to items |
 | DELETE | `org-unit-access/{id}/` | Remove access |
+| GET, POST | `person-access/` | People given access to one item. POST shares by email |
+| PATCH, DELETE | `person-access/{id}/` | Change levels or remove |
 | GET, PATCH | `people/`, `people/{id}/` | Accounts (GET list, GET and PATCH one) |
 | POST | `people/{id}/reset-link/`, `people/{id}/send-reset/` | Password reset |
 | GET, POST | `memberships/` | Who is in which OU. POST adds or invites by email |
@@ -77,7 +79,7 @@ Most lists are paged, 20 per page, with `count`, `next`, `previous` and `results
 | GET | `access-changes/` | Record of access changes |
 | GET | `my-access/` | Your Admin setting and levels |
 | GET, PUT | `my-scope/` | Your chosen scope |
-| GET, POST | `setup-checklist/` | First-run checklist |
+| GET, POST | `setup-checklist/` | The setup guide: tick a step, or hide the list |
 | GET, PUT, DELETE | `email-settings/` | Mail server |
 | POST | `email-settings/test/` | Send a test email |
 
@@ -90,6 +92,7 @@ Most lists are paged, 20 per page, with `count`, `next`, `previous` and `results
 | GET | `portfolio-items/figures/` | Figures for the list |
 | GET | `portfolio-items/{id}/overview/` | Item overview |
 | GET | `portfolio-items/{id}/people/` | Who can reach it |
+| GET | `portfolio-items/{id}/sharing/` | Who has access, for people who may share it |
 | GET | `portfolio-items/{id}/report/` | Item report |
 | GET | `portfolio-items/{id}/delete-preview/` | What a delete would remove |
 | GET | `portfolio-items/export/cyclonedx/` | Whole portfolio (Admin) |
@@ -228,7 +231,7 @@ The same image calls also exist at `reference-images/`, `reference-images/upload
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | GET | `packs/`, `packs/{id}/`, `packs/{id}/preview/` | Imported packs |
-| GET | `packs/available_from_source/`, `packs/preview_from_source/`, `packs/available_overlays/` | Catalog and bundled packs |
+| GET | `packs/available_from_source/`, `packs/preview_from_source/`, `packs/available_overlays/` | Packs in the catalog |
 | POST | `packs/import_single/`, `packs/validate/`, `packs/upload/` | Import, check, upload |
 | DELETE | `packs/{id}/unimport/` | Remove a version. `409` if in use |
 | GET, POST | `item-packs/`, `item-frameworks/` | Packs and frameworks set on items |

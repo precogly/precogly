@@ -19,28 +19,29 @@ import { OwlMark } from '@/features/ai/components/OwlMark'
 import { cn } from '@/lib/utils'
 
 const SETTINGS_NAV_ITEMS = [
-  { to: '/settings/profile', label: 'Profile', icon: User, adminOnly: false },
-  { to: '/settings/organization', label: 'Organization', icon: Building2, adminOnly: false },
-  { to: '/settings/org-units', label: 'OU tree', icon: Network, adminOnly: true },
-  { to: '/settings/portfolio', label: 'Portfolio tree', icon: FolderTree, adminOnly: true },
-  { to: '/settings/people', label: 'People and access', icon: Users, adminOnly: true },
-  { to: '/settings/org-unit-access', label: 'OU access', icon: KeyRound, adminOnly: true },
-  { to: '/settings/change-history', label: 'Change history', icon: History, adminOnly: true },
-  { to: '/settings/ai-providers', label: 'AI providers', icon: OwlMark, adminOnly: true },
-  { to: '/settings/authorized-apps', label: 'Authorized apps', icon: Plug, adminOnly: false },
-]
+  { to: '/settings/profile', label: 'Profile', icon: User, shownTo: 'everyone' },
+  { to: '/settings/organization', label: 'Organization', icon: Building2, shownTo: 'everyone' },
+  { to: '/settings/org-units', label: 'OU tree', icon: Network, shownTo: 'admins' },
+  { to: '/settings/portfolio', label: 'Portfolio tree', icon: FolderTree, shownTo: 'admins' },
+  { to: '/settings/people', label: 'People and access', icon: Users, shownTo: 'managers' },
+  { to: '/settings/org-unit-access', label: 'Item access', icon: KeyRound, shownTo: 'admins' },
+  { to: '/settings/change-history', label: 'Change history', icon: History, shownTo: 'admins' },
+  { to: '/settings/ai-providers', label: 'AI providers', icon: OwlMark, shownTo: 'admins' },
+  { to: '/settings/authorized-apps', label: 'Authorized apps', icon: Plug, shownTo: 'everyone' },
+] as const
 
 export function SettingsLayout() {
-  const { isAdmin, isLoading } = useWorkspace()
+  const { isAdmin, managesPeople, isLoading } = useWorkspace()
   const { pathname } = useLocation()
-  const navItems = SETTINGS_NAV_ITEMS.filter((item) => isAdmin || !item.adminOnly)
-  const needsAdmin = SETTINGS_NAV_ITEMS.some(
-    (item) => item.adminOnly && pathname.startsWith(item.to)
+  const shown = { everyone: true, managers: managesPeople, admins: isAdmin }
+  const navItems = SETTINGS_NAV_ITEMS.filter((item) => shown[item.shownTo])
+  const isHidden = SETTINGS_NAV_ITEMS.some(
+    (item) => !shown[item.shownTo] && pathname.startsWith(item.to)
   )
 
   const renderPage = () => {
     if (isLoading) return <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-    if (needsAdmin && !isAdmin) return <Navigate to="/settings/profile" replace />
+    if (isHidden) return <Navigate to="/settings/profile" replace />
     return <Outlet />
   }
 

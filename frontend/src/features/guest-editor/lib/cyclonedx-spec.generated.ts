@@ -364,6 +364,18 @@ export const PRECOGLY_PROPERTIES: readonly PrecoglyPropertyEntry[] = [
     "description": "development, production or decommissioned.",
   },
   {
+    "name": "precogly:placed-on-market-on",
+    "owner": "item",
+    "valueType": "string",
+    "description": "The date the item was placed on the market, as YYYY-MM-DD.",
+  },
+  {
+    "name": "precogly:support-ends-on",
+    "owner": "item",
+    "valueType": "string",
+    "description": "The date its support ends, as YYYY-MM-DD.",
+  },
+  {
     "name": "precogly:data-handled",
     "owner": "item",
     "valueType": "json",

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-/** The seeded sample models and the portfolio items they sit on (backend seed.py). */
+/** The shared sample model and its item (shared-organization.ts). */
 export const AWS_SAMPLE = { itemName: 'Web app', modelName: 'Sample AWS Serverless Web App' }
 
 /** Opens a model the way a person does: Portfolio, the item, its Threat Models tab. */

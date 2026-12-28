@@ -3,7 +3,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { TableCell, TableRow } from '@/components/ui/table'
 import type { PeopleRow } from '@/features/organization/lib/people-rows'
-import { AREAS, LEVEL_LABELS, PRESET_LABELS } from '@/features/organization/lib/presets'
+import { LEVEL_LABELS, PRESET_LABELS } from '@/features/organization/lib/presets'
+import { useShownAreas } from './useShownAreas'
 import type { Invitation } from '@/features/organization/types/organization'
 
 export function PeopleTableRow({
@@ -21,6 +22,7 @@ export function PeopleTableRow({
   onRenew: (invitation: Invitation) => void
   onCancel: (invitation: Invitation) => void
 }) {
+  const areas = useShownAreas()
   const account = row.kind === 'invitation' ? undefined : row.account
   const grant =
     row.kind === 'member' ? row.membership : row.kind === 'invitation' ? row.invitation : undefined
@@ -38,14 +40,20 @@ export function PeopleTableRow({
       </TableCell>
       {grant ? (
         <>
-          <TableCell>{grant.orgUnitName}</TableCell>
-          {AREAS.map(({ field }) => (
+          <TableCell>
+            <div className="flex items-center gap-2">
+              {grant.orgUnitName ?? (row.kind === 'invitation' && row.invitation.portfolioItemName)}
+              {grant.isOrgUnitAdmin && <Badge variant="outline">OU admin</Badge>}
+              {!grant.orgUnitName && <Badge variant="outline">Shared item</Badge>}
+            </div>
+          </TableCell>
+          {areas.map(({ field }) => (
             <TableCell key={field}>{LEVEL_LABELS[grant[field]]}</TableCell>
           ))}
           <TableCell>{PRESET_LABELS[grant.preset]}</TableCell>
         </>
       ) : (
-        <TableCell colSpan={5} className="text-muted-foreground">
+        <TableCell colSpan={areas.length + 2} className="text-muted-foreground">
           Not in any OU yet
         </TableCell>
       )}
@@ -53,14 +61,16 @@ export function PeopleTableRow({
         {row.kind === 'invitation' ? (
           <div className="flex items-center gap-2">
             Invited
-            <Button
-              variant="link"
-              size="sm"
-              className="px-0"
-              onClick={() => onCopyLink(row.invitation)}
-            >
-              Copy link
-            </Button>
+            {row.invitation.link && (
+              <Button
+                variant="link"
+                size="sm"
+                className="px-0"
+                onClick={() => onCopyLink(row.invitation)}
+              >
+                Copy link
+              </Button>
+            )}
           </div>
         ) : row.account.isActive ? (
           'Active'
@@ -72,9 +82,11 @@ export function PeopleTableRow({
         <div className="flex items-center justify-end gap-1">
           {row.kind === 'invitation' && (
             <>
-              <Button variant="ghost" size="sm" onClick={() => onRenew(row.invitation)}>
-                Renew
-              </Button>
+              {row.invitation.link && (
+                <Button variant="ghost" size="sm" onClick={() => onRenew(row.invitation)}>
+                  Renew
+                </Button>
+              )}
               <Button variant="ghost" size="sm" onClick={() => onCancel(row.invitation)}>
                 Cancel
               </Button>

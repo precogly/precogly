@@ -172,7 +172,8 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
         return Response(
             {
                 "threat_model": {"id": threat_model.pk, "name": threat_model.name},
-                "can_be_deleted": not lifecycle.has_signed_version(threat_model),
+                "can_be_deleted": lifecycle.may_delete(threat_model, actor_of(request)),
+                "signed_versions": lifecycle.signed_versions(threat_model).count(),
                 "diagrams": list(threat_model.dfds.values_list("name", flat=True)),
                 "components": threat_model.components.count(),
                 "flows": threat_model.flows.count(),

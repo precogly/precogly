@@ -29,6 +29,8 @@ Status is worked out from the controls. Nobody types it in.
 
 The list has filters: **Include child items**, **Gaps only** and **Show closed**. Open a requirement to see the controls that satisfy it, suggestions from the library, and the same requirement across other items.
 
+To say that a control satisfies a requirement, open either one: **Add controls** on the requirement, or **Add requirements** on the control. A control made from the library is added to the requirements its pack names, by itself.
+
 ## Controls
 
 A control belongs to one item. Items below **inherit** it. For example, "TLS on all traffic" set on "Online shop" counts for every system under it. An item can opt out of an inherited control or requirement with a reason. Someone else approves that.

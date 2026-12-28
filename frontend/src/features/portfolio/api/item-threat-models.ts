@@ -25,6 +25,7 @@ export interface ListedThreatModel {
 export interface DeletePreview {
   threatModel: { id: number; name: string }
   canBeDeleted: boolean
+  signedVersions: number
   diagrams: string[]
   components: number
   flows: number

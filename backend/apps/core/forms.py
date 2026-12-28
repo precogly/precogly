@@ -16,13 +16,22 @@ else:
 logger = logging.getLogger(__name__)
 
 
-def password_reset_link(user) -> str:
+def can_reset_by_email() -> bool:
+    """Whether "Forgot password?" works: it needs a mail server, and the address of
+    this server. Anyone can ask for that email, so the address can't come from the
+    request: it could be somebody else's site."""
+    from apps.organizations.mail import email_is_set_up
+
+    return bool(settings.FRONTEND_URL) and email_is_set_up()
+
+
+def password_reset_link(user, address: str) -> str:
     """The page where whoever opens it sets a new password for ``user``."""
     from allauth.account.utils import user_pk_to_url_str
 
     uid = user_pk_to_url_str(user)
     token = default_token_generator.make_token(user)
-    return f"{settings.FRONTEND_URL.rstrip('/')}/reset-password/{uid}/{token}"
+    return f"{address}/reset-password/{uid}/{token}"
 
 
 class CustomPasswordResetForm(DjangoPasswordResetForm):
@@ -61,8 +70,10 @@ class CustomPasswordResetForm(DjangoPasswordResetForm):
 
         logger.info("Password reset requested for email: %s", email)
 
-        # Get the frontend URL from settings
-        frontend_url = getattr(settings, "FRONTEND_URL", "http://localhost:5173")
+        frontend_url = settings.FRONTEND_URL
+        if not frontend_url:
+            logger.warning("Password reset: not sent, because FRONTEND_URL is not set")
+            return
 
         users = list(self.get_users(email))
         if not users:

@@ -25,13 +25,13 @@ export function Layout() {
   )
 }
 
-/** Someone in no OU reaches nothing, so only Settings is worth showing them. */
+/** Someone in no OU, with nothing shared either, reaches nothing, so only Settings is worth showing them. */
 function PageContent() {
   const { pathname } = useLocation()
   const { access, isLoading } = useWorkspace()
 
   if (pathname.startsWith('/settings')) return <Outlet />
   if (isLoading) return null
-  if (access?.memberships.length === 0) return <NoMembershipNotice />
+  if (access?.memberships.length === 0 && access.reachableItemCount === 0) return <NoMembershipNotice />
   return <Outlet />
 }

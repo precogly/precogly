@@ -11,6 +11,7 @@ from .portfolio_views import (
     PortfolioItemTypesView,
     PortfolioItemViewSet,
 )
+from .sharing import PersonAccessViewSet
 from .views import (
     BoundaryViewSet,
     ComponentDataAssetViewSet,
@@ -25,6 +26,7 @@ from .views import (
 router = DefaultRouter()
 router.register(r"portfolio-items", PortfolioItemViewSet, basename="portfolio-item")
 router.register(r"org-unit-access", OrgUnitAccessViewSet, basename="org-unit-access")
+router.register(r"person-access", PersonAccessViewSet, basename="person-access")
 router.register(
     r"business-objectives", BusinessObjectiveViewSet, basename="business-objective"
 )

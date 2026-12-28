@@ -6,6 +6,11 @@ import {
   SIGNOFF_OPTIONS,
   type SettingOption,
 } from '@/features/organization/lib/organization-settings'
+import {
+  counted,
+  itemDeleteLines,
+  type ItemDeletePreview,
+} from '@/features/organization/lib/what-goes'
 import type {
   AccessChange,
   AccessLevel,
@@ -28,8 +33,12 @@ export function accessChangeWords(change: AccessChange): string {
     case 'membership':
       if ('isActive' in after) return `${after.isActive ? 'reactivated' : 'deactivated'} ${person}`
       if (!change.after) return `removed ${person} from ${orgUnit}`
-      if (!change.before) return `added ${person} to ${orgUnit} as ${levelWords(after)}`
-      return `changed ${person} in ${orgUnit} from ${levelWords(before)} to ${levelWords(after)}`
+      if (!change.before) return `added ${person} to ${orgUnit} as ${memberWords(after)}`
+      return `changed ${person} in ${orgUnit} from ${memberWords(before)} to ${memberWords(after)}`
+    case 'person-access':
+      if (!change.after) return `stopped sharing ${item} with ${person}`
+      if (!change.before) return `shared ${item} with ${person} as ${levelWords(after)}`
+      return `changed the access of ${person} to ${item} from ${levelWords(before)} to ${levelWords(after)}`
     case 'admin':
       return after.isAdmin ? `made ${person} an Admin` : `removed ${person} as Admin`
     case 'password-reset-link':
@@ -45,10 +54,12 @@ export function accessChangeWords(change: AccessChange): string {
       return settingWords(before, after)
     case 'portfolio-item':
       if (!change.before) return `created the portfolio item ${after.name}`
-      if (!change.after) return `deleted the portfolio item ${before.name}${withModels(before)}`
+      if (!change.after) return `deleted the portfolio item ${before.name}${withContents(before)}`
       return `renamed the portfolio item ${before.name} to ${after.name}`
+    case 'org-unit':
+      return `deleted the OU ${before.name}${withMembersAndItems(before)}`
     case 'threat-model':
-      return `deleted the threat model ${before.name} of ${item}`
+      return `deleted the threat model ${before.name} of ${item}${withSigned(before)}`
     case 'control':
       return `deleted the control ${before.name} of ${item}`
     case 'risk':
@@ -68,10 +79,27 @@ function levelWords(values: Values): string {
   return `custom (${AREAS.map(({ field, label }) => `${label}: ${LEVEL_LABELS[levels[field]]}`).join(', ')})`
 }
 
-function withModels(before: Values): string {
-  const names = Array.isArray(before.threatModels) ? before.threatModels : []
-  if (names.length === 0) return ''
-  return ` and its threat ${names.length === 1 ? 'model' : 'models'} ${names.join(', ')}`
+function memberWords(values: Values): string {
+  return `${levelWords(values)}${values.isOrgUnitAdmin ? ' and OU admin' : ''}`
+}
+
+function withContents(before: Values): string {
+  const lines = itemDeleteLines(before as Partial<ItemDeletePreview>)
+  return lines.length > 0 ? `, and with it ${lines.join('; ')}` : ''
+}
+
+function withSigned(before: Values): string {
+  const signed = Number(before.signedVersions ?? 0)
+  return signed > 0 ? `, with ${counted(signed, 'signed version')}` : ''
+}
+
+function withMembersAndItems(before: Values): string {
+  const names = (value: unknown) => (Array.isArray(value) ? value.join(', ') : '')
+  const parts: string[] = []
+  if (names(before.orgUnits)) parts.push(`with ${names(before.orgUnits)} below it`)
+  if (names(before.members)) parts.push(`removed ${names(before.members)} from it`)
+  if (names(before.items)) parts.push(`moved ${names(before.items)} to ${before.movedTo}`)
+  return parts.length > 0 ? `, ${parts.join(', ')}` : ''
 }
 
 const optionLabel = (options: SettingOption<string>[], value: unknown) =>

@@ -3,11 +3,20 @@
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useAccessMutation } from '@/features/organization/api/organizations'
-import type { NodeType, Person } from '@/features/organization/types/organization'
+import type { ItemDeletePreview } from '@/features/organization/lib/what-goes'
 import type {
+  AccessLevels,
+  AddMemberResponse,
+  NodeType,
+  Person,
+} from '@/features/organization/types/organization'
+import type {
+  ItemSharing,
   OrgUnitAccess,
+  PersonAccess,
   PortfolioItem,
   PortfolioItemInput,
+  ShareItemInput,
 } from '@/features/portfolio/types/portfolio'
 
 export const portfolioKeys = {
@@ -19,6 +28,8 @@ export const portfolioKeys = {
   people: (id: number) => ['portfolio-items', id, 'people'] as const,
   types: ['portfolio-item-types'] as const,
   orgUnitAccess: ['org-unit-access'] as const,
+  personAccess: ['person-access'] as const,
+  sharing: (id: number) => ['portfolio-items', id, 'sharing'] as const,
 }
 
 /** The items the person can reach. */
@@ -65,6 +76,17 @@ export function useUpdatePortfolioItem() {
   )
 }
 
+/** What deleting the item takes with it. Admins only. */
+export function useItemDeletePreview(id: number | undefined) {
+  return useQuery({
+    queryKey: ['portfolio-items', id, 'delete-preview'],
+    queryFn: id
+      ? () => api.get<ItemDeletePreview>(`/portfolio-items/${id}/delete-preview/`)
+      : skipToken,
+    gcTime: 0,
+  })
+}
+
 export function useDeletePortfolioItem() {
   return useAccessMutation((id: number) => api.delete<void>(`/portfolio-items/${id}/`))
 }
@@ -98,4 +120,36 @@ export function useGiveAccess() {
 
 export function useRemoveAccess() {
   return useAccessMutation((id: number) => api.delete<void>(`/org-unit-access/${id}/`))
+}
+
+/** Who has access to an item. For the people who may share it. */
+export function useItemSharing(id: number) {
+  return useQuery({
+    queryKey: portfolioKeys.sharing(id),
+    queryFn: () => api.get<ItemSharing>(`/portfolio-items/${id}/sharing/`),
+  })
+}
+
+export function usePersonAccess() {
+  return useQuery({
+    queryKey: portfolioKeys.personAccess,
+    queryFn: () => api.get<PersonAccess[]>('/person-access/'),
+  })
+}
+
+/** At once with someone who has an account; anyone else is invited. */
+export function useShareItem() {
+  return useAccessMutation((input: ShareItemInput) =>
+    api.post<AddMemberResponse>('/person-access/', input)
+  )
+}
+
+export function useUpdatePersonAccess() {
+  return useAccessMutation(({ id, data }: { id: number; data: AccessLevels }) =>
+    api.patch<PersonAccess>(`/person-access/${id}/`, data)
+  )
+}
+
+export function useRemovePersonAccess() {
+  return useAccessMutation((id: number) => api.delete<void>(`/person-access/${id}/`))
 }

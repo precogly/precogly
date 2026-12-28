@@ -25,7 +25,7 @@ Requires Docker with the Compose plugin. On macOS and Windows, install [Docker D
   docker compose up --build
 ```
 
-Open http://localhost:5173 and log in with admin@precogly.dev / admin123. This is demo data for local use. A production install starts empty and prints a setup link. Coming from v0.5? Read [Upgrading to v0.6.0](docs/getting-started/upgrading.md).
+Open http://localhost and create your organization. There is nothing to set first. If port 80 is taken, or to run it on a server, see [Installation](docs/getting-started/installation.md). Coming from v0.5? Read [Upgrading to v0.6.0](docs/getting-started/upgrading.md).
 
 ### Documentation
 
@@ -49,7 +49,7 @@ Precogly bridges this gap and democratizes threat modeling for every org in the 
 - Controls that items inherit, verified by evidence that someone else reviews
 - Requirements from frameworks, threats and tests, and verification plans for pentests
 - Risks and risk assessments with approval
-- Library packs with links to MITRE ATT&CK, CAPEC, CWE, STRIDE and more, from the [library-packs](https://github.com/precogly/library-packs) repository. A fresh install bundles three small demo packs
+- Library packs with links to MITRE ATT&CK, CAPEC, CWE, STRIDE and more, from the [library-packs](https://github.com/precogly/library-packs) repository.
 - CycloneDX 2.0 TM-BOM import and export
 - An MCP server that lets AI agents use Precogly's API as you, with your access
 
@@ -103,7 +103,7 @@ To report a vulnerability, please see our [Security Policy](SECURITY.md).
 
 - [Open an issue](https://github.com/precogly/precogly/issues)
 - [Contribute a library pack](docs/contributing/creating-library-packs.md)
-- Contribute to the codebase
+- [Contribute to the codebase](docs/contributing/development-setup.md)
 
 If you find Precogly useful, give the project a star!
 

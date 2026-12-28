@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { apiAs, createModelWithDiagram, listAll, pageAs } from '../../../../../e2e/helpers'
+import { ADMIN_NAME, apiAs, createModelWithDiagram, listAll, pageAs } from '../../../../../e2e/helpers'
 
 /**
  * Versions of a threat model, on a model of the spec's own on "Web app": the
@@ -62,7 +62,7 @@ test('the analyst attests v1, and the Admin marks it reviewed', async ({ browser
   const dialog = admin.getByRole('dialog', { name: 'Mark v1 reviewed' })
   await dialog.getByRole('button', { name: 'Mark reviewed' }).click()
   await expect(dialog).toBeHidden()
-  await expect(admin.getByRole('listitem').filter({ hasText: 'admin@precogly.dev' })).toContainText(
+  await expect(admin.getByRole('listitem').filter({ hasText: ADMIN_NAME })).toContainText(
     /No concerns/i,
   )
   await admin.context().close()

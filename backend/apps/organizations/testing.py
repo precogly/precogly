@@ -6,9 +6,16 @@ from .setup import create_roots
 
 
 def make_organization(name="Org") -> Organization:
-    """An organization with its root OU and root item, as setup creates it."""
+    """An organization with its root OU and root item, as setup creates it, and the
+    item types an Admin would add first."""
+    from apps.systems.models import PortfolioItemType
+
     organization = Organization.objects.create(name=name)
     create_roots(organization)
+    for position, type_name in enumerate(("Product line", "Product", "System"), 1):
+        PortfolioItemType.objects.create(
+            organization=organization, name=type_name, position=position
+        )
     return organization
 
 

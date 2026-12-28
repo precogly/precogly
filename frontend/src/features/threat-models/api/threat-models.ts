@@ -156,8 +156,9 @@ export function useBringBackThreatModel() {
 
 export interface DeletePreviewResponse {
   threatModel: { id: number; name: string }
-  /** False once a version is signed: the model can only be retired. */
+  /** False once a version is signed, except for an Admin. Others only retire it. */
   canBeDeleted: boolean
+  signedVersions: number
   diagrams: string[]
   components: number
   flows: number

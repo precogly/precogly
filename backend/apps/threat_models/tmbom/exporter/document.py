@@ -4,12 +4,12 @@ Reads live rows only. Every document the server hands out or stores is checked
 first, and refused when it would not be valid CycloneDX.
 """
 
-from django.conf import settings
 from django.utils.timezone import now
 
 from apps.organizations.models import Organization
 from apps.threat_models.models import ThreatModelState
 
+from ..producer import this_tool
 from ..properties import PropertyOwner, make_property
 from ..refs import RefRegistry
 from ..validation import refuse_findings
@@ -45,15 +45,7 @@ def new_document(serial_number, *, author=None) -> dict:
     """What every document starts with."""
     metadata = {
         "timestamp": now().isoformat(),
-        "tools": {
-            "components": [
-                {
-                    "type": "application",
-                    "name": "Precogly",
-                    "version": settings.SPECTACULAR_SETTINGS["VERSION"],
-                }
-            ]
-        },
+        "tools": {"components": [this_tool()]},
     }
     if author is not None:
         metadata["authors"] = [

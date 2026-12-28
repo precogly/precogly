@@ -1,123 +1,107 @@
 # Installation
 
-Precogly runs as a set of Docker containers: a React frontend, a Django backend, a PostgreSQL database, and a development-only AI model forwarder. This guide walks you through getting everything running locally.
+Precogly runs in Docker, the same way on a laptop and on a server.
 
 ## Prerequisites
 
-You need the following installed on your machine:
-
-| Tool              | Minimum Version | Check with            |
-| ----------------- | --------------- | --------------------- |
-| **Docker**        | 20.10+          | `docker --version`    |
-| **Docker Compose** | 2.0+           | `docker compose version` |
-| **Git**           | 2.0+            | `git --version`       |
+| Tool | Minimum version | Check with |
+| --- | --- | --- |
+| **Docker Engine** | 25.0 | `docker --version` |
+| **Docker Compose** | 2.24 | `docker compose version` |
+| **Git** | 2.0 | `git --version` |
 
 !!! tip "Docker Desktop"
-    On macOS and Windows, [Docker Desktop](https://www.docker.com/products/docker-desktop/) includes Docker, Docker Compose and the engine that runs containers. On Linux, you may need to install the [Compose plugin](https://docs.docker.com/compose/install/linux/) separately.
+    On macOS and Windows, [Docker Desktop](https://www.docker.com/products/docker-desktop/) includes everything. On Linux, you may need to install the [Compose plugin](https://docs.docker.com/compose/install/linux/) separately.
 
 !!! warning "Homebrew on macOS"
-    `brew install docker` installs only the command-line tool. It does not include Compose or a container engine, so `docker compose` will not work. Install Docker Desktop instead, or see [Unknown flag: --build](#unknown-flag-build) below for a Homebrew-only setup.
+    `brew install docker` installs only the command-line tool, without Compose or an engine. Install Docker Desktop instead, or see [Unknown flag: --build](#unknown-flag-build).
 
-## Quick Start
-
-### 1. Clone the repository
+## Start Precogly
 
 ```bash
 git clone --branch v0.6.0 https://github.com/precogly/precogly.git
 cd precogly
+docker compose up --build
 ```
-
-!!! tip "Latest stable release"
-    The `--branch v0.6.0` flag checks out the latest stable release. Omit it to use `main`.
 
 Coming from v0.5? Read [Upgrading to v0.6.0](upgrading.md) first.
 
-### 2. Start the application
+Open [http://localhost](http://localhost). There is nothing to set first.
+
+If another program already uses port 80, choose another port:
 
 ```bash
+echo "PRECOGLY_PORT=8080" >> .env
 docker compose up --build
 ```
 
-This builds and starts four containers:
+Then open `http://localhost:8080`.
 
-| Service          | Host port | Description                                      |
-| ---------------- | --------- | ------------------------------------------------ |
-| `frontend`       | 5173      | React development server                         |
-| `backend`        | 8000      | Django API server                                |
-| `db`             | 5432      | PostgreSQL 16 database                           |
-| `lmstudio-proxy` | None      | Development-only forwarder to a host AI provider |
+## Create your organization
 
-On first launch, the development backend:
+The first screen asks for your email, your name, a password and the name of your organization. You become its first **Admin**.
 
-1. Runs database migrations.
-2. Seeds a demo organization with OUs, products, three demo library packs and two sample threat models.
+!!! warning
+    Whoever opens a new installation first can claim it. On a server, do this straight after the start.
 
-### 3. Log in
+Precogly starts empty. The **setup guide** on the Portfolio page lists what to do next. You tick the steps yourself, and can hide the list. Bring it back with **Setup guide** in the menu under your name.
 
-Open [http://localhost:5173](http://localhost:5173). All demo accounts use the password `admin123`.
+Next: [Quickstart](quickstart.md).
 
-| Email | Who |
+## On a server
+
+1. Put the address people will open in `.env`:
+
+    ```bash
+    FRONTEND_URL=https://precogly.example.com
+    POSTGRES_PASSWORD=a-strong-database-password
+    ```
+
+    Write the address without a `/` at the end. Set the database password **before** the first start: the database keeps the one it was made with.
+
+2. Put a proxy that holds the certificate in front, such as Caddy or a load balancer. It must send the `X-Forwarded-Proto` header. Most do.
+3. Start it in the background: `docker compose up --build -d`.
+
+[Self-Hosting on AWS](../guides/self-hosting-aws.md) shows every step. [Configuration](configuration.md) lists all settings.
+
+## Stop, update, start over
+
+| To | Run |
 | --- | --- |
-| `admin@precogly.dev` | Admin with Approve in every area |
-| `analyst@precogly.dev` | Engineer preset on the "Web team" OU |
-| `grc@precogly.dev` | GRC preset on the whole organization |
+| Stop | `docker compose down` |
+| Update | `git fetch --tags`, `git checkout <release>`, then `docker compose up --build -d` |
+| Delete everything and start over | `docker compose down -v` |
 
-The seed prints this table when it finishes.
+!!! warning
+    `down -v` deletes the database, the uploaded images and the keys. There is no way back without a backup.
 
-**Production** does not seed. Instead the backend prints a setup link in its log, where you create the organization and the first Admin. `python manage.py admin_link` in the backend container prints a new one. See [Configuration](configuration.md#first-run).
+## Back up
 
-## Environment Variables
-
-Precogly works out of the box with sensible defaults. To customize settings, copy the example environment file and edit it:
-
-```bash
-cp .env.example .env
-```
-
-### Available Variables
-
-| Variable                 | Default                        | Description                          |
-| ------------------------ | ------------------------------ | ------------------------------------ |
-| `POSTGRES_DB`            | `precogly`                     | Database name                        |
-| `POSTGRES_USER`          | `precogly`                     | Database user                        |
-| `POSTGRES_PASSWORD`      | `precogly_dev_password`        | Database password                    |
-| `SECRET_KEY`             | insecure dev key               | Django secret key                    |
-| `DEBUG`                  | `True`                         | Django debug mode                    |
-| `ALLOWED_HOSTS`          | `localhost,127.0.0.1`          | Hosts the backend will accept        |
-| `CORS_ALLOWED_ORIGINS`   | `http://localhost:5173`        | Origins allowed for CORS requests    |
-| `FRONTEND_URL`           | `http://localhost:5173`        | Address used in links the backend makes |
-
-!!! warning "Production"
-    Never use the default `SECRET_KEY` or `POSTGRES_PASSWORD` in production. See [Configuration](configuration.md) for production setup.
-
-## Stopping and Resetting
-
-### Stop the application
+Two things matter: the database, and the keys that read the saved passwords and API keys in it.
 
 ```bash
-docker compose down
+docker compose exec -T db pg_dump -U precogly precogly > precogly.sql
+docker compose cp backend:/app/keys ./precogly-keys
+docker compose cp backend:/app/backend/media ./precogly-images
 ```
 
-### Reset the database
+Keep the keys as safe as a password. Whoever has them can sign in as anyone.
 
-To start fresh and wipe all data:
+## Locked out
+
+If no Admin can sign in, someone with access to the server prints a password reset link:
 
 ```bash
-docker compose down -v
-docker compose up --build
+docker compose exec backend python manage.py admin_link
 ```
 
-The `-v` flag removes the PostgreSQL data volume. On the next start, the database is recreated and re-seeded.
-
-Use this reset after pulling changes that alter migrations or seed data, or when local demo data no longer matches the current branch. A normal `docker compose down` stops containers but keeps the database volume, so old schema/data can survive rebuilds.
+Add `--email` to choose which Admin.
 
 ## Troubleshooting
 
 ### Unknown flag: --build
 
-If `docker compose up --build` fails with `unknown flag: --build`, the Compose plugin is not installed. Docker does not recognise `compose` as a command, so it rejects the flag that follows. A related sign is the warning `DEPRECATED: The legacy builder is deprecated`, which means the buildx plugin is missing too.
-
-Run `docker compose version` to confirm. To fix it, install [Docker Desktop](https://www.docker.com/products/docker-desktop/), which includes everything. If you prefer Homebrew on macOS, install a container engine and the plugins:
+The Compose plugin is not installed, so Docker does not know the word `compose`. `docker compose version` confirms it. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/). With Homebrew on macOS, install an engine and the plugins:
 
 ```bash
 brew install colima docker-compose docker-buildx
@@ -126,26 +110,19 @@ colima start
 
 Then follow the steps Homebrew prints to register `docker-compose` and `docker-buildx` as Docker plugins (they go in `cliPluginsExtraDirs` in `~/.docker/config.json`).
 
-### Port conflicts
-
-If port 5173, 8000, or 5432 is already in use, stop the conflicting service or change the port mapping in `docker-compose.yml`.
-
-### Container won't start
-
-Check the logs for a specific container:
-
-```bash
-docker compose logs backend
-docker compose logs frontend
-docker compose logs db
-```
-
-### Database connection errors
-
-The backend waits for PostgreSQL to be healthy before starting. If you see connection errors, ensure the `db` container is running:
+### The page does not open
 
 ```bash
 docker compose ps
+docker compose logs backend
 ```
 
-If the database container is unhealthy, try resetting it with `docker compose down -v` and restarting.
+The page opens once the backend is ready, which takes a little longer on the first start.
+
+### Password authentication failed
+
+`POSTGRES_PASSWORD` was changed after the first start. Put the old one back.
+
+### Everyone is sent to HTTPS, and it does not work
+
+`FRONTEND_URL` starts with `https://`, so Precogly only works over HTTPS. Either no proxy holds a certificate, or the proxy does not send `X-Forwarded-Proto`.

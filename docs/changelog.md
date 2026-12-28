@@ -13,18 +13,27 @@ This release is built around one organization per installation. Threat models, r
 - **Removed:** teams, business units, the system inventory, magic links and sharing, the old review flow, the Risk Analysis and Pentest tabs, sufficiency, waivers, compliance drift, and file uploads as evidence.
 - **Roles are replaced** by access levels and presets.
 - **Import library packs again** from the v0.6 catalog.
-- **Production needs a real `SECRET_KEY`** and refuses to start without one. `docker-compose.prod.yml` now opens port 80 only, and needs Docker Compose 2.24.4 or newer.
+- **One way to run Precogly.** `docker compose up --build` starts it on port 80, on a laptop and on a server. `docker-compose.prod.yml` is gone. Remove your old `.env`: Precogly makes its own keys, and a server needs only `FRONTEND_URL` and a database password. Needs Docker Compose 2.24 or newer.
+- **Demo accounts and sample data are gone.** Precogly starts empty.
+- **Working on the code** uses `docker-compose.dev.yml`.
 - **The REST API changed** throughout. See the [API overview](api/overview.md).
 
 ### Organization and access
 
-- One organization, with an OU tree and a portfolio tree of products and systems. You define the types of both.
+- One organization, with an OU tree and a portfolio tree of products and systems. You name the types of both before you add anything.
 - Three areas: Threat Models, Risk Assessments, Verifications. Levels are Invisible, Read, Write and Approve, set per person on an OU. Presets: Engineer, Security, GRC, Auditor.
-- The first Admin is made with a setup link (`python manage.py admin_link`). Others need an invitation: nobody can sign up without one.
+- The first screen of a new installation creates the organization and its first Admin. Others need an invitation: nobody can sign up without one.
+- A setup guide lists the first steps. You tick them yourself and can hide the list.
+- **Share** gives one item to a person, by email address, or to an OU. **Settings > Item access** shows it for all items.
+- **OU admins** manage the people of their OU and share its items, up to their own levels.
+- Admins can delete an OU or an item with everything below it. The dialog says what goes.
+- `python manage.py admin_link` prints a password reset link for an Admin who is locked out.
 - A new password, or deactivating an account, ends all its sign-ins and disconnects its apps.
 - Every object has a link you can copy and share. Only people with access can open it.
 - Email is set up in the app and is optional.
 - **Settings > Change history** shows Admins who changed access, settings and portfolio items.
+
+- Items have a version, a date of placing on the market and an end of support.
 
 ### Threat models
 
@@ -52,6 +61,7 @@ This release is built around one organization per installation. Threat models, r
 ### Files and agents
 
 - TM-BOM import and export use a newer CycloneDX 2.0 draft.
+- Every file names the Precogly version and commit that made it, so you can [open it in that version](guides/importing-exporting.md#open-a-file-from-another-version) later. The user menu shows yours.
 - MCP `whoami` reports levels per area. Agents cannot attest a version, submit a risk assessment, or do what only an Admin can.
 
 ### Also

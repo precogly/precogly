@@ -3,6 +3,7 @@
 from django.db import transaction
 from django.db.models import Count
 from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -21,11 +22,14 @@ from apps.organizations.access import (
     people_who_reach,
     record_access_change,
 )
+from apps.organizations.managing import Manager, ManagesAccess
 from apps.organizations.models import AccessChange, Organization
 from apps.organizations.serializers import PersonSerializer
+from apps.organizations.trees import lock_trees
 from apps.organizations.views import NodeTypesView, TreeNodeMixin
 from apps.packs.placement import check_move_keeps_one_version, frameworks_of_item
 
+from .deleting import delete_item, what_goes
 from .figures import (
     build_item_overview,
     item_figures,
@@ -36,6 +40,7 @@ from .figures import (
 from .item_report import build_item_report
 from .models import OrgUnitAccess, PortfolioItem, PortfolioItemType
 from .portfolio_serializers import OrgUnitAccessSerializer, PortfolioItemSerializer
+from .sharing import check_members_levels, who_has_access
 
 
 class PortfolioItemTypesView(NodeTypesView):
@@ -85,6 +90,7 @@ class PortfolioItemViewSet(TreeNodeMixin, viewsets.ModelViewSet):
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context["levels"] = levels_by_item(self.request.user)
+        context["manager"] = Manager(self.request.user)
         context["nodes"] = {
             pk: (name, parent_id)
             for pk, name, parent_id in PortfolioItem.objects.values_list(
@@ -135,20 +141,16 @@ class PortfolioItemViewSet(TreeNodeMixin, viewsets.ModelViewSet):
                     after={"owning_org_unit": item.owning_org_unit.name},
                 )
 
-    @transaction.atomic
-    def perform_destroy(self, instance):
-        name = instance.name
+    def delete_node(self, item):
         # They go with the item, so this row is all that is left of them.
-        threat_models = list(instance.threat_models.values_list("name", flat=True))
-        super().perform_destroy(instance)
-        self._record(before=name, threat_models=threat_models)
+        gone = {key: value for key, value in what_goes(item).items() if value}
+        delete_item(item)
+        self._record(before=item.name, gone=gone)
 
-    def _record(self, *, item=None, before=None, after=None, threat_models=()):
+    def _record(self, *, item=None, before=None, after=None, gone=None):
         """Who created, renamed or deleted an item. ``before`` and ``after`` are
         its name."""
-        kept = {"name": before} if before is not None else None
-        if threat_models:
-            kept["threat_models"] = list(threat_models)
+        kept = {"name": before, **(gone or {})} if before is not None else None
         record_access_change(
             AccessChange.Kind.PORTFOLIO_ITEM,
             changed_by=self.request.user,
@@ -248,17 +250,29 @@ class PortfolioItemViewSet(TreeNodeMixin, viewsets.ModelViewSet):
         )
 
     @extend_schema(responses=dict)
-    @action(detail=True, methods=["get"], url_path="delete-preview")
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="delete-preview",
+        permission_classes=[IsAuthenticated, IsAdmin],
+    )
     def delete_preview(self, request, pk=None):
-        item = self.get_object()
-        return Response(
-            {
-                "children": list(item.children.values_list("name", flat=True)),
-                "threat_models": list(
-                    item.threat_models.values_list("name", flat=True)
-                ),
-            }
-        )
+        """What deleting this item takes with it, also for an Admin who can't open it."""
+        return Response(what_goes(get_object_or_404(PortfolioItem, pk=pk)))
+
+    @extend_schema(responses=dict)
+    @action(
+        detail=True,
+        methods=["get"],
+        permission_classes=[IsAuthenticated, ManagesAccess],
+    )
+    def sharing(self, request, pk=None):
+        """Who has access to this item, for the people who may share it."""
+        manager = Manager(request.user)
+        item = get_object_or_404(PortfolioItem, pk=pk)
+        if manager.may_share(item) is None:
+            raise NotFound(NOT_FOUND_MESSAGE)
+        return Response(who_has_access(item, manager, request))
 
 
 class OrgUnitAccessViewSet(
@@ -267,20 +281,27 @@ class OrgUnitAccessViewSet(
     mixins.DestroyModelMixin,
     viewsets.GenericViewSet,
 ):
-    """The OUs that reach an item they don't own. Admins only."""
+    """The OUs that reach an item they don't own. For Admins, and for the admins
+    of the OU that owns the item."""
 
-    queryset = OrgUnitAccess.objects.select_related(
-        "org_unit", "portfolio_item", "granted_by"
-    )
+    # drf-spectacular reads the model from here; requests go through get_queryset().
+    queryset = OrgUnitAccess.objects.none()
     serializer_class = OrgUnitAccessSerializer
-    permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, ManagesAccess]
     pagination_class = None
     filterset_fields = ["portfolio_item", "org_unit"]
 
+    def get_queryset(self):
+        return OrgUnitAccess.objects.filter(
+            Manager(self.request.user).in_reach(item="portfolio_item")
+        ).select_related("org_unit", "portfolio_item", "granted_by")
+
     @transaction.atomic
     def perform_create(self, serializer):
+        lock_trees()
         item = serializer.validated_data["portfolio_item"]
         org_unit = serializer.validated_data["org_unit"]
+        check_members_levels(Manager(self.request.user), item, org_unit)
         if item.owning_org_unit_id == org_unit.pk:
             raise ValidationError(
                 {"org_unit": f"{org_unit.name} owns {item.name}, so it has access."}

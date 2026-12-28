@@ -1,0 +1,888 @@
+{
+  "specFormat": "CycloneDX",
+  "specVersion": "2.0",
+  "serialNumber": "urn:uuid:a3f1b59c-55be-4109-a81a-61336aa7a666",
+  "metadata": {
+    "timestamp": "2026-12-27T08:00:31.873682+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "Precogly",
+          "version": "0.6.0"
+        }
+      ]
+    },
+    "authors": [
+      {
+        "name": "Engineer",
+        "email": "engineer@example.com"
+      }
+    ],
+    "lifecycles": [
+      {
+        "phase": "design"
+      }
+    ]
+  },
+  "definitions": {
+    "components": [
+      {
+        "type": "application",
+        "refId": "2639904d-2621-4593-a08d-35150d72ee7e",
+        "name": "Wallet API"
+      }
+    ],
+    "standards": [
+      {
+        "refId": "standard-asvs-e0176cf1c2b0",
+        "name": "ASVS",
+        "requirements": [
+          {
+            "refId": "7ba032ce-c8f0-4e78-84b5-afe550f1e784",
+            "identifier": "4.1",
+            "title": "Encrypt in transit"
+          }
+        ],
+        "version": "5"
+      }
+    ],
+    "requirements": [
+      {
+        "refId": "8ccfb12e-057d-4705-a710-131b9d65e29c",
+        "name": "Mitigate: SQL injection",
+        "type": [
+          "security"
+        ],
+        "properties": [
+          {
+            "name": "precogly:addresses",
+            "value": "[\"6efdb050-1734-4e54-ac97-1f66d6de0d7d\"]"
+          },
+          {
+            "name": "precogly:source",
+            "value": "threat"
+          }
+        ]
+      },
+      {
+        "refId": "bf338ddd-9a1b-44cf-88bf-21134f3b6403",
+        "name": "Encrypt backups",
+        "type": [
+          "security"
+        ],
+        "rationale": "Policy",
+        "priority": "high",
+        "acceptanceCriteria": [
+          {
+            "id": "a",
+            "description": "A backup is unreadable"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:addresses",
+            "value": "[\"9a11aa8d-ba7c-4b92-911d-e44262f40283\"]"
+          }
+        ]
+      }
+    ],
+    "useCases": [
+      {
+        "refId": "3e1810a0-38bf-4a43-bbf0-c5dafe661b50",
+        "name": "See balance",
+        "preconditions": [
+          "Signed in"
+        ],
+        "mainFlow": [
+          {
+            "number": 1,
+            "description": "Opens the app"
+          }
+        ],
+        "businessObjectives": [
+          "70d7dc04-001e-4600-a556-e793d76de4e2"
+        ],
+        "properties": [
+          {
+            "name": "precogly:abuse-cases",
+            "value": "[\"72f94e83-3a79-496f-bc3a-d2c880a8e801\"]"
+          }
+        ]
+      }
+    ],
+    "businessObjectives": [
+      {
+        "refId": "70d7dc04-001e-4600-a556-e793d76de4e2",
+        "name": "Keep money safe",
+        "criticality": "critical"
+      }
+    ],
+    "parties": [
+      {
+        "refId": "e202d413-a43d-4c83-8e31-cf101c76675e",
+        "roles": [
+          {
+            "role": "owner"
+          }
+        ],
+        "person": {
+          "name": "Engineer",
+          "email": [
+            {
+              "address": "engineer@example.com"
+            }
+          ]
+        }
+      },
+      {
+        "refId": "party-network-team-7ea93c43964e",
+        "roles": [
+          {
+            "role": "owner"
+          }
+        ],
+        "organization": {
+          "name": "Network team"
+        }
+      },
+      {
+        "refId": "party-platform-team-aa3f13867f4a",
+        "roles": [
+          {
+            "role": "owner"
+          }
+        ],
+        "organization": {
+          "name": "Platform team"
+        }
+      },
+      {
+        "refId": "party-wallet-squad-185157f93b23",
+        "roles": [
+          {
+            "role": "provider"
+          }
+        ],
+        "organization": {
+          "name": "Wallet squad"
+        }
+      }
+    ]
+  },
+  "blueprints": [
+    {
+      "refId": "2c26bcae-fe51-45b8-aea5-34307ce4dfcf",
+      "name": "Wallet API model",
+      "modelTypes": [
+        "data-flow"
+      ],
+      "scope": {
+        "name": "Wallet API model scope",
+        "description": "The API and its database",
+        "properties": [
+          {
+            "name": "precogly:out-of-scope",
+            "value": "{\"name\":\"Card network\",\"reason\":\"Someone else's\"}"
+          }
+        ]
+      },
+      "assets": [
+        {
+          "refId": "47c97ae4-c8c2-4d50-bfcd-c510ed08fa11",
+          "name": "Customer",
+          "type": "actor",
+          "zone": "c3b0db5e-56a8-4223-ad07-6b1f5b296400",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_human_actor"
+            }
+          ]
+        },
+        {
+          "refId": "c9de3a56-1849-4d08-a58a-32949d880d82",
+          "name": "API server",
+          "type": "process",
+          "description": "Go",
+          "zone": "58d5743a-4c48-4330-9f30-fa593e07ac19",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            }
+          ],
+          "useCases": [
+            "3e1810a0-38bf-4a43-bbf0-c5dafe661b50"
+          ]
+        },
+        {
+          "refId": "model-96fed654-80aa-46a3-bd5c-10f3077c7f91",
+          "name": "App model",
+          "type": "system",
+          "externalReferences": [
+            {
+              "type": "threat-model",
+              "url": "urn:cdx:96fed654-80aa-46a3-bd5c-10f3077c7f91/1"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:relationship",
+              "value": "depends-on"
+            }
+          ]
+        }
+      ],
+      "dataStores": [
+        {
+          "refId": "00138ce3-7309-4755-85b8-fada983a2611",
+          "name": "Accounts",
+          "type": "relational",
+          "vendor": "aws",
+          "zone": "58d5743a-4c48-4330-9f30-fa593e07ac19",
+          "dataSets": [
+            "ee38eb08-c7f1-4f13-ac2b-3bbb3bc0a8c4"
+          ],
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "relational"
+            },
+            {
+              "name": "precogly:library-component",
+              "value": "{\"id\":\"aurora\",\"pack\":\"core\",\"version\":\"2026.11.27.1\"}"
+            },
+            {
+              "name": "precogly:component-type",
+              "value": "database"
+            }
+          ]
+        }
+      ],
+      "dataSets": [
+        {
+          "refId": "ee38eb08-c7f1-4f13-ac2b-3bbb3bc0a8c4",
+          "name": "Balances",
+          "description": "Balances",
+          "dataProfiles": [
+            {
+              "refId": "ee38eb08-c7f1-4f13-ac2b-3bbb3bc0a8c4-profile",
+              "name": "Balances profile",
+              "classification": "confidential",
+              "regulations": [
+                "GDPR"
+              ]
+            }
+          ],
+          "placements": [
+            {
+              "dataStore": "00138ce3-7309-4755-85b8-fada983a2611",
+              "encrypted": true
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:confidentiality",
+              "value": "high"
+            },
+            {
+              "name": "precogly:integrity",
+              "value": "high"
+            },
+            {
+              "name": "precogly:availability",
+              "value": "low"
+            },
+            {
+              "name": "precogly:data-sensitivity-tags",
+              "value": "[\"pii\"]"
+            },
+            {
+              "name": "precogly:placements",
+              "value": "[{\"dataState\":\"at_rest\",\"dataStore\":\"00138ce3-7309-4755-85b8-fada983a2611\",\"volume\":\"10 GB\"}]"
+            }
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "refId": "c3b0db5e-56a8-4223-ad07-6b1f5b296400",
+          "name": "Internet",
+          "type": "network",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "10"
+            }
+          ]
+        },
+        {
+          "refId": "58d5743a-4c48-4330-9f30-fa593e07ac19",
+          "name": "Internal",
+          "type": "network",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "70"
+            }
+          ]
+        }
+      ],
+      "boundaries": [
+        {
+          "refId": "eb742c27-28b8-4b09-9b61-46e5743bfb21",
+          "zones": [
+            "c3b0db5e-56a8-4223-ad07-6b1f5b296400",
+            "58d5743a-4c48-4330-9f30-fa593e07ac19"
+          ],
+          "type": "trust",
+          "name": "Edge",
+          "crossingRequirements": {
+            "authentication": [
+              {
+                "name": "mfa"
+              }
+            ],
+            "logging": true,
+            "rateLimit": "100/s"
+          }
+        }
+      ],
+      "flows": [
+        {
+          "refId": "9bdb7f4d-ced6-4bb1-be14-c1ca7528cd81",
+          "name": "Read balance",
+          "type": "data",
+          "source": "47c97ae4-c8c2-4d50-bfcd-c510ed08fa11",
+          "destination": "c9de3a56-1849-4d08-a58a-32949d880d82",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "properties": [
+            {
+              "name": "precogly:port",
+              "value": "443"
+            },
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            }
+          ]
+        },
+        {
+          "refId": "47a756b1-feb1-44e2-a162-a4915f77ebda",
+          "name": "Query",
+          "type": "data",
+          "source": "c9de3a56-1849-4d08-a58a-32949d880d82",
+          "destination": "00138ce3-7309-4755-85b8-fada983a2611",
+          "dataProfiles": [
+            {
+              "ref": "ee38eb08-c7f1-4f13-ac2b-3bbb3bc0a8c4-profile"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:flow-data",
+              "value": "[{\"dataSet\":\"ee38eb08-c7f1-4f13-ac2b-3bbb3bc0a8c4\",\"encryptionType\":\"TLS\",\"protectionMethod\":\"encrypted\"}]"
+            }
+          ]
+        }
+      ],
+      "visualizations": [
+        {
+          "refId": "diagram-1",
+          "name": "Main",
+          "type": {
+            "type": "data-flow"
+          },
+          "attachment": {
+            "mediaType": "application/vnd.precogly.dfd+json",
+            "encoding": "base64",
+            "content": "eyJlZGdlcyI6W10sIm5vZGVzIjpbeyJpZCI6Im4xIiwiZGF0YSI6eyJsYWJlbCI6IkFQSSBzZXJ2ZXIiLCJjb21wb25lbnRfaWQiOjIsInJlZl9pZCI6ImM5ZGUzYTU2LTE4NDktNGQwOC1hNThhLTMyOTQ5ZDg4MGQ4MiJ9LCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjEwLCJ5IjoyMH19LHsiaWQiOiJub3RlIiwiZGF0YSI6eyJ0ZXh0IjoiUGhhc2Ugb25lIn0sInR5cGUiOiJ0ZXh0Ym94IiwicG9zaXRpb24iOnsieCI6MCwieSI6MH19XX0="
+          },
+          "properties": [
+            {
+              "name": "precogly:diagram-type",
+              "value": "level1"
+            },
+            {
+              "name": "precogly:primary",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "relationships": [
+        {
+          "ref": "2639904d-2621-4593-a08d-35150d72ee7e",
+          "dependsOn": [
+            "model-96fed654-80aa-46a3-bd5c-10f3077c7f91"
+          ]
+        }
+      ],
+      "assumptions": [
+        {
+          "refId": "f85be296-b2d9-4c3a-bec6-f56d71197b30",
+          "description": "TLS keys are rotated",
+          "validity": "verified",
+          "topic": "security",
+          "impact": "Traffic can be read",
+          "owner": {
+            "ref": "e202d413-a43d-4c83-8e31-cf101c76675e"
+          },
+          "relatedAssets": [
+            "c9de3a56-1849-4d08-a58a-32949d880d82"
+          ]
+        },
+        {
+          "refId": "00f727cd-444e-4003-b89e-0b17be91ff35",
+          "description": "No VPN",
+          "validity": "unverified",
+          "owner": {
+            "ref": "party-network-team-7ea93c43964e"
+          }
+        }
+      ],
+      "metadata": {
+        "lifecycles": [
+          {
+            "phase": "design"
+          }
+        ]
+      },
+      "requirements": [
+        "8ccfb12e-057d-4705-a710-131b9d65e29c",
+        "bf338ddd-9a1b-44cf-88bf-21134f3b6403"
+      ],
+      "actors": [
+        {
+          "refId": "be2ab869-427e-47bd-aca2-4c20e53f5d4e",
+          "party": {
+            "refId": "be2ab869-427e-47bd-aca2-4c20e53f5d4e-party",
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "label": "Malicious insider",
+              "archetype": "insider-threat"
+            },
+            "properties": [
+              {
+                "name": "precogly:persona-symbolic-name",
+                "value": "malicious-insider"
+              },
+              {
+                "name": "precogly:persona-is-person",
+                "value": "true"
+              },
+              {
+                "name": "precogly:persona-malicious-intent",
+                "value": "true"
+              },
+              {
+                "name": "precogly:persona-skill-level",
+                "value": "high"
+              },
+              {
+                "name": "precogly:persona-motivation",
+                "value": "Money"
+              }
+            ]
+          }
+        },
+        {
+          "refId": "actor-nobody-3fad99b521aa",
+          "party": {
+            "roles": [
+              {
+                "role": "attacker"
+              }
+            ],
+            "persona": {
+              "label": "Nobody",
+              "archetype": "attacker"
+            }
+          },
+          "properties": [
+            {
+              "name": "precogly:actor-text",
+              "value": "Nobody"
+            }
+          ]
+        }
+      ],
+      "useCases": [
+        {
+          "ref": "3e1810a0-38bf-4a43-bbf0-c5dafe661b50",
+          "assets": [
+            "c9de3a56-1849-4d08-a58a-32949d880d82"
+          ],
+          "flows": [
+            "9bdb7f4d-ced6-4bb1-be14-c1ca7528cd81"
+          ]
+        }
+      ]
+    },
+    {
+      "refId": "902aa229-ce0f-4cdc-9f55-beb9296c5160",
+      "name": "Deployment",
+      "modelTypes": [
+        "deployment"
+      ],
+      "assets": [
+        {
+          "refId": "dc67872b-c12d-46c4-8912-a38c4f9db7d0",
+          "name": "Cluster",
+          "type": "process",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            }
+          ]
+        }
+      ],
+      "visualizations": [
+        {
+          "refId": "diagram-2",
+          "name": "Cluster",
+          "type": {
+            "type": "data-flow"
+          },
+          "attachment": {
+            "mediaType": "application/vnd.precogly.dfd+json",
+            "encoding": "base64",
+            "content": "eyJlZGdlcyI6W10sIm5vZGVzIjpbXX0="
+          },
+          "properties": [
+            {
+              "name": "precogly:diagram-type",
+              "value": "level1"
+            },
+            {
+              "name": "precogly:primary",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "metadata": {
+        "lifecycles": [
+          {
+            "phase": "design"
+          }
+        ]
+      },
+      "requirements": [
+        "8ccfb12e-057d-4705-a710-131b9d65e29c",
+        "bf338ddd-9a1b-44cf-88bf-21134f3b6403"
+      ]
+    }
+  ],
+  "threats": {
+    "threats": [
+      {
+        "refId": "6efdb050-1734-4e54-ac97-1f66d6de0d7d",
+        "name": "SQL injection",
+        "description": "From the library",
+        "origin": "adversarial",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "weaknesses": [
+          {
+            "identifiers": [
+              {
+                "scheme": "cwe",
+                "value": "CWE-89"
+              }
+            ]
+          }
+        ],
+        "mitigations": [
+          "ea16a2bf-598b-4fee-9135-823abc1eed9b",
+          "516fb4a5-ae36-40a0-afe2-9f867405e764"
+        ],
+        "relatedBusinessObjectives": [
+          "70d7dc04-001e-4600-a556-e793d76de4e2"
+        ],
+        "relatedVulnerabilities": [
+          "b8999fda-1c34-454b-897b-02f815a694b2"
+        ],
+        "abuseCases": [
+          "72f94e83-3a79-496f-bc3a-d2c880a8e801"
+        ],
+        "properties": [
+          {
+            "name": "precogly:library-threat",
+            "value": "{\"id\":\"sqli\",\"pack\":\"core\",\"version\":\"2026.11.27.1\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-66\",\"taxonomy_slug\":\"capec\",\"title\":\"SQL Injection attack\"}"
+          }
+        ]
+      },
+      {
+        "refId": "9a11aa8d-ba7c-4b92-911d-e44262f40283",
+        "name": "Data centre fire",
+        "properties": [
+          {
+            "name": "precogly:severity",
+            "value": "low"
+          }
+        ]
+      },
+      {
+        "refId": "92545b37-088e-46e0-9e09-a6ddeebb86f1",
+        "name": "Spoofed client",
+        "mitigations": [
+          "ea16a2bf-598b-4fee-9135-823abc1eed9b"
+        ]
+      }
+    ],
+    "threatScenarios": [
+      {
+        "refId": "6efdb050-1734-4e54-ac97-1f66d6de0d7d-scenario",
+        "name": "SQL injection",
+        "threats": [
+          "6efdb050-1734-4e54-ac97-1f66d6de0d7d"
+        ],
+        "actor": "be2ab869-427e-47bd-aca2-4c20e53f5d4e",
+        "intent": "targeted",
+        "accessLevel": "internal",
+        "likelihood": {
+          "level": "high"
+        },
+        "affects": [
+          "00138ce3-7309-4755-85b8-fada983a2611",
+          "47a756b1-feb1-44e2-a162-a4915f77ebda"
+        ],
+        "damageScenarios": [
+          "damage-catastrophic-00bda50e0119"
+        ],
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "1"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:impact-description",
+            "value": "Reads every balance"
+          }
+        ]
+      },
+      {
+        "refId": "9a11aa8d-ba7c-4b92-911d-e44262f40283-scenario",
+        "name": "Data centre fire",
+        "threats": [
+          "9a11aa8d-ba7c-4b92-911d-e44262f40283"
+        ],
+        "actor": "actor-nobody-3fad99b521aa",
+        "affects": [
+          "2639904d-2621-4593-a08d-35150d72ee7e"
+        ],
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "2"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "accept"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "The provider replicates"
+          }
+        ]
+      },
+      {
+        "refId": "92545b37-088e-46e0-9e09-a6ddeebb86f1-scenario",
+        "name": "Spoofed client",
+        "threats": [
+          "92545b37-088e-46e0-9e09-a6ddeebb86f1"
+        ],
+        "affects": [
+          "eb742c27-28b8-4b09-9b61-46e5743bfb21"
+        ],
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "3"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      }
+    ],
+    "abuseCases": [
+      {
+        "refId": "72f94e83-3a79-496f-bc3a-d2c880a8e801",
+        "name": "Dump the accounts",
+        "abuser": "be2ab869-427e-47bd-aca2-4c20e53f5d4e",
+        "mainFlow": [
+          {
+            "number": 1,
+            "description": "Connects"
+          }
+        ],
+        "targets": [
+          "00138ce3-7309-4755-85b8-fada983a2611"
+        ],
+        "realizes": [
+          "6efdb050-1734-4e54-ac97-1f66d6de0d7d"
+        ]
+      }
+    ],
+    "trustBoundaries": [
+      {
+        "refId": "eb742c27-28b8-4b09-9b61-46e5743bfb21-trust",
+        "boundary": "eb742c27-28b8-4b09-9b61-46e5743bfb21",
+        "name": "Edge",
+        "trustLevel": "untrusted",
+        "threatsAtBoundary": [
+          "92545b37-088e-46e0-9e09-a6ddeebb86f1"
+        ],
+        "controlsAtBoundary": [
+          "ea16a2bf-598b-4fee-9135-823abc1eed9b"
+        ]
+      }
+    ],
+    "methodologies": [
+      "STRIDE",
+      {
+        "name": "Our own checklist"
+      }
+    ]
+  },
+  "risks": {
+    "damageScenarios": [
+      {
+        "refId": "damage-catastrophic-00bda50e0119",
+        "name": "Catastrophic impact on Balances",
+        "impacts": [
+          {
+            "level": "catastrophic"
+          }
+        ],
+        "affects": [
+          "ee38eb08-c7f1-4f13-ac2b-3bbb3bc0a8c4"
+        ]
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "refId": "b8999fda-1c34-454b-897b-02f815a694b2",
+      "id": "CVE-2026-1234",
+      "ratings": [
+        {
+          "severity": "high"
+        }
+      ],
+      "advisories": [
+        {
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-1234"
+        }
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "refId": "ea16a2bf-598b-4fee-9135-823abc1eed9b",
+      "name": "TLS everywhere",
+      "category": "preventive",
+      "status": "implemented",
+      "appliesTo": [
+        "00138ce3-7309-4755-85b8-fada983a2611",
+        "47a756b1-feb1-44e2-a162-a4915f77ebda",
+        "eb742c27-28b8-4b09-9b61-46e5743bfb21"
+      ],
+      "satisfies": [
+        "8ccfb12e-057d-4705-a710-131b9d65e29c"
+      ],
+      "owner": {
+        "ref": "party-platform-team-aa3f13867f4a"
+      },
+      "properties": [
+        {
+          "name": "precogly:owning-item",
+          "value": "34133ee4-a543-4ed8-8b89-47d33cefedda"
+        },
+        {
+          "name": "precogly:library-countermeasure",
+          "value": "{\"id\":\"tls\",\"pack\":\"core\",\"version\":\"2026.11.27.1\"}"
+        }
+      ]
+    },
+    {
+      "refId": "516fb4a5-ae36-40a0-afe2-9f867405e764",
+      "name": "Parameterized queries",
+      "category": "preventive",
+      "status": "planned",
+      "appliesTo": [
+        "47a756b1-feb1-44e2-a162-a4915f77ebda"
+      ],
+      "implementedBy": [
+        "c9de3a56-1849-4d08-a58a-32949d880d82",
+        "party-wallet-squad-185157f93b23"
+      ],
+      "satisfies": [
+        "7ba032ce-c8f0-4e78-84b5-afe550f1e784",
+        "8ccfb12e-057d-4705-a710-131b9d65e29c",
+        "bf338ddd-9a1b-44cf-88bf-21134f3b6403"
+      ],
+      "effectiveness": {
+        "percentage": 0.8
+      },
+      "owner": {
+        "ref": "e202d413-a43d-4c83-8e31-cf101c76675e"
+      },
+      "externalReferences": [
+        {
+          "type": "issue-tracker",
+          "url": "https://tickets.example.com/7"
+        }
+      ],
+      "properties": [
+        {
+          "name": "precogly:owning-item",
+          "value": "2639904d-2621-4593-a08d-35150d72ee7e"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "name": "precogly:threat-model-name",
+      "value": "Wallet API model"
+    },
+    {
+      "name": "precogly:threat-model-description",
+      "value": "How the API is attacked"
+    },
+    {
+      "name": "precogly:item",
+      "value": "urn:cdx:4d637777-8014-4437-b720-4c51df8b1595/1#2639904d-2621-4593-a08d-35150d72ee7e"
+    },
+    {
+      "name": "precogly:next-threat-number",
+      "value": "4"
+    }
+  ],
+  "version": 1
+}

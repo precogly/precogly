@@ -13,31 +13,35 @@ Both are edited under **Settings** by an Admin.
 
 OUs (organizational units) hold people. The root is the organization itself.
 
-- You name the levels yourself, for example Department and Squad. Use **Edit types**. A lower level comes later in the list of types. A type can be allowed to contain itself.
+- You name the types first, for example Department and Squad. Change them later with **Edit types**. An OU can also have no type. A lower level comes later in the list of types. A type can be allowed to contain itself.
 - A person can be in several OUs.
 - Being in an OU also covers the OUs below it.
-- An OU cannot be deleted while it has children, members or owned items.
+- Deleting an OU deletes the OUs below it and takes their members out. Their accounts stay, and the items it owns move to the OU above. The dialog says what goes. The root cannot be deleted.
 
 ## Portfolio tree
 
 Portfolio items are your products, systems and services. Threat models, controls, requirements, plans and risks all sit on an item.
 
-A new installation has the types **Product line**, **Product** and **System**. Change them with **Portfolio types**.
+You name the types first, for example Plant, Line and Device. Precogly suggests Product line, Product and System. Change them later with **Edit types**.
 
 Each item has:
 
 - A name, type and parent.
 - An **owning OU**.
-- Optional details: description, criticality, lifecycle, owner, data handled and data classification.
+- Optional details: description, criticality, lifecycle, owner, data handled and data classification, **version**, date of placing on the market and end of support.
 
 Controls, library packs and frameworks set on an item also apply to the items below it.
+
+An Admin can delete an item. Everything below it and on it goes too, signed threat models included. The dialog lists it, and asks for the item's name.
 
 ## How the two trees meet
 
 An OU gets access to an item in two ways:
 
 - It **owns** the item.
-- An Admin gives it access under **Settings > OU access**. For example, give the Security OU access to "Online shop".
+- Someone **shares** the item with it. For example, share "Online shop" with the Security OU.
+
+An item can also be shared with one person. See [Share one item](roles-and-permissions.md#share-one-item).
 
 Access to an item includes every item below it. What a person can then do depends on their levels. See [Roles and Permissions](roles-and-permissions.md).
 

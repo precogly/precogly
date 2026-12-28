@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useAddMember } from '@/features/organization/api/organizations'
-import { PRESET_LEVELS } from '@/features/organization/lib/presets'
+import { broughtDown, PRESET_LEVELS } from '@/features/organization/lib/presets'
 import type { AccessLevels, OrgUnit } from '@/features/organization/types/organization'
 import { treeRows } from '@/lib/tree'
 import { ChoiceField } from './ChoiceField'
@@ -12,8 +12,10 @@ import {
 } from './InvitationResultDialog'
 import { invitationMessage } from '@/features/organization/lib/invitation-message'
 import { LevelSelects } from './LevelSelects'
+import { OrgUnitAdminField } from './OrgUnitAdminField'
 import { TextField } from './TextField'
 
+/** ``units`` are the OUs the person may add people to. */
 export function AddMemberDialog({
   units,
   initialEmail = '',
@@ -26,17 +28,20 @@ export function AddMemberDialog({
   const addMember = useAddMember()
   const [email, setEmail] = useState(initialEmail)
   const [unitId, setUnitId] = useState(() =>
-    String(units.find((unit) => unit.parent === null)?.id ?? '')
+    String(treeRows(units)[0]?.node.id ?? '')
   )
-  const [levels, setLevels] = useState<AccessLevels>(PRESET_LEVELS.engineer)
+  const [chosenLevels, setLevels] = useState<AccessLevels>(PRESET_LEVELS.engineer)
+  const [isOrgUnitAdmin, setIsOrgUnitAdmin] = useState(false)
   const [result, setResult] = useState<InvitationResult | null>(null)
   const unit = units.find((other) => String(other.id) === unitId)
+  const highest = unit?.mayGive ?? undefined
+  const levels = highest ? broughtDown(chosenLevels, highest) : chosenLevels
 
   const submit = () => {
     if (!unit) return
     const address = email.trim()
     addMember.mutate(
-      { email: address, orgUnit: unit.id, ...levels },
+      { email: address, orgUnit: unit.id, isOrgUnitAdmin, ...levels },
       {
         onSuccess: ({ invitation, emailSent, emailProblem }) => {
           if (!invitation) {
@@ -86,7 +91,14 @@ export function AddMemberDialog({
         }))}
         onChange={setUnitId}
       />
-      <LevelSelects levels={levels} onChange={setLevels} />
+      <LevelSelects levels={levels} highest={highest} onChange={setLevels} />
+      {unit && (
+        <OrgUnitAdminField
+          orgUnitName={unit.name}
+          checked={isOrgUnitAdmin}
+          onChange={setIsOrgUnitAdmin}
+        />
+      )}
       {unit && unit.parent === null && (
         <p className="text-sm text-muted-foreground">
           {unit.name} is the root OU. Its members reach every item, including ones added later.

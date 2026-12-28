@@ -53,6 +53,9 @@ function itemPart(report: ItemReport): ReportPart {
           ['Description', item.description],
           ['Criticality', item.criticality ? criticalityLabel(item) : ''],
           ['Lifecycle', item.lifecycleState ? LIFECYCLE_LABELS[item.lifecycleState] : ''],
+          ['Version', item.version],
+          ['Date of placing on the market', item.placedOnMarketOn ?? ''],
+          ['End of support date', item.supportEndsOn ?? ''],
           ['Owning OU', item.owningOrgUnit],
           ['Owner', ownerLabel({ ownerPerson: item.owner, ownerName: item.ownerName })],
           [

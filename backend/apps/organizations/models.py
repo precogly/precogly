@@ -97,11 +97,19 @@ class Organization(TimestampedModel):
         STRICT = "strict", "Strict"
 
     class SetupStep(models.TextChoices):
-        """Checklist steps ticked once an Admin has looked at them."""
+        """The steps of the setup list, in order. An Admin ticks them by hand."""
 
-        ORG_UNIT_ACCESS = "org-unit-access", "OU access"
-        EMAIL = "email", "Email"
-        SETTINGS = "settings", "Organization settings"
+        LIBRARY_PACK = "library-pack", "Import a library pack"
+        PORTFOLIO_TYPES = "portfolio-types", "Define your portfolio types"
+        FIRST_ITEM = "first-item", "Add a product or system"
+        FIRST_DIAGRAM = "first-diagram", "Draw its first threat model"
+        THREAT_AND_CONTROL = "threat-and-control", "Add a threat and a control"
+        ORG_UNIT_TYPES = "org-unit-types", "Define your OU types"
+        ORG_UNITS = "org-units", "Build your OU tree"
+        PORTFOLIO = "portfolio", "Add the rest of your portfolio"
+        SETTINGS = "settings", "Choose sign-off and approval settings"
+        EMAIL = "email", "Set up email"
+        PEOPLE = "people", "Invite your team"
 
     name = models.CharField(max_length=255)
     threat_model_signoff = models.CharField(
@@ -362,6 +370,8 @@ class Membership(AccessLevels, TimestampedModel):
     source = models.CharField(
         max_length=20, choices=Source.choices, default=Source.MANUAL
     )
+    # Looks after the people here and in the OUs below. See ``managing.py``.
+    is_org_unit_admin = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["user", "org_unit"]
@@ -377,15 +387,28 @@ class Membership(AccessLevels, TimestampedModel):
 
 
 class OrgUnitInvitation(AccessLevels, TimestampedModel):
-    """For someone with no account yet. Deleting the row cancels it.
+    """For someone with no account yet, to an OU or to one item. Deleting the row
+    cancels it.
 
     The link is signed from the row's id and never stored, so an Admin can copy
     it at any time.
     """
 
     org_unit = models.ForeignKey(
-        OrgUnit, on_delete=models.CASCADE, related_name="invitations"
+        OrgUnit,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="invitations",
     )
+    portfolio_item = models.ForeignKey(
+        "systems.PortfolioItem",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="invitations",
+    )
+    is_org_unit_admin = models.BooleanField(default=False)
     email = models.EmailField(max_length=254)
     invited_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
@@ -403,27 +426,49 @@ class OrgUnitInvitation(AccessLevels, TimestampedModel):
                 condition=models.Q(accepted_at__isnull=True),
                 name="unique_open_invitation",
             ),
+            models.UniqueConstraint(
+                Lower("email"),
+                "portfolio_item",
+                condition=models.Q(accepted_at__isnull=True),
+                name="unique_open_item_invitation",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(org_unit__isnull=False, portfolio_item__isnull=True)
+                | models.Q(
+                    org_unit__isnull=True,
+                    portfolio_item__isnull=False,
+                    is_org_unit_admin=False,
+                ),
+                name="invitation_to_one_place",
+            ),
         ]
 
     def __str__(self):
-        return f"{self.email} to {self.org_unit}"
+        return f"{self.email} to {self.place}"
+
+    @property
+    def place(self):
+        """The OU or the item it is for."""
+        return self.org_unit or self.portfolio_item
 
 
 class AccessChange(models.Model):
     """Who changed access or an organization setting, and when. Only added to.
 
     It also keeps who created, renamed or deleted a portfolio item, and who
-    deleted a threat model, a control or a risk. Those rows hold the name in ``before`` or ``after``,
-    because they outlive what they are about.
+    deleted an OU, a threat model, a control or a risk. Those rows hold the name
+    in ``before`` or ``after``, because they outlive what they are about.
     """
 
     class Kind(models.TextChoices):
         MEMBERSHIP = "membership", "Membership"
         ORG_UNIT_ACCESS = "org-unit-access", "OU access"
+        PERSON_ACCESS = "person-access", "Shared item"
         ADMIN = "admin", "Admin setting"
         ORGANIZATION_SETTING = "organization-setting", "Organization setting"
         PASSWORD_RESET_LINK = "password-reset-link", "Password reset link"
         PORTFOLIO_ITEM = "portfolio-item", "Portfolio item"
+        ORG_UNIT = "org-unit", "OU"
         THREAT_MODEL = "threat-model", "Threat model"
         CONTROL = "control", "Control"
         RISK = "risk", "Risk"

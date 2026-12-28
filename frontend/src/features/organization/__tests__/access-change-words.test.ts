@@ -22,6 +22,15 @@ const engineer = { threatModelsLevel: 2, riskAssessmentsLevel: 0, verificationsL
 const custom = { threatModelsLevel: 3, riskAssessmentsLevel: 0, verificationsLevel: 1 }
 
 describe('access change words', () => {
+  it('says who became an OU admin, and what was shared', () => {
+    expect(
+      words('membership', { before: engineer, after: { ...engineer, isOrgUnitAdmin: true } })
+    ).toBe('changed L. Park in Cards from Engineer to Engineer and OU admin')
+    expect(words('person-access', { after: engineer })).toBe(
+      'shared Card authorization with L. Park as Engineer'
+    )
+  })
+
   it('names the preset, or the levels when none matches', () => {
     expect(words('membership', { after: engineer })).toBe('added L. Park to Cards as Engineer')
     expect(words('membership', { before: engineer, after: custom })).toBe(
@@ -46,7 +55,28 @@ describe('access change words', () => {
     const gone = { portfolioItem: null, portfolioItemName: null }
     expect(
       words('portfolio-item', { ...gone, before: { name: 'Gateway', threatModels: ['Refunds'] } })
-    ).toBe('deleted the portfolio item Gateway and its threat model Refunds')
+    ).toBe('deleted the portfolio item Gateway, and with it 1 threat model: Refunds')
+    expect(
+      words('portfolio-item', {
+        ...gone,
+        before: { name: 'Gateway', threatModels: ['Refunds'], signedVersions: 2, controls: 3 },
+      })
+    ).toBe(
+      'deleted the portfolio item Gateway, and with it 1 threat model: Refunds, with 2 signed versions; 3 controls'
+    )
+    expect(
+      words('org-unit', {
+        before: {
+          name: 'Retail',
+          orgUnits: ['Cards'],
+          members: ['L. Park'],
+          items: ['Payments'],
+          movedTo: 'Harbour Bank',
+        },
+      })
+    ).toBe(
+      'deleted the OU Retail, with Cards below it, removed L. Park from it, moved Payments to Harbour Bank'
+    )
     expect(words('threat-model', { ...gone, before: { name: 'Checkout flow' } })).toBe(
       'deleted the threat model Checkout flow of a deleted item'
     )

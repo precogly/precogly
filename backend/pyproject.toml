@@ -172,10 +172,9 @@ known-first-party = ["apps", "config"]
 "**/tests.py" = ["DJ008", "S101", "S105", "S106"]
 
 [tool.pytest.ini_options]
-# Wire pytest-django to the same settings manage.py uses by default. The
-# repo has no dedicated test settings module, and development.py only adds
-# debug tooling on top of base, so it is a safe target for the test run.
-DJANGO_SETTINGS_MODULE = "config.settings.development"
+# An option, because the containers set DJANGO_SETTINGS_MODULE, which would win
+# over the setting of that name here.
+addopts = ["--ds=config.settings.test"]
 
 # Most suites live under apps/*/tests/ as test_*.py, but a couple of apps
 # (e.g. packs) keep a bare tests.py. Match both so nothing is silently

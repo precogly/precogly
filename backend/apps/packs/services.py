@@ -183,13 +183,11 @@ class PackInfo:
 
 
 def get_libraries_path() -> Path:
-    """Get the path to the pack sources, under settings.LIBRARIES_PATH.
+    """The folder with packs on this server, under settings.LIBRARIES_PATH.
 
-    One configured location rather than a search: where the directory is mounted is
-    a deployment decision, and a search that ends up somewhere empty is
-    indistinguishable from a database nobody has seeded.
+    With none set it is a path that never exists, so every lookup finds nothing.
     """
-    return Path(settings.LIBRARIES_PATH) / "packs"
+    return Path(settings.LIBRARIES_PATH or "/no-libraries-path-set") / "packs"
 
 
 SUPPORTED_SCHEMA_VERSIONS = {1}
@@ -406,7 +404,8 @@ def _scan_bundled_packs(existing_packs: dict) -> list[PackInfo]:
     packs: list[PackInfo] = []
 
     if not libraries_path.exists():
-        logger.warning(f"Libraries path does not exist: {libraries_path}")
+        if settings.LIBRARIES_PATH:
+            logger.warning(f"Libraries path does not exist: {libraries_path}")
         return packs
 
     # Scan for pack directories - support both flat and categorized structures

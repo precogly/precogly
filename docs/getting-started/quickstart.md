@@ -1,56 +1,50 @@
 # Quickstart
 
-A short tour using the demo data. Start Precogly first: see [Installation](installation.md).
+From an empty installation to a first threat model. Start Precogly and create your organization first: see [Installation](installation.md).
 
-!!! warning
-    The demo accounts all use `admin123`. They are for local use only.
+The **setup guide** on the Portfolio page lists the same steps.
 
-## 1. Log in
+## 1. Import a library pack
 
-Open [http://localhost:5173](http://localhost:5173) and log in as `admin@precogly.dev` / `admin123`.
+Open **Libraries** and import a pack, such as AWS. It brings components, threats and controls. See [Library Packs](../concepts/library-packs.md).
 
-## 2. Look at the portfolio
+## 2. Add a product or system
 
-The **Portfolio** page lists products and systems. The demo has "Online services" with two systems, "Web app" and "Tenant platform". Open **Web app**. It has tabs for **Overview**, **Threat Models**, **Risk Assessments** and **Verifications**.
+1. Open **Settings > Portfolio tree** and click **Define your types**. Keep the suggestion or use your own words, such as Plant, Line and Device.
+2. Click **Add item**. Give it a name and a type.
+3. The next dialog sets **packs and frameworks**. Add the pack you imported. The items below it get the pack too.
 
-## 3. Open a threat model
+## 3. Draw a diagram
 
-On **Threat Models**, open "Sample AWS Serverless Web App".
+1. In **Portfolio**, open the item and its **Threat Models** tab.
+2. Click **New threat model** and give it a name.
+3. Click the diagram to open the [DFD editor](../concepts/dfd-editor.md). Add components and connect them.
 
-- **Overview** shows the diagram and [completion status](../concepts/completion-status.md).
-- **Details** holds scope, data assets, assumptions and business objectives.
-- Click the diagram to open the [DFD editor](../concepts/dfd-editor.md). Select a component or flow to see its details.
+## 4. Find threats and add controls
 
-## 4. Look at threats and controls
+Open **Threat Analysis**. Components are on the left, threats in the middle, controls on the right.
 
-Open **Threat Analysis**. Targets are on the left, threats in the middle, controls on the right.
+- Click **Threat**. Pick from the suggestions of the library, or write your own under **Custom**.
+- Open a threat and click **Control** to add what stops it.
+- Decide what to do with the threat: mitigate, accept, delegate or eliminate.
 
-- Pick a threat. Note its number, severity and status.
-- Click **Add** to see suggestions from the library.
-- Pick a control to see its status and verification.
+## 5. Prove that a control works
 
-## 5. Verify something
+Back on the item, open **Verifications**. Add evidence to a control: text and links. Someone else reviews it, and then the control is verified.
 
-Back on the Web app item, open **Verifications**.
+## 6. Bring in colleagues
 
-- **Requirements** shows what the system must do, from the demo ASVS framework and one written by hand. Turn on **Gaps only**.
-- **Controls** includes one inherited from "Online services".
-- One piece of evidence waits for review.
-- **Plans** has a "Yearly pentest".
+- **One item:** open it and click **Share**. Type an email address and choose what they may do.
+- **A team:** add an OU under **Settings > OU tree**, and its people under **Settings > People and access**.
 
-Log in as `analyst@precogly.dev` or `grc@precogly.dev` to see how access differs.
+Someone without an account gets an invitation link. Copy it, or let Precogly send it: set up email under **Settings > Organization**. See [Roles and Permissions](../concepts/roles-and-permissions.md).
 
-## 6. Get a report
+## 7. Get a report
 
 Open a threat model's **Reports** tab, or click **Report** on the item.
-
-## Django admin
-
-The demo admin is also a Django superuser at [http://localhost:8000/admin](http://localhost:8000/admin).
 
 ## Next
 
 - [Creating a Threat Model](../guides/creating-threat-model.md)
 - [Generate a Threat Model with AI](../guides/ai-threat-model-generation.md)
-- [Roles and Permissions](../concepts/roles-and-permissions.md)
-- [Library Packs](../concepts/library-packs.md)
+- [Organization and Portfolio](../concepts/org-hierarchy.md)

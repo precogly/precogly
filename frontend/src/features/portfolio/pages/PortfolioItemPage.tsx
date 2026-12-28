@@ -1,4 +1,4 @@
-import { Fragment, type ComponentType } from 'react'
+import { Fragment, useState, type ComponentType } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { usePortfolioItem } from '@/features/portfolio/api/portfolio'
 import { ItemDetailsDialog } from '@/features/portfolio/components/ItemDetailsDialog'
 import { ItemOverviewTab } from '@/features/portfolio/components/ItemOverviewTab'
 import { ItemThreatModelsTab } from '@/features/portfolio/components/ItemThreatModelsTab'
+import { ShareDialog } from '@/features/portfolio/components/ShareDialog'
 import type { ItemTabProps, PortfolioItem } from '@/features/portfolio/types/portfolio'
 import type { LevelsByArea } from '@/features/organization/types/organization'
 import { ItemRiskAssessmentsTab } from '@/features/risks/components/ItemRiskAssessmentsTab'
@@ -106,6 +107,8 @@ export function PortfolioItemPage() {
 }
 
 function ItemHeader({ item }: { item: PortfolioItem }) {
+  const [isSharing, setIsSharing] = useState(false)
+
   return (
     <div className="space-y-2">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
@@ -129,12 +132,18 @@ function ItemHeader({ item }: { item: PortfolioItem }) {
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{item.name}</h1>
         <div className="flex gap-2">
+          {item.mayShare && (
+            <Button variant="outline" onClick={() => setIsSharing(true)}>
+              Share
+            </Button>
+          )}
           <ItemDetailsDialog item={item} />
           <Button variant="outline" asChild>
             <Link to={`/portfolio/${item.id}/report`}>Report</Link>
           </Button>
         </div>
       </div>
+      {isSharing && <ShareDialog item={item} onClose={() => setIsSharing(false)} />}
     </div>
   )
 }

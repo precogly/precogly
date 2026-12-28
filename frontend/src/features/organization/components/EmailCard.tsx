@@ -11,6 +11,7 @@ import {
   useEmailSettings,
   useSaveEmailSettings,
   useSendTestEmail,
+  useSignInOptions,
 } from '@/features/organization/api/organizations'
 import type { EmailSettings } from '@/features/organization/types/organization'
 import { ChoiceField } from './ChoiceField'
@@ -58,6 +59,7 @@ function EmailForm({ saved, onRemoved }: { saved: EmailSettings | null; onRemove
   const saveSettings = useSaveEmailSettings()
   const deleteSettings = useDeleteEmailSettings()
   const sendTest = useSendTestEmail()
+  const signInOptions = useSignInOptions()
   const [host, setHost] = useState(saved?.host ?? '')
   const [port, setPort] = useState(String(saved?.port ?? 587))
   const [security, setSecurity] = useState(saved?.security ?? 'starttls')
@@ -160,6 +162,13 @@ function EmailForm({ saved, onRemoved }: { saved: EmailSettings | null; onRemove
         <p className="text-sm text-green-600 flex items-center gap-1 dark:text-green-400">
           <Check className="h-4 w-4" />
           Test email sent to {sendTest.data.sentTo}.
+        </p>
+      )}
+      {saved && signInOptions.data?.canResetByEmail === false && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          "Forgot password" sends no email yet: this server doesn't know its own address. Set
+          FRONTEND_URL on the server, for example https://precogly.example.com. Until then, copy a
+          reset link under People and access.
         </p>
       )}
       <FormError error={saveSettings.error ?? sendTest.error} />

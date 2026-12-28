@@ -122,6 +122,18 @@ export function useLinkControls(requirementId: number, portfolioItemId: number) 
   })
 }
 
+/** The same link, from the control's side. */
+export function useLinkRequirements(controlId: number, portfolioItemId: number) {
+  return useVerificationMutation(async (requirementIds: number[]) => {
+    for (const requirement of requirementIds) {
+      await api.post(`/requirements/${requirement}/link_control/`, {
+        control: controlId,
+        portfolioItem: portfolioItemId,
+      })
+    }
+  })
+}
+
 export function useUnlinkControl(requirementId: number, portfolioItemId: number) {
   return useVerificationMutation(({ control, reason }: { control: number; reason?: string }) =>
     api.post<MaybeWaiting<Requirement>>(`/requirements/${requirementId}/unlink_control/`, {

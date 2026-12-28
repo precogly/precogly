@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, User, Settings, LogOut, LayoutGrid } from 'lucide-react'
+import { ChevronDown, User, Settings, LogOut, LayoutGrid, ListChecks } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -13,6 +14,8 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/contexts/AuthContext'
 import { ThemeMenu } from '@/components/ThemeMenu'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
+import { useUpdateSetupChecklist } from '@/features/organization/api/organizations'
+import { errorMessage } from '@/lib/error-message'
 
 const ALL_NAV_ITEMS = [
   { name: 'Portfolio', href: '/' },
@@ -30,12 +33,21 @@ export function Navbar() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
-  const { isAdmin, showsRisks } = useWorkspace()
+  const updateSetupChecklist = useUpdateSetupChecklist()
+  const { access, isAdmin, showsRisks } = useWorkspace()
   const navItems = ALL_NAV_ITEMS.filter((item) => showsRisks || item.href !== '/risk-register')
 
   const handleLogout = async () => {
     await logout()
     navigate('/login')
+  }
+
+  const openSetupGuide = () => {
+    updateSetupChecklist.mutate(
+      { hidden: false },
+      { onError: (error) => toast.error(errorMessage(error)) }
+    )
+    navigate('/')
   }
 
   // Check if we should show minimal nav
@@ -143,11 +155,26 @@ export function Navbar() {
                 Settings
               </Link>
             </DropdownMenuItem>
+            {isAdmin && (
+              <DropdownMenuItem onSelect={openSetupGuide}>
+                <ListChecks className="mr-2 h-4 w-4" />
+                Setup guide
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               Log out
             </DropdownMenuItem>
+            {access?.version && (
+              <>
+                <DropdownMenuSeparator />
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                  Precogly {access.version}
+                  {access.commit && ` (${access.commit.slice(0, 8)})`}
+                </p>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

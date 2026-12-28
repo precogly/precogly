@@ -1,15 +1,16 @@
 """Main, retired, deleted: what happens to a threat model as a whole.
 
 An item has one main model while it has any in use. A model with a signed
-version can't be deleted, only retired: read-only, and its threats count
-nowhere, as if it were gone.
+version is retired instead of deleted: read-only, and its threats count
+nowhere, as if it were gone. Only an Admin can delete it.
 """
 
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-from apps.organizations.access import record_access_change
+from apps.core.signed_records import deleting_signed_records
+from apps.organizations.access import is_admin, record_access_change
 from apps.organizations.models import AccessChange
 from apps.threats.models import InstanceThreat
 from apps.threats.services import requirements_left_by
@@ -51,10 +52,15 @@ def _set_main(threat_model) -> None:
     ThreatModel.objects.filter(pk=threat_model.pk).update(is_main=True)
 
 
-def has_signed_version(threat_model) -> bool:
-    return threat_model.versions.filter(
-        state__in=ThreatModelVersion.SIGNED_STATES
-    ).exists()
+def signed_versions(threat_model):
+    return threat_model.versions.filter(state__in=ThreatModelVersion.SIGNED_STATES)
+
+
+def may_delete(threat_model, actor) -> bool:
+    """With a signed version, only an Admin in the browser may."""
+    return not signed_versions(threat_model).exists() or (
+        is_admin(actor.user) and not actor.through_app
+    )
 
 
 def _requirements_left(threat_model, what_happened) -> list[dict]:
@@ -130,19 +136,27 @@ def delete_model(threat_model, actor, *, new_main_id=None) -> list[dict]:
     organization's record of changes.
     """
     next_main = _next_main(threat_model, new_main_id)
-    if has_signed_version(threat_model):
+    if not may_delete(threat_model, actor):
         raise ValidationError(
-            "This threat model has a signed version, so it can't be deleted. "
-            "Retire it instead."
+            "This threat model has a signed version, so only an Admin can delete "
+            "it. Retire it instead."
         )
+    signed = signed_versions(threat_model).count()
     left = _requirements_left(threat_model, "deleted with its threat model")
     record_access_change(
         AccessChange.Kind.THREAT_MODEL,
         changed_by=actor.user,
         item=threat_model.portfolio_item,
-        before={"name": threat_model.name},
+        before={
+            "name": threat_model.name,
+            **({"signed_versions": signed} if signed else {}),
+        },
     )
-    threat_model.versions.all().delete()
+    if signed:
+        with deleting_signed_records():
+            threat_model.versions.all().delete()
+    else:
+        threat_model.versions.all().delete()
     threat_model.delete()
     if next_main is not None:
         _set_main(next_main)

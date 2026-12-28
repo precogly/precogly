@@ -33,7 +33,7 @@ An assistant cannot attest or approve a threat model version, or submit a risk a
 
 ## Connect an MCP client
 
-The endpoint is `<your Precogly URL>/mcp`. On a local install it is `http://localhost:8000/mcp`.
+The endpoint is `<your Precogly URL>/mcp`. On a local install it is `http://localhost/mcp`.
 
 You do not paste a token anywhere. The first time a client connects, it opens Precogly in your browser. Sign in if you are not already signed in, then confirm your password and choose **Allow**. The client then gets a token that acts as you.
 
@@ -62,7 +62,7 @@ Claude.ai connects from the internet, so your Precogly must be reachable on a pu
 Add the server from the command line:
 
 ```bash
-claude mcp add --transport http precogly http://localhost:8000/mcp
+claude mcp add --transport http precogly http://localhost/mcp
 ```
 
 Or add it to the `.mcp.json` file in your project:
@@ -72,7 +72,7 @@ Or add it to the `.mcp.json` file in your project:
   "mcpServers": {
     "precogly": {
       "type": "http",
-      "url": "http://localhost:8000/mcp"
+      "url": "http://localhost/mcp"
     }
   }
 }
@@ -91,7 +91,7 @@ For example, [opencode](https://opencode.ai) reads this from `opencode.json`:
   "mcp": {
     "precogly": {
       "type": "remote",
-      "url": "http://localhost:8000/mcp",
+      "url": "http://localhost/mcp",
       "enabled": true
     }
   }
@@ -112,7 +112,7 @@ opencode does not support step-up authorization, so a change fails with "require
   "mcp": {
     "precogly": {
       "type": "remote",
-      "url": "http://localhost:8000/mcp",
+      "url": "http://localhost/mcp",
       "enabled": true,
       "oauth": { "scope": "read write" }
     }
@@ -126,16 +126,16 @@ With this entry, every new opencode connection can write as soon as you approve 
 
 The MCP endpoint runs inside the Precogly backend. You do not deploy a separate service.
 
-For a public endpoint, set these in the backend environment:
+Its address follows `FRONTEND_URL`. Set these only when MCP clients use another address than people do:
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `MCP_RESOURCE_URL` | The full public URL of the endpoint, for example `https://precogly.example.com/mcp`. | `http://localhost:8000/mcp` |
-| `MCP_ISSUER_URL` | The public root URL of Precogly, for example `https://precogly.example.com`. | `http://localhost:8000` |
+| `MCP_RESOURCE_URL` | The full public URL of the endpoint, for example `https://precogly.example.com/mcp`. | `http://localhost/mcp` |
+| `MCP_ISSUER_URL` | The public root URL of Precogly, for example `https://precogly.example.com`. | `http://localhost` |
 
 `MCP_RESOURCE_URL` must be the exact URL clients use to reach Precogly. Tokens are issued for that address and checked against it. If it is wrong, every token is rejected.
 
-Your reverse proxy must send these paths to the backend:
+Precogly's web server already sends these paths to the backend. If you route paths yourself, include them:
 
 - `/mcp`
 - `/o/*` (authorization, token and client registration endpoints)

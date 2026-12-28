@@ -13,7 +13,7 @@ from django.db import models
 
 from apps.core.links import validate_links
 from apps.core.models import OwnedModel, RefIdModel, TimestampedModel, new_ref_id
-from apps.organizations.models import NodeType, Organization, OrgUnit
+from apps.organizations.models import AccessLevels, NodeType, Organization, OrgUnit
 from apps.packs.models import LibraryEntry
 from apps.systems.crossing import (
     ASSET_TYPES,
@@ -27,8 +27,6 @@ from apps.systems.crossing import (
 class PortfolioItemType(NodeType):
     """A level of the portfolio tree. Types only name levels: any item, at any
     level, can hold threat models, controls and risks."""
-
-    STARTER_SET = ("Product line", "Product", "System")
 
     organization = models.ForeignKey(
         Organization, on_delete=models.CASCADE, related_name="portfolio_item_types"
@@ -96,6 +94,10 @@ class PortfolioItem(OwnedModel, TimestampedModel):
     lifecycle_state = models.CharField(
         max_length=20, choices=LifecycleState.choices, blank=True, default=""
     )
+    version = models.CharField(max_length=100, blank=True, default="")
+    # Asked for in production, and kept when the item is decommissioned.
+    placed_on_market_on = models.DateField(null=True, blank=True)
+    support_ends_on = models.DateField(null=True, blank=True)
     data_handled = ArrayField(
         models.CharField(max_length=100), default=list, blank=True
     )
@@ -126,6 +128,12 @@ class PortfolioItem(OwnedModel, TimestampedModel):
             models.CheckConstraint(
                 condition=models.Q(parent__isnull=True) | models.Q(type__isnull=False),
                 name="only_the_root_item_has_no_type",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(placed_on_market_on__isnull=True)
+                | models.Q(support_ends_on__isnull=True)
+                | models.Q(support_ends_on__gte=models.F("placed_on_market_on")),
+                name="support_ends_after_the_market_date",
             ),
         ]
 
@@ -208,6 +216,44 @@ class OrgUnitAccess(TimestampedModel):
 
     def __str__(self):
         return f"{self.org_unit} can reach {self.portfolio_item}"
+
+
+class PersonAccess(AccessLevels, TimestampedModel):
+    """An item shared with one person, whatever OU they are in. Covers the items
+    below it too."""
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Shared by someone"
+        INVITATION = "invitation", "Invitation"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shared_items"
+    )
+    portfolio_item = models.ForeignKey(
+        PortfolioItem, on_delete=models.CASCADE, related_name="given_people"
+    )
+    granted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    source = models.CharField(
+        max_length=20, choices=Source.choices, default=Source.MANUAL
+    )
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            *AccessLevels.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["user", "portfolio_item"], name="unique_person_access"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} can reach {self.portfolio_item}"
 
 
 class Zone(RefIdModel, TimestampedModel):

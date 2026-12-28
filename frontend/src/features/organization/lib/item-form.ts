@@ -19,6 +19,9 @@ export interface ItemForm {
   owningOrgUnit: number | null
   criticality: ItemCriticality | ''
   lifecycleState: ItemLifecycleState | ''
+  version: string
+  placedOnMarketOn: string
+  supportEndsOn: string
   description: string
   owner: OwnerChoice
   ownerName: string
@@ -39,6 +42,9 @@ export function itemFormFrom(item: PortfolioItem | undefined, rootId: number | n
     owningOrgUnit: item?.owningOrgUnit ?? null,
     criticality: item?.criticality ?? '',
     lifecycleState: item?.lifecycleState ?? '',
+    version: item?.version ?? '',
+    placedOnMarketOn: item?.placedOnMarketOn ?? '',
+    supportEndsOn: item?.supportEndsOn ?? '',
     description: item?.description ?? '',
     owner,
     ownerName: item?.ownerName ?? '',
@@ -47,6 +53,14 @@ export function itemFormFrom(item: PortfolioItem | undefined, rootId: number | n
     certifications: item?.certifications ?? [],
     links: item?.links ?? [],
   }
+}
+
+/** In production, and later for an item that has them already. */
+export function showsSupportDates(form: ItemForm, item?: PortfolioItem): boolean {
+  return (
+    form.lifecycleState === 'production' ||
+    Boolean(item?.placedOnMarketOn || item?.supportEndsOn)
+  )
 }
 
 function ownerFields(form: ItemForm): Pick<PortfolioItemInput, 'owner' | 'ownerName'> {
@@ -64,7 +78,17 @@ export function itemInputFrom(form: ItemForm, item?: PortfolioItem): PortfolioIt
     ...(form.owningOrgUnit !== null && { owningOrgUnit: form.owningOrgUnit }),
   }
   const isRoot = item !== undefined && item.parent === null
-  const place = isRoot ? {} : { type: form.type, parent: form.parent }
+  const place = isRoot
+    ? {}
+    : {
+        type: form.type,
+        parent: form.parent,
+        version: form.version.trim(),
+        ...(showsSupportDates(form, item) && {
+          placedOnMarketOn: form.placedOnMarketOn || null,
+          supportEndsOn: form.supportEndsOn || null,
+        }),
+      }
   if (!item) return { ...basics, ...place }
 
   const owner = ownerFields(form)

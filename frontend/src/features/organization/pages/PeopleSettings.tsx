@@ -27,7 +27,11 @@ import { ListState } from '@/features/organization/components/ListState'
 import { PeopleTableRow } from '@/features/organization/components/PeopleTableRow'
 import { SettingsPageHeader } from '@/features/organization/components/SettingsPageHeader'
 import { peopleRows, type PeopleRow } from '@/features/organization/lib/people-rows'
-import { AREAS } from '@/features/organization/lib/presets'
+import { EVERY_LEVEL, NO_LEVELS } from '@/features/organization/lib/presets'
+import { useAuth } from '@/contexts/AuthContext'
+import { useWorkspace } from '@/contexts/WorkspaceContext'
+import { useShownAreas } from '@/features/organization/components/useShownAreas'
+import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
 import type { Invitation } from '@/features/organization/types/organization'
 import { errorMessage } from '@/lib/error-message'
 
@@ -42,6 +46,10 @@ export function PeopleSettings() {
   const accounts = usePeople()
   const invitations = useInvitations()
   const units = useOrgUnits()
+  const items = usePortfolioItems()
+  const areas = useShownAreas()
+  const { user } = useAuth()
+  const { isAdmin } = useWorkspace()
   const renewInvitation = useRenewInvitation()
   const cancelInvitation = useCancelInvitation()
   const [dialog, setDialog] = useState<OpenDialog>(null)
@@ -81,13 +89,25 @@ export function PeopleSettings() {
       onError: (error) => toast.error(errorMessage(error)),
     })
 
+  const managedUnits = units.data.filter((unit) => unit.mayGive)
+  const limitIn = (unitId: number | null | undefined) =>
+    units.data.find((unit) => unit.id === unitId)?.mayGive ?? NO_LEVELS
+  const invitationLimit = (invitation: Invitation) => {
+    if (isAdmin) return EVERY_LEVEL
+    if (invitation.orgUnit) return limitIn(invitation.orgUnit)
+    return items.data?.find((item) => item.id === invitation.portfolioItem)?.mayShare ?? NO_LEVELS
+  }
   const editing = dialog?.kind === 'edit' ? dialog.row : undefined
 
   return (
     <div className="space-y-4">
       <SettingsPageHeader
         title="People and access"
-        description="One row per membership. A person can be in several OUs."
+        description={
+          isAdmin
+            ? 'One row per membership. A person can be in several OUs.'
+            : 'The people in your OUs. You can give at most your own levels.'
+        }
         actions={
           <Button onClick={() => setDialog({ kind: 'add' })}>
             <Plus className="mr-1 h-4 w-4" />
@@ -102,7 +122,7 @@ export function PeopleSettings() {
             <TableRow>
               <TableHead className="pl-4">Person</TableHead>
               <TableHead>OU</TableHead>
-              {AREAS.map(({ area, label }) => (
+              {areas.map(({ area, label }) => (
                 <TableHead key={area}>{label}</TableHead>
               ))}
               <TableHead>Preset</TableHead>
@@ -129,15 +149,27 @@ export function PeopleSettings() {
       </Card>
 
       {dialog?.kind === 'add' && (
-        <AddMemberDialog units={units.data} initialEmail={dialog.email} onClose={close} />
+        <AddMemberDialog units={managedUnits} initialEmail={dialog.email} onClose={close} />
       )}
       {editing?.kind === 'invitation' && (
-        <EditInvitationDialog invitation={editing.invitation} onClose={close} />
+        <EditInvitationDialog
+          invitation={editing.invitation}
+          limit={invitationLimit(editing.invitation)}
+          onClose={close}
+        />
       )}
       {editing && editing.kind !== 'invitation' && (
         <EditMemberDialog
           account={editing.account}
           membership={editing.kind === 'member' ? editing.membership : undefined}
+          // Nobody but an Admin raises their own access.
+          limit={
+            isAdmin
+              ? EVERY_LEVEL
+              : editing.kind === 'member' && editing.account.id !== user?.pk
+                ? limitIn(editing.membership.orgUnit)
+                : NO_LEVELS
+          }
           onClose={close}
         />
       )}

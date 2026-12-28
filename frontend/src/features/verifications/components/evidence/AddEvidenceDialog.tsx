@@ -61,6 +61,8 @@ function EvidenceForm({
   const addEvidence = useAddEvidence()
   const editEvidence = useEditEvidence()
 
+  // Ticking requirements from a control reads as if it links the two, and it doesn't.
+  const startsFromControl = givenControls.length > 0
   const { data: controls = [] } = useControls(portfolioItemId, false)
   const { data: requirements = [] } = useCoverableRequirements(portfolioItemId)
   const firstSubject = givenControls[0]
@@ -171,8 +173,10 @@ function EvidenceForm({
       {!record && testId === NONE && (
         <details>
           <summary className="cursor-pointer text-sm font-medium">
-            Covers {controlIds.length} control{controlIds.length === 1 ? '' : 's'} and{' '}
-            {requirementIds.length} requirement{requirementIds.length === 1 ? '' : 's'}. Change
+            Covers {controlIds.length} control{controlIds.length === 1 ? '' : 's'}
+            {!startsFromControl &&
+              ` and ${requirementIds.length} requirement${requirementIds.length === 1 ? '' : 's'}`}
+            . Change
           </summary>
           <div className="mt-3 space-y-4">
             <CheckList
@@ -186,15 +190,17 @@ function EvidenceForm({
               selected={controlIds}
               onChange={setControlIds}
             />
-            <CheckList
-              legend="Requirements"
-              choices={requirements.map((row) => ({
-                id: row.id,
-                label: `${requirementLabel({ code: row.code, framework: row.frameworkName })} ${row.name}`,
-              }))}
-              selected={requirementIds}
-              onChange={setRequirementIds}
-            />
+            {!startsFromControl && (
+              <CheckList
+                legend="Requirements"
+                choices={requirements.map((row) => ({
+                  id: row.id,
+                  label: `${requirementLabel({ code: row.code, framework: row.frameworkName })} ${row.name}`,
+                }))}
+                selected={requirementIds}
+                onChange={setRequirementIds}
+              />
+            )}
           </div>
         </details>
       )}

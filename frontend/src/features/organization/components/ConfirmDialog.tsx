@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,12 +10,15 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { FormError } from './FormError'
+import { TextField } from './TextField'
 
 /** Stays open while the server works, so a refusal can be read. */
 export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  nameToType,
+  children,
   isPending,
   error,
   onConfirm,
@@ -23,11 +27,16 @@ export function ConfirmDialog({
   title: string
   description: string
   confirmLabel: string
+  /** For what can't be undone and takes a lot with it: the name to type first. */
+  nameToType?: string
+  children?: ReactNode
   isPending: boolean
   error: unknown
   onConfirm: () => void
   onClose: () => void
 }) {
+  const [typedName, setTypedName] = useState('')
+  const isNamed = !nameToType || typedName.trim() === nameToType.trim()
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -35,12 +44,21 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
+        {children}
+        {nameToType && (
+          <TextField
+            label={`Type ${nameToType} to confirm`}
+            value={typedName}
+            onChange={(event) => setTypedName(event.target.value)}
+            autoComplete="off"
+          />
+        )}
         <FormError error={error} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm} disabled={isPending}>
+          <Button variant="destructive" onClick={onConfirm} disabled={isPending || !isNamed}>
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}
           </Button>

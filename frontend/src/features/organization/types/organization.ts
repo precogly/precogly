@@ -25,10 +25,22 @@ export interface Person {
 }
 
 export interface MyAccess {
+  /** The Precogly release, and the commit it was built from, if known. */
+  version: string
+  commit: string
   isAdmin: boolean
+  /** An Admin, or an admin of at least one OU. */
+  managesPeople: boolean
   reachableItemCount: number
   highestLevels: LevelsByArea
-  memberships: Array<AccessLevels & { orgUnit: number; orgUnitName: string; preset: AccessPreset }>
+  memberships: Array<
+    AccessLevels & {
+      orgUnit: number
+      orgUnitName: string
+      preset: AccessPreset
+      isOrgUnitAdmin: boolean
+    }
+  >
 }
 
 export type ThreatModelSignoff = 'team-attests' | 'security-approves'
@@ -67,6 +79,8 @@ export interface OrgUnit {
   memberCount: number
   /** What the OU owns or was given. Only Admins get this list. */
   items: Array<{ id: number; name: string }>
+  /** The most the person may give someone here. Null: not theirs to manage. */
+  mayGive: AccessLevels | null
 }
 
 export interface OrgUnitInput {
@@ -82,6 +96,8 @@ export interface Membership extends AccessLevels {
   orgUnit: number
   orgUnitName: string
   preset: AccessPreset
+  /** Looks after the people here and in the OUs below. */
+  isOrgUnitAdmin: boolean
   source: 'install' | 'invitation' | 'manual'
   createdAt: string
 }
@@ -89,17 +105,22 @@ export interface Membership extends AccessLevels {
 export interface Invitation extends AccessLevels {
   id: number
   email: string
-  orgUnit: number
-  orgUnitName: string
+  /** To an OU or to an item: the other one is null. */
+  orgUnit: number | null
+  orgUnitName: string | null
+  portfolioItem: number | null
+  portfolioItemName: string | null
   preset: AccessPreset
+  isOrgUnitAdmin: boolean
   expiresAt: string
-  /** To copy when there is no email. */
+  /** To copy when there is no email. Empty when it gives more than the person may give. */
   link: string
 }
 
 export interface AddMemberInput extends AccessLevels {
   email: string
   orgUnit: number
+  isOrgUnitAdmin: boolean
 }
 
 /** Someone with an account becomes a member at once; anyone else is invited. */
@@ -132,23 +153,28 @@ export interface EmailSettingsInput extends Omit<EmailSettings, 'hasPassword'> {
 }
 
 export type SetupStep =
-  | 'library-packs'
+  | 'library-pack'
+  | 'portfolio-types'
+  | 'first-item'
+  | 'first-diagram'
+  | 'threat-and-control'
+  | 'org-unit-types'
   | 'org-units'
   | 'portfolio'
-  | 'org-unit-access'
+  | 'settings'
   | 'email'
   | 'people'
-  | 'settings'
 
 export interface SetupChecklist {
   steps: Array<{ id: SetupStep; done: boolean }>
   hidden: boolean
-  hasSecondAdmin: boolean
 }
 
 export interface InvitationDetails {
   email: string
-  orgUnitName: string
+  /** The OU or the item. */
+  placeName: string
+  portfolioItem: number | null
   organizationName: string
   hasAccount: boolean
 }

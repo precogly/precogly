@@ -42,6 +42,8 @@ def _item_properties(item, refs, access) -> list[dict]:
         ("precogly:item-type", item.type.name if item.type_id else ""),
         ("precogly:criticality", item.criticality),
         ("precogly:lifecycle-state", item.lifecycle_state),
+        ("precogly:placed-on-market-on", item.placed_on_market_on),
+        ("precogly:support-ends-on", item.support_ends_on),
         ("precogly:data-handled", item.data_handled),
         ("precogly:data-classification", item.data_classification),
     )

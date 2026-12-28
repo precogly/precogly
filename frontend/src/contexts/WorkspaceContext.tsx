@@ -9,6 +9,10 @@ export interface WorkspaceContextType {
   access: MyAccess | null
   /** The Admin setting: settings, trees, people and library packs. */
   isAdmin: boolean
+  /** People and access is there for them: an Admin, or an admin of an OU. */
+  managesPeople: boolean
+  /** The organization uses Risk Assessments. */
+  usesRisks: boolean
   /** The Risk Register and the Risk Assessments tab exist for this person. */
   showsRisks: boolean
   isLoading: boolean

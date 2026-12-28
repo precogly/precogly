@@ -1,6 +1,8 @@
 import {
-  AREAS,
+  EVERY_LEVEL,
+  isWithin,
   LEVEL_LABELS,
+  levelsUpTo,
   PRESET_LABELS,
   PRESET_LEVELS,
   presetOf,
@@ -8,22 +10,24 @@ import {
 } from '@/features/organization/lib/presets'
 import type { AccessLevel, AccessLevels } from '@/features/organization/types/organization'
 import { ChoiceField } from './ChoiceField'
+import { useShownAreas } from './useShownAreas'
 
-const LEVEL_CHOICES = Object.entries(LEVEL_LABELS).map(([value, label]) => ({ value, label }))
-
-/** A preset that fills three levels; changing one makes it "custom". */
+/** A preset that fills three levels; changing one makes it "custom". Nothing
+ *  above ``highest`` is offered. */
 export function LevelSelects({
   levels,
+  highest = EVERY_LEVEL,
   onChange,
 }: {
   levels: AccessLevels
+  highest?: AccessLevels
   onChange: (levels: AccessLevels) => void
 }) {
+  const areas = useShownAreas()
   const preset = presetOf(levels)
-  const presetChoices = Object.keys(PRESET_LEVELS).map((name) => ({
-    value: name,
-    label: PRESET_LABELS[name as NamedPreset],
-  }))
+  const presetChoices = (Object.keys(PRESET_LEVELS) as NamedPreset[])
+    .filter((name) => isWithin(PRESET_LEVELS[name], highest))
+    .map((name) => ({ value: name as string, label: PRESET_LABELS[name] }))
   if (preset === 'custom') presetChoices.push({ value: 'custom', label: PRESET_LABELS.custom })
 
   return (
@@ -35,12 +39,15 @@ export function LevelSelects({
         onChange={(name) => name !== 'custom' && onChange(PRESET_LEVELS[name as NamedPreset])}
       />
       <div className="grid gap-3 sm:grid-cols-3">
-        {AREAS.map(({ field, label }) => (
+        {areas.map(({ field, label }) => (
           <ChoiceField
             key={field}
             label={label}
             value={levels[field]}
-            choices={LEVEL_CHOICES}
+            choices={levelsUpTo(highest[field]).map((level) => ({
+              value: level,
+              label: LEVEL_LABELS[level],
+            }))}
             onChange={(level) => onChange({ ...levels, [field]: level as AccessLevel })}
           />
         ))}

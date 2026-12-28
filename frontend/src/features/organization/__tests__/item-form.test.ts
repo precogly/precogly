@@ -29,6 +29,27 @@ describe('portfolio item form', () => {
       owningOrgUnit: 3,
       criticality: '',
       lifecycleState: '',
+      version: '',
+    })
+  })
+
+  it('sends the support dates in production, and later when the item has them', () => {
+    const typed = {
+      ...itemFormFrom(undefined, 1),
+      lifecycleState: 'production' as const,
+      supportEndsOn: '2031-01-31',
+    }
+    expect(itemInputFrom(typed)).toMatchObject({
+      placedOnMarketOn: null,
+      supportEndsOn: '2031-01-31',
+    })
+    expect(itemInputFrom({ ...typed, lifecycleState: 'development' })).not.toHaveProperty(
+      'supportEndsOn'
+    )
+    const old = { ...item, lifecycleState: 'decommissioned', supportEndsOn: '2025-01-31' }
+    const form = itemFormFrom(old as PortfolioItem, 1)
+    expect(itemInputFrom(form, old as PortfolioItem)).toMatchObject({
+      supportEndsOn: '2025-01-31',
     })
   })
 

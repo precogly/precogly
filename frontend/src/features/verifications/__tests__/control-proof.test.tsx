@@ -12,7 +12,7 @@ function drawerContent(control: Control): string {
   return renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
-        <ControlFacts control={control} viewedItemId={3} />
+        <ControlFacts control={control} />
         <ControlProof control={control} canWrite={false} canApprove={false} />
       </MemoryRouter>
     </QueryClientProvider>

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 /**
- * The Risk Register, which lists the risks of every item, with the seeded
+ * The Risk Register, which lists the risks of every item, with the shared
  * risks of "Web app". Reads only.
  */
 

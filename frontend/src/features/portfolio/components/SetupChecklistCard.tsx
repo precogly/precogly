@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { errorMessage } from '@/lib/error-message'
 import {
@@ -10,109 +10,93 @@ import {
   useUpdateSetupChecklist,
 } from '@/features/organization/api/organizations'
 import type { SetupStep } from '@/features/organization/types/organization'
+import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
 
 interface StepInfo {
   title: string
-  note: string
+  why: string
   href: string
-  /** Ticked once an Admin has looked: there may be nothing to add. */
-  doneByLooking?: boolean
 }
 
-const STEPS: Record<SetupStep, StepInfo> = {
-  'library-packs': {
-    title: 'Import library packs',
-    note: 'Threats, controls and frameworks such as PCI DSS',
+/** ``firstModels`` is where the first product or system keeps its threat models. */
+const stepsFor = (firstModels: string): Record<SetupStep, StepInfo> => ({
+  'library-pack': {
+    title: 'Import a library pack',
+    why: 'It suggests threats and controls while you draw.',
     href: '/libraries',
   },
+  'portfolio-types': {
+    title: 'Define your portfolio types',
+    why: 'Your own words for what you build and run, such as Product and System.',
+    href: '/settings/portfolio',
+  },
+  'first-item': {
+    title: 'Add a product or system',
+    why: 'Every threat model belongs to one. Start with one you know well.',
+    href: '/settings/portfolio',
+  },
+  'first-diagram': {
+    title: 'Draw its first threat model',
+    why: 'Threats attach to the parts of the diagram.',
+    href: firstModels,
+  },
+  'threat-and-control': {
+    title: 'Add a threat and a control',
+    why: 'So you see how a threat goes from exposed to mitigated.',
+    href: firstModels,
+  },
+  'org-unit-types': {
+    title: 'Define your OU types',
+    why: 'Your own words for the parts of your organization, such as Department and Team.',
+    href: '/settings/org-units',
+  },
   'org-units': {
-    title: 'Build the OU tree',
-    note: 'Your departments and teams',
+    title: 'Build your OU tree',
+    why: 'People get access through their department or team.',
     href: '/settings/org-units',
   },
   portfolio: {
-    title: 'Build the portfolio tree',
-    note: 'Your products and systems, each with an owner',
+    title: 'Add the rest of your portfolio',
+    why: 'Controls and frameworks set on a product count for every system below it.',
     href: '/settings/portfolio',
   },
-  'org-unit-access': {
-    title: 'Give OUs access',
-    note: 'Only for OUs that work on items they do not own',
-    href: '/settings/org-unit-access',
-    doneByLooking: true,
+  settings: {
+    title: 'Choose sign-off and approval settings',
+    why: 'Decide who signs a threat model, and whether you use Risk Assessments.',
+    href: '/settings/organization',
   },
   email: {
     title: 'Set up email',
-    note: 'For invitations and password resets. Without it you copy links instead.',
+    why: 'Precogly then sends invitations for you. Without it, you copy the links.',
     href: '/settings/organization',
-    doneByLooking: true,
   },
   people: {
-    title: 'Add people to OUs',
-    note: 'With a preset for what they can do',
+    title: 'Invite your team, including a second Admin',
+    why: 'With two Admins, nobody is locked out when one leaves.',
     href: '/settings/people',
   },
-  settings: {
-    title: 'Choose organization settings',
-    note: 'Threat model sign-off, second approver and Risk Assessments',
-    href: '/settings/organization',
-    doneByLooking: true,
-  },
-}
+})
 
+/** For Admins, who share one list. They tick the steps, nothing ticks by itself. */
 export function SetupChecklistCard() {
   const { isAdmin, organization } = useWorkspace()
   const { data: checklist } = useSetupChecklist(isAdmin)
+  const { data: items = [] } = usePortfolioItems()
   const updateChecklist = useUpdateSetupChecklist()
 
   if (!isAdmin || !checklist || checklist.hidden) return null
 
-  const organizationName = organization?.name ?? 'Your organization'
-  const total = checklist.steps.length
+  const firstItem = items.find((item) => item.parent !== null)
+  const steps = stepsFor(
+    firstItem ? `/portfolio/${firstItem.id}/threat-models` : '/settings/portfolio'
+  )
   const doneCount = checklist.steps.filter((step) => step.done).length
-  const allDone = doneCount === total
+  const update = (change: Parameters<typeof updateChecklist.mutate>[0]) =>
+    updateChecklist.mutate(change, { onError: (error) => toast.error(errorMessage(error)) })
 
-  const hideButton = (
-    <Button
-      variant="ghost"
-      size="sm"
-      disabled={updateChecklist.isPending}
-      onClick={() =>
-        updateChecklist.mutate(
-          { hidden: true },
-          { onError: (error) => toast.error(errorMessage(error)) }
-        )
-      }
-    >
-      Hide
-    </Button>
-  )
-
-  const secondAdminHint = !checklist.hasSecondAdmin && (
-    <p className="text-sm text-muted-foreground">
-      <Link to="/settings/people" className="underline text-foreground">
-        Make a second person Admin
-      </Link>
-      , so nobody is locked out if you lose access.
-    </p>
-  )
-
-  if (allDone) {
-    return (
-      <Card>
-        <CardContent className="space-y-2">
-          <div className="flex items-center gap-3">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600 dark:text-green-400" />
-            <p className="flex-1 text-sm">
-              {organizationName} is set up. {doneCount} of {total} done. Next: open an item and add
-              its first threat model.
-            </p>
-            {hideButton}
-          </div>
-          {secondAdminHint}
-        </CardContent>
-      </Card>
-    )
+  const hide = () => {
+    update({ hidden: true })
+    toast('Setup guide hidden. Bring it back from the menu under your name.')
   }
 
   return (
@@ -120,44 +104,36 @@ export function SetupChecklistCard() {
       <CardHeader>
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle>Set up {organizationName}</CardTitle>
+            <CardTitle>Set up {organization?.name ?? 'your organization'}</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
-              {doneCount} of {total} done · every step is optional
+              {doneCount} of {checklist.steps.length} done · tick each step yourself, in any order
             </p>
           </div>
-          {hideButton}
+          <Button variant="ghost" size="sm" disabled={updateChecklist.isPending} onClick={hide}>
+            Hide
+          </Button>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent>
         <ol className="space-y-2">
-          {checklist.steps.map((step, index) => {
-            const info = STEPS[step.id]
+          {checklist.steps.map(({ id, done }) => {
+            const { title, why, href } = steps[id]
             return (
-              <li key={step.id} className="flex items-center gap-3">
-                <span className="flex w-5 shrink-0 justify-center text-sm text-muted-foreground">
-                  {step.done ? (
-                    <CheckCircle2
-                      aria-label="Done"
-                      className="h-4 w-4 text-green-600 dark:text-green-400"
-                    />
-                  ) : (
-                    index + 1
-                  )}
-                </span>
+              <li key={id} className="flex items-center gap-3">
+                <Checkbox
+                  aria-label={title}
+                  checked={done}
+                  disabled={updateChecklist.isPending}
+                  onCheckedChange={(checked) => update({ step: id, done: checked === true })}
+                />
                 <div className="flex-1 text-sm">
-                  <span className="font-medium">{info.title}</span>{' '}
-                  <span className="text-muted-foreground">{info.note}</span>
+                  <span className={done ? 'text-muted-foreground line-through' : 'font-medium'}>
+                    {title}
+                  </span>{' '}
+                  <span className="text-muted-foreground">{why}</span>
                 </div>
                 <Button variant="outline" size="sm" asChild>
-                  <Link
-                    to={info.href}
-                    aria-label={`Open: ${info.title}`}
-                    onClick={() => {
-                      if (info.doneByLooking && !step.done) {
-                        updateChecklist.mutate({ reviewed: step.id })
-                      }
-                    }}
-                  >
+                  <Link to={href} aria-label={`Open: ${title}`}>
                     Open
                   </Link>
                 </Button>
@@ -165,7 +141,6 @@ export function SetupChecklistCard() {
             )
           })}
         </ol>
-        {secondAdminHint}
       </CardContent>
     </Card>
   )

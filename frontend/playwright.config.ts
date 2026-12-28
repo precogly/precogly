@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { defineConfig } from '@playwright/test'
 
-// Written by e2e/global-setup.ts; carries the seeded demo account's JWT pair.
+// Written by e2e/start.setup.ts; carries the Admin's JWT pair.
 const SIGNED_IN_STORAGE_STATE = path.join(process.cwd(), 'e2e', '.auth', 'signed-in.json')
 
 export default defineConfig({
@@ -12,20 +12,30 @@ export default defineConfig({
   workers: 1,
   globalSetup: './e2e/global-setup.ts',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:5173',
     headless: true,
     screenshot: 'only-on-failure',
   },
   projects: [
-    // Guest-only specs: no backend, no login.
+    // Guest editor specs, which don't sign in.
     {
       name: 'chromium',
+      // Until there is an organization, every address shows the first screen.
+      dependencies: ['start'],
       use: { browserName: 'chromium' },
       testIgnore: '**/*.signed-in.spec.ts',
     },
-    // Specs that drive the signed-in app against the seeded compose stack.
+    // The first screen up to a colleague who signs in, on an empty installation.
+    {
+      name: 'start',
+      use: { browserName: 'chromium' },
+      testDir: './e2e',
+      testMatch: 'start.setup.ts',
+    },
+    // Specs that drive the signed-in app, in the organization `start` made.
     {
       name: 'signed-in',
+      dependencies: ['start'],
       use: { browserName: 'chromium', storageState: SIGNED_IN_STORAGE_STATE },
       testMatch: '**/__tests__/e2e/**/*.signed-in.spec.ts',
     },

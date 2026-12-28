@@ -2,6 +2,8 @@
 
 from rest_framework import serializers
 
+from apps.core.address import address_open_in
+
 from .models import (
     AccessChange,
     AccessLevel,
@@ -12,7 +14,7 @@ from .models import (
     OrgUnitInvitation,
     User,
 )
-from .presets import preset_of
+from .presets import Levels, preset_of
 
 
 class LevelField(serializers.ChoiceField):
@@ -28,6 +30,15 @@ class LevelField(serializers.ChoiceField):
 
     def to_representation(self, value):
         return AccessLevel(value).name.lower()
+
+
+def levels_as_words(levels: Levels | None) -> dict | None:
+    if levels is None:
+        return None
+    return {
+        name: AccessLevel(level).name.lower()
+        for name, level in levels.as_fields().items()
+    }
 
 
 class LevelsMixin(serializers.Serializer):
@@ -134,6 +145,9 @@ class OrgUnitSerializer(serializers.ModelSerializer):
     items = serializers.SerializerMethodField(
         help_text="The items the OU owns or was given. Items below are included."
     )
+    may_give = serializers.SerializerMethodField(
+        help_text="The most the caller may give someone here. Null: not theirs to manage"
+    )
 
     class Meta:
         model = OrgUnit
@@ -146,6 +160,7 @@ class OrgUnitSerializer(serializers.ModelSerializer):
             "parent",
             "member_count",
             "items",
+            "may_give",
         ]
         read_only_fields = ["id"]
         extra_kwargs = {
@@ -162,6 +177,9 @@ class OrgUnitSerializer(serializers.ModelSerializer):
         items = {item.pk: item for item in [*unit.owned_items.all(), *given]}
         return [{"id": item.pk, "name": item.name} for item in items.values()]
 
+    def get_may_give(self, unit) -> dict | None:
+        return levels_as_words(self.context["manager"].may_give_in(unit.pk))
+
 
 class MembershipSerializer(LevelsMixin, serializers.ModelSerializer):
     person = PersonSerializer(source="user", read_only=True)
@@ -175,6 +193,7 @@ class MembershipSerializer(LevelsMixin, serializers.ModelSerializer):
             "org_unit",
             "org_unit_name",
             *LEVEL_FIELDS,
+            "is_org_unit_admin",
             "source",
             "created_at",
         ]
@@ -184,11 +203,21 @@ class MembershipSerializer(LevelsMixin, serializers.ModelSerializer):
 class AddMemberSerializer(LevelsMixin, serializers.Serializer):
     email = serializers.EmailField(max_length=254)
     org_unit = serializers.PrimaryKeyRelatedField(queryset=OrgUnit.objects.all())
+    is_org_unit_admin = serializers.BooleanField(default=False)
 
 
 class InvitationSerializer(LevelsMixin, serializers.ModelSerializer):
-    org_unit_name = serializers.CharField(source="org_unit.name", read_only=True)
-    link = serializers.SerializerMethodField()
+    """An invitation to an OU or to an item; the other one is null."""
+
+    org_unit_name = serializers.CharField(
+        source="org_unit.name", read_only=True, default=None
+    )
+    portfolio_item_name = serializers.CharField(
+        source="portfolio_item.name", read_only=True, default=None
+    )
+    link = serializers.SerializerMethodField(
+        help_text="Empty when it gives more than the caller may give"
+    )
 
     class Meta:
         model = OrgUnitInvitation
@@ -197,16 +226,30 @@ class InvitationSerializer(LevelsMixin, serializers.ModelSerializer):
             "email",
             "org_unit",
             "org_unit_name",
+            "portfolio_item",
+            "portfolio_item_name",
             *LEVEL_FIELDS,
+            "is_org_unit_admin",
             "expires_at",
             "link",
         ]
-        read_only_fields = ["id", "email", "org_unit", "expires_at"]
+        read_only_fields = [
+            "id",
+            "email",
+            "org_unit",
+            "portfolio_item",
+            "expires_at",
+        ]
 
     def get_link(self, invitation) -> str:
-        from .invitations import invitation_link
+        """Whoever opens it can create the account, so an OU admin gets only the
+        links of invitations they could have made themselves."""
+        from .invitations import invitation_link, levels_of
 
-        return invitation_link(invitation)
+        manager = self.context["manager"]
+        if not manager.holds(manager.limit_of(invitation), levels_of(invitation)):
+            return ""
+        return invitation_link(invitation, address_open_in(self.context["request"]))
 
 
 class AccountSerializer(serializers.ModelSerializer):

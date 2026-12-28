@@ -120,7 +120,8 @@ in-memory streams, so tools are listed and called as a real client would, and a 
 `apps/core/tests/test_mcp_*` tests run the tools against the real schema and API.
 
 The fake `request` cannot catch a change in what the API returns or in how tools reach
-it. Run such changes against a seeded local stack (`docker compose up`) before merging.
+it. Run such changes against the development stack
+(`docker compose -f docker-compose.dev.yml up`) with some data in it before merging.
 
 ## Design records
 

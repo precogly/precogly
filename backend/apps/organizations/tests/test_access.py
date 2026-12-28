@@ -337,7 +337,7 @@ class PeopleTests(HarbourBank):
         self.assertEqual(self.sign_in(thief).post(path).status_code, 403)
         self.assertEqual(self.sign_in(kim).post(path).status_code, 200)
         self.assertIn(self.authorization.pk, levels_by_item(kim))
-        self.assertEqual(self.client.post(path).status_code, 404)
+        self.assertEqual(self.client.post(path).status_code, 410)
 
     def test_a_cancelled_or_forged_invitation_is_refused(self):
         response = self.add("kim@harbour.test").json()["invitation"]
@@ -442,7 +442,7 @@ class SettingsTests(HarbourBank):
 
     def test_an_item_that_stays_is_not_recorded_as_deleted(self):
         response = self.sign_in(self.admin).delete(
-            f"/api/portfolio-items/{self.payments.pk}/"
+            f"/api/portfolio-items/{root_item(self.organization).pk}/"
         )
         self.assertEqual(response.status_code, 400)
         self.assertFalse(AccessChange.objects.filter(kind="portfolio-item").exists())
@@ -484,18 +484,31 @@ class SettingsTests(HarbourBank):
             )
             self.assertEqual(refused.status_code, 400)
 
-    def test_the_checklist(self):
+    def test_the_setup_list_is_ticked_by_hand_only(self):
         client = self.sign_in(self.admin)
+        url = "/api/setup-checklist/"
 
         def done():
-            steps = client.get("/api/setup-checklist/").json()["steps"]
-            return {step["id"] for step in steps if step["done"]}
+            steps = client.get(url).json()["steps"]
+            self.assertEqual(len(steps), 11)
+            return [step["id"] for step in steps if step["done"]]
 
-        self.assertEqual(done(), {"org-units", "portfolio"})
-        client.post("/api/setup-checklist/", {"reviewed": "email"})
-        self.assertEqual(done(), {"org-units", "portfolio", "email"})
-        hidden = client.post("/api/setup-checklist/", {"hidden": True})
-        self.assertTrue(hidden.json()["hidden"])
+        # There are OUs and items, and still nothing is ticked.
+        self.assertEqual(done(), [])
+        client.post(url, {"step": "email", "done": True})
+        client.post(url, {"step": "library-pack", "done": True})
+        self.assertEqual(done(), ["library-pack", "email"])
+        client.post(url, {"step": "email", "done": False})
+        self.assertEqual(done(), ["library-pack"])
+        self.assertEqual(
+            client.post(url, {"step": "nope", "done": True}).status_code, 400
+        )
+        self.assertTrue(client.post(url, {"hidden": True}).json()["hidden"])
+        self.assertFalse(client.post(url, {"hidden": False}).json()["hidden"])
+        self.assertEqual(done(), ["library-pack"])
+        engineer = self.person("engineer")
+        add_to_unit(self.cards, engineer)
+        self.assertEqual(self.sign_in(engineer).get(url).status_code, 403)
 
     def test_the_scope_is_remembered_and_limited_to_own_ous(self):
         lead = self.person("lead")

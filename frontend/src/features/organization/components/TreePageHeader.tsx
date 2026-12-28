@@ -1,0 +1,46 @@
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import type { NodeType } from '@/features/organization/types/organization'
+import { SettingsPageHeader } from './SettingsPageHeader'
+import { TypesLine } from './TypesLine'
+
+/** The top of a tree page. The organization names its types before it adds
+ * anything, so that nobody builds a tree on words that aren't theirs. */
+export function TreePageHeader({
+  title,
+  types,
+  hasNodes,
+  addLabel,
+  onAdd,
+  onEditTypes,
+}: {
+  title: string
+  types: NodeType[]
+  /** Whether the tree holds more than its root. */
+  hasNodes: boolean
+  addLabel: string
+  onAdd: () => void
+  onEditTypes: () => void
+}) {
+  if (types.length === 0 && !hasNodes) {
+    return (
+      <SettingsPageHeader
+        title={title}
+        description="First name the types your organization uses. You can change them later."
+        actions={<Button onClick={onEditTypes}>Define your types</Button>}
+      />
+    )
+  }
+  return (
+    <SettingsPageHeader
+      title={title}
+      description={<TypesLine types={types} onEdit={onEditTypes} />}
+      actions={
+        <Button onClick={onAdd}>
+          <Plus className="mr-1 h-4 w-4" />
+          {addLabel}
+        </Button>
+      }
+    />
+  )
+}

@@ -70,6 +70,23 @@ Anything else is imported. What does not match the schema, or has no place in Pr
 
 Precogly keeps fields it does not use and writes them back on the next export.
 
+## Open a file from another version
+
+Every file names the Precogly that made it, under `metadata.tools`: the version, and the commit it was built from. The user menu shows the same two for your own installation.
+
+When a file from another version cannot be read, or reads with warnings, the message names that version. To open the file as it was, start that version beside yours. It gets its own database, so it does not touch your data:
+
+```bash
+git clone https://github.com/precogly/precogly.git precogly-old
+cd precogly-old
+git checkout <version or commit from the message>
+PRECOGLY_PORT=8081 docker compose -p precogly-old up --build
+```
+
+Write a version as its tag, such as `v0.6.0`. Then open `http://localhost:8081`, create an organization and import the file there. Remove it afterwards with `docker compose -p precogly-old down -v`.
+
+For 0.5 and earlier, use the guest editor instead: see below.
+
 ## Older files
 
 Precogly 0.5 and earlier wrote an earlier draft of CycloneDX 2.0 (`bom-ref`, `metadata.component`, `threats.scenarios`). The server **refuses** these files, including exports from a 0.5 installation.
@@ -151,5 +168,7 @@ Data with no field in the schema is written as a `precogly:` property. This tabl
 | `precogly:item-type` | item | string | The item's type, such as Product. |
 | `precogly:criticality` | item | string | critical, high, moderate or low. |
 | `precogly:lifecycle-state` | item | string | development, production or decommissioned. |
+| `precogly:placed-on-market-on` | item | string | The date the item was placed on the market, as YYYY-MM-DD. |
+| `precogly:support-ends-on` | item | string | The date its support ends, as YYYY-MM-DD. |
 | `precogly:data-handled` | item | json | The kinds of data the item handles. |
 | `precogly:data-classification` | item | string | The item's data classification. |

@@ -381,8 +381,8 @@ class ThreatModelChange(TimestampedModel):
 class ThreatModelVersion(TimestampedModel):
     """A frozen copy of a threat model that someone attested or approved.
 
-    A signed version never changes and is never deleted: the database refuses
-    both.
+    A signed version never changes, and only an Admin can delete it. The database
+    refuses anything else.
     """
 
     class State(models.TextChoices):

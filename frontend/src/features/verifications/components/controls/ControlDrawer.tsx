@@ -20,6 +20,7 @@ import { ControlActions } from './ControlActions'
 import { ControlFacts } from './ControlFacts'
 import { ControlOptOut } from './ControlOptOut'
 import { ControlProof } from './ControlProof'
+import { ControlRequirements } from './ControlRequirements'
 
 export function ControlDrawer({
   controlId,
@@ -73,6 +74,9 @@ function DrawerBody({
   const readOnly = inherited || (elsewhere && !viewedItem)
   const level = owningItem?.myLevels?.verifications
   const canWrite = !readOnly && (level === 'write' || level === 'approve')
+  // An inherited control can satisfy a requirement of the item it is viewed from.
+  const requirementsItem = inherited ? viewedItem : owningItem
+  const requirementsLevel = requirementsItem?.myLevels?.verifications
 
   return (
     <>
@@ -113,7 +117,12 @@ function DrawerBody({
           Open on {control.itemName}
         </Link>
       )}
-      <ControlFacts control={control} viewedItemId={viewedFromItemId ?? control.portfolioItem} />
+      <ControlFacts control={control} />
+      <ControlRequirements
+        control={control}
+        itemId={requirementsItem?.id ?? control.portfolioItem}
+        canWrite={requirementsLevel === 'write' || requirementsLevel === 'approve'}
+      />
       <ControlProof
         control={control}
         canWrite={canWrite}

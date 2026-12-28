@@ -18,11 +18,14 @@ interface TypeDraft {
 export function EditTypesDialog({
   title,
   types,
+  suggestedNames,
   save,
   onClose,
 }: {
   title: string
   types: NodeType[]
+  /** What the list starts with when there are no types yet. */
+  suggestedNames: string[]
   save: {
     mutate: (types: NodeType[], options: { onSuccess: () => void }) => void
     isPending: boolean
@@ -31,12 +34,14 @@ export function EditTypesDialog({
   onClose: () => void
 }) {
   const [drafts, setDrafts] = useState<TypeDraft[]>(() =>
-    types.map((type) => ({
-      key: String(type.id),
-      id: type.id ?? null,
-      name: type.name,
-      canNest: type.canNest,
-    }))
+    types.length === 0
+      ? suggestedNames.map((name) => ({ key: name, id: null, name, canNest: false }))
+      : types.map((type) => ({
+          key: String(type.id),
+          id: type.id ?? null,
+          name: type.name,
+          canNest: type.canNest,
+        }))
   )
 
   const change = (key: string, changes: Partial<TypeDraft>) =>
@@ -64,10 +69,15 @@ export function EditTypesDialog({
   return (
     <FormDialog
       title={title}
-      description="In order, from the top. A child's type comes later in the list than its parent's."
+      description={
+        (types.length === 0 ? 'A suggestion. Use the names your organization uses. ' : '') +
+        "In order, from the top. A child's type comes later in the list than its parent's."
+      }
       submitLabel="Save"
       isPending={save.isPending}
-      canSubmit={drafts.every((draft) => draft.name.trim())}
+      canSubmit={
+        drafts.every((draft) => draft.name.trim()) && (types.length > 0 || drafts.length > 0)
+      }
       error={save.error}
       className="sm:max-w-xl"
       onSubmit={submit}

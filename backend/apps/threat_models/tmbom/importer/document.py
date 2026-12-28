@@ -17,6 +17,7 @@ from apps.threat_models.models import ThreatModel
 
 from ..import_hints import custom_properties_warning, with_hint
 from ..passthrough import keep_document_level
+from ..producer import made_by_another_version
 from ..properties import PropertyOwner, read_properties
 from ..validation import check_ref_integrity, validate_document
 from .abuse_cases import import_abuse_cases
@@ -74,6 +75,16 @@ def _is_older_draft(document: dict) -> bool:
 
 
 def _refuse_unless_tmbom(document) -> None:
+    try:
+        _check_is_tmbom(document)
+    except TmBomImportError as error:
+        made_by = made_by_another_version(document)
+        if made_by:
+            raise TmBomImportError(f"{error} {made_by}") from error
+        raise
+
+
+def _check_is_tmbom(document) -> None:
     if not isinstance(document, dict):
         raise TmBomImportError(
             "The uploaded file does not contain a JSON object. "
@@ -154,6 +165,9 @@ def _findings(document: dict) -> list[str]:
 
 
 def _warn_about_findings(state: ImportState, findings: list[str]) -> None:
+    made_by = made_by_another_version(state.document)
+    if findings and made_by:
+        state.warn(f"Something in it could not be read as it should. {made_by}")
     for finding in findings[:MOST_SCHEMA_WARNINGS]:
         state.warn(finding)
     if len(findings) > MOST_SCHEMA_WARNINGS:

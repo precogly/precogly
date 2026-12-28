@@ -1,14 +1,14 @@
-# The backend image builds from the repository root (backend/Dockerfile explains
-# why), so this file governs what is sent to the daemon. The Dockerfile copies
-# only pyproject.toml, uv.lock, backend/, mcp/ and libraries/ — everything else
-# here is transfer cost rather than correctness, and node_modules is most of it.
+# Both images build from the repository root, so this file governs what is sent to
+# the daemon. The Dockerfiles copy only what they need; everything else here is
+# transfer cost rather than correctness, and node_modules is most of it.
 #
-# libraries/ is deliberately not listed: it holds the three bundled demo packs the
-# image seeds from, and ignoring it again would fail the build rather than quietly
-# ship an image whose library catalogs come up empty. The full packs come from the
-# pack catalog, not from the image.
-.git/
-frontend/
+# libraries/ is not listed: the development image holds the three small packs the
+# tests use. The production image has none, its packs come from the pack catalog.
+# Only what says which commit is checked out (docker/read-commit.sh).
+.git/*
+!.git/HEAD
+!.git/refs
+!.git/packed-refs
 docs/
 site/
 
@@ -17,6 +17,11 @@ site/
 **/venv/
 # uv's default location. A host venv holds host-platform wheels.
 **/.venv/
+**/node_modules/
+**/dist/
+frontend/playwright-report/
+frontend/test-results/
+frontend/e2e/.auth/
 **/__pycache__/
 **/*.pyc
 **/*.pyo

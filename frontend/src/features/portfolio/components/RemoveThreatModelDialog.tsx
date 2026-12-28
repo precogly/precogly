@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { ChoiceField } from '@/features/organization/components/ChoiceField'
 import { FormError } from '@/features/organization/components/FormError'
+import { TextField } from '@/features/organization/components/TextField'
 import { ListState } from '@/features/organization/components/ListState'
 import {
   useDeletePreview,
@@ -37,6 +38,7 @@ export function RemoveThreatModelDialog({
   const { data: preview, error } = useDeletePreview(model.id)
   const remove = useRemoveThreatModel()
   const [newMain, setNewMain] = useState('')
+  const [typedName, setTypedName] = useState('')
   const leftOpen = remove.data?.requirementsLeftOpen
 
   if (leftOpen?.length) {
@@ -46,6 +48,8 @@ export function RemoveThreatModelDialog({
   const choices = preview?.newMainChoices ?? []
   const refused = action === 'delete' && preview?.canBeDeleted === false
   const needsChoice = choices.length > 1 && !newMain
+  const asksName = action === 'delete' && !refused && (preview?.signedVersions ?? 0) > 0
+  const needsName = asksName && typedName.trim() !== model.name.trim()
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -64,7 +68,8 @@ export function RemoveThreatModelDialog({
           <ListState error={error} />
         ) : refused ? (
           <p className="text-sm">
-            This threat model has a signed version, so it can't be deleted. Retire it instead.
+            This threat model has a signed version, so only an Admin can delete it. Retire it
+            instead.
           </p>
         ) : (
           <div className="space-y-4 text-sm">
@@ -82,6 +87,14 @@ export function RemoveThreatModelDialog({
                 }))}
               />
             )}
+            {asksName && (
+              <TextField
+                label={`Type ${model.name} to confirm`}
+                value={typedName}
+                onChange={(event) => setTypedName(event.target.value)}
+                autoComplete="off"
+              />
+            )}
           </div>
         )}
         <FormError error={remove.error} />
@@ -92,7 +105,7 @@ export function RemoveThreatModelDialog({
           {!refused && (
             <Button
               variant="destructive"
-              disabled={!preview || needsChoice || remove.isPending}
+              disabled={!preview || needsChoice || needsName || remove.isPending}
               onClick={() =>
                 remove.mutate(
                   { id: model.id, action, newMain: newMain ? Number(newMain) : undefined },
@@ -119,6 +132,9 @@ function WhatGoes({ preview }: { preview: DeletePreview }) {
   return (
     <div className="space-y-1">
       <p>
+        {preview.signedVersions > 0 && (
+          <strong>Deletes {count(preview.signedVersions, 'signed version')}. </strong>
+        )}
         Deletes {count(preview.threats, 'threat')}, {count(preview.components, 'component')},{' '}
         {count(preview.flows, 'flow')} and {count(preview.diagrams.length, 'diagram')}.
       </p>

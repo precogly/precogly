@@ -11,6 +11,7 @@ import {
 import {
   itemFormFrom,
   itemInputFrom,
+  showsSupportDates,
   type ItemForm,
 } from '@/features/organization/lib/item-form'
 import { parentChoices, typesUnderParent } from '@/features/organization/lib/tree-choices'
@@ -165,6 +166,32 @@ export function PortfolioItemFormDialog({
           change({ lifecycleState: value === NONE ? '' : (value as ItemLifecycleState) })
         }
       />
+      {!isRoot && (
+        <TextField
+          label="Version (optional)"
+          placeholder="4.2.1 or 2026 Q1"
+          value={form.version}
+          onChange={(event) => change({ version: event.target.value })}
+          maxLength={100}
+        />
+      )}
+      {!isRoot && showsSupportDates(form, item) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            label="Date of placing on the market (optional)"
+            type="date"
+            value={form.placedOnMarketOn}
+            onChange={(event) => change({ placedOnMarketOn: event.target.value })}
+          />
+          <TextField
+            label="End of support date (optional)"
+            type="date"
+            min={form.placedOnMarketOn || undefined}
+            value={form.supportEndsOn}
+            onChange={(event) => change({ supportEndsOn: event.target.value })}
+          />
+        </div>
+      )}
       {item && <PortfolioDetailsFields item={item} form={form} onChange={change} />}
     </FormDialog>
   )

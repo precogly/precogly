@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { apiAs, itemNamed, pageAs, uniqueName } from '../../../../../e2e/helpers'
+import { apiAs, createSystem, itemNamed, ok, pageAs, uniqueName } from '../../../../../e2e/helpers'
 
 /**
  * On "Web app": the analyst writes a requirement, plans a test of it and
@@ -77,4 +77,37 @@ test('a written requirement is tested by a plan, and a passed test alone does no
     await expect(admin.getByRole('row').filter({ hasText: requirementName })).toContainText('No control')
   })
   await admin.context().close()
+})
+
+test('a requirement is added to a control, and taken off again', async ({ page }) => {
+  const api = await apiAs('admin')
+  const system = await createSystem(api)
+  const name = uniqueName('Backups are restored every month')
+  await ok(await api.post('/api/requirements/', { data: { portfolioItem: system.id, name } }))
+  const control = await ok<{ id: number }>(
+    await api.post('/api/controls/', {
+      data: { portfolioItem: system.id, name: uniqueName('Restore test'), status: 'implemented' },
+    }),
+  )
+  await api.dispose()
+
+  await page.goto(`/portfolio/${system.id}/verifications/controls/${control.id}`)
+  const section = page.getByRole('region', { name: 'Requirements' })
+  await expect(section).toContainText('No requirement yet.')
+  await section.getByRole('button', { name: 'Add requirements' }).click()
+  const dialog = page.getByRole('dialog', { name: /^Add requirements to C\d+/ })
+  await dialog.getByRole('checkbox', { name: new RegExp(name) }).click()
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(section.getByRole('link', { name: new RegExp(name) })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add evidence' }).click()
+  const evidence = page.getByRole('dialog', { name: 'Add evidence' })
+  await evidence.getByText('Covers 1 control. Change').click()
+  await expect(evidence.getByRole('group', { name: 'Controls' })).toBeVisible()
+  await expect(evidence.getByRole('group', { name: 'Requirements' })).toHaveCount(0)
+  await evidence.getByRole('button', { name: 'Cancel' }).click()
+
+  await section.getByRole('button', { name: /^Remove R\d+/ }).click()
+  await expect(section).toContainText('No requirement yet.')
 })

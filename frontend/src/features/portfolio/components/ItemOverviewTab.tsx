@@ -31,6 +31,13 @@ export function ItemOverviewTab({ item }: { item: PortfolioItem }) {
       label: 'Lifecycle',
       value: item.lifecycleState ? LIFECYCLE_LABELS[item.lifecycleState] : '-',
     },
+    ...(item.version ? [{ label: 'Version', value: item.version }] : []),
+    ...(item.placedOnMarketOn
+      ? [{ label: 'Date of placing on the market', value: item.placedOnMarketOn }]
+      : []),
+    ...(item.supportEndsOn
+      ? [{ label: 'End of support date', value: item.supportEndsOn }]
+      : []),
     {
       label: 'Owner',
       value: owner === '-' ? owner : `${owner} (${item.owningOrgUnitName})`,

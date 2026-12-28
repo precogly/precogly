@@ -1,7 +1,8 @@
 /** The organization's settings, OUs, people and invitations. */
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { skipToken, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, getPage } from '@/lib/api'
+import type { OrgUnitDeletePreview } from '@/features/organization/lib/what-goes'
 import type {
   AccessChange,
   Account,
@@ -99,6 +100,17 @@ export function useUpdateOrgUnit() {
   )
 }
 
+/** What deleting the OU does to its members and items. Admins only. */
+export function useOrgUnitDeletePreview(id: number | undefined) {
+  return useQuery({
+    queryKey: ['org-units', id, 'delete-preview'],
+    queryFn: id
+      ? () => api.get<OrgUnitDeletePreview>(`/org-units/${id}/delete-preview/`)
+      : skipToken,
+    gcTime: 0,
+  })
+}
+
 export function useDeleteOrgUnit() {
   return useAccessMutation((id: number) => api.delete<void>(`/org-units/${id}/`))
 }
@@ -116,6 +128,8 @@ export function useSaveOrgUnitTypes() {
 }
 
 // People
+
+type MembershipChange = Partial<AccessLevels & { isOrgUnitAdmin: boolean }>
 
 export function usePeople() {
   return useQuery({
@@ -152,7 +166,7 @@ export function useAddMember() {
 }
 
 export function useUpdateMembership() {
-  return useAccessMutation(({ id, data }: { id: number; data: Partial<AccessLevels> }) =>
+  return useAccessMutation(({ id, data }: { id: number; data: MembershipChange }) =>
     api.patch<Membership>(`/memberships/${id}/`, data)
   )
 }
@@ -169,7 +183,7 @@ export function useInvitations() {
 }
 
 export function useUpdateInvitation() {
-  return useAccessMutation(({ id, data }: { id: number; data: Partial<AccessLevels> }) =>
+  return useAccessMutation(({ id, data }: { id: number; data: MembershipChange }) =>
     api.patch<Invitation>(`/invitations/${id}/`, data)
   )
 }
@@ -226,7 +240,7 @@ export function useSendTestEmail() {
 export function useSignInOptions() {
   return useQuery({
     queryKey: ['sign-in-options'],
-    queryFn: () => api.get<{ emailIsSetUp: boolean }>('/sign-in-options/'),
+    queryFn: () => api.get<{ emailIsSetUp: boolean; canResetByEmail: boolean }>('/sign-in-options/'),
   })
 }
 
@@ -243,7 +257,7 @@ export function useSetupChecklist(enabled = true) {
 export function useUpdateSetupChecklist() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (change: { reviewed?: SetupStep; hidden?: boolean }) =>
+    mutationFn: (change: { step: SetupStep; done: boolean } | { hidden: boolean }) =>
       api.post<SetupChecklist>('/setup-checklist/', change),
     onSuccess: (checklist) => queryClient.setQueryData(organizationKeys.setupChecklist, checklist),
   })

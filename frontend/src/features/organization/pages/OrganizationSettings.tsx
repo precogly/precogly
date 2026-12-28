@@ -5,11 +5,9 @@ import { EmailCard } from '@/features/organization/components/EmailCard'
 import { ListState } from '@/features/organization/components/ListState'
 import { OrganizationForm } from '@/features/organization/components/OrganizationForm'
 import { SettingsPageHeader } from '@/features/organization/components/SettingsPageHeader'
-import { useReviewedStep } from '@/features/organization/components/useReviewedStep'
 
 export function OrganizationSettings() {
   const { organization, isAdmin, isLoading } = useWorkspace()
-  useReviewedStep('settings', 'email')
 
   if (isLoading) return <ListState />
 
