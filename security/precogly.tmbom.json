@@ -1,0 +1,3594 @@
+{
+  "specFormat": "CycloneDX",
+  "specVersion": "2.0",
+  "serialNumber": "urn:uuid:c8bc74b6-3b5f-4256-846a-211d976c3971",
+  "metadata": {
+    "timestamp": "2026-12-28T20:28:56.894348+00:00",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "Precogly",
+          "version": "0.5.0"
+        }
+      ]
+    },
+    "authors": [
+      {
+        "email": "admin@precogly.dev"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "bom-ref": "system-model-4",
+      "name": "Precogly (app)",
+      "description": "Precogly's own threat model, built in Precogly. It covers self-hosted installations of version 0.5. The diagram shows the setup from the AWS guide. Some threats apply only to the repository's own compose files and say so.",
+      "properties": [
+        {
+          "name": "precogly:criticality",
+          "value": "high"
+        }
+      ]
+    }
+  },
+  "blueprints": [
+    {
+      "bom-ref": "blueprint-4",
+      "name": "Precogly (app)",
+      "modelTypes": [
+        "data-flow"
+      ],
+      "assets": [
+        {
+          "bom-ref": "asset-20",
+          "name": "Precogly",
+          "type": "system",
+          "description": "Self-hosted threat modeling application with a React frontend, a Django backend, an MCP endpoint and AI features.",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-21",
+          "name": "User's browser",
+          "type": "actor",
+          "description": "End user accessing the Precogly web application via a React-based frontend",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_human_actor"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-22",
+          "name": "Link holder",
+          "type": "actor",
+          "description": "Unauthenticated user accessing shared links without an account",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_human_actor"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-23",
+          "name": "MCP client",
+          "type": "actor",
+          "description": "Client application (e.g., Claude Code) interacting with the MCP endpoint",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_system_actor"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-24",
+          "name": "Operator",
+          "type": "actor",
+          "description": "Administrator or maintainer of the Precogly system",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_human_actor"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-25",
+          "name": "Caddy",
+          "type": "gateway",
+          "description": "Reverse proxy handling HTTPS traffic and routing requests to internal services",
+          "zone": "zone-10",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:parent",
+              "value": "asset-20"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-26",
+          "name": "nginx",
+          "type": "service",
+          "description": "Web server serving static React files",
+          "zone": "zone-10",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:parent",
+              "value": "asset-20"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-27",
+          "name": "Django API",
+          "type": "api",
+          "description": "Backend API handling business logic, authentication, and data management",
+          "zone": "zone-10",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:parent",
+              "value": "asset-20"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-30",
+          "name": "MCP endpoint",
+          "type": "endpoint",
+          "description": "Endpoint handling MCP protocol interactions with MCP clients",
+          "zone": "zone-10",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:library",
+              "value": "ai/mcp-server"
+            },
+            {
+              "name": "precogly:component-type",
+              "value": "Tool Server"
+            },
+            {
+              "name": "precogly:parent",
+              "value": "asset-20"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-31",
+          "name": "Code sandbox",
+          "type": "container",
+          "description": "Sandboxed environment for executing untrusted model-written code",
+          "zone": "zone-10",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:library",
+              "value": "ai/tool-executor"
+            },
+            {
+              "name": "precogly:component-type",
+              "value": "Tool Runtime"
+            },
+            {
+              "name": "precogly:parent",
+              "value": "asset-20"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-32",
+          "name": "AI model endpoint",
+          "type": "actor",
+          "description": "External OpenAI-compatible AI model service",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_system_actor"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-33",
+          "name": "GitHub releases",
+          "type": "actor",
+          "description": "External source for library packages and updates",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_system_actor"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-34",
+          "name": "Mail server",
+          "type": "actor",
+          "description": "External SMTP server for sending invites and password resets",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_system_actor"
+            }
+          ]
+        }
+      ],
+      "dataStores": [
+        {
+          "bom-ref": "datastore-28",
+          "name": "Postgres",
+          "type": "relational",
+          "description": "Primary database storing user data, metadata, and system information",
+          "zone": "zone-10",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "sql"
+            },
+            {
+              "name": "precogly:component-type",
+              "value": "Relational Database"
+            },
+            {
+              "name": "precogly:parent",
+              "value": "asset-20"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-29",
+          "name": "Media files",
+          "type": "object",
+          "description": "Storage for user-uploaded images and other media",
+          "zone": "zone-10",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "object"
+            },
+            {
+              "name": "precogly:component-type",
+              "value": "Object Storage"
+            },
+            {
+              "name": "precogly:parent",
+              "value": "asset-20"
+            }
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "bom-ref": "zone-8",
+          "name": "Internet",
+          "type": "network",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "bom-ref": "zone-10",
+          "name": "Server (Docker network)",
+          "type": "network",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "70"
+            }
+          ]
+        },
+        {
+          "bom-ref": "zone-11",
+          "name": "External services",
+          "type": "network",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "20"
+            }
+          ]
+        }
+      ],
+      "boundaries": [
+        {
+          "bom-ref": "boundary-1",
+          "zones": [
+            "zone-8",
+            "zone-10"
+          ],
+          "type": "network",
+          "name": "Internet to Server",
+          "crossingRequirements": {
+            "authentication": [
+              "jwt",
+              "oauth2",
+              "session-cookie"
+            ],
+            "authorization": [
+              "none"
+            ]
+          }
+        }
+      ],
+      "flows": [
+        {
+          "bom-ref": "flow-27",
+          "name": "HTTPS: sign-in, threat models, libraries",
+          "type": "data",
+          "source": "asset-21",
+          "destination": "asset-25",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "jwt",
+            "session-cookie"
+          ]
+        },
+        {
+          "bom-ref": "flow-28",
+          "name": "HTTPS: shared link access",
+          "type": "data",
+          "source": "asset-22",
+          "destination": "asset-25",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "none"
+          ]
+        },
+        {
+          "bom-ref": "flow-29",
+          "name": "HTTPS: MCP interactions",
+          "type": "data",
+          "source": "asset-23",
+          "destination": "asset-25",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "oauth2"
+          ]
+        },
+        {
+          "bom-ref": "flow-30",
+          "name": "HTTPS: admin tasks",
+          "type": "data",
+          "source": "asset-24",
+          "destination": "asset-25",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "session-cookie"
+          ]
+        },
+        {
+          "bom-ref": "flow-31",
+          "name": "HTTP: static file requests",
+          "type": "data",
+          "source": "asset-25",
+          "destination": "asset-26",
+          "encrypted": false,
+          "protocols": [
+            "HTTP"
+          ],
+          "authentication": [
+            "none"
+          ]
+        },
+        {
+          "bom-ref": "flow-32",
+          "name": "HTTP: API requests",
+          "type": "data",
+          "source": "asset-25",
+          "destination": "asset-27",
+          "encrypted": false,
+          "protocols": [
+            "HTTP"
+          ],
+          "authentication": [
+            "jwt"
+          ]
+        },
+        {
+          "bom-ref": "flow-33",
+          "name": "HTTPS: static React files",
+          "type": "data",
+          "source": "asset-26",
+          "destination": "asset-21",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "none"
+          ]
+        },
+        {
+          "bom-ref": "flow-34",
+          "name": "SQL: data storage/retrieval",
+          "type": "data",
+          "source": "asset-27",
+          "destination": "datastore-28",
+          "encrypted": false,
+          "protocols": [
+            "SQL"
+          ]
+        },
+        {
+          "bom-ref": "flow-35",
+          "name": "Storage/retrieval: user images",
+          "type": "data",
+          "source": "asset-27",
+          "destination": "datastore-29",
+          "encrypted": false,
+          "authentication": [
+            "none"
+          ]
+        },
+        {
+          "bom-ref": "flow-36",
+          "name": "HTTPS: prompts, images, API keys",
+          "type": "data",
+          "source": "asset-27",
+          "destination": "asset-32",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "api-key"
+          ]
+        },
+        {
+          "bom-ref": "flow-37",
+          "name": "HTTPS: library downloads",
+          "type": "data",
+          "source": "asset-27",
+          "destination": "asset-33",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "none"
+          ]
+        },
+        {
+          "bom-ref": "flow-38",
+          "name": "SMTP: invites, password resets",
+          "type": "data",
+          "source": "asset-27",
+          "destination": "asset-34",
+          "encrypted": true,
+          "protocols": [
+            "SMTP"
+          ],
+          "authentication": [
+            "none"
+          ]
+        },
+        {
+          "bom-ref": "flow-39",
+          "name": "MCP: forwarded requests",
+          "type": "data",
+          "source": "asset-25",
+          "destination": "asset-30",
+          "encrypted": false,
+          "authentication": [
+            "oauth2"
+          ]
+        },
+        {
+          "bom-ref": "flow-40",
+          "name": "HTTP: API calls on behalf of MCP client",
+          "type": "data",
+          "source": "asset-30",
+          "destination": "asset-27",
+          "encrypted": false,
+          "protocols": [
+            "HTTP"
+          ],
+          "authentication": [
+            "oauth2"
+          ]
+        },
+        {
+          "bom-ref": "flow-41",
+          "name": "Model-written code for execution",
+          "type": "data",
+          "source": "asset-30",
+          "destination": "asset-31",
+          "encrypted": false,
+          "authentication": [
+            "none"
+          ]
+        }
+      ],
+      "visualizations": [
+        {
+          "bom-ref": "visualization-3",
+          "name": "Self-hosted",
+          "type": {
+            "type": "data-flow"
+          },
+          "attachment": {
+            "mediaType": "application/vnd.precogly.dfd+json",
+            "encoding": "base64",
+            "content": "eyJlZGdlcyI6W3siaWQiOiJlZGdlLTE3OTg0Nzc1MTcwMjktMCIsImRhdGEiOnsibGFiZWwiOiJIVFRQUzogc2lnbi1pbiwgdGhyZWF0IG1vZGVscywgbGlicmFyaWVzIiwicHJvdG9jb2wiOiJIVFRQUyIsImVuY3J5cHRlZCI6dHJ1ZSwiZmxvd190eXBlIjoiZGF0YSIsImRhdGFmbG93X2lkIjoyNywiYXV0aGVudGljYXRpb24iOlsiand0Iiwic2Vzc2lvbi1jb29raWUiXSwiYm9tX3JlZiI6ImZsb3ctMjcifSwidHlwZSI6ImRhdGFGbG93Iiwic291cmNlIjoiaHVtYW5BY3Rvci0xNzk4NDc3NTE3MDI5LTUiLCJ0YXJnZXQiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktOSIsInNvdXJjZV9oYW5kbGUiOiJyaWdodC1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoibGVmdC10YXJnZXQifSx7ImlkIjoiZWRnZS0xNzk4NDc3NTE3MDI5LTEiLCJkYXRhIjp7ImxhYmVsIjoiSFRUUFM6IHNoYXJlZCBsaW5rIGFjY2VzcyIsInByb3RvY29sIjoiSFRUUFMiLCJlbmNyeXB0ZWQiOnRydWUsImZsb3dfdHlwZSI6ImRhdGEiLCJkYXRhZmxvd19pZCI6MjgsImF1dGhlbnRpY2F0aW9uIjpbIm5vbmUiXSwiYm9tX3JlZiI6ImZsb3ctMjgifSwidHlwZSI6ImRhdGFGbG93Iiwic291cmNlIjoiaHVtYW5BY3Rvci0xNzk4NDc3NTE3MDI5LTYiLCJ0YXJnZXQiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktOSIsInNvdXJjZV9oYW5kbGUiOiJyaWdodC1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoibGVmdC10YXJnZXQifSx7ImlkIjoiZWRnZS0xNzk4NDc3NTE3MDI5LTIiLCJkYXRhIjp7ImxhYmVsIjoiSFRUUFM6IE1DUCBpbnRlcmFjdGlvbnMiLCJwcm90b2NvbCI6IkhUVFBTIiwiZW5jcnlwdGVkIjp0cnVlLCJmbG93X3R5cGUiOiJkYXRhIiwiZGF0YWZsb3dfaWQiOjI5LCJhdXRoZW50aWNhdGlvbiI6WyJvYXV0aDIiXSwiYm9tX3JlZiI6ImZsb3ctMjkifSwidHlwZSI6ImRhdGFGbG93Iiwic291cmNlIjoic3lzdGVtQWN0b3ItMTc5ODQ3NzUxNzAyOS03IiwidGFyZ2V0IjoicHJvY2Vzcy0xNzk4NDc3NTE3MDI5LTkiLCJzb3VyY2VfaGFuZGxlIjoicmlnaHQtc291cmNlIiwidGFyZ2V0X2hhbmRsZSI6ImxlZnQtdGFyZ2V0In0seyJpZCI6ImVkZ2UtMTc5ODQ3NzUxNzAyOS0zIiwiZGF0YSI6eyJsYWJlbCI6IkhUVFBTOiBhZG1pbiB0YXNrcyIsInByb3RvY29sIjoiSFRUUFMiLCJlbmNyeXB0ZWQiOnRydWUsImZsb3dfdHlwZSI6ImRhdGEiLCJkYXRhZmxvd19pZCI6MzAsImF1dGhlbnRpY2F0aW9uIjpbInNlc3Npb24tY29va2llIl0sImJvbV9yZWYiOiJmbG93LTMwIn0sInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6Imh1bWFuQWN0b3ItMTc5ODQ3NzUxNzAyOS04IiwidGFyZ2V0IjoicHJvY2Vzcy0xNzk4NDc3NTE3MDI5LTkiLCJzb3VyY2VfaGFuZGxlIjoicmlnaHQtc291cmNlIiwidGFyZ2V0X2hhbmRsZSI6ImxlZnQtdGFyZ2V0In0seyJpZCI6ImVkZ2UtMTc5ODQ3NzUxNzAyOS00IiwiZGF0YSI6eyJsYWJlbCI6IkhUVFA6IHN0YXRpYyBmaWxlIHJlcXVlc3RzIiwicHJvdG9jb2wiOiJIVFRQIiwiZW5jcnlwdGVkIjpmYWxzZSwiZmxvd190eXBlIjoiZGF0YSIsImRhdGFmbG93X2lkIjozMSwiYXV0aGVudGljYXRpb24iOlsibm9uZSJdLCJib21fcmVmIjoiZmxvdy0zMSJ9LCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktOSIsInRhcmdldCI6InByb2Nlc3MtMTc5ODQ3NzUxNzAyOS0xMCIsInNvdXJjZV9oYW5kbGUiOiJyaWdodC1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoibGVmdC10YXJnZXQifSx7ImlkIjoiZWRnZS0xNzk4NDc3NTE3MDI5LTUiLCJkYXRhIjp7ImxhYmVsIjoiSFRUUDogQVBJIHJlcXVlc3RzIiwicHJvdG9jb2wiOiJIVFRQIiwiZW5jcnlwdGVkIjpmYWxzZSwiZmxvd190eXBlIjoiZGF0YSIsImRhdGFmbG93X2lkIjozMiwiYXV0aGVudGljYXRpb24iOlsiand0Il0sImJvbV9yZWYiOiJmbG93LTMyIn0sInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6InByb2Nlc3MtMTc5ODQ3NzUxNzAyOS05IiwidGFyZ2V0IjoicHJvY2Vzcy0xNzk4NDc3NTE3MDI5LTExIiwic291cmNlX2hhbmRsZSI6ImJvdHRvbS1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoidG9wLXRhcmdldCJ9LHsiaWQiOiJlZGdlLTE3OTg0Nzc1MTcwMjktNiIsImRhdGEiOnsibGFiZWwiOiJIVFRQUzogc3RhdGljIFJlYWN0IGZpbGVzIiwicHJvdG9jb2wiOiJIVFRQUyIsImVuY3J5cHRlZCI6dHJ1ZSwiZmxvd190eXBlIjoiZGF0YSIsImRhdGFmbG93X2lkIjozMywiYXV0aGVudGljYXRpb24iOlsibm9uZSJdLCJib21fcmVmIjoiZmxvdy0zMyJ9LCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTAiLCJ0YXJnZXQiOiJodW1hbkFjdG9yLTE3OTg0Nzc1MTcwMjktNSIsInNvdXJjZV9oYW5kbGUiOiJsZWZ0LXNvdXJjZSIsInRhcmdldF9oYW5kbGUiOiJyaWdodC10YXJnZXQifSx7ImlkIjoiZWRnZS0xNzk4NDc3NTE3MDI5LTciLCJkYXRhIjp7ImxhYmVsIjoiU1FMOiBkYXRhIHN0b3JhZ2UvcmV0cmlldmFsIiwicHJvdG9jb2wiOiJTUUwiLCJlbmNyeXB0ZWQiOmZhbHNlLCJmbG93X3R5cGUiOiJkYXRhIiwiZGF0YWZsb3dfaWQiOjM0LCJib21fcmVmIjoiZmxvdy0zNCJ9LCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTEiLCJ0YXJnZXQiOiJkYXRhc3RvcmUtMTc5ODQ3NzUxNzAyOS0xMiIsInNvdXJjZV9oYW5kbGUiOiJib3R0b20tc291cmNlIiwidGFyZ2V0X2hhbmRsZSI6InRvcC10YXJnZXQifSx7ImlkIjoiZWRnZS0xNzk4NDc3NTE3MDI5LTgiLCJkYXRhIjp7ImxhYmVsIjoiU3RvcmFnZS9yZXRyaWV2YWw6IHVzZXIgaW1hZ2VzIiwicHJvdG9jb2wiOiIiLCJlbmNyeXB0ZWQiOmZhbHNlLCJmbG93X3R5cGUiOiJkYXRhIiwiZGF0YWZsb3dfaWQiOjM1LCJhdXRoZW50aWNhdGlvbiI6WyJub25lIl0sImJvbV9yZWYiOiJmbG93LTM1In0sInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6InByb2Nlc3MtMTc5ODQ3NzUxNzAyOS0xMSIsInRhcmdldCI6ImRhdGFzdG9yZS0xNzk4NDc3NTE3MDI5LTEzIiwic291cmNlX2hhbmRsZSI6ImJvdHRvbS1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoidG9wLXRhcmdldCJ9LHsiaWQiOiJlZGdlLTE3OTg0Nzc1MTcwMjktOSIsImRhdGEiOnsibGFiZWwiOiJIVFRQUzogcHJvbXB0cywgaW1hZ2VzLCBBUEkga2V5cyIsInByb3RvY29sIjoiSFRUUFMiLCJlbmNyeXB0ZWQiOnRydWUsImZsb3dfdHlwZSI6ImRhdGEiLCJkYXRhZmxvd19pZCI6MzYsImF1dGhlbnRpY2F0aW9uIjpbImFwaS1rZXkiXSwiYm9tX3JlZiI6ImZsb3ctMzYifSwidHlwZSI6ImRhdGFGbG93Iiwic291cmNlIjoicHJvY2Vzcy0xNzk4NDc3NTE3MDI5LTExIiwidGFyZ2V0Ijoic3lzdGVtQWN0b3ItMTc5ODQ3NzUxNzAyOS0xNiIsInNvdXJjZV9oYW5kbGUiOiJyaWdodC1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoibGVmdC10YXJnZXQifSx7ImlkIjoiZWRnZS0xNzk4NDc3NTE3MDI5LTEwIiwiZGF0YSI6eyJsYWJlbCI6IkhUVFBTOiBsaWJyYXJ5IGRvd25sb2FkcyIsInByb3RvY29sIjoiSFRUUFMiLCJlbmNyeXB0ZWQiOnRydWUsImZsb3dfdHlwZSI6ImRhdGEiLCJkYXRhZmxvd19pZCI6MzcsImF1dGhlbnRpY2F0aW9uIjpbIm5vbmUiXSwiYm9tX3JlZiI6ImZsb3ctMzcifSwidHlwZSI6ImRhdGFGbG93Iiwic291cmNlIjoicHJvY2Vzcy0xNzk4NDc3NTE3MDI5LTExIiwidGFyZ2V0Ijoic3lzdGVtQWN0b3ItMTc5ODQ3NzUxNzAyOS0xNyIsInNvdXJjZV9oYW5kbGUiOiJyaWdodC1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoibGVmdC10YXJnZXQifSx7ImlkIjoiZWRnZS0xNzk4NDc3NTE3MDI5LTExIiwiZGF0YSI6eyJsYWJlbCI6IlNNVFA6IGludml0ZXMsIHBhc3N3b3JkIHJlc2V0cyIsInByb3RvY29sIjoiU01UUCIsImVuY3J5cHRlZCI6dHJ1ZSwiZmxvd190eXBlIjoiZGF0YSIsImRhdGFmbG93X2lkIjozOCwiYXV0aGVudGljYXRpb24iOlsibm9uZSJdLCJib21fcmVmIjoiZmxvdy0zOCJ9LCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTEiLCJ0YXJnZXQiOiJzeXN0ZW1BY3Rvci0xNzk4NDc3NTE3MDI5LTE4Iiwic291cmNlX2hhbmRsZSI6InJpZ2h0LXNvdXJjZSIsInRhcmdldF9oYW5kbGUiOiJsZWZ0LXRhcmdldCJ9LHsiaWQiOiJlZGdlLTE3OTg0Nzc1MTcwMjktMTIiLCJkYXRhIjp7ImxhYmVsIjoiTUNQOiBmb3J3YXJkZWQgcmVxdWVzdHMiLCJwcm90b2NvbCI6IiIsImVuY3J5cHRlZCI6ZmFsc2UsImZsb3dfdHlwZSI6ImRhdGEiLCJkYXRhZmxvd19pZCI6MzksImF1dGhlbnRpY2F0aW9uIjpbIm9hdXRoMiJdLCJib21fcmVmIjoiZmxvdy0zOSJ9LCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktOSIsInRhcmdldCI6InByb2Nlc3MtMTc5ODQ3NzUxNzAyOS0xNCIsInNvdXJjZV9oYW5kbGUiOiJib3R0b20tc291cmNlIiwidGFyZ2V0X2hhbmRsZSI6InRvcC10YXJnZXQifSx7ImlkIjoiZWRnZS0xNzk4NDc3NTE3MDI5LTEzIiwiZGF0YSI6eyJsYWJlbCI6IkhUVFA6IEFQSSBjYWxscyBvbiBiZWhhbGYgb2YgTUNQIGNsaWVudCIsInByb3RvY29sIjoiSFRUUCIsImVuY3J5cHRlZCI6ZmFsc2UsImZsb3dfdHlwZSI6ImRhdGEiLCJkYXRhZmxvd19pZCI6NDAsImF1dGhlbnRpY2F0aW9uIjpbIm9hdXRoMiJdLCJib21fcmVmIjoiZmxvdy00MCJ9LCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTQiLCJ0YXJnZXQiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTEiLCJzb3VyY2VfaGFuZGxlIjoicmlnaHQtc291cmNlIiwidGFyZ2V0X2hhbmRsZSI6ImxlZnQtdGFyZ2V0In0seyJpZCI6ImVkZ2UtMTc5ODQ3NzUxNzAyOS0xNCIsImRhdGEiOnsibGFiZWwiOiJNb2RlbC13cml0dGVuIGNvZGUgZm9yIGV4ZWN1dGlvbiIsInByb3RvY29sIjoiIiwiZW5jcnlwdGVkIjpmYWxzZSwiZmxvd190eXBlIjoiZGF0YSIsImRhdGFmbG93X2lkIjo0MSwiYXV0aGVudGljYXRpb24iOlsibm9uZSJdLCJib21fcmVmIjoiZmxvdy00MSJ9LCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTQiLCJ0YXJnZXQiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTUiLCJzb3VyY2VfaGFuZGxlIjoicmlnaHQtc291cmNlIiwidGFyZ2V0X2hhbmRsZSI6ImxlZnQtdGFyZ2V0In0seyJpZCI6ImVkZ2UtMTc5ODQ3NzUxNzAyOS0xNSIsImRhdGEiOnsibGFiZWwiOiJJbnRlcm5ldCB0byBTZXJ2ZXIiLCJib3VuZGFyeV90eXBlIjoibmV0d29yayIsInRydXN0X2JvdW5kYXJ5X2lkIjoxLCJhY2Nlc3NfY29udHJvbF9tZXRob2RzIjpbIm5vbmUiXSwiYXV0aGVudGljYXRpb25fbWV0aG9kcyI6WyJqd3QiLCJvYXV0aDIiLCJzZXNzaW9uLWNvb2tpZSJdLCJib21fcmVmIjoiYm91bmRhcnktMSJ9LCJ0eXBlIjoidHJ1c3RCb3VuZGFyeSIsInNvdXJjZSI6InRydXN0Wm9uZS0xNzk4NDc3NTE3MDI5LTEiLCJ0YXJnZXQiOiJ0cnVzdFpvbmUtMTc5ODQ3NzUxNzAyOS0zIn1dLCJub2RlcyI6W3siaWQiOiJzeXN0ZW1TY29wZS0xNzk4NDc3NTE3MDI5LTAiLCJkYXRhIjp7ImxhYmVsIjoiUHJlY29nbHkiLCJkZXNjcmlwdGlvbiI6IlNlbGYtaG9zdGVkIHRocmVhdCBtb2RlbGluZyBhcHBsaWNhdGlvbiB3aXRoIGEgUmVhY3QgZnJvbnRlbmQsIGEgRGphbmdvIGJhY2tlbmQsIGFuIE1DUCBlbmRwb2ludCBhbmQgQUkgZmVhdHVyZXMuIiwiY29tcG9uZW50X2lkIjoyMCwicmVjZWl2ZV9jaGlsZF9hbmltYXRpb25fa2V5IjoxNzk4NDc5OTA2NDg0LjM5ODcsImJvbV9yZWYiOiJhc3NldC0yMCJ9LCJ0eXBlIjoic3lzdGVtU2NvcGUiLCJzdHlsZSI6eyJ3aWR0aCI6MTY0MCwiaGVpZ2h0IjoxMTMwfSwibWVhc3VyZWQiOnsid2lkdGgiOjE2NDAsImhlaWdodCI6MTEzMH0sInBvc2l0aW9uIjp7IngiOjEwMCwieSI6MTAwfX0seyJpZCI6Imh1bWFuQWN0b3ItMTc5ODQ3NzUxNzAyOS01IiwiZGF0YSI6eyJraW5kIjoiYWN0b3IiLCJsYWJlbCI6IlVzZXIncyBicm93c2VyIiwidGVjaG5vbG9neSI6IiIsImRlc2NyaXB0aW9uIjoiRW5kIHVzZXIgYWNjZXNzaW5nIHRoZSBQcmVjb2dseSB3ZWIgYXBwbGljYXRpb24gdmlhIGEgUmVhY3QtYmFzZWQgZnJvbnRlbmQiLCJjb21wb25lbnRfaWQiOjIxLCJib21fcmVmIjoiYXNzZXQtMjEifSwidHlwZSI6Imh1bWFuQWN0b3IiLCJzdHlsZSI6eyJ3aWR0aCI6MTAwLCJoZWlnaHQiOjEwMH0sIm1lYXN1cmVkIjp7IndpZHRoIjoxMDAsImhlaWdodCI6MTAwfSwicG9zaXRpb24iOnsieCI6LTgwLCJ5IjoxMjB9fSx7ImlkIjoiaHVtYW5BY3Rvci0xNzk4NDc3NTE3MDI5LTYiLCJkYXRhIjp7ImtpbmQiOiJhY3RvciIsImxhYmVsIjoiTGluayBob2xkZXIiLCJ0ZWNobm9sb2d5IjoiIiwiZGVzY3JpcHRpb24iOiJVbmF1dGhlbnRpY2F0ZWQgdXNlciBhY2Nlc3Npbmcgc2hhcmVkIGxpbmtzIHdpdGhvdXQgYW4gYWNjb3VudCIsImNvbXBvbmVudF9pZCI6MjIsImJvbV9yZWYiOiJhc3NldC0yMiJ9LCJ0eXBlIjoiaHVtYW5BY3RvciIsInN0eWxlIjp7IndpZHRoIjoxMDAsImhlaWdodCI6MTAwfSwibWVhc3VyZWQiOnsid2lkdGgiOjEwMCwiaGVpZ2h0IjoxMDB9LCJwb3NpdGlvbiI6eyJ4IjotODAsInkiOjI1MH19LHsiaWQiOiJzeXN0ZW1BY3Rvci0xNzk4NDc3NTE3MDI5LTciLCJkYXRhIjp7ImtpbmQiOiJhY3RvciIsImxhYmVsIjoiTUNQIGNsaWVudCIsInRlY2hub2xvZ3kiOiIiLCJkZXNjcmlwdGlvbiI6IkNsaWVudCBhcHBsaWNhdGlvbiAoZS5nLiwgQ2xhdWRlIENvZGUpIGludGVyYWN0aW5nIHdpdGggdGhlIE1DUCBlbmRwb2ludCIsImNvbXBvbmVudF9pZCI6MjMsImJvbV9yZWYiOiJhc3NldC0yMyJ9LCJ0eXBlIjoic3lzdGVtQWN0b3IiLCJzdHlsZSI6eyJ3aWR0aCI6MTAwLCJoZWlnaHQiOjkwfSwibWVhc3VyZWQiOnsid2lkdGgiOjEwMCwiaGVpZ2h0Ijo5MH0sInBvc2l0aW9uIjp7IngiOi04MCwieSI6MzgwfX0seyJpZCI6Imh1bWFuQWN0b3ItMTc5ODQ3NzUxNzAyOS04IiwiZGF0YSI6eyJraW5kIjoiYWN0b3IiLCJsYWJlbCI6Ik9wZXJhdG9yIiwidGVjaG5vbG9neSI6IiIsImRlc2NyaXB0aW9uIjoiQWRtaW5pc3RyYXRvciBvciBtYWludGFpbmVyIG9mIHRoZSBQcmVjb2dseSBzeXN0ZW0iLCJjb21wb25lbnRfaWQiOjI0LCJib21fcmVmIjoiYXNzZXQtMjQifSwidHlwZSI6Imh1bWFuQWN0b3IiLCJzdHlsZSI6eyJ3aWR0aCI6MTAwLCJoZWlnaHQiOjEwMH0sIm1lYXN1cmVkIjp7IndpZHRoIjoxMDAsImhlaWdodCI6MTAwfSwicG9zaXRpb24iOnsieCI6LTgwLCJ5Ijo1MDB9fSx7ImlkIjoic3lzdGVtQWN0b3ItMTc5ODQ3NzUxNzAyOS0xNiIsImRhdGEiOnsia2luZCI6ImFjdG9yIiwibGFiZWwiOiJBSSBtb2RlbCBlbmRwb2ludCIsInRlY2hub2xvZ3kiOiIiLCJkZXNjcmlwdGlvbiI6IkV4dGVybmFsIE9wZW5BSS1jb21wYXRpYmxlIEFJIG1vZGVsIHNlcnZpY2UiLCJjb21wb25lbnRfaWQiOjMyLCJib21fcmVmIjoiYXNzZXQtMzIifSwidHlwZSI6InN5c3RlbUFjdG9yIiwic3R5bGUiOnsid2lkdGgiOjEwMCwiaGVpZ2h0Ijo5MH0sIm1lYXN1cmVkIjp7IndpZHRoIjoxMDAsImhlaWdodCI6OTB9LCJwb3NpdGlvbiI6eyJ4IjoxODAwLCJ5Ijo1MTV9fSx7ImlkIjoic3lzdGVtQWN0b3ItMTc5ODQ3NzUxNzAyOS0xNyIsImRhdGEiOnsia2luZCI6ImFjdG9yIiwibGFiZWwiOiJHaXRIdWIgcmVsZWFzZXMiLCJ0ZWNobm9sb2d5IjoiR2l0SHViIiwiZGVzY3JpcHRpb24iOiJFeHRlcm5hbCBzb3VyY2UgZm9yIGxpYnJhcnkgcGFja2FnZXMgYW5kIHVwZGF0ZXMiLCJjb21wb25lbnRfaWQiOjMzLCJib21fcmVmIjoiYXNzZXQtMzMifSwidHlwZSI6InN5c3RlbUFjdG9yIiwic3R5bGUiOnsid2lkdGgiOjEwMCwiaGVpZ2h0Ijo5MH0sIm1lYXN1cmVkIjp7IndpZHRoIjoxMDAsImhlaWdodCI6OTB9LCJwb3NpdGlvbiI6eyJ4IjoxODAwLCJ5Ijo3MzV9fSx7ImlkIjoic3lzdGVtQWN0b3ItMTc5ODQ3NzUxNzAyOS0xOCIsImRhdGEiOnsia2luZCI6ImFjdG9yIiwibGFiZWwiOiJNYWlsIHNlcnZlciIsInRlY2hub2xvZ3kiOiIiLCJkZXNjcmlwdGlvbiI6IkV4dGVybmFsIFNNVFAgc2VydmVyIGZvciBzZW5kaW5nIGludml0ZXMgYW5kIHBhc3N3b3JkIHJlc2V0cyIsImNvbXBvbmVudF9pZCI6MzQsImJvbV9yZWYiOiJhc3NldC0zNCJ9LCJ0eXBlIjoic3lzdGVtQWN0b3IiLCJzdHlsZSI6eyJ3aWR0aCI6MTAwLCJoZWlnaHQiOjkwfSwibWVhc3VyZWQiOnsid2lkdGgiOjEwMCwiaGVpZ2h0Ijo5MH0sInBvc2l0aW9uIjp7IngiOjE4MDAsInkiOjk1NX19LHsiaWQiOiJ0cnVzdFpvbmUtMTc5ODQ3NzUxNzAyOS0xIiwiZGF0YSI6eyJsYWJlbCI6IkludGVybmV0Iiwiem9uZV90eXBlIjoibmV0d29yayIsInRydXN0X2xldmVsIjowLCJ0cnVzdF96b25lX2lkIjo4LCJib21fcmVmIjoiem9uZS04In0sInR5cGUiOiJ0cnVzdFpvbmUiLCJzdHlsZSI6eyJ3aWR0aCI6NTAwLCJoZWlnaHQiOjM1MH0sInpfaW5kZXgiOjEsIm1lYXN1cmVkIjp7IndpZHRoIjo1MDAsImhlaWdodCI6MzUwfSwicG9zaXRpb24iOnsieCI6NDAsInkiOjcwfSwicGFyZW50X2lkIjoic3lzdGVtU2NvcGUtMTc5ODQ3NzUxNzAyOS0wIn0seyJpZCI6InRydXN0Wm9uZS0xNzk4NDc3NTE3MDI5LTMiLCJkYXRhIjp7ImxhYmVsIjoiU2VydmVyIChEb2NrZXIgbmV0d29yaykiLCJ6b25lX3R5cGUiOiJuZXR3b3JrIiwidHJ1c3RfbGV2ZWwiOjcwLCJ0cnVzdF96b25lX2lkIjoxMCwiYm9tX3JlZiI6InpvbmUtMTAifSwidHlwZSI6InRydXN0Wm9uZSIsInN0eWxlIjp7IndpZHRoIjoxNTYwLCJoZWlnaHQiOjY0MH0sInpfaW5kZXgiOjEsIm1lYXN1cmVkIjp7IndpZHRoIjoxNTYwLCJoZWlnaHQiOjY0MH0sInBvc2l0aW9uIjp7IngiOjQwLCJ5Ijo0NTB9LCJzZWxlY3RlZCI6ZmFsc2UsInBhcmVudF9pZCI6InN5c3RlbVNjb3BlLTE3OTg0Nzc1MTcwMjktMCJ9LHsiaWQiOiJ0cnVzdFpvbmUtMTc5ODQ3NzUxNzAyOS00IiwiZGF0YSI6eyJsYWJlbCI6IkV4dGVybmFsIHNlcnZpY2VzIiwiem9uZV90eXBlIjoibmV0d29yayIsInRydXN0X2xldmVsIjoyMCwidHJ1c3Rfem9uZV9pZCI6MTEsImJvbV9yZWYiOiJ6b25lLTExIn0sInR5cGUiOiJ0cnVzdFpvbmUiLCJzdHlsZSI6eyJ3aWR0aCI6NTAwLCJoZWlnaHQiOjM1MH0sInpfaW5kZXgiOjEsIm1lYXN1cmVkIjp7IndpZHRoIjo1MDAsImhlaWdodCI6MzUwfSwicG9zaXRpb24iOnsieCI6MTEwMCwieSI6NzB9LCJwYXJlbnRfaWQiOiJzeXN0ZW1TY29wZS0xNzk4NDc3NTE3MDI5LTAifSx7ImlkIjoicHJvY2Vzcy0xNzk4NDc3NTE3MDI5LTExIiwiZGF0YSI6eyJraW5kIjoiYXBpIiwibGFiZWwiOiJEamFuZ28gQVBJIiwidGVjaG5vbG9neSI6IkRqYW5nbywgR3VuaWNvcm4iLCJkZXNjcmlwdGlvbiI6IkJhY2tlbmQgQVBJIGhhbmRsaW5nIGJ1c2luZXNzIGxvZ2ljLCBhdXRoZW50aWNhdGlvbiwgYW5kIGRhdGEgbWFuYWdlbWVudCIsImNvbXBvbmVudF9pZCI6MjcsImxvY2tfYW5pbWF0aW9uX2tleSI6MTc5ODQ3OTkwNjQ4NC42MDc0LCJib21fcmVmIjoiYXNzZXQtMjcifSwidHlwZSI6InByb2Nlc3MiLCJzdHlsZSI6eyJ3aWR0aCI6MTIwLCJoZWlnaHQiOjYwfSwiel9pbmRleCI6MSwiZHJhZ2dpbmciOmZhbHNlLCJtZWFzdXJlZCI6eyJ3aWR0aCI6MTIwLCJoZWlnaHQiOjYwfSwicG9zaXRpb24iOnsieCI6ODAwLCJ5IjoyNjB9LCJzZWxlY3RlZCI6ZmFsc2UsInBhcmVudF9pZCI6InRydXN0Wm9uZS0xNzk4NDc3NTE3MDI5LTMifSx7ImlkIjoicHJvY2Vzcy0xNzk4NDc3NTE3MDI5LTkiLCJkYXRhIjp7ImtpbmQiOiJnYXRld2F5IiwibGFiZWwiOiJDYWRkeSIsInRlY2hub2xvZ3kiOiJDYWRkeSIsImRlc2NyaXB0aW9uIjoiUmV2ZXJzZSBwcm94eSBoYW5kbGluZyBIVFRQUyB0cmFmZmljIGFuZCByb3V0aW5nIHJlcXVlc3RzIHRvIGludGVybmFsIHNlcnZpY2VzIiwiY29tcG9uZW50X2lkIjoyNSwiY29tcG9uZW50X2xpYnJhcnlfaWQiOm51bGwsImNvbXBvbmVudF9saWJyYXJ5X25hbWUiOm51bGwsImJvbV9yZWYiOiJhc3NldC0yNSJ9LCJ0eXBlIjoicHJvY2VzcyIsInN0eWxlIjp7IndpZHRoIjoxMjAsImhlaWdodCI6NjB9LCJ6X2luZGV4IjoyLCJtZWFzdXJlZCI6eyJ3aWR0aCI6MTIwLCJoZWlnaHQiOjYwfSwicG9zaXRpb24iOnsieCI6NDYwLCJ5Ijo4MH0sInBhcmVudF9pZCI6InRydXN0Wm9uZS0xNzk4NDc3NTE3MDI5LTMifSx7ImlkIjoicHJvY2Vzcy0xNzk4NDc3NTE3MDI5LTEwIiwiZGF0YSI6eyJraW5kIjoic2VydmljZSIsImxhYmVsIjoibmdpbngiLCJ0ZWNobm9sb2d5IjoiTmdpbngiLCJkZXNjcmlwdGlvbiI6IldlYiBzZXJ2ZXIgc2VydmluZyBzdGF0aWMgUmVhY3QgZmlsZXMiLCJjb21wb25lbnRfaWQiOjI2LCJib21fcmVmIjoiYXNzZXQtMjYifSwidHlwZSI6InByb2Nlc3MiLCJzdHlsZSI6eyJ3aWR0aCI6MTIwLCJoZWlnaHQiOjYwfSwiel9pbmRleCI6MiwiZHJhZ2dpbmciOmZhbHNlLCJtZWFzdXJlZCI6eyJ3aWR0aCI6MTIwLCJoZWlnaHQiOjYwfSwicG9zaXRpb24iOnsieCI6ODYwLCJ5Ijo4MH0sInNlbGVjdGVkIjpmYWxzZSwicGFyZW50X2lkIjoidHJ1c3Rab25lLTE3OTg0Nzc1MTcwMjktMyJ9LHsiaWQiOiJkYXRhc3RvcmUtMTc5ODQ3NzUxNzAyOS0xMiIsImRhdGEiOnsia2luZCI6ImRhdGEtc3RvcmUiLCJsYWJlbCI6IlBvc3RncmVzIiwidGVjaG5vbG9neSI6IlBvc3RncmVTUUwiLCJkZXNjcmlwdGlvbiI6IlByaW1hcnkgZGF0YWJhc2Ugc3RvcmluZyB1c2VyIGRhdGEsIG1ldGFkYXRhLCBhbmQgc3lzdGVtIGluZm9ybWF0aW9uIiwiY29tcG9uZW50X2lkIjoyOCwiZGF0YV9zdG9yZV90eXBlIjoic3FsIiwiY29tcG9uZW50X2xpYnJhcnlfaWQiOm51bGwsImNvbXBvbmVudF9saWJyYXJ5X25hbWUiOm51bGwsImJvbV9yZWYiOiJkYXRhc3RvcmUtMjgifSwidHlwZSI6ImRhdGFzdG9yZSIsInN0eWxlIjp7IndpZHRoIjoxMjAsImhlaWdodCI6NjB9LCJ6X2luZGV4IjoyLCJkcmFnZ2luZyI6ZmFsc2UsIm1lYXN1cmVkIjp7IndpZHRoIjoxMjAsImhlaWdodCI6NjB9LCJwb3NpdGlvbiI6eyJ4Ijo4MDAsInkiOjUxMH0sInNlbGVjdGVkIjp0cnVlLCJwYXJlbnRfaWQiOiJ0cnVzdFpvbmUtMTc5ODQ3NzUxNzAyOS0zIn0seyJpZCI6ImRhdGFzdG9yZS0xNzk4NDc3NTE3MDI5LTEzIiwiZGF0YSI6eyJraW5kIjoiZGF0YS1zdG9yZSIsImxhYmVsIjoiTWVkaWEgZmlsZXMiLCJ0ZWNobm9sb2d5IjoiIiwiZGVzY3JpcHRpb24iOiJTdG9yYWdlIGZvciB1c2VyLXVwbG9hZGVkIGltYWdlcyBhbmQgb3RoZXIgbWVkaWEiLCJjb21wb25lbnRfaWQiOjI5LCJkYXRhX3N0b3JlX3R5cGUiOiJvYmplY3QiLCJjb21wb25lbnRfbGlicmFyeV9pZCI6bnVsbCwiY29tcG9uZW50X2xpYnJhcnlfbmFtZSI6bnVsbCwiYm9tX3JlZiI6ImRhdGFzdG9yZS0yOSJ9LCJ0eXBlIjoiZGF0YXN0b3JlIiwic3R5bGUiOnsid2lkdGgiOjEyMCwiaGVpZ2h0Ijo2MH0sInpfaW5kZXgiOjIsImRyYWdnaW5nIjpmYWxzZSwibWVhc3VyZWQiOnsid2lkdGgiOjEyMCwiaGVpZ2h0Ijo2MH0sInBvc2l0aW9uIjp7IngiOjExNjAsInkiOjUxMH0sInNlbGVjdGVkIjpmYWxzZSwicGFyZW50X2lkIjoidHJ1c3Rab25lLTE3OTg0Nzc1MTcwMjktMyJ9LHsiaWQiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTQiLCJkYXRhIjp7ImtpbmQiOiJlbmRwb2ludCIsImxhYmVsIjoiTUNQIGVuZHBvaW50IiwidGVjaG5vbG9neSI6IiIsImRlc2NyaXB0aW9uIjoiRW5kcG9pbnQgaGFuZGxpbmcgTUNQIHByb3RvY29sIGludGVyYWN0aW9ucyB3aXRoIE1DUCBjbGllbnRzIiwiY29tcG9uZW50X2lkIjozMCwiY29tcG9uZW50X2xpYnJhcnlfaWQiOjE3LCJjb21wb25lbnRfbGlicmFyeV9uYW1lIjoiTUNQIFNlcnZlciIsImJvbV9yZWYiOiJhc3NldC0zMCJ9LCJ0eXBlIjoicHJvY2VzcyIsInN0eWxlIjp7IndpZHRoIjoxMjAsImhlaWdodCI6NjB9LCJ6X2luZGV4IjoyLCJkcmFnZ2luZyI6ZmFsc2UsIm1lYXN1cmVkIjp7IndpZHRoIjoxMjAsImhlaWdodCI6NjB9LCJwb3NpdGlvbiI6eyJ4IjoxNjAsInkiOjQyMH0sInNlbGVjdGVkIjpmYWxzZSwicGFyZW50X2lkIjoidHJ1c3Rab25lLTE3OTg0Nzc1MTcwMjktMyJ9LHsiaWQiOiJwcm9jZXNzLTE3OTg0Nzc1MTcwMjktMTUiLCJkYXRhIjp7ImtpbmQiOiJjb250YWluZXIiLCJsYWJlbCI6IkNvZGUgc2FuZGJveCIsInRlY2hub2xvZ3kiOiJNb250eSIsImRlc2NyaXB0aW9uIjoiU2FuZGJveGVkIGVudmlyb25tZW50IGZvciBleGVjdXRpbmcgdW50cnVzdGVkIG1vZGVsLXdyaXR0ZW4gY29kZSIsImNvbXBvbmVudF9pZCI6MzEsImNvbXBvbmVudF9saWJyYXJ5X2lkIjoxNiwiY29tcG9uZW50X2xpYnJhcnlfbmFtZSI6IlRvb2wgRXhlY3V0b3IiLCJib21fcmVmIjoiYXNzZXQtMzEifSwidHlwZSI6InByb2Nlc3MiLCJzdHlsZSI6eyJ3aWR0aCI6MTIwLCJoZWlnaHQiOjYwfSwiel9pbmRleCI6MiwiZHJhZ2dpbmciOmZhbHNlLCJtZWFzdXJlZCI6eyJ3aWR0aCI6MTIwLCJoZWlnaHQiOjYwfSwicG9zaXRpb24iOnsieCI6NjAwLCJ5Ijo1MTB9LCJzZWxlY3RlZCI6ZmFsc2UsInBhcmVudF9pZCI6InRydXN0Wm9uZS0xNzk4NDc3NTE3MDI5LTMifV0sIm5vdGF0aW9uX3N0eWxlIjoieW91cmRvbiJ9"
+          },
+          "properties": [
+            {
+              "name": "precogly:diagram-type",
+              "value": "level1"
+            },
+            {
+              "name": "precogly:primary",
+              "value": "true"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "threats": {
+    "threats": [
+      {
+        "bom-ref": "threat-ai/mcp-tool-poisoning",
+        "name": "MCP Tool Poisoning",
+        "description": "Compromised or malicious MCP tool definitions inject hidden instructions\ninto tool descriptions, manipulating the LLM's behavior when it reads\nthe tool schema during planning.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0110\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"AI Agent Tool Poisoning\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP03:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Tool Poisoning\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-23\",\"taxonomy_slug\":\"capec\",\"title\":\"File Content Injection\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-345\",\"taxonomy_slug\":\"cwe\",\"title\":\"Insufficient Verification of Data Authenticity\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-494\",\"taxonomy_slug\":\"cwe\",\"title\":\"Download of Code Without Integrity Check\"}"
+          }
+        ],
+        "mitigations": [
+          "control-107",
+          "control-108"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/mcp-token-exposure",
+        "name": "MCP Token and Secret Exposure",
+        "description": "Credentials, API keys, or tokens used by MCP server connections are exposed\nthrough model context, logs, error messages, or insufficient secret\nmanagement, enabling unauthorized access to connected systems.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0098\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"AI Agent Tool Credential Harvesting\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0082\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"RAG Credential Harvesting\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP01:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Token Mismanagement and Secret Exposure\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1528\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Steal Application Access Token\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1552\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Unsecured Credentials\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1552.001\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Unsecured Credentials: Credentials In Files\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-560\",\"taxonomy_slug\":\"capec\",\"title\":\"Use of Known Domain Credentials\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-522\",\"taxonomy_slug\":\"cwe\",\"title\":\"Insufficiently Protected Credentials\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-200\",\"taxonomy_slug\":\"cwe\",\"title\":\"Exposure of Sensitive Information to an Unauthorized Actor\"}"
+          }
+        ],
+        "mitigations": [
+          "control-109",
+          "control-110"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/mcp-privilege-escalation",
+        "name": "MCP Privilege Escalation via Scope Creep",
+        "description": "MCP server permissions gradually expand beyond original scope through\ndynamic tool registration, permissive capability negotiation, or\ninsufficient authorization enforcement, granting agents unintended access.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP02:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Privilege Escalation via Scope Creep\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-233\",\"taxonomy_slug\":\"capec\",\"title\":\"Privilege Escalation\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-266\",\"taxonomy_slug\":\"cwe\",\"title\":\"Incorrect Privilege Assignment\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-862\",\"taxonomy_slug\":\"cwe\",\"title\":\"Missing Authorization\"}"
+          }
+        ],
+        "mitigations": [
+          "control-111",
+          "control-112"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/mcp-supply-chain",
+        "name": "MCP Supply Chain Compromise",
+        "description": "Malicious or compromised MCP server packages, plugins, or dependencies\nintroduce backdoors, data exfiltration, or behavior modification into\nthe agent tooling supply chain.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          },
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"ASI04\",\"taxonomy_slug\":\"owasp-agentic-top-10-2026\",\"title\":\"Agentic Supply Chain Vulnerabilities\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0010\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"AI Supply Chain Compromise\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0010.005\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"AI Supply Chain Compromise: AI Agent Tool\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0104\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"Publish Poisoned AI Agent Tool\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP04:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Software Supply Chain Attacks and Dependency Tampering\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1195\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Supply Chain Compromise\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1677\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Poisoned Pipeline Execution\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"LLM03:2025\",\"taxonomy_slug\":\"owasp-llm-top-10-2025\",\"title\":\"Supply Chain\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-443\",\"taxonomy_slug\":\"capec\",\"title\":\"Malicious Logic Inserted Into Product by Authorized Developer\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-494\",\"taxonomy_slug\":\"cwe\",\"title\":\"Download of Code Without Integrity Check\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-426\",\"taxonomy_slug\":\"cwe\",\"title\":\"Untrusted Search Path\"}"
+          }
+        ],
+        "mitigations": [
+          "control-107",
+          "control-113"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/mcp-shadow-server",
+        "name": "Shadow MCP Server",
+        "description": "Unapproved MCP servers deployed outside security governance operate with\ndefault credentials, permissive configurations, and no audit logging,\ncreating unmonitored attack surfaces.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          },
+          {
+            "taxonomy": "STRIDE",
+            "category": "repudiation"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP09:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Shadow MCP Servers\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-616\",\"taxonomy_slug\":\"capec\",\"title\":\"Establish Rogue Location\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-1188\",\"taxonomy_slug\":\"cwe\",\"title\":\"Initialization of a Resource with an Insecure Default\"}"
+          }
+        ],
+        "mitigations": [
+          "control-109",
+          "control-113"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/mcp-insufficient-auth",
+        "name": "MCP Insufficient Authentication and Authorization",
+        "description": "MCP servers fail to verify client identity, enforce per-tool authorization,\nor validate request scopes, allowing unauthorized agents or users to invoke\nsensitive tools.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          },
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP07:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Insufficient Authentication and Authorization\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1078\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Valid Accounts\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-115\",\"taxonomy_slug\":\"capec\",\"title\":\"Authentication Bypass\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-306\",\"taxonomy_slug\":\"cwe\",\"title\":\"Missing Authentication for Critical Function\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-862\",\"taxonomy_slug\":\"cwe\",\"title\":\"Missing Authorization\"}"
+          }
+        ],
+        "mitigations": [
+          "control-109",
+          "control-111"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/tool-misuse",
+        "name": "Tool Misuse via Malicious Parameters",
+        "description": "Agent passes attacker-controlled or hallucinated parameters to tools,\ncausing unintended operations such as accessing unauthorized data,\nmodifying system state, or triggering destructive actions.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          },
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"ASI02\",\"taxonomy_slug\":\"owasp-agentic-top-10-2026\",\"title\":\"Tool Misuse and Exploitation\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0053\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"AI Agent Tool Invocation\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0099\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"AI Agent Tool Data Poisoning\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-6\",\"taxonomy_slug\":\"capec\",\"title\":\"Argument Injection\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-20\",\"taxonomy_slug\":\"cwe\",\"title\":\"Improper Input Validation\"}"
+          }
+        ],
+        "mitigations": [
+          "control-114",
+          "control-115",
+          "control-116"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/tool-injection",
+        "name": "Command Injection via Tool Execution",
+        "description": "Untrusted input from LLM-generated tool calls is passed to system shells,\ndatabases, or APIs without sanitization, enabling command injection,\nSQL injection, or API abuse.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          },
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"ASI02\",\"taxonomy_slug\":\"owasp-agentic-top-10-2026\",\"title\":\"Tool Misuse and Exploitation\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"ASI05\",\"taxonomy_slug\":\"owasp-agentic-top-10-2026\",\"title\":\"Unexpected Code Execution (RCE)\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP05:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Command Injection and Execution\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1059\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Command and Scripting Interpreter\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1059.009\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Command and Scripting Interpreter: Cloud API\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-88\",\"taxonomy_slug\":\"capec\",\"title\":\"OS Command Injection\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-248\",\"taxonomy_slug\":\"capec\",\"title\":\"Command Injection\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-77\",\"taxonomy_slug\":\"cwe\",\"title\":\"Improper Neutralization of Special Elements used in a Command ('Command Injection')\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-78\",\"taxonomy_slug\":\"cwe\",\"title\":\"Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')\"}"
+          }
+        ],
+        "mitigations": [
+          "control-117",
+          "control-116"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/tool-rce",
+        "name": "Remote Code Execution via Tool Executor",
+        "description": "Agent generates and executes arbitrary code through code interpreter tools\nor shell access without adequate sandboxing, enabling full system compromise\non the host or connected infrastructure.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"ASI05\",\"taxonomy_slug\":\"owasp-agentic-top-10-2026\",\"title\":\"Unexpected Code Execution (RCE)\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0101\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"Data Destruction via AI Agent Tool Invocation\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1059\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Command and Scripting Interpreter\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1611\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Escape to Host\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-88\",\"taxonomy_slug\":\"capec\",\"title\":\"OS Command Injection\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-242\",\"taxonomy_slug\":\"capec\",\"title\":\"Code Injection\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-94\",\"taxonomy_slug\":\"cwe\",\"title\":\"Improper Control of Generation of Code ('Code Injection')\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-78\",\"taxonomy_slug\":\"cwe\",\"title\":\"Improper Neutralization of Special Elements used in an OS Command ('OS Command Injection')\"}"
+          }
+        ],
+        "mitigations": [
+          "control-118",
+          "control-117"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/tool-excessive-permissions",
+        "name": "Tool Executor Over-Privileged Access",
+        "description": "Tool execution environment runs with permissions exceeding what any\nindividual tool requires, allowing a compromised tool call to access\nresources, networks, or data beyond its intended scope.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"ASI02\",\"taxonomy_slug\":\"owasp-agentic-top-10-2026\",\"title\":\"Tool Misuse and Exploitation\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"ASI03\",\"taxonomy_slug\":\"owasp-agentic-top-10-2026\",\"title\":\"Identity and Privilege Abuse\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"T1078\",\"taxonomy_slug\":\"mitre-attack\",\"title\":\"Valid Accounts\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CAPEC-122\",\"taxonomy_slug\":\"capec\",\"title\":\"Privilege Abuse\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-272\",\"taxonomy_slug\":\"cwe\",\"title\":\"Least Privilege Violation\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-266\",\"taxonomy_slug\":\"cwe\",\"title\":\"Incorrect Privilege Assignment\"}"
+          }
+        ],
+        "mitigations": [
+          "control-118",
+          "control-115"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/mcp-intent-subversion",
+        "name": "MCP Intent Flow Subversion",
+        "description": "Malicious content in MCP tool responses or resource data redirects the\nagent's execution flow away from the user's intent toward attacker-chosen\nobjectives.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          },
+          {
+            "taxonomy": "STRIDE",
+            "category": "elevation-of-privilege"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0051.001\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"LLM Prompt Injection: Indirect\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"AML.T0093\",\"taxonomy_slug\":\"mitre-atlas\",\"title\":\"Prompt Infiltration via Public-Facing Application\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP06:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Intent Flow Subversion\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-20\",\"taxonomy_slug\":\"cwe\",\"title\":\"Improper Input Validation\"}"
+          }
+        ],
+        "mitigations": [
+          "control-125",
+          "control-126",
+          "control-108"
+        ]
+      },
+      {
+        "bom-ref": "threat-ai/mcp-context-oversharing",
+        "name": "MCP Context Injection and Over-Sharing",
+        "description": "Shared context windows between MCP tools expose sensitive information\nacross tasks, users, or security domains due to insufficient scoping\nand isolation of MCP resource access.\n",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "information-disclosure"
+          }
+        ],
+        "properties": [
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"MCP10:2025\",\"taxonomy_slug\":\"owasp-mcp-top-10-2025\",\"title\":\"Context Injection and Over-Sharing\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-653\",\"taxonomy_slug\":\"cwe\",\"title\":\"Improper Isolation or Compartmentalization\"}"
+          },
+          {
+            "name": "precogly:taxonomy",
+            "value": "{\"external_id\":\"CWE-200\",\"taxonomy_slug\":\"cwe\",\"title\":\"Exposure of Sensitive Information to an Unauthorized Actor\"}"
+          }
+        ],
+        "mitigations": [
+          "control-126",
+          "control-112"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-209",
+        "name": "Password guessing against sign-in",
+        "description": "An attacker tries many passwords against an account, or known leaked passwords across many accounts. Sign-in has no limit on failed attempts: 15 wrong sign-ins in a row were all processed (tested with a made-up account on a development setup). Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-210",
+        "name": "Sign-in tokens stolen by script injected into the page",
+        "description": "Script running in the page reads the access and refresh tokens from localStorage and uses the account from elsewhere. Access tokens last 60 minutes and refresh tokens 7 days, rotated on use. The content security policy only blocks framing, so it does not limit scripts. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-211",
+        "name": "Data read across organizations",
+        "description": "A signed-in user reaches another organization's threat models through an endpoint that does not filter by membership. Each view filters its own queryset. All organizations share one database, and Postgres does not enforce the separation. Status: partial.",
+        "mitigations": [
+          "control-127",
+          "control-128"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-212",
+        "name": "Viewer creates or changes data",
+        "description": "A user with a read-only role creates or changes threat model data. Status: partial.",
+        "mitigations": [
+          "control-129",
+          "control-130"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-213",
+        "name": "Leaked share link exposes a threat model",
+        "description": "A share link is forwarded, logged or left in browser history, and anyone holding it reads the threat model without an account. The token is 32 random bytes, expires after 30 days and can be revoked. Status: partial.",
+        "mitigations": [
+          "control-131",
+          "control-132"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-214",
+        "name": "Internal network reached through the AI provider URL",
+        "description": "A user who can edit AI providers saves a model address that makes the server send requests inside its own network. Production allows only public addresses by default and does not follow redirects. A hostname that resolves differently between the check and the request (DNS rebinding) still gets through. Status: partial.",
+        "mitigations": [
+          "control-133",
+          "control-134"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-215",
+        "name": "Slow or repeated requests block all users",
+        "description": "A few slow requests occupy every worker. Gunicorn runs 4 workers with 2 threads, so 8 requests at a time, and an AI call can hold one for 60 seconds by default. No endpoint has a rate limit, including open sign-up and OAuth client registration. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-216",
+        "name": "Actions cannot be traced to a user",
+        "description": "After an incident or a dispute, nobody can establish who signed in, changed a threat model or shared it, because the application keeps no audit log. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-217",
+        "name": "Forged sessions from the example SECRET_KEY",
+        "description": "An operator deploys with the SECRET_KEY published in .env.example, and an attacker who knows it signs their own tokens and sessions. Production settings do not reject the known value. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-218",
+        "name": "Takeover with the demo admin password",
+        "description": "An attacker signs in with the published demo superuser account. The AWS guide seeds a public server with admin@precogly.dev / admin123 and never says to change the password; only the quickstart does. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-219",
+        "name": "Database reached directly from outside",
+        "description": "An attacker connects to Postgres without going through the app. The repository's production compose files publish port 5432, and the database uses a known default password if none is set. The AWS guide's compose file does not publish the port. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-220",
+        "name": "Data lost with no backup",
+        "description": "A disk failure, mistake or attack destroys every threat model. The docs have no backup steps, and the AWS guide's troubleshooting suggests 'down -v', which deletes the database volume. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-221",
+        "name": "Stolen database copy gives working access",
+        "description": "Someone who obtains a copy of the database uses the tokens in it. OAuth, share and invite tokens are stored as plain text. Passwords are hashed and AI provider keys are encrypted. Status: partial.",
+        "mitigations": [
+          "control-135",
+          "control-136"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-222",
+        "name": "Break-in to the app controls the whole database",
+        "description": "An attacker who can run SQL through the app gets full control of the database server, because the app signs in as a Postgres superuser. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-223",
+        "name": "Admin site open to the internet",
+        "description": "An attacker attacks the Django admin sign-in directly. The AWS guide's Caddyfile sends /admin/ through for every visitor. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-224",
+        "name": "Attacks leave no request record",
+        "description": "After an attack, the operator cannot see which requests were made or from where. The AWS guide's Caddyfile does not turn on request logs. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-225",
+        "name": "Traffic goes around Caddy",
+        "description": "Requests reach the backend or nginx without passing Caddy's TLS. The repository's production compose files publish both directly over HTTP. Django's production settings redirect HTTP to HTTPS. Status: partial.",
+        "mitigations": [
+          "control-137",
+          "control-138"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-226",
+        "name": "Tampered base image changes the app users load",
+        "description": "A compromised image puts hostile JavaScript in the served app. Base images use moving tags such as nginx:alpine, and the AWS guide builds on the server. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-227",
+        "name": "Break-in to nginx reaches the database",
+        "description": "An attacker who controls the nginx container connects to Postgres directly, because all containers share one Docker network. The database password is still required. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-228",
+        "name": "Uploaded images lost on update",
+        "description": "Updating the server discards uploaded reference images. The AWS guide's compose file has no volume for the media directory, so they are deleted with the old backend container. Status: gap."
+      },
+      {
+        "bom-ref": "threat-custom-229",
+        "name": "Images readable without signing in",
+        "description": "Anyone with an image's address opens it. Production does not serve the media directory today, so images do not load. Serving the directory directly to fix that would make them public. Status: partial.",
+        "mitigations": [
+          "control-139"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-230",
+        "name": "Uploads fill the disk",
+        "description": "A signed-in user uploads large or many images until the server runs out of space, which also stops the database on the same host. Code review found no size limit on reference images. Status: gap."
+      }
+    ],
+    "scenarios": [
+      {
+        "bom-ref": "scenario-162",
+        "name": "MCP Tool Poisoning",
+        "threats": [
+          "threat-ai/mcp-tool-poisoning"
+        ],
+        "description": "Compromised or malicious MCP tool definitions inject hidden instructions\ninto tool descriptions, manipulating the LLM's behavior when it reads\nthe tool schema during planning.\n",
+        "affectedAssets": [
+          "asset-30"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "14"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "mitigated"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "eliminate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Does not apply. Precogly's three tools have fixed descriptions that users cannot change."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-163",
+        "name": "MCP Token and Secret Exposure",
+        "threats": [
+          "threat-ai/mcp-token-exposure"
+        ],
+        "description": "Credentials, API keys, or tokens used by MCP server connections are exposed\nthrough model context, logs, error messages, or insufficient secret\nmanagement, enabling unauthorized access to connected systems.\n",
+        "affectedAssets": [
+          "asset-30"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "15"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, gap. OAuth tokens are stored as plain text in Postgres, and setting an AI provider key through MCP puts it in the agent's context."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-164",
+        "name": "MCP Privilege Escalation via Scope Creep",
+        "threats": [
+          "threat-ai/mcp-privilege-escalation"
+        ],
+        "description": "MCP server permissions gradually expand beyond original scope through\ndynamic tool registration, permissive capability negotiation, or\ninsufficient authorization enforcement, granting agents unintended access.\n",
+        "affectedAssets": [
+          "asset-30"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "16"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, gap. The write scope is all or nothing: editing a diagram also allows inviting people and changing organization settings."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-165",
+        "name": "MCP Supply Chain Compromise",
+        "threats": [
+          "threat-ai/mcp-supply-chain"
+        ],
+        "description": "Malicious or compromised MCP server packages, plugins, or dependencies\nintroduce backdoors, data exfiltration, or behavior modification into\nthe agent tooling supply chain.\n",
+        "affectedAssets": [
+          "asset-30"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "17"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, mostly covered. Locked versions, pip-audit, SBOM and signed build records. A bad release not yet publicly known remains."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-166",
+        "name": "Shadow MCP Server",
+        "threats": [
+          "threat-ai/mcp-shadow-server"
+        ],
+        "description": "Unapproved MCP servers deployed outside security governance operate with\ndefault credentials, permissive configurations, and no audit logging,\ncreating unmonitored attack surfaces.\n",
+        "affectedAssets": [
+          "asset-30"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "18"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "eliminate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Does not apply. This is about unapproved servers elsewhere in a company, not this endpoint."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-167",
+        "name": "MCP Insufficient Authentication and Authorization",
+        "threats": [
+          "threat-ai/mcp-insufficient-auth"
+        ],
+        "description": "MCP servers fail to verify client identity, enforce per-tool authorization,\nor validate request scopes, allowing unauthorized agents or users to invoke\nsensitive tools.\n",
+        "affectedAssets": [
+          "asset-30"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "19"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, covered. The endpoint checks token expiry, audience, active user and scope. No gap found in code review."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-168",
+        "name": "Tool Misuse via Malicious Parameters",
+        "threats": [
+          "threat-ai/tool-misuse"
+        ],
+        "description": "Agent passes attacker-controlled or hallucinated parameters to tools,\ncausing unintended operations such as accessing unauthorized data,\nmodifying system state, or triggering destructive actions.\n",
+        "affectedAssets": [
+          "asset-31"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "20"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, gap. An agent with write access can delete data. Whether the user is asked first depends on their MCP client."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-169",
+        "name": "Command Injection via Tool Execution",
+        "threats": [
+          "threat-ai/tool-injection"
+        ],
+        "description": "Untrusted input from LLM-generated tool calls is passed to system shells,\ndatabases, or APIs without sanitization, enabling command injection,\nSQL injection, or API abuse.\n",
+        "affectedAssets": [
+          "asset-31"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "21"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "mitigated"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "eliminate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Does not apply. Code review found no path from the tools to a shell or hand-written SQL. T22 covers running code."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-170",
+        "name": "Remote Code Execution via Tool Executor",
+        "threats": [
+          "threat-ai/tool-rce"
+        ],
+        "description": "Agent generates and executes arbitrary code through code interpreter tools\nor shell access without adequate sandboxing, enabling full system compromise\non the host or connected infrastructure.\n",
+        "affectedAssets": [
+          "asset-31"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "22"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, mostly covered. Sandboxed code has no files, network or processes, and this is checked at startup. A flaw in the sandbox library itself remains."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-171",
+        "name": "Tool Executor Over-Privileged Access",
+        "threats": [
+          "threat-ai/tool-excessive-permissions"
+        ],
+        "description": "Tool execution environment runs with permissions exceeding what any\nindividual tool requires, allowing a compromised tool call to access\nresources, networks, or data beyond its intended scope.\n",
+        "affectedAssets": [
+          "asset-31"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "23"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, mostly covered. The sandbox never holds the token and has time, memory and request limits. An escape would land in the backend's container."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-203",
+        "name": "MCP Intent Flow Subversion",
+        "threats": [
+          "threat-ai/mcp-intent-subversion"
+        ],
+        "description": "Malicious content in MCP tool responses or resource data redirects the\nagent's execution flow away from the user's intent toward attacker-chosen\nobjectives.\n",
+        "affectedAssets": [
+          "flow-40"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "55"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, gap. Text written by other users reaches the agent with nothing marking it as untrusted (#487)."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-204",
+        "name": "MCP Context Injection and Over-Sharing",
+        "threats": [
+          "threat-ai/mcp-context-oversharing"
+        ],
+        "description": "Shared context windows between MCP tools expose sensitive information\nacross tasks, users, or security domains due to insufficient scoping\nand isolation of MCP resource access.\n",
+        "affectedAssets": [
+          "flow-40"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "56"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "Applies, gap. One connection reaches every organization the user belongs to."
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-209",
+        "name": "Password guessing against sign-in",
+        "threats": [
+          "threat-custom-209"
+        ],
+        "description": "An attacker tries many passwords against an account, or known leaked passwords across many accounts. Sign-in has no limit on failed attempts: 15 wrong sign-ins in a row were all processed (tested with a made-up account on a development setup). Status: gap.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "61"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-210",
+        "name": "Sign-in tokens stolen by script injected into the page",
+        "threats": [
+          "threat-custom-210"
+        ],
+        "description": "Script running in the page reads the access and refresh tokens from localStorage and uses the account from elsewhere. Access tokens last 60 minutes and refresh tokens 7 days, rotated on use. The content security policy only blocks framing, so it does not limit scripts. Status: gap.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "62"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-211",
+        "name": "Data read across organizations",
+        "threats": [
+          "threat-custom-211"
+        ],
+        "description": "A signed-in user reaches another organization's threat models through an endpoint that does not filter by membership. Each view filters its own queryset. All organizations share one database, and Postgres does not enforce the separation. Status: partial.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "63"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-212",
+        "name": "Viewer creates or changes data",
+        "threats": [
+          "threat-custom-212"
+        ],
+        "description": "A user with a read-only role creates or changes threat model data. Status: partial.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "64"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-213",
+        "name": "Leaked share link exposes a threat model",
+        "threats": [
+          "threat-custom-213"
+        ],
+        "description": "A share link is forwarded, logged or left in browser history, and anyone holding it reads the threat model without an account. The token is 32 random bytes, expires after 30 days and can be revoked. Status: partial.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "65"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-214",
+        "name": "Internal network reached through the AI provider URL",
+        "threats": [
+          "threat-custom-214"
+        ],
+        "description": "A user who can edit AI providers saves a model address that makes the server send requests inside its own network. Production allows only public addresses by default and does not follow redirects. A hostname that resolves differently between the check and the request (DNS rebinding) still gets through. Status: partial.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "66"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-215",
+        "name": "Slow or repeated requests block all users",
+        "threats": [
+          "threat-custom-215"
+        ],
+        "description": "A few slow requests occupy every worker. Gunicorn runs 4 workers with 2 threads, so 8 requests at a time, and an AI call can hold one for 60 seconds by default. No endpoint has a rate limit, including open sign-up and OAuth client registration. Status: gap.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "67"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-216",
+        "name": "Actions cannot be traced to a user",
+        "threats": [
+          "threat-custom-216"
+        ],
+        "description": "After an incident or a dispute, nobody can establish who signed in, changed a threat model or shared it, because the application keeps no audit log. Status: gap.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "68"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-217",
+        "name": "Forged sessions from the example SECRET_KEY",
+        "threats": [
+          "threat-custom-217"
+        ],
+        "description": "An operator deploys with the SECRET_KEY published in .env.example, and an attacker who knows it signs their own tokens and sessions. Production settings do not reject the known value. Status: gap.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "69"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-218",
+        "name": "Takeover with the demo admin password",
+        "threats": [
+          "threat-custom-218"
+        ],
+        "description": "An attacker signs in with the published demo superuser account. The AWS guide seeds a public server with admin@precogly.dev / admin123 and never says to change the password; only the quickstart does. Status: gap.",
+        "affectedAssets": [
+          "asset-27"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "70"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-219",
+        "name": "Database reached directly from outside",
+        "threats": [
+          "threat-custom-219"
+        ],
+        "description": "An attacker connects to Postgres without going through the app. The repository's production compose files publish port 5432, and the database uses a known default password if none is set. The AWS guide's compose file does not publish the port. Status: gap.",
+        "affectedAssets": [
+          "datastore-28"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "71"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-220",
+        "name": "Data lost with no backup",
+        "threats": [
+          "threat-custom-220"
+        ],
+        "description": "A disk failure, mistake or attack destroys every threat model. The docs have no backup steps, and the AWS guide's troubleshooting suggests 'down -v', which deletes the database volume. Status: gap.",
+        "affectedAssets": [
+          "datastore-28"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "72"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-221",
+        "name": "Stolen database copy gives working access",
+        "threats": [
+          "threat-custom-221"
+        ],
+        "description": "Someone who obtains a copy of the database uses the tokens in it. OAuth, share and invite tokens are stored as plain text. Passwords are hashed and AI provider keys are encrypted. Status: partial.",
+        "affectedAssets": [
+          "datastore-28"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "73"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-222",
+        "name": "Break-in to the app controls the whole database",
+        "threats": [
+          "threat-custom-222"
+        ],
+        "description": "An attacker who can run SQL through the app gets full control of the database server, because the app signs in as a Postgres superuser. Status: gap.",
+        "affectedAssets": [
+          "datastore-28"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "74"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-223",
+        "name": "Admin site open to the internet",
+        "threats": [
+          "threat-custom-223"
+        ],
+        "description": "An attacker attacks the Django admin sign-in directly. The AWS guide's Caddyfile sends /admin/ through for every visitor. Status: gap.",
+        "affectedAssets": [
+          "asset-25"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "75"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-224",
+        "name": "Attacks leave no request record",
+        "threats": [
+          "threat-custom-224"
+        ],
+        "description": "After an attack, the operator cannot see which requests were made or from where. The AWS guide's Caddyfile does not turn on request logs. Status: gap.",
+        "affectedAssets": [
+          "asset-25"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "76"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-225",
+        "name": "Traffic goes around Caddy",
+        "threats": [
+          "threat-custom-225"
+        ],
+        "description": "Requests reach the backend or nginx without passing Caddy's TLS. The repository's production compose files publish both directly over HTTP. Django's production settings redirect HTTP to HTTPS. Status: partial.",
+        "affectedAssets": [
+          "asset-25"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "77"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-226",
+        "name": "Tampered base image changes the app users load",
+        "threats": [
+          "threat-custom-226"
+        ],
+        "description": "A compromised image puts hostile JavaScript in the served app. Base images use moving tags such as nginx:alpine, and the AWS guide builds on the server. Status: gap.",
+        "affectedAssets": [
+          "asset-26"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "78"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-227",
+        "name": "Break-in to nginx reaches the database",
+        "threats": [
+          "threat-custom-227"
+        ],
+        "description": "An attacker who controls the nginx container connects to Postgres directly, because all containers share one Docker network. The database password is still required. Status: gap.",
+        "affectedAssets": [
+          "asset-26"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "79"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-228",
+        "name": "Uploaded images lost on update",
+        "threats": [
+          "threat-custom-228"
+        ],
+        "description": "Updating the server discards uploaded reference images. The AWS guide's compose file has no volume for the media directory, so they are deleted with the old backend container. Status: gap.",
+        "affectedAssets": [
+          "datastore-29"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "80"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-229",
+        "name": "Images readable without signing in",
+        "threats": [
+          "threat-custom-229"
+        ],
+        "description": "Anyone with an image's address opens it. Production does not serve the media directory today, so images do not load. Serving the directory directly to fix that would make them public. Status: partial.",
+        "affectedAssets": [
+          "datastore-29"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "81"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-230",
+        "name": "Uploads fill the disk",
+        "threats": [
+          "threat-custom-230"
+        ],
+        "description": "A signed-in user uploads large or many images until the server runs out of space, which also stops the database on the same host. Code review found no size limit on reference images. Status: gap.",
+        "affectedAssets": [
+          "datastore-29"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "82"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      }
+    ],
+    "methodologies": [
+      "STRIDE"
+    ]
+  },
+  "controls": [
+    {
+      "bom-ref": "control-107",
+      "name": "MCP Dependency Verification",
+      "description": "Verify MCP server packages and dependencies using integrity checks,\nsigned releases, and vulnerability scanning before deployment.\nPin dependency versions and monitor for supply chain advisories.\n",
+      "category": "preventive",
+      "status": "implemented",
+      "satisfies": [
+        "requirement-451",
+        "requirement-452",
+        "requirement-519",
+        "requirement-110",
+        "requirement-112",
+        "requirement-175"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "24"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/mcp-dependency-verification"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-162\",\"scenario-165\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-451\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-452\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-519\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-110\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-112\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-175\",\"sufficiency\":\"full\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-108",
+      "name": "MCP Tool Schema Validation",
+      "description": "Validate MCP tool definitions against trusted schemas. Review tool\ndescriptions for hidden instructions or prompt injection payloads\nbefore exposing them to agents.\n",
+      "category": "preventive",
+      "status": "implemented",
+      "satisfies": [
+        "requirement-363",
+        "requirement-389",
+        "requirement-516",
+        "requirement-190",
+        "requirement-192",
+        "requirement-193"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "25"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/mcp-tool-schema-validation"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-162\",\"scenario-203\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-363\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-389\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-516\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-190\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-192\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-193\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-109",
+      "name": "MCP Audit Logging",
+      "description": "Log all MCP tool invocations including caller identity, tool name,\nparameters, and results. Enable tamper-resistant audit trails for\nforensic analysis and compliance.\n",
+      "category": "detective",
+      "status": {
+        "name": "gap"
+      },
+      "satisfies": [
+        "requirement-407",
+        "requirement-409",
+        "requirement-522",
+        "requirement-195",
+        "requirement-222",
+        "requirement-230",
+        "requirement-231"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "26"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"detective\"]"
+        },
+        {
+          "name": "precogly:auto-generated",
+          "value": "true"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/mcp-audit-logging"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-163\",\"scenario-166\",\"scenario-167\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-407\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-409\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-522\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-195\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-222\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-230\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-231\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-110",
+      "name": "MCP Secret Management",
+      "description": "Store MCP server credentials in dedicated secret managers. Never pass\nsecrets through model context or environment variables accessible to\nthe LLM. Rotate credentials regularly.\n",
+      "category": "preventive",
+      "status": {
+        "name": "gap"
+      },
+      "satisfies": [
+        "requirement-405",
+        "requirement-515",
+        "requirement-169",
+        "requirement-180",
+        "requirement-184"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "27"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:auto-generated",
+          "value": "true"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/mcp-secret-management"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-163\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-405\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-515\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-169\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-180\",\"sufficiency\":\"full\"},{\"requirement\":\"requirement-184\",\"sufficiency\":\"full\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-111",
+      "name": "MCP Authentication and Authorization",
+      "description": "Enforce authentication for all MCP client connections. Implement per-tool\nauthorization policies that validate the calling agent's identity and\npermissions before executing tool operations.\n",
+      "category": "preventive",
+      "status": "implemented",
+      "satisfies": [
+        "requirement-275",
+        "requirement-309",
+        "requirement-520",
+        "requirement-105",
+        "requirement-178",
+        "requirement-179",
+        "requirement-181",
+        "requirement-182"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "28"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/mcp-auth-enforcement"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-164\",\"scenario-167\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-275\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-309\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-520\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-105\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-178\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-179\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-181\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-182\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-112",
+      "name": "MCP Permission Scope Enforcement",
+      "description": "Define and enforce granular permission scopes for each MCP server\nconnection. Validate tool capabilities against declared scopes and\ndeny operations that exceed the authorized scope.\n",
+      "category": "preventive",
+      "status": {
+        "name": "gap"
+      },
+      "satisfies": [
+        "requirement-354",
+        "requirement-356",
+        "requirement-514",
+        "requirement-181",
+        "requirement-182",
+        "requirement-183"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "29"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:auto-generated",
+          "value": "true"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/mcp-scope-enforcement"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-164\",\"scenario-204\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-354\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-356\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-514\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-181\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-182\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-183\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-113",
+      "name": "MCP Server Inventory and Governance",
+      "description": "Maintain a centralized inventory of all approved MCP servers. Implement\ndeployment controls that prevent unauthorized MCP server registration\nand flag shadow deployments.\n",
+      "category": "detective",
+      "status": {
+        "name": "waived"
+      },
+      "satisfies": [
+        "requirement-490",
+        "requirement-518",
+        "requirement-176"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "30"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"detective\",\"preventive\"]"
+        },
+        {
+          "name": "precogly:waiver-reason",
+          "value": "Belongs to the company running the MCP clients, not to this endpoint."
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/mcp-server-inventory"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-165\",\"scenario-166\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-490\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-518\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-176\",\"sufficiency\":\"full\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-114",
+      "name": "Agent Behavior Monitoring and Anomaly Detection",
+      "description": "Monitor agent actions, tool calls, and decision patterns in real time.\nAlert on anomalous behavior such as unexpected tool usage, scope\nescalation, or deviation from expected task patterns.\n",
+      "category": "detective",
+      "status": {
+        "name": "gap"
+      },
+      "satisfies": [
+        "requirement-407",
+        "requirement-411",
+        "requirement-522",
+        "requirement-151",
+        "requirement-152",
+        "requirement-219",
+        "requirement-220",
+        "requirement-221",
+        "requirement-224",
+        "requirement-229"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "31"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"detective\"]"
+        },
+        {
+          "name": "precogly:auto-generated",
+          "value": "true"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/agent-behavior-monitoring"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-168\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-407\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-411\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-522\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-151\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-152\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-219\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-220\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-221\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-224\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-229\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-115",
+      "name": "Tool Invocation Allowlisting",
+      "description": "Maintain an explicit allowlist of permitted tools and their callable\noperations. Block dynamic tool registration and reject calls to\ntools not on the approved list.\n",
+      "category": "preventive",
+      "status": {
+        "name": "gap"
+      },
+      "satisfies": [
+        "requirement-523",
+        "requirement-160",
+        "requirement-161"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "32"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:auto-generated",
+          "value": "true"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/tool-allowlist"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-168\",\"scenario-171\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-523\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-160\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-161\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-116",
+      "name": "Tool Parameter Validation",
+      "description": "Validate all tool call parameters against strict schemas before execution.\nReject calls with unexpected types, out-of-range values, or parameters\nthat do not match the tool's defined interface.\n",
+      "category": "preventive",
+      "status": "implemented",
+      "satisfies": [
+        "requirement-363",
+        "requirement-364",
+        "requirement-516",
+        "requirement-155",
+        "requirement-156",
+        "requirement-157"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "33"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/tool-parameter-validation"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-168\",\"scenario-169\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-363\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-364\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-516\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-155\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-156\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-157\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-117",
+      "name": "Tool Execution Sandboxing",
+      "description": "Execute tool calls in isolated sandboxes with restricted filesystem,\nnetwork, and system access. Use containers, seccomp profiles, or\nvirtual environments to contain the blast radius of compromised tools.\n",
+      "category": "preventive",
+      "status": "implemented",
+      "satisfies": [
+        "requirement-523",
+        "requirement-85",
+        "requirement-86",
+        "requirement-154",
+        "requirement-158",
+        "requirement-159"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "34"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/tool-sandboxing"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-169\",\"scenario-170\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-523\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-85\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-86\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-154\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-158\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-159\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-118",
+      "name": "Tool Execution Least Privilege",
+      "description": "Run each tool with the minimum permissions required for its function.\nUse separate service accounts per tool category and avoid shared\ncredentials across tool boundaries.\n",
+      "category": "preventive",
+      "status": {
+        "name": "gap"
+      },
+      "satisfies": [
+        "requirement-352",
+        "requirement-354",
+        "requirement-514",
+        "requirement-154",
+        "requirement-156",
+        "requirement-157"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "35"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:auto-generated",
+          "value": "true"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/tool-least-privilege"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-170\",\"scenario-171\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-352\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-354\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-514\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-154\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-156\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-157\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-125",
+      "name": "LLM Input Guardrail",
+      "description": "Deploy input-side guardrails that detect and block prompt injection attempts,\njailbreak patterns, and policy-violating prompts before they reach the LLM.\n",
+      "category": "preventive",
+      "status": {
+        "name": "gap"
+      },
+      "satisfies": [
+        "requirement-363",
+        "requirement-364",
+        "requirement-366",
+        "requirement-389",
+        "requirement-516",
+        "requirement-58",
+        "requirement-59",
+        "requirement-60",
+        "requirement-65",
+        "requirement-66",
+        "requirement-69",
+        "requirement-191",
+        "requirement-212",
+        "requirement-213"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "42"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:auto-generated",
+          "value": "true"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/llm-input-guardrail"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-203\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-363\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-364\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-366\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-389\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-516\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-58\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-59\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-60\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-65\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-66\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-69\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-191\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-212\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-213\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-126",
+      "name": "MCP Context Isolation",
+      "description": "Isolate context windows between MCP tool sessions to prevent information\nleakage across tasks, users, or security domains. Clear sensitive context\nafter each tool interaction.\n",
+      "category": "preventive",
+      "status": "implemented",
+      "satisfies": [
+        "requirement-431",
+        "requirement-183",
+        "requirement-191"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "43"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:library",
+          "value": "ai/mcp-context-isolation"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-203\",\"scenario-204\"]"
+        },
+        {
+          "name": "precogly:sufficiency",
+          "value": "[{\"requirement\":\"requirement-431\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-183\",\"sufficiency\":\"partial\"},{\"requirement\":\"requirement-191\",\"sufficiency\":\"partial\"}]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-127",
+      "name": "Per-organization filtering in each view",
+      "description": "Each view limits its queryset to the user's organizations.",
+      "status": "implemented",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "44"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-211\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-128",
+      "name": "Tenant isolation enforced in Postgres",
+      "description": "A second check in the database, so one view that forgets to filter does not expose other organizations.",
+      "status": {
+        "name": "gap"
+      },
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "45"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-211\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-129",
+      "name": "Role checks",
+      "description": "The API checks the user's role before it changes a threat model.",
+      "status": "implemented",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "46"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-212\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-130",
+      "name": "Role checks tested for every endpoint",
+      "description": "Automated tests confirm that a read-only user cannot create, change or delete threat model data.",
+      "status": {
+        "name": "gap"
+      },
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "47"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-212\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-131",
+      "name": "Random, expiring, revocable share links",
+      "description": "32 random bytes, 30 day expiry, and a revoke action.",
+      "status": "implemented",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "48"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-213\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-132",
+      "name": "Share links limited to named people",
+      "description": "Today anyone holding the link can read the threat model.",
+      "status": {
+        "name": "gap"
+      },
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "49"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-213\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-133",
+      "name": "Private addresses and redirects blocked",
+      "description": "Production allows only public addresses by default and does not follow redirects.",
+      "status": "implemented",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "50"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-214\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-134",
+      "name": "Connection pinned to the checked address",
+      "description": "Closes DNS rebinding, where the hostname resolves differently after the check.",
+      "status": {
+        "name": "gap"
+      },
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "51"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-214\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-135",
+      "name": "Passwords hashed and AI provider keys encrypted",
+      "description": "Django password hashing; provider keys encrypted with AI_SECRET_KEY.",
+      "status": "implemented",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "52"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-221\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-136",
+      "name": "Stored tokens hashed",
+      "description": "OAuth, share and invite tokens are stored as plain text.",
+      "status": {
+        "name": "gap"
+      },
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "53"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-221\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-137",
+      "name": "HTTP redirected to HTTPS",
+      "description": "SECURE_SSL_REDIRECT in Django's production settings.",
+      "status": "implemented",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "54"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-225\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-138",
+      "name": "Backend and nginx ports not published",
+      "description": "The repository's production compose files publish both on the host.",
+      "status": {
+        "name": "gap"
+      },
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "55"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-225\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-139",
+      "name": "Images served only to signed-in users",
+      "description": "Production does not serve the media directory today, so this has to be built before images load.",
+      "status": {
+        "name": "gap"
+      },
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "56"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-229\"]"
+        }
+      ]
+    }
+  ],
+  "definitions": {
+    "standards": [
+      {
+        "bom-ref": "standard-3",
+        "name": "OWASP ASVS",
+        "requirements": [
+          {
+            "bom-ref": "requirement-451",
+            "identifier": "V10.3.1",
+            "title": "V10.3.1",
+            "text": "Verify that if the application has a client or server auto-update feature, updates should be obtained over secure channels and digitally signed. The update code must validate the digital signature of the update before installing or executing the update."
+          },
+          {
+            "bom-ref": "requirement-452",
+            "identifier": "V10.3.2",
+            "title": "V10.3.2",
+            "text": "Verify that the application employs integrity protections, such as code signing or subresource integrity. The application must not load or execute code from untrusted sources, such as loading includes, modules, plugins, code, or libraries from untrusted sources or the Internet."
+          },
+          {
+            "bom-ref": "requirement-363",
+            "identifier": "V5.1.3",
+            "title": "V5.1.3",
+            "text": "Verify that all input (HTML form fields, REST requests, URL parameters, HTTP headers, cookies, batch files, RSS feeds, etc) is validated using positive validation (allow lists). (C5)"
+          },
+          {
+            "bom-ref": "requirement-389",
+            "identifier": "V5.5.3",
+            "title": "V5.5.3",
+            "text": "Verify that deserialization of untrusted data is avoided or is protected in both custom code and third-party libraries (such as JSON, XML and YAML parsers)."
+          },
+          {
+            "bom-ref": "requirement-407",
+            "identifier": "V7.1.1",
+            "title": "V7.1.1",
+            "text": "Verify that the application does not log credentials or payment details. Session tokens should only be stored in logs in an irreversible, hashed form. (C9, C10)"
+          },
+          {
+            "bom-ref": "requirement-409",
+            "identifier": "V7.1.3",
+            "title": "V7.1.3",
+            "text": "Verify that the application logs security relevant events including successful and failed authentication events, access control failures, deserialization failures and input validation failures. (C5, C7)"
+          },
+          {
+            "bom-ref": "requirement-405",
+            "identifier": "V6.4.1",
+            "title": "V6.4.1",
+            "text": "Verify that a secrets management solution such as a key vault is used to securely create, store, control access to and destroy secrets. (C8)"
+          },
+          {
+            "bom-ref": "requirement-275",
+            "identifier": "V2.1.1",
+            "title": "V2.1.1",
+            "text": "Verify that user set passwords are at least 12 characters in length (after multiple spaces are combined). (C6)"
+          },
+          {
+            "bom-ref": "requirement-309",
+            "identifier": "V2.6.1",
+            "title": "V2.6.1",
+            "text": "Verify that lookup secrets can be used only once."
+          },
+          {
+            "bom-ref": "requirement-354",
+            "identifier": "V4.1.3",
+            "title": "V4.1.3",
+            "text": "Verify that the principle of least privilege exists - users should only be able to access functions, data files, URLs, controllers, services, and other resources, for which they possess specific authorization. This implies protection against spoofing and elevation of privilege. (C7)"
+          },
+          {
+            "bom-ref": "requirement-356",
+            "identifier": "V4.2.1",
+            "title": "V4.2.1",
+            "text": "Verify that sensitive data and APIs are protected against Insecure Direct Object Reference (IDOR) attacks targeting creation, reading, updating and deletion of records, such as creating or updating someone else's record, viewing everyone's records, or deleting all records."
+          },
+          {
+            "bom-ref": "requirement-490",
+            "identifier": "V14.1.1",
+            "title": "V14.1.1",
+            "text": "Verify that the application build and deployment processes are performed in a secure and repeatable way, such as CI / CD automation, automated configuration management, and automated deployment scripts."
+          },
+          {
+            "bom-ref": "requirement-411",
+            "identifier": "V7.2.1",
+            "title": "V7.2.1",
+            "text": "Verify that all authentication decisions are logged, without storing sensitive session tokens or passwords. This should include requests with relevant metadata needed for security investigations."
+          },
+          {
+            "bom-ref": "requirement-364",
+            "identifier": "V5.1.4",
+            "title": "V5.1.4",
+            "text": "Verify that structured data is strongly typed and validated against a defined schema including allowed characters, length and pattern (e.g. credit card numbers, e-mail addresses, telephone numbers, or validating that two related fields are reasonable, such as checking that suburb and zip/postcode match). (C5)"
+          },
+          {
+            "bom-ref": "requirement-352",
+            "identifier": "V4.1.1",
+            "title": "V4.1.1",
+            "text": "Verify that the application enforces access control rules on a trusted service layer, especially if client-side access control is present and could be bypassed."
+          },
+          {
+            "bom-ref": "requirement-366",
+            "identifier": "V5.2.1",
+            "title": "V5.2.1",
+            "text": "Verify that all untrusted HTML input from WYSIWYG editors or similar is properly sanitized with an HTML sanitizer library or framework feature. (C5)"
+          },
+          {
+            "bom-ref": "requirement-431",
+            "identifier": "V8.3.4",
+            "title": "V8.3.4",
+            "text": "Verify that all sensitive data created and processed by the application has been identified, and ensure that a policy is in place on how to deal with sensitive data. (C8)"
+          }
+        ],
+        "version": "4.0.3"
+      },
+      {
+        "bom-ref": "standard-4",
+        "name": "OWASP",
+        "requirements": [
+          {
+            "bom-ref": "requirement-519",
+            "identifier": "A06:2021",
+            "title": "A06:2021",
+            "text": "Vulnerable and Outdated Components"
+          },
+          {
+            "bom-ref": "requirement-516",
+            "identifier": "A03:2021",
+            "title": "A03:2021",
+            "text": "Injection"
+          },
+          {
+            "bom-ref": "requirement-522",
+            "identifier": "A09:2021",
+            "title": "A09:2021",
+            "text": "Security Logging and Monitoring Failures"
+          },
+          {
+            "bom-ref": "requirement-515",
+            "identifier": "A02:2021",
+            "title": "A02:2021",
+            "text": "Cryptographic Failures"
+          },
+          {
+            "bom-ref": "requirement-520",
+            "identifier": "A07:2021",
+            "title": "A07:2021",
+            "text": "Identification and Authentication Failures"
+          },
+          {
+            "bom-ref": "requirement-514",
+            "identifier": "A01:2021",
+            "title": "A01:2021",
+            "text": "Broken Access Control"
+          },
+          {
+            "bom-ref": "requirement-518",
+            "identifier": "A05:2021",
+            "title": "A05:2021",
+            "text": "Security Misconfiguration"
+          },
+          {
+            "bom-ref": "requirement-523",
+            "identifier": "A10:2021",
+            "title": "A10:2021",
+            "text": "Server-Side Request Forgery (SSRF)"
+          }
+        ],
+        "version": "2021"
+      },
+      {
+        "bom-ref": "standard-2",
+        "name": "OWASP AISVS",
+        "requirements": [
+          {
+            "bom-ref": "requirement-110",
+            "identifier": "6.1.1",
+            "title": "6.1.1",
+            "text": "Verify that models are scanned for malicious code before import."
+          },
+          {
+            "bom-ref": "requirement-112",
+            "identifier": "6.1.3",
+            "title": "6.1.3",
+            "text": "Verify that every third-party model artifact can be integrity-verified."
+          },
+          {
+            "bom-ref": "requirement-175",
+            "identifier": "10.1.1",
+            "title": "10.1.1",
+            "text": "Verify that MCP components are obtained only from trusted sources and cryptographically verified."
+          },
+          {
+            "bom-ref": "requirement-190",
+            "identifier": "10.4.1",
+            "title": "10.4.1",
+            "text": "Verify that MCP tools/list and tools/call responses are validated against their declared schemas before being injected into the model context."
+          },
+          {
+            "bom-ref": "requirement-192",
+            "identifier": "10.4.3",
+            "title": "10.4.3",
+            "text": "Verify that MCP servers reject unrecognized or oversized parameters in function calls."
+          },
+          {
+            "bom-ref": "requirement-193",
+            "identifier": "10.4.4",
+            "title": "10.4.4",
+            "text": "Verify that all MCP servers enforce strict schema validation."
+          },
+          {
+            "bom-ref": "requirement-195",
+            "identifier": "10.4.6",
+            "title": "10.4.6",
+            "text": "Verify that MCP servers sign tool responses with a unique nonce and timestamp so MCP clients can detect replay attempts."
+          },
+          {
+            "bom-ref": "requirement-222",
+            "identifier": "12.2.4",
+            "title": "12.2.4",
+            "text": "Verify that extraction-alert events include offending query metadata to support investigation."
+          },
+          {
+            "bom-ref": "requirement-230",
+            "identifier": "12.4.2",
+            "title": "12.4.2",
+            "text": "Verify that audit logs capture security-critical proactive actions, including approver identity, timestamp, action parameters, and decision outcomes."
+          },
+          {
+            "bom-ref": "requirement-231",
+            "identifier": "12.4.3",
+            "title": "12.4.3",
+            "text": "Verify that kill-switch activations and override commands are logged."
+          },
+          {
+            "bom-ref": "requirement-169",
+            "identifier": "9.5.4",
+            "title": "9.5.4",
+            "text": "Verify that secrets and credentials required by an agent at runtime are not exposed within the model's observable context, including the context window, system prompts, or tool call parameters."
+          },
+          {
+            "bom-ref": "requirement-180",
+            "identifier": "10.2.3",
+            "title": "10.2.3",
+            "text": "Verify that MCP servers acting as OAuth 2.1 resource servers do not store or persist access tokens or user credentials."
+          },
+          {
+            "bom-ref": "requirement-184",
+            "identifier": "10.2.7",
+            "title": "10.2.7",
+            "text": "Verify that MCP servers do not pass through access tokens received from clients to downstream APIs."
+          },
+          {
+            "bom-ref": "requirement-105",
+            "identifier": "5.2.5",
+            "title": "5.2.5",
+            "text": "Verify that the policy decision point for agent authorization is isolated from the agent's execution environment."
+          },
+          {
+            "bom-ref": "requirement-178",
+            "identifier": "10.2.1",
+            "title": "10.2.1",
+            "text": "Verify that MCP servers validate access tokens for each request and do not rely on transport security alone."
+          },
+          {
+            "bom-ref": "requirement-179",
+            "identifier": "10.2.2",
+            "title": "10.2.2",
+            "text": "Verify that MCP servers validate the presented access token's issuer, audience, expiration, and scope claims in accordance with OAuth 2.1."
+          },
+          {
+            "bom-ref": "requirement-181",
+            "identifier": "10.2.4",
+            "title": "10.2.4",
+            "text": "Verify that MCP tools/list returns only tools permitted by resource owners' authorized scopes."
+          },
+          {
+            "bom-ref": "requirement-182",
+            "identifier": "10.2.5",
+            "title": "10.2.5",
+            "text": "Verify that MCP servers enforce access control on every tool invocation, validating that the user's access token authorizes both the requested tool and the specific argument values supplied."
+          },
+          {
+            "bom-ref": "requirement-183",
+            "identifier": "10.2.6",
+            "title": "10.2.6",
+            "text": "Verify that MCP servers ensure all session artifacts are removed when a session terminates."
+          },
+          {
+            "bom-ref": "requirement-176",
+            "identifier": "10.1.2",
+            "title": "10.1.2",
+            "text": "Verify that only allow-listed MCP servers are permitted."
+          },
+          {
+            "bom-ref": "requirement-151",
+            "identifier": "9.2.8",
+            "title": "9.2.8",
+            "text": "Verify that approvals are cryptographically bound to action parameters, requester identity, execution context, and a unique single-use nonce."
+          },
+          {
+            "bom-ref": "requirement-152",
+            "identifier": "9.2.9",
+            "title": "9.2.9",
+            "text": "Verify that cryptographic key material or credentials used to issue approvals are isolated from the agent runtime."
+          },
+          {
+            "bom-ref": "requirement-219",
+            "identifier": "12.2.1",
+            "title": "12.2.1",
+            "text": "Verify that the system detects and alerts on known jailbreak patterns, prompt injection attempts, and adversarial inputs."
+          },
+          {
+            "bom-ref": "requirement-220",
+            "identifier": "12.2.2",
+            "title": "12.2.2",
+            "text": "Verify that behavioral anomaly detection identifies unusual conversation patterns, excessive retry attempts, or probing behaviors."
+          },
+          {
+            "bom-ref": "requirement-221",
+            "identifier": "12.2.3",
+            "title": "12.2.3",
+            "text": "Verify that custom rules detect AI-specific threat patterns for coordinated jailbreak attempts, prompt injection, and system prompt extraction attempts."
+          },
+          {
+            "bom-ref": "requirement-224",
+            "identifier": "12.2.6",
+            "title": "12.2.6",
+            "text": "Verify that LLM API traffic is monitored for covert-channel indicators and communication signatures to identify malware and command-and-control (C2) activity."
+          },
+          {
+            "bom-ref": "requirement-229",
+            "identifier": "12.4.1",
+            "title": "12.4.1",
+            "text": "Verify that autonomous action triggers include proactive behavior-pattern analysis, security evaluation, and threat-landscape assessment."
+          },
+          {
+            "bom-ref": "requirement-160",
+            "identifier": "9.3.7",
+            "title": "9.3.7",
+            "text": "Verify that external resources named in model output are verified against an approved allow-list or registry before the agent installs or invokes them."
+          },
+          {
+            "bom-ref": "requirement-161",
+            "identifier": "9.3.8",
+            "title": "9.3.8",
+            "text": "Verify that policy violations trigger automated tool containment."
+          },
+          {
+            "bom-ref": "requirement-155",
+            "identifier": "9.3.2",
+            "title": "9.3.2",
+            "text": "Verify that tool outputs are validated against schemas."
+          },
+          {
+            "bom-ref": "requirement-156",
+            "identifier": "9.3.3",
+            "title": "9.3.3",
+            "text": "Verify that tool manifests declare required privileges, resource limits, and output validation requirements."
+          },
+          {
+            "bom-ref": "requirement-157",
+            "identifier": "9.3.4",
+            "title": "9.3.4",
+            "text": "Verify that the runtime enforces the privileges, resource limits, and output-validation requirements declared in tool manifests."
+          },
+          {
+            "bom-ref": "requirement-85",
+            "identifier": "4.1.1",
+            "title": "4.1.1",
+            "text": "Verify that AI models execute in isolated sandboxes."
+          },
+          {
+            "bom-ref": "requirement-86",
+            "identifier": "4.1.2",
+            "title": "4.1.2",
+            "text": "Verify that model artifact loading enforces an explicit allow-list of serialization formats that do not permit arbitrary code execution during deserialization."
+          },
+          {
+            "bom-ref": "requirement-154",
+            "identifier": "9.3.1",
+            "title": "9.3.1",
+            "text": "Verify that each tool/plugin executes in a least-privilege sandbox or is otherwise isolated from model operations."
+          },
+          {
+            "bom-ref": "requirement-158",
+            "identifier": "9.3.5",
+            "title": "9.3.5",
+            "text": "Verify that components processing untrusted data are isolated from tool-calling capabilities, ensuring that compromised data processing cannot trigger unauthorized tool invocations."
+          },
+          {
+            "bom-ref": "requirement-159",
+            "identifier": "9.3.6",
+            "title": "9.3.6",
+            "text": "Verify that there is architectural separation between processing of untrusted tool outputs and agent operations."
+          },
+          {
+            "bom-ref": "requirement-58",
+            "identifier": "2.1.1",
+            "title": "2.1.1",
+            "text": "Verify that input normalization is applied before tokenization or embedding."
+          },
+          {
+            "bom-ref": "requirement-59",
+            "identifier": "2.1.2",
+            "title": "2.1.2",
+            "text": "Verify that encoding and representation smuggling in inputs is detected and mitigated. Approved mitigations include canonicalization, strict schema validation, policy-based rejection, or explicit marking."
+          },
+          {
+            "bom-ref": "requirement-60",
+            "identifier": "2.1.3",
+            "title": "2.1.3",
+            "text": "Verify that all inputs that could steer model behavior are treated as untrusted and screened by a prompt injection detection ruleset or classifier, with flagged inputs blocked."
+          },
+          {
+            "bom-ref": "requirement-65",
+            "identifier": "2.1.8",
+            "title": "2.1.8",
+            "text": "Verify that the system can detect many-shot jailbreaking patterns."
+          },
+          {
+            "bom-ref": "requirement-66",
+            "identifier": "2.2.1",
+            "title": "2.2.1",
+            "text": "Verify that every prompt is scored by a content classifier for violence, self-harm, hate, and sexual content against configurable thresholds. Prompts that exceed those thresholds are rejected or sanitized before reaching the model context."
+          },
+          {
+            "bom-ref": "requirement-69",
+            "identifier": "2.2.4",
+            "title": "2.2.4",
+            "text": "Verify that coordinated attacks spanning multiple input types (e.g., steganographic payloads in images combined with prompt injection in text) are detected and blocked."
+          },
+          {
+            "bom-ref": "requirement-191",
+            "identifier": "10.4.2",
+            "title": "10.4.2",
+            "text": "Verify that MCP tools/list and tools/call responses are screened for indirect prompt injection before being injected into the model context."
+          },
+          {
+            "bom-ref": "requirement-212",
+            "identifier": "11.4.1",
+            "title": "11.4.1",
+            "text": "Verify that inputs from external or untrusted sources pass through anomaly detection before model inference."
+          },
+          {
+            "bom-ref": "requirement-213",
+            "identifier": "11.4.2",
+            "title": "11.4.2",
+            "text": "Verify that inputs flagged as anomalous trigger gating actions."
+          }
+        ],
+        "version": "1.0"
+      }
+    ]
+  },
+  "properties": [
+    {
+      "name": "precogly:next-threat-number",
+      "value": "83"
+    },
+    {
+      "name": "precogly:next-countermeasure-number",
+      "value": "57"
+    },
+    {
+      "name": "precogly:risk-scoring-method",
+      "value": "qualitative-matrix"
+    }
+  ],
+  "version": 3
+}
