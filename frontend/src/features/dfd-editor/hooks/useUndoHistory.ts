@@ -9,6 +9,7 @@
  */
 
 import { useCallback, useRef } from 'react'
+import { withoutDisplayOnlyData } from '../lib/display-changes'
 import type { DiagramNode, DiagramEdge } from '../types'
 
 interface HistoryState {
@@ -40,9 +41,10 @@ export function useUndoHistory({
   const historyRef = useRef<HistoryState[]>([])
   const redoRef = useRef<HistoryState[]>([])
 
+  // Without the display flags, so undo never brings back an old ring or editor.
   const cloneState = (state: HistoryState): HistoryState => ({
-    nodes: JSON.parse(JSON.stringify(state.nodes)),
-    edges: JSON.parse(JSON.stringify(state.edges)),
+    nodes: JSON.parse(JSON.stringify(state.nodes.map(withoutDisplayOnlyData))),
+    edges: JSON.parse(JSON.stringify(state.edges.map(withoutDisplayOnlyData))),
   })
 
   const pushToHistory = useCallback(

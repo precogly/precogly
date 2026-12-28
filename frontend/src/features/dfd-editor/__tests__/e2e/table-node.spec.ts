@@ -548,6 +548,21 @@ test('merging keeps the anchor text and discards the rest, undo restores it', as
   await expect(cell(page, 0, 1)).toContainText('discard me')
 })
 
+test('losing the "new" highlight is not an undo step', async ({ page }) => {
+  await insertTable(page, 3, 3)
+  await cell(page, 0, 0).dblclick()
+  await expect(cell(page, 0, 0).locator('textarea')).toBeFocused()
+  await page.keyboard.type('x')
+  await page.keyboard.press('Escape')
+  // The highlight of a new shape goes after two seconds.
+  await page.waitForTimeout(2_500)
+
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(cell(page, 0, 0)).not.toContainText('x')
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(cell(page, 0, 0)).toContainText('x')
+})
+
 test('unmerge splits the block back into plain cells', async ({ page }) => {
   await insertTable(page, 3, 3)
   await cell(page, 0, 0).click()

@@ -4,6 +4,7 @@ import type { NodeChange, EdgeChange } from '@xyflow/react'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
 import { useUndoHistory } from '@/features/dfd-editor/hooks/useUndoHistory'
+import { isDisplayOnlyChange } from '@/features/dfd-editor/lib/display-changes'
 
 interface LoadFromFileData {
   title: string
@@ -71,7 +72,7 @@ export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagr
   const handleNodesChange = useCallback(
     (changes: NodeChange<DiagramNode>[]) => {
       const hasRealChanges = changes.some(
-        (c) => c.type !== 'select' && c.type !== 'dimensions'
+        (c) => c.type !== 'select' && c.type !== 'dimensions' && !isDisplayOnlyChange(c, nodesRef.current)
       )
       const hasDraggingChange = changes.some(
         (c) => c.type === 'position' && c.dragging === true
@@ -101,7 +102,9 @@ export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagr
 
   const handleEdgesChange = useCallback(
     (changes: EdgeChange<DiagramEdge>[]) => {
-      const hasRealChanges = changes.some((c) => c.type !== 'select')
+      const hasRealChanges = changes.some(
+        (c) => c.type !== 'select' && !isDisplayOnlyChange(c, edgesRef.current)
+      )
       if (hasRealChanges) {
         pushToHistory({ nodes: nodesRef.current, edges: edgesRef.current })
       }

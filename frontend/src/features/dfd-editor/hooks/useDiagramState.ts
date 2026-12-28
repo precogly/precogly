@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import { invalidateUseCaseReaders } from '@/features/threat-models/api/threat-models'
 // Undo feature - remove this import to disable undo functionality
 import { useUndoHistory } from './useUndoHistory'
+import { isDisplayOnlyChange } from '../lib/display-changes'
 
 interface UseDiagramStateOptions {
   diagramId: string
@@ -269,9 +270,9 @@ export function useDiagramState({
 
   // Track changes to nodes
   const handleNodesChange = useCallback((changes: NodeChange<DiagramNode>[]) => {
-    // Only mark as changed for meaningful changes (not selection)
+    // Only mark as changed for meaningful changes (not selection or display flags)
     const hasRealChanges = changes.some(
-      (c) => c.type !== 'select' && c.type !== 'dimensions'
+      (c) => c.type !== 'select' && c.type !== 'dimensions' && !isDisplayOnlyChange(c, nodesRef.current)
     )
     const hasDraggingChange = changes.some(
       (c) => c.type === 'position' && c.dragging === true
@@ -302,7 +303,9 @@ export function useDiagramState({
   // Track changes to edges
   const handleEdgesChange = useCallback((changes: EdgeChange<DiagramEdge>[]) => {
     // Only mark as changed for meaningful changes
-    const hasRealChanges = changes.some((c) => c.type !== 'select')
+    const hasRealChanges = changes.some(
+      (c) => c.type !== 'select' && !isDisplayOnlyChange(c, edgesRef.current)
+    )
     // Undo feature - push to history before meaningful changes
     if (hasRealChanges) {
       pushToHistory({ nodes: nodesRef.current, edges: edgesRef.current })
