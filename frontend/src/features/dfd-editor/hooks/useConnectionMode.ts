@@ -150,7 +150,7 @@ export function useConnectionMode({
           sourceHandle,
           targetHandle,
           type: 'dataFlow',
-          animated: true,
+          animated: false,
           // A new flow is a data flow with no authentication recorded (plan 4.6).
           data: {
             label: '',
