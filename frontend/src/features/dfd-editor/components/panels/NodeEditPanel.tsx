@@ -41,6 +41,7 @@ import { getComponentKind, getZoneType, kindForNodeType } from '../../lib/canvas
 import {
   NEW_ZONE_TRUST_LEVEL,
   getTrustLevel,
+  zoneDisplayColor,
   zoneTypeHasTrustLevel,
 } from '../../lib/zone-trust-level'
 import {
@@ -878,7 +879,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
             <div className="space-y-2">
               <Label>Zone Color</Label>
               <Select
-                value={(node.data as { zoneColor?: string }).zoneColor || '#22c55e'}
+                value={zoneDisplayColor(node.data) || '#22c55e'}
                 onValueChange={(value) => updateNodeData({ zoneColor: value })}
               >
                 <SelectTrigger className="h-9">
@@ -886,9 +887,9 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                     <div className="flex items-center gap-2">
                       <div
                         className="w-3 h-3 rounded-full border"
-                        style={{ backgroundColor: getZoneColorConfig((node.data as { zoneColor?: string }).zoneColor).borderColor }}
+                        style={{ backgroundColor: getZoneColorConfig(zoneDisplayColor(node.data)).borderColor }}
                       />
-                      {ZONE_COLOR_OPTIONS.find(o => o.borderColor === ((node.data as { zoneColor?: string }).zoneColor || '#22c55e'))?.label || 'Green'}
+                      {ZONE_COLOR_OPTIONS.find(o => o.borderColor === (zoneDisplayColor(node.data) || '#22c55e'))?.label || 'Green'}
                     </div>
                   </SelectValue>
                 </SelectTrigger>
