@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { applyNodeChanges, applyEdgeChanges } from '@xyflow/react'
 import type { NodeChange, EdgeChange } from '@xyflow/react'
@@ -66,12 +66,18 @@ function stripTransientNodeFlags(nodes: DiagramNode[]): DiagramNode[] {
 }
 
 interface SaveDiagramData {
+  /** Originating diagram ID so a response never mutates another diagram's state or cache. */
+  diagramId: string
   nodes: DiagramNode[]
   edges: DiagramEdge[]
   notationStyle?: DFDNotationStyle
   visibleFlowTypes?: FlowType[]
   /** The blueprint the diagram belongs to: read-only server side, sent as context (plan 11.2). */
   blueprint?: number
+  /** Local edit revision captured when the save started; never sent over the wire. */
+  editVersion: number
+  /** Strictly monotonic per-save sequence number; breaks ties for same-version saves. */
+  requestSeq: number
 }
 
 async function saveDiagram(diagramId: string, data: SaveDiagramData): Promise<Diagram> {
@@ -111,16 +117,35 @@ export function useDiagramState({
 
   // Track if initial data has been loaded
   const initialLoadRef = useRef(false)
+  // Always mirrors the currently active diagramId for async save callbacks.
+  // useLayoutEffect runs synchronously on commit, before passive effects or paint,
+  // closing the gap where an in-flight save resolves right after a diagram switch.
+  const activeDiagramIdRef = useRef(diagramId)
+  useLayoutEffect(() => {
+    activeDiagramIdRef.current = diagramId
+  }, [diagramId])
+  // Monotonic edit revision and per-save request sequence so stale or same-version
+  // responses never clear newer edits or overwrite newer cache entries.
+  const editVersionRef = useRef(0)
+  const requestSeqRef = useRef(0)
+  const lastSavedSeqByDiagramRef = useRef<Map<string, number>>(new Map())
+  // Per-diagram promise tail so concurrent saves from this hook serialize in order.
+  const saveQueueByDiagramRef = useRef<Map<string, Promise<unknown>>>(new Map())
+
+  const markDirty = useCallback(() => {
+    editVersionRef.current += 1
+    setHasUnsavedChanges(true)
+  }, [])
 
   // Wrap setNodes to also mark as changed (after initial load)
   const setNodes: React.Dispatch<React.SetStateAction<DiagramNode[]>> = useCallback(
     (value) => {
       setNodesInternal(value)
       if (initialLoadRef.current) {
-        setHasUnsavedChanges(true)
+        markDirty()
       }
     },
-    []
+    [markDirty]
   )
 
   // Wrap setEdges to also mark as changed (after initial load)
@@ -128,10 +153,10 @@ export function useDiagramState({
     (value) => {
       setEdgesInternal(value)
       if (initialLoadRef.current) {
-        setHasUnsavedChanges(true)
+        markDirty()
       }
     },
-    []
+    [markDirty]
   )
 
   // Undo feature - remove this block to disable undo functionality
@@ -159,11 +184,31 @@ export function useDiagramState({
 
   // Save mutation
   const saveMutation = useMutation({
-    mutationFn: (data: SaveDiagramData) => saveDiagram(diagramId, data),
-    onSuccess: (updatedDiagram) => {
-      queryClient.setQueryData(['diagram', diagramId], updatedDiagram)
+    mutationFn: (data: SaveDiagramData) => {
+      const targetDiagramId = data.diagramId
+      const previous = saveQueueByDiagramRef.current.get(targetDiagramId) ?? Promise.resolve()
+      const current = previous
+        .catch(() => undefined)
+        .then(() => saveDiagram(targetDiagramId, data))
+      saveQueueByDiagramRef.current.set(targetDiagramId, current)
+      const cleanup = () => {
+        if (saveQueueByDiagramRef.current.get(targetDiagramId) === current) {
+          saveQueueByDiagramRef.current.delete(targetDiagramId)
+        }
+      }
+      current.then(cleanup, cleanup)
+      return current
+    },
+    onSuccess: (updatedDiagram, variables) => {
+      const targetDiagramId = variables.diagramId
+      const lastSavedSeq = lastSavedSeqByDiagramRef.current.get(targetDiagramId) ?? 0
+      const isLatestForDiagram = variables.requestSeq >= lastSavedSeq
+      if (isLatestForDiagram) {
+        lastSavedSeqByDiagramRef.current.set(targetDiagramId, variables.requestSeq)
+        queryClient.setQueryData(['diagram', targetDiagramId], updatedDiagram)
+      }
       // Invalidate delete preview cache since component sync may have changed
-      queryClient.invalidateQueries({ queryKey: ['dfd-delete-preview', diagramId] })
+      queryClient.invalidateQueries({ queryKey: ['dfd-delete-preview', targetDiagramId] })
       // Invalidate related queries so Threat Analysis and other views get fresh data
       const threatModelId = String(updatedDiagram.threatModel)
       queryClient.invalidateQueries({ queryKey: ['threat-models', threatModelId] })
@@ -178,6 +223,11 @@ export function useDiagramState({
       queryClient.invalidateQueries({ queryKey: ['risks'] })
       // A save can delete components and flows that use cases and abuse cases link to
       invalidateUseCaseReaders(queryClient, threatModelId)
+
+      // Never mutate local state if the user has already switched to another diagram.
+      if (targetDiagramId !== activeDiagramIdRef.current) {
+        return
+      }
 
       // Merge backend-generated IDs (componentId, trustZoneId, orgsystemId)
       // back into local node state so features like Data Assets become available
@@ -225,8 +275,13 @@ export function useDiagramState({
         })
       )
 
-      setHasUnsavedChanges(false)
-      setLastSaved(new Date())
+      // Only clear the dirty flag if no newer local edits happened after this save began
+      if (variables.editVersion === editVersionRef.current) {
+        setHasUnsavedChanges(false)
+      }
+      if (isLatestForDiagram) {
+        setLastSaved(new Date())
+      }
     },
   })
 
@@ -292,9 +347,9 @@ export function useDiagramState({
     // Use internal setter - we handle hasUnsavedChanges manually for selective detection
     setNodesInternal((nds) => applyNodeChanges(changes, nds) as DiagramNode[])
     if (hasRealChanges) {
-      setHasUnsavedChanges(true)
+      markDirty()
     }
-  }, [pushToHistory])
+  }, [pushToHistory, markDirty])
 
   // Track changes to edges
   const handleEdgesChange = useCallback((changes: EdgeChange<DiagramEdge>[]) => {
@@ -307,45 +362,55 @@ export function useDiagramState({
     // Use internal setter - we handle hasUnsavedChanges manually for selective detection
     setEdgesInternal((eds) => applyEdgeChanges(changes, eds) as DiagramEdge[])
     if (hasRealChanges) {
-      setHasUnsavedChanges(true)
+      markDirty()
     }
-  }, [pushToHistory])
+  }, [pushToHistory, markDirty])
 
   // Auto-save effect
+  const { mutate: triggerSave, mutateAsync: triggerSaveAsync } = saveMutation
   useEffect(() => {
     if (autoSaveInterval <= 0 || !hasUnsavedChanges) return
 
     const timer = setTimeout(() => {
-      saveMutation.mutate({
+      triggerSave({
+        diagramId,
         nodes,
         edges,
         notationStyle: notationStyleRef.current,
         visibleFlowTypes: visibleFlowTypesRef.current,
         blueprint: diagram?.blueprint,
+        editVersion: editVersionRef.current,
+        requestSeq: ++requestSeqRef.current,
       })
     }, autoSaveInterval)
 
     return () => clearTimeout(timer)
-  }, [nodes, edges, hasUnsavedChanges, autoSaveInterval, saveMutation, diagram?.blueprint])
+  }, [diagramId, nodes, edges, hasUnsavedChanges, autoSaveInterval, triggerSave, diagram?.blueprint])
 
   // Save now function: accepts an optional notationStyle override to capture the latest value
   const saveNow = useCallback(async (currentNotationStyle?: DFDNotationStyle) => {
     const styleToSave = currentNotationStyle ?? notationStyleRef.current
-    notationStyleRef.current = styleToSave
-    await saveMutation.mutateAsync({
+    if (styleToSave !== notationStyleRef.current) {
+      notationStyleRef.current = styleToSave
+      editVersionRef.current += 1
+    }
+    await triggerSaveAsync({
+      diagramId,
       nodes,
       edges,
       notationStyle: styleToSave,
       visibleFlowTypes: visibleFlowTypesRef.current,
       blueprint: diagram?.blueprint,
+      editVersion: editVersionRef.current,
+      requestSeq: ++requestSeqRef.current,
     })
-  }, [nodes, edges, saveMutation, diagram?.blueprint])
+  }, [diagramId, nodes, edges, triggerSaveAsync, diagram?.blueprint])
 
   // The flow type filter is canvas data (plan F22): changing it is a change to save.
   const setVisibleFlowTypes = useCallback((visibleFlowTypes: FlowType[] | undefined) => {
     visibleFlowTypesRef.current = visibleFlowTypes
-    setHasUnsavedChanges(true)
-  }, [])
+    markDirty()
+  }, [markDirty])
 
   // Update title function
   const updateTitle = useCallback(async (title: string) => {
