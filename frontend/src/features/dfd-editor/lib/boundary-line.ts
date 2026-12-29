@@ -9,9 +9,11 @@
  *
  * This module places the fence in the gap that separates the two boxes, stops
  * it where the boxes stop facing each other, and keeps it out of any other
- * zone that happens to sit in that gap. The edge component keeps the old rule
- * as a fallback for a zone whose size is not measured yet, so a boundary never
- * disappears while a diagram is loading.
+ * zone that happens to sit in that gap. Every candidate position is taken from
+ * inside the gap itself, so the fence can never land inside either of the two
+ * zones it separates. The edge component keeps the old rule as a fallback for
+ * a zone whose size is not measured yet, so a boundary never disappears while
+ * a diagram is loading.
  */
 
 export interface BoundaryBox {
@@ -37,8 +39,15 @@ export interface BoundaryLine {
  */
 const SHORT_FENCE = 120
 
-/** How far outside a zone the fence sits when the middle of the gap is taken. */
+/**
+ * How far outside a zone the fence sits when the middle of the gap is taken.
+ * Clamped to half the gap, so a narrow gap still keeps the fence between the
+ * two zones rather than inside one of them.
+ */
 const HUGGED_OFFSET = 10
+
+/** Positions tried across a gap, as a fraction of it, when the rest are blocked. */
+const SCAN_FRACTIONS = [0.25, 0.75]
 
 /** A fence has to pass through a box by at least this much to count as blocked. */
 const CLEARANCE = 4
@@ -47,22 +56,46 @@ function overlap(lowA: number, highA: number, lowB: number, highB: number): numb
   return Math.min(highA, highB) - Math.max(lowA, lowB)
 }
 
-function spans(box: BoundaryBox, low: number, high: number): boolean {
-  return low < box.y + box.height - CLEARANCE && high > box.y + CLEARANCE
+/** How many of these boxes the vertical fence at ``x`` runs through. */
+function blockersVertical(x: number, top: number, bottom: number, others: BoundaryBox[]): number {
+  let count = 0
+  for (const box of others) {
+    if (x <= box.x + CLEARANCE || x >= box.x + box.width - CLEARANCE) continue
+    if (top >= box.y + box.height - CLEARANCE || bottom <= box.y + CLEARANCE) continue
+    count += 1
+  }
+  return count
 }
 
-function spansHorizontally(box: BoundaryBox, low: number, high: number): boolean {
-  return low < box.x + box.width - CLEARANCE && high > box.x + CLEARANCE
+/** How many of these boxes the horizontal fence at ``y`` runs through. */
+function blockersHorizontal(y: number, left: number, right: number, others: BoundaryBox[]): number {
+  let count = 0
+  for (const box of others) {
+    if (y <= box.y + CLEARANCE || y >= box.y + box.height - CLEARANCE) continue
+    if (left >= box.x + box.width - CLEARANCE || right <= box.x + CLEARANCE) continue
+    count += 1
+  }
+  return count
 }
 
-/** Is the vertical fence at ``x``, running from ``top`` to ``bottom``, inside any of these boxes? */
-function blockedVertical(x: number, top: number, bottom: number, others: BoundaryBox[]): boolean {
-  return others.some((box) => x > box.x + CLEARANCE && x < box.x + box.width - CLEARANCE && spans(box, top, bottom))
-}
-
-/** Is the horizontal fence at ``y``, running from ``left`` to ``right``, inside any of these boxes? */
-function blockedHorizontal(y: number, left: number, right: number, others: BoundaryBox[]): boolean {
-  return others.some((box) => y > box.y + CLEARANCE && y < box.y + box.height - CLEARANCE && spansHorizontally(box, left, right))
+/**
+ * Pick the position with the fewest boxes in the way, preferring the order the
+ * candidates are given in. The middle of the gap is right when nothing else is
+ * in it; when something is, the edges and then a couple of points across the
+ * gap are tried before falling back to the position that cuts the least.
+ */
+function clearest(candidates: number[], count: (position: number) => number): number {
+  let best = candidates[0]
+  let bestCount = count(best)
+  for (const candidate of candidates) {
+    const hits = count(candidate)
+    if (hits === 0) return candidate
+    if (hits < bestCount) {
+      best = candidate
+      bestCount = hits
+    }
+  }
+  return best
 }
 
 /**
@@ -101,7 +134,9 @@ export function boundaryLine(
   if (gapX >= gapY) {
     // Side by side: a vertical fence in the gap between their facing sides.
     const sourceFirst = a.right <= b.left
-    const middle = (Math.min(a.right, b.right) + Math.max(a.left, b.left)) / 2
+    const gapStart = sourceFirst ? a.right : b.right
+    const gapEnd = sourceFirst ? b.left : a.left
+    const offset = Math.min(HUGGED_OFFSET, (gapEnd - gapStart) / 2)
     const shared = overlap(a.top, a.bottom, b.top, b.bottom)
     let top: number
     let bottom: number
@@ -116,21 +151,24 @@ export function boundaryLine(
       top = centre - length / 2
       bottom = centre + length / 2
     }
-    // A zone between the two takes the middle of the gap. Move the fence to
-    // just outside the zone it belongs to rather than through the other one.
-    let x = middle
-    if (blockedVertical(x, top, bottom, others)) {
-      const hugged = sourceFirst ? a.right + HUGGED_OFFSET : a.left - HUGGED_OFFSET
-      const otherSide = sourceFirst ? b.left - HUGGED_OFFSET : b.right + HUGGED_OFFSET
-      if (!blockedVertical(hugged, top, bottom, others)) x = hugged
-      else if (!blockedVertical(otherSide, top, bottom, others)) x = otherSide
-    }
+    const span = gapEnd - gapStart
+    const x = clearest(
+      [
+        gapStart + span / 2,
+        gapStart + offset,
+        gapEnd - offset,
+        ...SCAN_FRACTIONS.map((fraction) => gapStart + span * fraction),
+      ],
+      (position) => blockersVertical(position, top, bottom, others),
+    )
     return { x1: x, y1: top, x2: x, y2: bottom, labelX: x, labelY: (top + bottom) / 2 }
   }
 
   // Stacked: a horizontal fence in the gap between their facing sides.
   const sourceAbove = a.bottom <= b.top
-  const middle = (Math.min(a.bottom, b.bottom) + Math.max(a.top, b.top)) / 2
+  const gapStart = sourceAbove ? a.bottom : b.bottom
+  const gapEnd = sourceAbove ? b.top : a.top
+  const offset = Math.min(HUGGED_OFFSET, (gapEnd - gapStart) / 2)
   const shared = overlap(a.left, a.right, b.left, b.right)
   let left: number
   let right: number
@@ -143,12 +181,15 @@ export function boundaryLine(
     left = centre - length / 2
     right = centre + length / 2
   }
-  let y = middle
-  if (blockedHorizontal(y, left, right, others)) {
-    const hugged = sourceAbove ? a.bottom + HUGGED_OFFSET : a.top - HUGGED_OFFSET
-    const otherSide = sourceAbove ? b.top - HUGGED_OFFSET : b.bottom + HUGGED_OFFSET
-    if (!blockedHorizontal(hugged, left, right, others)) y = hugged
-    else if (!blockedHorizontal(otherSide, left, right, others)) y = otherSide
-  }
+  const span = gapEnd - gapStart
+  const y = clearest(
+    [
+      gapStart + span / 2,
+      gapStart + offset,
+      gapEnd - offset,
+      ...SCAN_FRACTIONS.map((fraction) => gapStart + span * fraction),
+    ],
+    (position) => blockersHorizontal(position, left, right, others),
+  )
   return { x1: left, y1: y, x2: right, y2: y, labelX: (left + right) / 2, labelY: y }
 }
