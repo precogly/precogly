@@ -14,7 +14,7 @@
  */
 import type { DiagramEdge, DiagramNode } from '../../types'
 import { getZoneColorConfig } from '../../types'
-import { getTrustLevel } from '../../lib/zone-trust-level'
+import { getTrustLevel, zoneDisplayColor } from '../../lib/zone-trust-level'
 
 /** World units per canvas pixel. */
 export const TERRAIN_SCALE = 0.02
@@ -225,7 +225,7 @@ export function buildTerrainLayout(
       label: node.data.label || (isScope ? 'System' : 'Trust zone'),
       kind: isScope ? 'systemScope' : 'trustZone',
       parentId: parent?.id ?? null,
-      color: isScope ? '#64748b' : getZoneColorConfig(node.data.zoneColor as string | undefined).borderColor,
+      color: isScope ? '#64748b' : getZoneColorConfig(zoneDisplayColor(node.data)).borderColor,
       x: (position.x + size.width / 2) * TERRAIN_SCALE,
       z: (position.y + size.height / 2) * TERRAIN_SCALE,
       width: size.width * TERRAIN_SCALE,
