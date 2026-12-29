@@ -30,6 +30,7 @@ import {
   PRIORITY_LABELS,
   type Requirement,
   type RequirementItemStatus,
+  type RequirementStatus,
 } from '../../types/requirement'
 import { ActivityList } from '../ActivityList'
 import { ReasonDialog } from '../controls/ReasonDialog'
@@ -39,6 +40,15 @@ import { WaitingApprovals } from '../WaitingApprovals'
 import { RequirementControls } from './RequirementControls'
 import { RequirementFormDialog } from './RequirementFormDialog'
 import { RequirementStatusBadge } from './RequirementStatusBadge'
+
+/**
+ * Accepted evidence on a requirement alone never makes it Met. A Failing one gets no
+ * hint: its own failed test is answered here, a failed control over there.
+ */
+const EVIDENCE_HINTS: Partial<Record<RequirementStatus, string>> = {
+  'no-control': 'To meet this requirement, add a control and give it evidence.',
+  'not-checked': 'To meet this requirement, add evidence to its controls.',
+}
 
 export function RequirementDrawer({
   requirementId,
@@ -212,6 +222,7 @@ function DrawerBody({
         portfolioItemId={item.id}
         canWrite={canWrite && !requirement.closedAt}
         canApprove={level === 'approve'}
+        hint={requirement.status ? EVIDENCE_HINTS[requirement.status] : undefined}
       />
       {/* The API keeps no Activity list for a framework's requirement. */}
       {requirement.portfolioItem !== null && (

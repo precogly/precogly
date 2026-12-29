@@ -20,11 +20,14 @@ export function EvidenceSection({
   portfolioItemId,
   canWrite,
   canApprove,
+  hint,
 }: {
   subject: EvidenceSubject
   portfolioItemId: number
   canWrite: boolean
   canApprove: boolean
+  /** For people who can add evidence. */
+  hint?: string
 }) {
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const query =
@@ -44,6 +47,7 @@ export function EvidenceSection({
           </Button>
         )}
       </div>
+      {canWrite && hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       {!records ? (
         <ListState error={error} />
       ) : records.length === 0 ? (
