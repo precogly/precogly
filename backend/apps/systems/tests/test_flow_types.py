@@ -392,6 +392,58 @@ class SyncTests(Fixture):
         self.assertEqual(library_kind.kind, "gateway")
         self.assertEqual(own_kind.kind, "system")
 
+    def _save_datastore(self, dfd, old=None, **data):
+        """Save a canvas holding one data store and return its component."""
+        dfd.canvas_data = {
+            "nodes": [{"id": "n1", "type": "datastore", "data": data}],
+            "edges": [],
+        }
+        sync_dfd_nodes_to_components(dfd, self.blueprint, old_canvas_data=old)
+        return self.blueprint.components.get(category="datastore")
+
+    def test_a_custom_technology_clears_the_old_library_fields(self):
+        ComponentLibrary.objects.create(
+            name="Amazon S3",
+            category=ComponentLibrary.Category.DATASTORE,
+            component_type="Object Storage",
+            provider="aws",
+        )
+        dfd = DFD.objects.create(
+            blueprint=self.blueprint, name="D", is_primary=True, canvas_data={}
+        )
+        store = self._save_datastore(dfd, label="Files", technology="Amazon S3")
+        self.assertEqual(
+            (store.provider, store.component_type), ("aws", "Object Storage")
+        )
+
+        store = self._save_datastore(
+            dfd,
+            old=dfd.canvas_data,
+            label="Files",
+            technology="MinIO",
+            component_id=store.id,
+        )
+        self.assertIsNone(store.component_library)
+        self.assertEqual((store.provider, store.component_type), ("", ""))
+
+    def test_a_save_keeps_the_fields_of_a_component_without_a_library(self):
+        """An imported vendor stays: only a technology change clears it."""
+        store = OrgsystemComponent.objects.create(
+            blueprint=self.blueprint,
+            name="Files",
+            category="datastore",
+            component_type="Object Storage",
+            provider="minio",
+        )
+        dfd = DFD.objects.create(
+            blueprint=self.blueprint, name="D", is_primary=True, canvas_data={}
+        )
+        store = self._save_datastore(dfd, label="Renamed", component_id=store.id)
+        self.assertEqual(store.name, "Renamed")
+        self.assertEqual(
+            (store.provider, store.component_type), ("minio", "Object Storage")
+        )
+
 
 class ApiTests(Fixture):
     def test_flow_and_component_fields_and_risk_domains(self):

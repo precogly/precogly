@@ -219,9 +219,9 @@ def _component_fields_from_node(node_type, node_data):
 
 
 def _library_copy_fields(component_library):
-    """Fields a component copies from its library row (M16)."""
+    """Fields a component copies from its library row (M16), blank without one."""
     if component_library is None:
-        return {}
+        return {"component_type": "", "provider": "", "kind": ""}
     return {
         "component_type": component_library.component_type,
         "provider": component_library.provider,
