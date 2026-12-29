@@ -14,10 +14,10 @@ import type { DataFlowEdgeData } from '../../types'
 import { getZoneColorConfig } from '../../types'
 import { getAuthentication, getFlowType, isAuthenticated } from '../../lib/canvas-defaults'
 import {
-  FLOW_TYPE_STYLES,
+  FLOW_TYPE_CHIP_CLASSES,
   flowTypeShortLabel,
+  getFlowLineStyle,
   isFlowTypeVisible,
-  showsFlowTypeChip,
 } from '../../lib/flow-visibility'
 import { getTrustLevel } from '../../lib/zone-trust-level'
 import { useDFDNotation } from '../../context/DFDNotationContext'
@@ -34,12 +34,11 @@ export const DataFlowEdge = memo(function DataFlowEdge({
   targetPosition,
   data,
   selected,
-  animated,
 }: EdgeProps<DataFlowEdgeType>) {
   const { setEdges } = useReactFlow()
   const { visibleFlowTypes } = useDFDNotation()
   const flowType = getFlowType(data)
-  const flowTypeStyle = FLOW_TYPE_STYLES[flowType]
+  const lineStyle = getFlowLineStyle(flowType, data?.encrypted)
   const flowIsAuthenticated = isAuthenticated(getAuthentication(data))
   const [editValue, setEditValue] = useState(data?.label || '')
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -111,9 +110,11 @@ export const DataFlowEdge = memo(function DataFlowEdge({
   // is unticked is not drawn. It stays in the canvas data untouched.
   if (!isFlowTypeVisible(flowType, visibleFlowTypes)) return null
 
-  // Data flows keep the short animated dash; every other type has its own
-  // pattern so a signal or control flow is told apart without the chip.
-  const strokeDasharray = flowTypeStyle.strokeDasharray ?? (animated ? '5' : '0')
+  // The line says how the flow is protected, not what type it is: solid is
+  // encrypted, dotted is not, dash-dot means no security is recorded, and a
+  // physical flow keeps the long dash. Nothing here animates, so the dash
+  // pattern stays readable.
+  const strokeDasharray = lineStyle.strokeDasharray
 
   // Inline, not a Tailwind class: html-to-image deep-clones SVG subtrees without
   // inlining class styles, so a class-stroked path disappears from PNG/SVG exports.
@@ -124,13 +125,10 @@ export const DataFlowEdge = memo(function DataFlowEdge({
       <BaseEdge
         id={id}
         path={edgePath}
-        className={cn(
-          'transition-all',
-          animated && 'react-flow__edge-animated'
-        )}
+        className="transition-all"
         style={{
           stroke: strokeColor,
-          strokeWidth: selected ? flowTypeStyle.strokeWidth + 0.5 : flowTypeStyle.strokeWidth,
+          strokeWidth: selected ? lineStyle.strokeWidth + 0.5 : lineStyle.strokeWidth,
           strokeDasharray,
           filter: isNewlyInserted ? 'drop-shadow(0 0 3px rgb(34 197 94))' : undefined,
         }}
@@ -193,19 +191,17 @@ export const DataFlowEdge = memo(function DataFlowEdge({
             )
           )}
 
-          {/* Flow type chip: every type except data */}
-          {showsFlowTypeChip(flowType) && (
-            <div
-              className={cn(
-                'px-1.5 py-px rounded text-[10px] uppercase tracking-wide border whitespace-nowrap',
-                flowTypeStyle.chipClassName
-              )}
-              title={`${flowTypeShortLabel(flowType)} flow`}
-              data-testid="flow-type-chip"
-            >
-              {flowTypeShortLabel(flowType)}
-            </div>
-          )}
+          {/* Flow type chip: the chip names the type, the line shows security */}
+          <div
+            className={cn(
+              'px-1.5 py-px rounded text-[10px] uppercase tracking-wide border whitespace-nowrap',
+              FLOW_TYPE_CHIP_CLASSES[flowType]
+            )}
+            title={`${flowTypeShortLabel(flowType)} flow`}
+            data-testid="flow-type-chip"
+          >
+            {flowTypeShortLabel(flowType)}
+          </div>
 
           {/* Protocol badge */}
           {data?.protocol && (
