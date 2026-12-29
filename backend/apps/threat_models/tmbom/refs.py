@@ -75,11 +75,13 @@ class RefRegistry:
         if key in self._issued:
             return self._issued[key]
         candidate = stored_ref(row) or derived_ref(kind, row.pk)
+        reserved = self._stored | self._kept
         if candidate in self._used or (
-            candidate in (self._stored | self._kept) and stored_ref(row) != candidate
+            candidate in reserved and stored_ref(row) != candidate
         ):
+            taken = self._used | reserved
             candidate = f"{derived_ref(kind, row.pk)}{LOCAL_SUFFIX}"
-            while candidate in self._used:
+            while candidate in taken:
                 candidate += LOCAL_SUFFIX
         self._issued[key] = candidate
         self._used.add(candidate)
