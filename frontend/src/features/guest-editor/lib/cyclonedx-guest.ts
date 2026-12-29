@@ -1527,7 +1527,8 @@ class Importer {
           id: this.newNodeId('zone'),
           type: 'trustZone',
           position: { x: 0, y: 0 },
-          data: { label, zoneColor: '#22c55e' },
+          // No colour: the canvas tints the zone by its trust level (#684).
+          data: { label },
           style: { width: LAYOUT.nodeWidth + 2 * LAYOUT.padding, height: LAYOUT.nodeHeight + 2 * LAYOUT.padding },
         } as DiagramNode
         this.nodes.push(node)
