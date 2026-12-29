@@ -83,7 +83,9 @@ class AIProviderConfigViewSet(viewsets.ModelViewSet):
 
         if remove_api_key and raw_key:
             raise serializers.ValidationError(
-                {"remove_api_key": "Cannot remove and replace the API key at the same time."}
+                {
+                    "remove_api_key": "Cannot remove and replace the API key at the same time."
+                }
             )
 
         with transaction.atomic():
