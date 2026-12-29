@@ -376,7 +376,7 @@ export function GuestEditorHeader({
               </button>
             )}
             <p className="text-xs text-muted-foreground truncate">
-              {fileName ? fileName : 'Data Flow Diagram'}
+              {fileName ? fileName : 'Diagram'}
             </p>
           </div>
           {hasUnsavedChanges && (

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  flowTypeChange,
   getZoneType,
   getFlowType,
   getBoundaryType,
@@ -26,6 +27,18 @@ describe('canvas-defaults accessors', () => {
     it('falls back to trust for a value outside the spec list', () => {
       expect(getZoneType({ zoneType: 'zoneRestricted' })).toBe('trust')
       expect(getZoneType({ zoneType: 42 })).toBe('trust')
+    })
+  })
+
+  describe('flowTypeChange', () => {
+    it('clears encryption on a flow that carries no data, instead of saying no', () => {
+      const change = flowTypeChange({ flowType: 'data', encrypted: true, port: 443 }, 'energy')
+      expect(change).toStrictEqual({ flowType: 'energy', protocol: undefined, port: undefined, encrypted: undefined })
+    })
+
+    it('starts as not encrypted again, and keeps the answer between types that carry data', () => {
+      expect(flowTypeChange({ flowType: 'energy' }, 'data')).toEqual({ flowType: 'data', encrypted: false })
+      expect(flowTypeChange({ flowType: 'data', encrypted: true }, 'message')).toEqual({ flowType: 'message' })
     })
   })
 

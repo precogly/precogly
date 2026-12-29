@@ -8,7 +8,7 @@ There are three types of pack.
 
 | Type | Contains | Example |
 | --- | --- | --- |
-| `components` | Any mix of components, threats, countermeasures (the library's controls) and DFD templates, each optional | `aws`, `ot-ics` |
+| `components` | Any mix of components, threats, countermeasures (the library's controls) and diagram templates, each optional | `aws`, `ot-ics` |
 | `requirements` | One or more **requirement sets**, such as the levels of OWASP ASVS | `nist-csf`, `pci-dss` |
 | `taxonomy` | Threat categories | `stride-taxonomy`, `capec` |
 
@@ -65,7 +65,7 @@ component-libraries/aws/
 │   ├── countermeasures-soc2.yaml      # Countermeasure → SOC 2 mappings
 │   └── requirements-fda-premarket.yaml # Mapping between requirement sets
 └── dfd-templates/
-    └── s3-lambda.yaml           # Pre-built DFD template
+    └── s3-lambda.yaml           # Pre-built diagram template
 ```
 
 ### pack.yaml
@@ -204,7 +204,7 @@ mappings:
 
 These mappings appear in the item report. See [Requirements and Compliance](../guides/compliance-mapping.md#mappings-between-requirement-sets).
 
-### DFD templates
+### diagram templates
 
 Templates in `dfd-templates/` describe a diagram as nodes and edges. These keys carry the type information:
 
@@ -312,7 +312,7 @@ An Admin can remove a version on the **Imported** tab. It is refused while somet
 
 ## How to author a library pack
 
-Creating your own pack involves writing YAML files following the structure above. New packs go to the [library-packs](https://github.com/precogly/library-packs) repository. For the complete authoring guide with field references, validation checklists, DFD template syntax, and cross-pack references, see:
+Creating your own pack involves writing YAML files following the structure above. New packs go to the [library-packs](https://github.com/precogly/library-packs) repository. For the complete authoring guide with field references, validation checklists, diagram template syntax, and cross-pack references, see:
 
 [Authoring guide](https://github.com/precogly/library-packs/blob/main/docs/authoring-guide.md)
 

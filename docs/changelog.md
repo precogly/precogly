@@ -77,7 +77,9 @@ This release is built around one organization per installation. Threat models, r
 
 ### Also
 
-- A 3D view of the data flow diagram.
+- "Data Flow Diagram" and "DFD" are now "Diagram" on screen, since a diagram can show other flows too. Diagrams you already have keep their names.
+- Flows that carry no data, such as energy and signals, no longer show as unencrypted.
+- A 3D view of the diagram.
 - Light, dark and automatic appearance.
 
 ---

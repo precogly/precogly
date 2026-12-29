@@ -33,7 +33,7 @@ interface TerrainExplorerProps {
 }
 
 const LEGEND = [
-  { color: '#64748b', label: 'Flow inside one zone' },
+  { color: '#64748b', label: 'Flow inside one zone, or carrying no data' },
   { color: '#f59e0b', label: 'Encrypted flow crossing a boundary' },
   { color: '#ef4444', label: 'Unencrypted flow crossing a boundary', dashed: true },
 ]

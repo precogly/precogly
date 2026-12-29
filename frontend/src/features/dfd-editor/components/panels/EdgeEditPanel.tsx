@@ -36,11 +36,10 @@ import {
   FLOW_TYPES,
   NO_AUTHENTICATION,
   UNSPECIFIED_AUTHENTICATION,
-  isDataLikeFlowType,
   type AuthenticationType,
   type FlowType,
 } from '@/types/domain'
-import { getAuthentication, getFlowType } from '../../lib/canvas-defaults'
+import { canBeEncrypted, flowTypeChange, getAuthentication, getFlowType } from '../../lib/canvas-defaults'
 import { normalizeAuthenticationSelection } from '../../lib/authentication-selection'
 import { getTrustLevel } from '../../lib/zone-trust-level'
 import { useGuestEditor } from '@/features/guest-editor/context/GuestEditorContext'
@@ -262,7 +261,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
   const flowId = edge.data?.dataflowId as number | undefined
   const flowType = getFlowType(edge.data)
   const flowTypeLabel = FLOW_TYPES.find((entry) => entry.value === flowType)?.label ?? 'Flow'
-  const dataLike = isDataLikeFlowType(flowType)
+  const dataLike = canBeEncrypted(edge.data)
   const authentication = getAuthentication(edge.data)
 
   const dataClassificationOptions = useMemo(
@@ -289,14 +288,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
   }
 
   const handleFlowTypeChange = (value: string) => {
-    const nextType = value as FlowType
-    // Protocol, port and encryption mean nothing on a signal or energy flow;
-    // the backend drops them too, so clear them when leaving a data-like type.
-    if (!isDataLikeFlowType(nextType)) {
-      updateEdgeData({ flowType: nextType, protocol: undefined, port: undefined, encrypted: false })
-    } else {
-      updateEdgeData({ flowType: nextType })
-    }
+    updateEdgeData(flowTypeChange(edge.data, value as FlowType))
   }
 
   const handleAuthenticationChange = (selected: string[]) => {

@@ -14,6 +14,7 @@
  */
 import type { DiagramEdge, DiagramNode } from '../../types'
 import { getZoneColorConfig } from '../../types'
+import { canBeEncrypted } from '../../lib/canvas-defaults'
 import { getTrustLevel } from '../../lib/zone-trust-level'
 
 /** World units per canvas pixel. */
@@ -104,7 +105,14 @@ export interface TerrainFlow {
   /** The source and target stand in different trust zones. */
   crossesBoundary: boolean
   encrypted: boolean
+  /** False for energy, signals and the like, which nobody can encrypt. */
+  canBeEncrypted: boolean
   threat?: ThreatSummary
+}
+
+/** Data that leaves its zone unencrypted: drawn red and dashed. */
+export function isUnencryptedCrossing(flow: TerrainFlow): boolean {
+  return flow.crossesBoundary && flow.canBeEncrypted && !flow.encrypted
 }
 
 export interface TerrainLayout {
@@ -313,6 +321,7 @@ export function buildTerrainLayout(
       apex,
       crossesBoundary: source.zoneId !== target.zoneId,
       encrypted: data.encrypted === true,
+      canBeEncrypted: canBeEncrypted(data),
       threat: threatSummaries.get(edge.id),
     })
   }

@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { DATA_SENSITIVITY_TAG_CONFIG, type DataSensitivityTag } from '@/types/domain'
 import type { DataFlowEdgeData } from '../../types'
 import { getZoneColorConfig } from '../../types'
-import { getAuthentication, getFlowType, isAuthenticated } from '../../lib/canvas-defaults'
+import { canBeEncrypted, getAuthentication, getFlowType, isAuthenticated } from '../../lib/canvas-defaults'
 import {
   FLOW_TYPE_STYLES,
   flowTypeShortLabel,
@@ -41,6 +41,7 @@ export const DataFlowEdge = memo(function DataFlowEdge({
   const flowType = getFlowType(data)
   const flowTypeStyle = FLOW_TYPE_STYLES[flowType]
   const flowIsAuthenticated = isAuthenticated(getAuthentication(data))
+  const showsEncryption = data?.encrypted !== undefined && canBeEncrypted(data)
   const [editValue, setEditValue] = useState(data?.label || '')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const originalLabelRef = useRef(data?.label || '')
@@ -231,9 +232,9 @@ export const DataFlowEdge = memo(function DataFlowEdge({
           )}
 
           {/* Security indicators */}
-          {(data?.encrypted !== undefined || flowIsAuthenticated) && (
+          {(showsEncryption || flowIsAuthenticated) && (
             <div className="flex items-center gap-1">
-              {data?.encrypted !== undefined && (
+              {showsEncryption && (
                 <div
                   className={cn(
                     'p-1 rounded',

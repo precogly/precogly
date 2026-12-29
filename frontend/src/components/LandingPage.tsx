@@ -30,7 +30,7 @@ export function LandingPage() {
             </Button>
           </Link>
           <p className="text-xs text-muted-foreground">
-            Try the editor — no sign-up required. Draw DFDs, identify threats, and add countermeasures. Your work saves locally as JSON.
+            Try the editor — no sign-up required. Draw diagrams, identify threats, and add countermeasures. Your work saves locally as JSON.
           </p>
           <p className="text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Want the full platform?</span>{' '}

@@ -158,7 +158,7 @@ export function AddCustomComponentDialog({
         <DialogHeader>
           <DialogTitle>Add Component for Analysis</DialogTitle>
           <DialogDescription>
-            Add a component that exists outside the DFD canvas for threat analysis.
+            Add a component that exists outside the diagram for threat analysis.
           </DialogDescription>
         </DialogHeader>
 
@@ -299,7 +299,7 @@ export function AddCustomComponentDialog({
             <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-md text-sm text-muted-foreground">
               <FileText className="h-4 w-4 shrink-0" />
               <p>
-                Custom components are for analysis only and won't appear on the DFD canvas.
+                Custom components are for analysis only and won't appear on the diagram.
                 Threats can be added manually after creation.
               </p>
             </div>

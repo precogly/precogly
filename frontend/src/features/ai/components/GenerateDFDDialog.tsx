@@ -245,10 +245,10 @@ export function GenerateDFDDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <OwlMark className="h-5 w-5" />
-            Generate DFD with AI
+            Generate a diagram with AI
           </DialogTitle>
           <DialogDescription>
-            Upload an architecture diagram and let AI create a Data Flow Diagram for you.
+            Upload an architecture diagram and let AI turn it into an editable diagram.
           </DialogDescription>
         </DialogHeader>
 
@@ -489,7 +489,7 @@ export function GenerateDFDDialog({
                 </Button>
                 <Button onClick={handleGenerate}>
                   <Sparkles className="h-4 w-4 mr-2" />
-                  Generate DFD
+                  Generate diagram
                 </Button>
               </div>
             </div>
@@ -502,7 +502,7 @@ export function GenerateDFDDialog({
             {generateMutation.isError ? (
               <AiErrorState
                 error={generateMutation.error}
-                fallbackMessage="Something went wrong generating the DFD."
+                fallbackMessage="Something went wrong generating the diagram."
                 onRetry={handleRetryGenerate}
               />
             ) : (
@@ -510,7 +510,7 @@ export function GenerateDFDDialog({
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 <div>
                   <p className="font-medium">
-                    Generating your Data Flow Diagram...
+                    Generating your diagram...
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
                     This may take a moment while the AI builds the layout.

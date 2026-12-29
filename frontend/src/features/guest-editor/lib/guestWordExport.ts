@@ -173,7 +173,7 @@ function buildDiagramImageSection(diagramImage: Uint8Array): (Paragraph | Table)
   const displayHeight = Math.round(logicalHeight * scale)
 
   return [
-    h1('Data Flow Diagram'),
+    h1('Diagram'),
     spacer(),
     new Paragraph({
       children: [

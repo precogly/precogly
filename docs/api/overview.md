@@ -158,11 +158,11 @@ The same image calls also exist at `reference-images/`, `reference-images/upload
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| CRUD | `diagrams/` | DFDs |
-| POST | `diagrams/create_for_threat_model/` | New DFD from a template |
+| CRUD | `diagrams/` | Diagrams |
+| POST | `diagrams/create_for_threat_model/` | New diagram from a template |
 | GET | `diagrams/{id}/delete_preview/` | What a delete would remove |
 | GET | `diagrams/ai-availability/` | Is AI set up |
-| POST | `diagrams/analyze-image/`, `diagrams/generate-dfd/` | DFD from an image |
+| POST | `diagrams/analyze-image/`, `diagrams/generate-dfd/` | Diagram from an image |
 | GET | `dfd-templates/`, `dfd-templates/{id}/`, `dfd-templates/{id}/resolved/` | Templates |
 | CRUD | `components/`, `zones/`, `boundaries/`, `flows/`, `data-assets/` | Model structure |
 | CRUD | `component-data-assets/`, `flow-assets/` | Data on components and flows |

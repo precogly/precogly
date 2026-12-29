@@ -1,4 +1,4 @@
-/** The primary diagram of a blueprint, the others, and "New DFD". */
+/** The primary diagram of a blueprint, the others, and "New diagram". */
 
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
@@ -46,7 +46,7 @@ export function DiagramCard({
     mutationFn: () =>
       api.post<{ id: string }>('/diagrams/create_for_threat_model/', {
         threatModelId: threatModel.id,
-        name: `Data Flow Diagram ${(threatModel.dfds?.length ?? 0) + 1}`,
+        name: `Diagram ${(threatModel.dfds?.length ?? 0) + 1}`,
         ...(blueprintId !== null ? { blueprintId } : {}),
         canvas_data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
       }),
@@ -66,7 +66,7 @@ export function DiagramCard({
       onClick={() => (primary ? setAskingReference(true) : create.mutate())}
     >
       <Plus className="h-3 w-3" />
-      New DFD
+      New diagram
     </Button>
   )
 
@@ -104,7 +104,7 @@ export function DiagramCard({
         ) : (
           <p className="py-8 text-center text-sm text-muted-foreground">
             {canEdit
-              ? 'No diagrams yet. Create a data flow diagram to start threat modeling.'
+              ? 'No diagrams yet. Create one to start threat modeling.'
               : 'No diagrams yet.'}
           </p>
         )}
@@ -128,7 +128,7 @@ export function DiagramCard({
         <ConfirmDialog
           title="Create a reference diagram"
           description="This threat model already has a primary diagram. A reference diagram adds no components to Threat Analysis."
-          confirmLabel="Create reference DFD"
+          confirmLabel="Create reference diagram"
           isPending={create.isPending}
           error={create.error}
           onConfirm={() => create.mutate()}

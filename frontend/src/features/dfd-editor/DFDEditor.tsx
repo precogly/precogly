@@ -756,7 +756,7 @@ function DFDEditorContent() {
               </button>
             )}
             <p className="text-xs text-muted-foreground truncate" data-testid="diagram-context">
-              {threatModel?.name ? `${threatModel.name}` : 'Data Flow Diagram'}
+              {threatModel?.name ? `${threatModel.name}` : 'Diagram'}
               {blueprintContextLabel ? ` / ${blueprintContextLabel}` : ''}
             </p>
           </div>
@@ -889,7 +889,7 @@ function DFDEditorContent() {
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">
-              {aiAvailable ? 'Generate DFD with AI' : 'Set up an AI provider to use this'}
+              {aiAvailable ? 'Generate a diagram with AI' : 'Set up an AI provider to use this'}
             </TooltipContent>
           </Tooltip>
             </>

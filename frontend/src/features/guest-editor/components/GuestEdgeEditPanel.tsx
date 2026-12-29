@@ -23,11 +23,10 @@ import {
   FLOW_TYPES,
   NO_AUTHENTICATION,
   UNSPECIFIED_AUTHENTICATION,
-  isDataLikeFlowType,
   type AuthenticationType,
   type FlowType,
 } from '@/types/domain'
-import { getAuthentication, getFlowType, isAuthenticated } from '@/features/dfd-editor/lib/canvas-defaults'
+import { canBeEncrypted, flowTypeChange, getAuthentication, getFlowType, isAuthenticated } from '@/features/dfd-editor/lib/canvas-defaults'
 import { normalizeAuthenticationSelection } from '@/features/dfd-editor/lib/authentication-selection'
 import { useGuestEditor } from '../context/GuestEditorContext'
 import { GuestThreatSection } from './GuestThreatSection'
@@ -53,7 +52,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
   const targetNode = nodes.find((node) => node.id === edge.target)
   const data = edge.data ?? {}
   const flowType = getFlowType(data)
-  const dataLike = isDataLikeFlowType(flowType)
+  const dataLike = canBeEncrypted(data)
   const authentication = getAuthentication(data)
   const authenticated = isAuthenticated(authentication)
 
@@ -64,13 +63,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
   }
 
   const handleFlowTypeChange = (value: FlowType) => {
-    const updates: Record<string, unknown> = { flowType: value }
-    if (!isDataLikeFlowType(value)) {
-      updates.protocol = undefined
-      updates.port = undefined
-      updates.encrypted = false
-    }
-    updateEdgeData(updates)
+    updateEdgeData(flowTypeChange(edge.data, value))
   }
 
   const handleDelete = () => {

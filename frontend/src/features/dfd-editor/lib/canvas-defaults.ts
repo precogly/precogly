@@ -18,6 +18,7 @@ import {
   DEFAULT_FLOW_TYPE,
   DEFAULT_ZONE_TYPE,
   FLOW_TYPES,
+  isDataLikeFlowType,
   UNSPECIFIED_AUTHENTICATION,
   ZONE_TYPES,
   type AuthenticationType,
@@ -47,6 +48,23 @@ export function getZoneType(data: CanvasData): ZoneType {
 export function getFlowType(data: CanvasData): FlowType {
   const value = data?.flowType
   return typeof value === 'string' && FLOW_TYPE_VALUES.has(value) ? (value as FlowType) : DEFAULT_FLOW_TYPE
+}
+
+/** Whether encryption can be asked about at all: not on an energy or signal flow. */
+export function canBeEncrypted(data: CanvasData): boolean {
+  return isDataLikeFlowType(getFlowType(data))
+}
+
+/**
+ * What choosing another type changes on a flow. Protocol, port and encryption mean
+ * nothing on a signal or energy flow, and the backend drops them too. A flow that
+ * carries data again starts as not encrypted, like a new one.
+ */
+export function flowTypeChange(data: CanvasData, flowType: FlowType) {
+  if (!isDataLikeFlowType(flowType)) {
+    return { flowType, protocol: undefined, port: undefined, encrypted: undefined }
+  }
+  return canBeEncrypted(data) ? { flowType } : { flowType, encrypted: false }
 }
 
 /** The boundary type of a trust boundary edge; `trust` when unset or unknown. */

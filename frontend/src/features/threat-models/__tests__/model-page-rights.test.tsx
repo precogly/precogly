@@ -32,7 +32,7 @@ function renderPage(model = threatModel()) {
   return render(clientFor(model), <ThreatModelDetail />)
 }
 
-const EDIT_CONTROLS = ['Attest as v1', 'New DFD', '>Note<']
+const EDIT_CONTROLS = ['Attest as v1', 'New diagram', '>Note<']
 
 describe('who can change a threat model', () => {
   it('gives a writer the note, attest and diagram buttons', () => {

@@ -151,6 +151,8 @@ test('a signal flow shows its type on the canvas and hides the data-only fields'
   // Edge labels are drawn in React Flow's label layer, outside the edge element; they carry the edge id.
   const signalEdgeLabel = page.locator('.react-flow__edgelabel-renderer [data-id="edge-plc-actuators"]')
   await expect(signalEdgeLabel.getByTestId('flow-type-chip')).toHaveText('Signal')
+  // The template says it is not encrypted, which means nothing for a signal.
+  await expect(signalEdgeLabel.getByTitle('Not Encrypted')).toHaveCount(0)
 
   // Switching to a data flow brings protocol, encryption and the port back.
   await panel.getByTestId('flow-type-select').click()
@@ -160,6 +162,7 @@ test('a signal flow shows its type on the canvas and hides the data-only fields'
   await panel.getByRole('button', { name: 'Advanced' }).click()
   await expect(panel.getByLabel('Port')).toBeVisible()
   await expect(signalEdgeLabel.getByTestId('flow-type-chip')).toHaveCount(0)
+  await expect(signalEdgeLabel.getByTitle('Not Encrypted')).toBeVisible()
 
   // Put the flow back, so the next run (and autosave) finds it as a signal flow.
   await panel.getByTestId('flow-type-select').click()

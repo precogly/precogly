@@ -18,6 +18,7 @@ import {
   type TerrainFlow,
   type TerrainZone,
   type Vec3,
+  isUnencryptedCrossing,
 } from '../terrain-layout'
 import { ICON_SIZE, SELECTED_COLOR, flowColor, setPointer, useIconTexture } from '../scene-helpers'
 import { Controls, Label, LabelLayer } from '../scene-parts'
@@ -504,7 +505,7 @@ function RoadMarking({
       ribbon(road, {
         width: emphasized ? 0.2 : 0.11,
         lift: 0.03 + index * 0.0004,
-        dashed: flow.crossesBoundary && !flow.encrypted,
+        dashed: isUnencryptedCrossing(flow),
       }),
     [road, emphasized, index, flow]
   )

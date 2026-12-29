@@ -1,5 +1,6 @@
 /** The sections of each type of threat model report. */
 
+import { canBeEncrypted } from '@/features/dfd-editor/lib/canvas-defaults'
 import { formatDay } from '@/features/portfolio/lib/figures'
 import { REVIEW_KIND_LABELS } from '@/features/portfolio/types/sign-off'
 import { THREAT_STATUS_LABELS } from '@/features/risks/types/risk'
@@ -9,6 +10,7 @@ import type {
   ReportBlueprint,
   ReportControl,
   ReportDiagram,
+  ReportFlow,
   ReportThreat,
 } from '@/features/reports/types/model-report'
 import {
@@ -52,6 +54,10 @@ const whereOf = (threat: ReportThreat) =>
   [...(threat.wholeSystem ? ['Whole system'] : []), ...threat.targets].join(', ')
 
 const yesNo = (value: boolean | null) => (value === null ? 'Not recorded' : value ? 'Yes' : 'No')
+
+/** Energy, signals and the like carry nothing to encrypt. */
+const encryptionOf = (flow: ReportFlow) =>
+  canBeEncrypted({ flowType: flow.type }) ? yesNo(flow.encrypted) : 'Not applicable'
 
 const controlLabel = (control: ReportControl) =>
   [control.now?.displayNumber, control.name].filter(Boolean).join(' ')
@@ -284,7 +290,7 @@ function architecture(report: ModelReport): ReportPart[] {
         labelIn(FLOW_TYPES, flow.type),
         `${flow.source} ${flow.bidirectional ? '↔' : '→'} ${flow.destination}`,
         [flow.protocols.join(', '), flow.port].filter(Boolean).join(':'),
-        yesNo(flow.encrypted),
+        encryptionOf(flow),
         flow.authentication.join(', ') || 'Not recorded',
         flow.data.join(', '),
       ]),
@@ -488,7 +494,7 @@ function entryPoints(report: ModelReport): ReportPart {
           to,
           flow.name,
           flow.protocols.join(', '),
-          yesNo(flow.encrypted),
+          encryptionOf(flow),
           flow.authentication.join(', ') || 'Not recorded',
         ]
       }),

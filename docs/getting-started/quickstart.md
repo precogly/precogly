@@ -18,7 +18,7 @@ Open **Libraries** and import a components pack, such as AWS. It brings componen
 
 1. In **Portfolio**, open the item and its **Threat Models** tab.
 2. Click **New threat model** and give it a name.
-3. Click the diagram to open the [DFD editor](../concepts/dfd-editor.md). Add components and connect them.
+3. Click the diagram to open the [diagram editor](../concepts/dfd-editor.md). Add components and connect them.
 
 ## 4. Find threats and add controls
 

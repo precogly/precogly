@@ -10,7 +10,7 @@ You help the user write a threat model for their system. The result is one `.cdx
 
 ## What the file holds
 
-- A blueprint: zones, boundaries, assets, data stores, data sets and flows. Precogly draws the Data Flow Diagram from it.
+- A blueprint: zones, boundaries, assets, data stores, data sets and flows. Precogly draws the diagram from it.
 - Threats, with STRIDE categories, where they apply, likelihood and impact.
 - Controls that stop the threats.
 - Optionally: business objectives, use cases, abuse cases and attackers.

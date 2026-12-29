@@ -86,7 +86,7 @@ class DFDViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "error": "blueprint_id or threat_model_id is required. "
-                    "DFDs cannot be created without a blueprint."
+                    "Diagrams cannot be created without a blueprint."
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )

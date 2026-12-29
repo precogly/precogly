@@ -63,7 +63,7 @@ export function DeleteDFDDialog({
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-950">
               <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
             </div>
-            <AlertDialogTitle>Delete Data Flow Diagram</AlertDialogTitle>
+            <AlertDialogTitle>Delete diagram</AlertDialogTitle>
           </div>
           <AlertDialogDescription className="pt-2">
             Are you sure you want to delete <strong>"{dfdName}"</strong>? This action cannot be undone.
@@ -95,7 +95,7 @@ export function DeleteDFDDialog({
                 <div className="rounded-md bg-blue-50 border border-blue-200 p-3 dark:bg-blue-950 dark:border-blue-800">
                   <div className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
                     <Info className="h-4 w-4 flex-shrink-0" />
-                    This is the primary DFD. Another DFD will be automatically promoted to primary.
+                    This is the primary diagram. Another diagram will be automatically promoted to primary.
                   </div>
                 </div>
               )}
@@ -104,7 +104,7 @@ export function DeleteDFDDialog({
               {affectedThreatModels.length > 0 && (
                 <div className="rounded-md bg-blue-50 border border-blue-200 p-3 dark:bg-blue-950 dark:border-blue-800">
                   <p className="text-sm text-blue-700 dark:text-blue-300">
-                    This DFD will be removed from: <strong>{affectedThreatModels[0].name}</strong>
+                    This diagram will be removed from: <strong>{affectedThreatModels[0].name}</strong>
                   </p>
                 </div>
               )}
@@ -117,7 +117,7 @@ export function DeleteDFDDialog({
                     Orphaned Components ({orphanedComponents.length})
                   </div>
                   <p className="text-sm text-orange-700 mb-2 dark:text-orange-300">
-                    These components are only used in this DFD and will become orphaned:
+                    These components are only used in this diagram and will become orphaned:
                   </p>
                   <ul className="space-y-1 mb-3">
                     {orphanedComponents.slice(0, 5).map((comp) => (
@@ -160,7 +160,7 @@ export function DeleteDFDDialog({
                   Will be deleted:
                 </div>
                 <ul className="list-disc list-inside space-y-0.5 text-red-700 text-xs dark:text-red-300">
-                  <li>The DFD diagram and all its nodes/edges</li>
+                  <li>The diagram and all its nodes/edges</li>
                   <li>Association with the threat model</li>
                   {deleteOrphanedComponents && hasOrphanedComponents && (
                     <li className="font-medium">
@@ -188,7 +188,7 @@ export function DeleteDFDDialog({
                 Deleting...
               </>
             ) : (
-              'Delete DFD'
+              'Delete diagram'
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

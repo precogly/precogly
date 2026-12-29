@@ -22,6 +22,7 @@ import {
   type TerrainZone,
   type ThreatSummary,
   type Vec3,
+  isUnencryptedCrossing,
 } from './terrain-layout'
 import { ICON_SIZE, SELECTED_COLOR, flowColor, setPointer, useIconTexture } from './scene-helpers'
 import { useSteadyView } from './useSteadyView'
@@ -332,7 +333,7 @@ function FlowArc({
         curve={curve}
         color={selected ? SELECTED_COLOR : color}
         width={emphasized ? 4 : flow.crossesBoundary ? 2.5 : 1.5}
-        dashed={flow.crossesBoundary && !flow.encrypted}
+        dashed={isUnencryptedCrossing(flow)}
       />
       <mesh
         geometry={hitGeometry}
