@@ -12,6 +12,7 @@ import { NotFoundNotice } from '@/components/shared/NotFoundNotice'
 import { VerificationBadge } from '@/components/shared/StatusBadges'
 import { ListState } from '@/features/organization/components/ListState'
 import { usePortfolioItem } from '@/features/portfolio/api/portfolio'
+import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { ApiError } from '@/lib/api'
 import { useControl } from '../../api/controls'
 import { CHANGE_LABELS, type Control } from '../../types/control'
@@ -118,6 +119,10 @@ function DrawerBody({
         </Link>
       )}
       <ControlFacts control={control} />
+      <ExternalReferences
+        subject={{ control: control.id }}
+        canEdit={!readOnly && control.canEdit}
+      />
       <ControlRequirements
         control={control}
         itemId={requirementsItem?.id ?? control.portfolioItem}

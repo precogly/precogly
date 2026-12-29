@@ -143,7 +143,7 @@ export interface ReportControl {
   implementedBy: string[]
   appliesTo: string[]
   threats: string[]
-  ticketUrl: string
+  externalReferences: Array<{ relation: string; label: string; url: string }>
   /** How it stands on the day the report is made. Null when deleted since. */
   now: {
     id: number
@@ -186,4 +186,6 @@ export interface ModelReport {
   }>
   useCases: ReportCase[]
   abuseCases: Array<ReportCase & { targets: string[] }>
+  /** As they are on the day the report is made, also for a version. */
+  referenceImages: Array<{ filename: string; description: string }>
 }

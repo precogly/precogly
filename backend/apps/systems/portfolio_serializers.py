@@ -11,11 +11,12 @@ from apps.organizations.serializers import (
     PersonSerializer,
     levels_as_words,
 )
+from apps.references.serializers import WithExternalReferences
 
 from .models import OrgUnitAccess, PersonAccess, PortfolioItem
 
 
-class PortfolioItemSerializer(serializers.ModelSerializer):
+class PortfolioItemSerializer(WithExternalReferences, serializers.ModelSerializer):
     """One item. The view puts the caller's ``levels`` and all ``names`` in the
     context, so a list makes no query per row."""
 
@@ -41,6 +42,7 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
         model = PortfolioItem
         fields = [
             "id",
+            "ref_id",
             "name",
             "type",
             "type_name",
@@ -61,6 +63,7 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
             "data_classification",
             "certifications",
             "links",
+            "external_references",
             "my_levels",
             "may_share",
             "may_set_packs",
@@ -68,7 +71,7 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = ["id", "ref_id", "created_at", "updated_at"]
         extra_kwargs = {
             "parent": {"required": True, "allow_null": True},
             "type": {"required": False, "allow_null": True},

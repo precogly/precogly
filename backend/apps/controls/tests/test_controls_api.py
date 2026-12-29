@@ -246,12 +246,6 @@ def test_links_must_be_web_links(setup):
                 "controls": [control.pk],
             },
         )
-        setup.call(
-            "patch",
-            f"controls/{control.pk}/",
-            status=400,
-            data={"external_ticket_url": url},
-        )
 
 
 def test_an_owner_must_reach_the_item(setup):

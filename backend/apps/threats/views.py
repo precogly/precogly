@@ -21,6 +21,7 @@ from apps.organizations.access import level_on
 from apps.organizations.models import AccessLevel
 from apps.organizations.presets import Area
 from apps.packs.placement import packs_of_item
+from apps.references.services import add_references
 from apps.systems.models import OrgsystemComponent
 from apps.threat_models.models import ThreatModel
 
@@ -280,7 +281,9 @@ class ThreatViewSet(viewsets.ModelViewSet):
         values = dict(serializer.validated_data)
         threat_model = values.pop("threat_model")
         check_write_access(self, threat_model)
-        threat = services.create_threat(threat_model, actor_of(request), **values)
+        actor = actor_of(request)
+        threat = services.create_threat(threat_model, actor, **values)
+        add_references("threat", threat, serializer.given_references, actor)
         return Response(self._shown(threat), status=status.HTTP_201_CREATED)
 
     @transaction.atomic

@@ -10,6 +10,7 @@
 from apps.organizations.models import OrganizationState, OrgUnit
 from apps.systems.models import OrgUnitAccess, PortfolioItem
 
+from ..external_references import write_references
 from ..properties import PropertyOwner, make_property
 from ..refs import RefRegistry
 from ..spec_values import custom_type
@@ -67,6 +68,7 @@ def _item(item, refs, access) -> dict:
             for link in item.links
         ]
     entry["properties"] = _item_properties(item, refs, access)
+    write_references(entry, item, PropertyOwner.ITEM)
     return entry
 
 
@@ -96,6 +98,7 @@ def export_portfolio(organization) -> dict:
     items = list(
         PortfolioItem.objects.filter(organization=organization)
         .select_related("type", "owning_org_unit")
+        .prefetch_related("external_references")
         .order_by("pk")
     )
     access: dict[int, list] = {}

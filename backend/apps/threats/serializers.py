@@ -9,9 +9,10 @@ from apps.controls.serializers import (
     attach_states,
 )
 from apps.controls.status import threat_statuses
-from apps.core.links import is_web_link, validate_links
+from apps.core.links import is_web_link
 from apps.core.scope import refuse_people_outside
 from apps.organizations.serializers import PersonSerializer
+from apps.references.serializers import WithExternalReferences
 from apps.systems.models import BusinessObjective, DataAsset, OrgsystemComponent
 from apps.threat_models.models import ThreatModel
 
@@ -183,6 +184,7 @@ def threats_for_reading(queryset):
             "data_at_stake",
             "source_links__source",
             "vulnerabilities",
+            "external_references",
             "control_links__control__portfolio_item",
             "control_links__targets",
             "control_links__implemented_by",
@@ -320,14 +322,8 @@ class NewControlSerializer(serializers.ModelSerializer):
             "owner_name",
             "implemented_by_parties",
             "effectiveness",
-            "external_ticket_url",
         ]
         extra_kwargs = {"name": {"required": False, "allow_blank": True}}
-
-    def validate_external_ticket_url(self, url):
-        if url:
-            validate_links([{"label": "", "url": url}])
-        return url
 
 
 class ThreatControlLinkCreateSerializer(serializers.Serializer):
@@ -392,7 +388,7 @@ class ThreatControlLinkCreateSerializer(serializers.Serializer):
         return attrs
 
 
-class ThreatSerializer(serializers.ModelSerializer):
+class ThreatSerializer(WithExternalReferences, serializers.ModelSerializer):
     """One threat: what can go wrong, where, and how bad."""
 
     display_number = serializers.CharField(read_only=True)
@@ -483,6 +479,7 @@ class ThreatSerializer(serializers.ModelSerializer):
             "vulnerabilities",
             "controls",
             "requirement",
+            "external_references",
             "flagged_at",
             "display_order",
             "created_at",

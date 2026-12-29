@@ -14,6 +14,7 @@ import {
 import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
 import { ListState } from '@/features/organization/components/ListState'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
+import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
 import { ownerLabel } from '@/lib/owner-label'
@@ -191,6 +192,13 @@ function DrawerBody({
             </div>
           ))}
         </section>
+      )}
+      {/* The requirement of a set is the same for everyone, so it has none. */}
+      {requirement.portfolioItem !== null && (
+        <ExternalReferences
+          subject={{ requirement: requirement.id }}
+          canEdit={isOwn && canWrite}
+        />
       )}
       <RequirementOptOuts requirement={requirement} item={item} canWrite={canWrite} />
       <RequirementControls

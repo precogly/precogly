@@ -18,6 +18,7 @@ that names the object.
 
 import copy
 
+from .external_references import without_own_references
 from .properties import PROPERTY_PREFIX
 from .validation import holds_refs, is_valid_property, required_ref_keys
 
@@ -107,7 +108,6 @@ OBJECT_KNOWN = {
         "zone",
         "useCases",
         "properties",
-        "externalReferences",
     },
     "data-store": {
         "refId",
@@ -203,7 +203,6 @@ OBJECT_KNOWN = {
         "satisfies",
         "effectiveness",
         "owner",
-        "externalReferences",
         "properties",
     },
     "requirement": {
@@ -282,6 +281,7 @@ def keep_unknown(row, data: dict, kind: str, warnings: list) -> bool:
     Returns True when something was kept; the caller saves the row.
     """
     label = f"{kind.replace('-', ' ').capitalize()} '{data.get('name') or data.get('refId')}'"
+    data = without_own_references(data)
     unknown = _unknown(data, OBJECT_KNOWN[kind], kind, warnings, label)
     foreign = _foreign_properties(data)
     if not unknown and not foreign:
@@ -419,9 +419,14 @@ def _kept(original, repaired) -> bool:
 # Kept lists merged entry by entry with what the export wrote, instead of
 # being skipped when the export wrote the key: a blueprint's ``useCases``
 # (by ``ref``; the link lists of an entry for the same use case are joined)
-# and the threats section's ``abuseCases`` (by ``refId``; ours wins).
+# the threats section's ``abuseCases`` (by ``refId``; ours wins), and the
+# ``externalReferences`` of other tools (by ``url``; ours wins).
 # An entry the export already wrote does not hide kept ones it did not.
-MERGED_BY_ENTRY = {"useCases": "ref", "abuseCases": "refId"}
+MERGED_BY_ENTRY = {
+    "useCases": "ref",
+    "abuseCases": "refId",
+    "externalReferences": "url",
+}
 _JOINED_LISTS = ("assets", "flows", "requirements")
 
 

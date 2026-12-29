@@ -52,6 +52,7 @@ nav:
       - Zones and Boundaries: concepts/zones-and-boundaries.md
       - Completion Status: concepts/completion-status.md
       - Reference Images: concepts/reference-images.md
+      - External References: concepts/external-references.md
       - Connected Systems & TMs: concepts/connected-systems-tm.md
   - Guides:
       - Creating a Threat Model: guides/creating-threat-model.md

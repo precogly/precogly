@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ReadOnlyDFDViewer } from '@/components/shared/ReadOnlyDFDViewer'
 import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
+import { useReferenceImages } from '@/features/threat-models/api/reference-images'
 import { invalidateModels } from '@/features/threat-models/api/threat-models'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
@@ -16,11 +17,20 @@ import type { ThreatModel } from '@/features/threat-models/types/core'
 import { BlueprintSwitcher } from './BlueprintSwitcher'
 import { resolveSelectedBlueprintId, showsBlueprintChoice } from './blueprint-utils'
 
-export function DiagramCard({ threatModel, canEdit }: { threatModel: ThreatModel; canEdit: boolean }) {
+export function DiagramCard({
+  threatModel,
+  canEdit,
+  onOpenDetails,
+}: {
+  threatModel: ThreatModel
+  canEdit: boolean
+  onOpenDetails: () => void
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
   const [askingReference, setAskingReference] = useState(false)
+  const { data: images = [] } = useReferenceImages(String(threatModel.id))
 
   const blueprints = threatModel.blueprints ?? []
   const requested = Number(searchParams.get('blueprint')) || null
@@ -107,6 +117,11 @@ export function DiagramCard({ threatModel, canEdit }: { threatModel: ThreatModel
               </Link>
             ))}
           </p>
+        )}
+        {images.length > 0 && (
+          <Button variant="link" size="sm" className="h-auto p-0 underline" onClick={onOpenDetails}>
+            {images.length === 1 ? '1 reference image' : `${images.length} reference images`}
+          </Button>
         )}
       </CardContent>
       {askingReference && (

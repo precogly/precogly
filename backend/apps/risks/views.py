@@ -7,6 +7,7 @@ the list of risks without an item: every risk on every item the person can read.
 
 import csv
 
+from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.http import HttpResponse, JsonResponse
 from django.utils import timezone
@@ -30,6 +31,7 @@ from apps.core.csv_files import safe_cell
 from apps.organizations.models import AccessLevel, OrgUnit
 from apps.organizations.presets import Area
 from apps.organizations.trees import ids_below
+from apps.references.services import add_references
 from apps.systems.models import PortfolioItem
 from apps.threat_models.models import ThreatModel
 from apps.threat_models.tmbom.exporter.risks import export_risk_document
@@ -91,6 +93,7 @@ def risk_rows(risks):
     return risks.select_related("portfolio_item", "owner").prefetch_related(
         "threat_links__threat__threat_model",
         "business_objectives",
+        "external_references",
         "responses__owner",
         "responses__control_links__control__portfolio_item",
         Prefetch(
@@ -236,6 +239,7 @@ class RiskViewSet(RiskRowsMixin, viewsets.ModelViewSet):
                 values[name] = values.pop(sent)
         return values
 
+    @transaction.atomic
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -243,6 +247,7 @@ class RiskViewSet(RiskRowsMixin, viewsets.ModelViewSet):
         item = values.pop("portfolio_item")
         self.need(item.pk, RISKS)
         risk = services.create_risk(item, self.actor, **values)
+        add_references("risk", risk, serializer.given_references, self.actor)
         return self._answer(risk, status.HTTP_201_CREATED)
 
     def partial_update(self, request, *args, **kwargs):

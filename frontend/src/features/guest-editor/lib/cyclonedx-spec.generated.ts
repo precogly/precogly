@@ -39,6 +39,8 @@ export const PROPERTY_OWNER = {
   "ASSESSMENT": "assessment",
   "DATA_SET": "data-set",
   "USE_CASE": "use-case",
+  "RISK": "risk",
+  "EXTERNAL_REFERENCE": "external-reference",
 } as const
 
 export const PROPERTY_VALUE_TYPE = {
@@ -386,6 +388,54 @@ export const PRECOGLY_PROPERTIES: readonly PrecoglyPropertyEntry[] = [
     "owner": "item",
     "valueType": "string",
     "description": "The item's data classification.",
+  },
+  {
+    "name": "precogly:external-reference",
+    "owner": "external-reference",
+    "valueType": "json",
+    "description": "The record in another tool that the link goes to: {relation, source, externalId, externalVersion, lastSyncedAt}.",
+  },
+  {
+    "name": "precogly:external-reference",
+    "owner": "asset",
+    "valueType": "json",
+    "description": "A record in another tool, without a link: {relation, source, externalId, externalVersion, lastSyncedAt}.",
+  },
+  {
+    "name": "precogly:external-reference",
+    "owner": "data-store",
+    "valueType": "json",
+    "description": "A record in another tool: {relation, source, externalId, url, externalVersion, lastSyncedAt}. A data store has no externalReferences.",
+  },
+  {
+    "name": "precogly:external-reference",
+    "owner": "threat",
+    "valueType": "json",
+    "description": "A record in another tool, without a link. As on an asset.",
+  },
+  {
+    "name": "precogly:external-reference",
+    "owner": "control",
+    "valueType": "json",
+    "description": "A record in another tool, without a link. As on an asset.",
+  },
+  {
+    "name": "precogly:external-reference",
+    "owner": "requirement",
+    "valueType": "json",
+    "description": "A record in another tool, without a link. As on an asset.",
+  },
+  {
+    "name": "precogly:external-reference",
+    "owner": "risk",
+    "valueType": "json",
+    "description": "A record in another tool, without a link. As on an asset.",
+  },
+  {
+    "name": "precogly:external-reference",
+    "owner": "item",
+    "valueType": "json",
+    "description": "A record in another tool, without a link. As on an asset.",
   },
 ]
 

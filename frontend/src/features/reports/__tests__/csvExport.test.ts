@@ -28,6 +28,13 @@ describe('report CSV', () => {
     expect(csv).toContain(`"'@ruiz"`)
   })
 
+  it('lists the reference images and the external references of a control', () => {
+    const csv = reportCsv(modelReportParts(modelReport, 'technical'))
+    expect(csv).toContain('Reference images as of 26 Dec 2026')
+    expect(csv).toContain('"whiteboard.png","First sketch"')
+    expect(csv).toContain('"grc CTL-7\nhttps://jira.example.com/1"')
+  })
+
   it('labels the control status with the date the report was made', () => {
     const csv = reportCsv(modelReportParts(modelReport, 'full'))
     expect(csv).toContain('Verification as of 26 Dec 2026')

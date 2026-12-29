@@ -1,5 +1,7 @@
 """A threat model with one of everything a CycloneDX document can carry."""
 
+from datetime import UTC, datetime
+
 from apps.compliance.models import (
     ItemFramework,
     StandardFramework,
@@ -17,6 +19,7 @@ from apps.organizations.testing import (
     root_item,
 )
 from apps.packs.models import LibraryPack
+from apps.references.models import ExternalReference
 from apps.systems.models import (
     Boundary,
     BusinessObjective,
@@ -133,6 +136,7 @@ class Example:
         self._context()
         self._threats()
         self._controls()
+        self._references()
         return self.model
 
     def _structure(self) -> None:
@@ -378,7 +382,6 @@ class Example:
             effectiveness=0.8,
             owner=self.engineer.user,
             implemented_by_parties=["Wallet squad"],
-            external_ticket_url="https://tickets.example.com/7",
         )
         services.link_control(self.injection, self.tls, self.engineer)
         services.link_control(
@@ -401,4 +404,50 @@ class Example:
         link_requirement(self.written, self.parameters, self.api, self.reviewer)
         link_requirement(
             self.library.requirement, self.parameters, self.api, self.reviewer
+        )
+
+    def _references(self) -> None:
+        def refer(**values):
+            ExternalReference.objects.create(**values)
+
+        refer(
+            control=self.parameters,
+            relation="related",
+            url="https://tickets.example.com/7",
+        )
+        refer(
+            control=self.parameters,
+            relation="same-as",
+            source="grc",
+            external_id="CTL-7",
+            url="https://grc.example.com/7",
+            external_version="3",
+            last_synced_at=datetime(2026, 12, 1, 8, 30, tzinfo=UTC),
+        )
+        refer(
+            requirement=self.written,
+            relation="same-as",
+            source="grc",
+            external_id="REQ-1",
+        )
+        refer(
+            threat=self.injection,
+            relation="related",
+            source="jira-acme",
+            external_id="SEC-12",
+            url="https://jira.example.com/browse/SEC-12",
+        )
+        refer(
+            component=self.service,
+            relation="same-as",
+            source="aws",
+            external_id="arn:aws:ecs:eu-west-1:1:service/api",
+        )
+        # A data store has no externalReferences in CycloneDX.
+        refer(
+            component=self.database,
+            relation="same-as",
+            source="cmdb",
+            external_id="DB-9",
+            url="https://cmdb.example.com/DB-9",
         )

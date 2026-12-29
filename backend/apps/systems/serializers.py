@@ -10,6 +10,7 @@ sit in another blueprint.
 from rest_framework import serializers
 
 from apps.organizations.access import levels_by_item
+from apps.references.serializers import WithExternalReferences
 
 from .crossing import clean_session_management, clean_type_list, is_data_like
 from .models import (
@@ -208,7 +209,7 @@ class ComponentLibrarySerializer(serializers.ModelSerializer):
         ]
 
 
-class OrgsystemComponentSerializer(serializers.ModelSerializer):
+class OrgsystemComponentSerializer(WithExternalReferences, serializers.ModelSerializer):
     """Serializer for OrgsystemComponent model."""
 
     component_library_name = serializers.CharField(
@@ -222,6 +223,7 @@ class OrgsystemComponentSerializer(serializers.ModelSerializer):
         model = OrgsystemComponent
         fields = [
             "id",
+            "ref_id",
             "name",
             "description",
             "category",
@@ -237,6 +239,7 @@ class OrgsystemComponentSerializer(serializers.ModelSerializer):
             "blueprint",
             "threat_model",
             "parent_component",
+            "external_references",
             "format_metadata",
             "created_at",
             "updated_at",
@@ -246,6 +249,7 @@ class OrgsystemComponentSerializer(serializers.ModelSerializer):
             "id",
             "created_at",
             "updated_at",
+            "ref_id",
             "component_library_name",
             "effective_kind",
             "threat_model",

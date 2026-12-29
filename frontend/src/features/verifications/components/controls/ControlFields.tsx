@@ -84,13 +84,6 @@ export function ControlFields({
           value={values.effectivenessPercent}
           onChange={(event) => onChange({ effectivenessPercent: event.target.value })}
         />
-        <TextField
-          label="Ticket link"
-          type="url"
-          placeholder="https://"
-          value={values.externalTicketUrl}
-          onChange={(event) => onChange({ externalTicketUrl: event.target.value })}
-        />
       </MoreDetails>
     </>
   )

@@ -1,6 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ExternalLink } from 'lucide-react'
 import { ownerLabel } from '@/lib/owner-label'
 import { CONTROL_STATUS_LABELS } from '@/types/verification'
 import { CATEGORY_LABELS, type Control, type MitigatedThreat } from '../../types/control'
@@ -29,20 +28,6 @@ export function ControlFacts({ control }: { control: Control }) {
       control.effectiveness == null ? '' : `${Math.round(control.effectiveness * 100)}%`,
     ],
     ['Library entry', control.countermeasureName],
-    [
-      'Ticket',
-      /^https?:\/\//i.test(control.externalTicketUrl ?? '') && (
-        <a
-          href={control.externalTicketUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline"
-        >
-          {control.externalTicketUrl}
-          <ExternalLink className="h-3 w-3" />
-        </a>
-      ),
-    ],
     [
       'Mitigates',
       control.mitigates?.length > 0 &&

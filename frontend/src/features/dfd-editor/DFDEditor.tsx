@@ -71,6 +71,7 @@ import {
 import { TrustBoundaryEdgeEditPanel } from './components/panels/TrustBoundaryEdgeEditPanel'
 import { ComponentPanel } from './components/panels/ComponentPanel'
 import { TemplateBrowser } from './components/TemplateBrowser'
+import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { GenerateDFDDialog } from '@/features/ai/components/GenerateDFDDialog'
 import { useDfdAiAvailability } from '@/features/ai/api/generate-dfd'
 import { ExportImageDialog } from './components/ExportImageDialog'
@@ -680,15 +681,25 @@ function DFDEditorContent() {
   }
 
   const selectedShape = currentSelectedNode ?? currentSelectedEdge
+  const selectedTarget = selectedShape ? targetOfShape(selectedShape, threatData) : null
   const threatSection =
     threatModelId && selectedShape && canHaveThreats(selectedShape) ? (
-      <CanvasThreatSection
-        key={selectedShape.id}
-        threatModelId={threatModelId}
-        target={targetOfShape(selectedShape, threatData)}
-        targetName={nameOfShape(selectedShape)}
-        canEdit={canEdit}
-      />
+      <>
+        <CanvasThreatSection
+          key={selectedShape.id}
+          threatModelId={threatModelId}
+          target={selectedTarget}
+          targetName={nameOfShape(selectedShape)}
+          canEdit={canEdit}
+        />
+        {selectedTarget?.type === 'component' && (
+          <ExternalReferences
+            key={selectedTarget.id}
+            subject={{ component: selectedTarget.id }}
+            canEdit={canEdit}
+          />
+        )}
+      </>
     ) : undefined
 
   return (

@@ -47,10 +47,6 @@ test("a shape's panel adds a threat and a control, renames it and sets it aside"
     await page.getByRole('option', { name: /^In progress/ }).click()
     await expect(controlCard).toContainText('In progress')
 
-    // The messages cover the card's buttons, and stay for as long as the pointer
-    // is over them, which is where choosing the status left it.
-    await page.mouse.move(0, 0)
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 10_000 })
     await controlCard.getByRole('button', { name: 'Edit', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: /^Edit C/ })
     await dialog.getByRole('textbox', { name: /^Name/ }).fill(`${controlName} v2`)

@@ -2,8 +2,9 @@
 
 A version's report shows only what was frozen in it. The working copy's report
 is read the same way, so both look alike and an old version stays readable
-however the tables change. The one live part is the status of the controls,
-labelled with the date the report was made.
+however the tables change. Two parts are live, labelled with the date the report
+was made: the status of the controls, and the list of reference images, which no
+document holds.
 """
 
 import base64
@@ -17,6 +18,7 @@ from apps.controls.status import control_states
 from apps.threats.models import ACTIVE_TRIAGE_STATUSES
 from apps.threats.severity import impact_score, likelihood_score, severity_of
 
+from .tmbom.external_references import read_references
 from .tmbom.properties import PropertyOwner, json_items, read_properties
 from .tmbom.spec_values import PRECOGLY_DFD_MEDIA_TYPE, type_name
 
@@ -285,6 +287,19 @@ def _live_controls(threat_model, ref_ids) -> dict[str, dict]:
     }
 
 
+def _references(entry) -> list[dict]:
+    """The records in other tools, as a line of text and a link when it has one."""
+    return [
+        {
+            "relation": row.get("relation", ""),
+            "label": " ".join(filter(None, (row.get("source"), row.get("external_id"))))
+            or row.get("url", ""),
+            "url": row.get("url", ""),
+        }
+        for row in read_references(entry, PropertyOwner.CONTROL)
+    ]
+
+
 def _controls(document, reader, live) -> list[dict]:
     threats_of: dict[str, list[str]] = {}
     for threat in (document.get("threats") or {}).get("threats") or []:
@@ -304,14 +319,7 @@ def _controls(document, reader, live) -> list[dict]:
             ],
             "applies_to": reader.names_of(entry.get("appliesTo")),
             "threats": threats_of.get(entry["refId"], []),
-            "ticket_url": next(
-                (
-                    row.get("url", "")
-                    for row in entry.get("externalReferences") or []
-                    if row.get("type") == "issue-tracker"
-                ),
-                "",
-            ),
+            "external_references": _references(entry),
             # None: it was deleted since.
             "now": live.get(entry["refId"]),
         }
@@ -518,6 +526,10 @@ def build_report(document: dict, threat_model, version=None) -> dict:
                 "owner": reader.party(row.get("owner")),
             }
             for row in reader.definitions.get("businessObjectives") or []
+        ],
+        "reference_images": [
+            {"filename": image.filename, "description": image.description}
+            for image in threat_model.reference_images.all()
         ],
         "use_cases": [
             {

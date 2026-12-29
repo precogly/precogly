@@ -14,6 +14,7 @@ import { BusinessObjectivesSection } from '@/features/portfolio/components/Busin
 import { ItemLibraries } from '@/features/portfolio/components/ItemLibraries'
 import { isWebAddress, ownerLabel } from '@/features/portfolio/lib/item-display'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
+import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 
 export function ItemDetailsDialog({ item }: { item: PortfolioItem }) {
   const { isAdmin } = useWorkspace()
@@ -73,6 +74,7 @@ export function ItemDetailsDialog({ item }: { item: PortfolioItem }) {
             )}
           </Detail>
         </dl>
+        <ExternalReferences subject={{ portfolioItem: item.id }} canEdit={isAdmin} />
         <BusinessObjectivesSection item={item} canEdit={canEdit} />
         <ItemLibraries item={item} />
         {isAdmin && (

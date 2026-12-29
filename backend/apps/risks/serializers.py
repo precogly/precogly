@@ -7,6 +7,7 @@ from apps.controls.serializers import ControlSummarySerializer
 from apps.controls.status import control_states, threat_statuses
 from apps.organizations.models import User
 from apps.organizations.serializers import OwnedSerializerMixin, PersonSerializer
+from apps.references.serializers import WithExternalReferences
 from apps.systems.models import BusinessObjective
 from apps.threat_models.models import ThreatModelVersion
 from apps.threat_models.tmbom.spec_values import ASSESSMENT_TYPES, RISK_DOMAINS
@@ -105,7 +106,9 @@ class RiskResponseSerializer(OwnedSerializerMixin, serializers.ModelSerializer):
         return ControlSummarySerializer(controls, many=True, context=self.context).data
 
 
-class RiskSerializer(OwnedSerializerMixin, serializers.ModelSerializer):
+class RiskSerializer(
+    WithExternalReferences, OwnedSerializerMixin, serializers.ModelSerializer
+):
     """A risk with its three ratings. Residual is worked out from the controls."""
 
     item_name = serializers.CharField(source="portfolio_item.name", read_only=True)
@@ -180,6 +183,7 @@ class RiskSerializer(OwnedSerializerMixin, serializers.ModelSerializer):
             "business_objective_ids",
             "responses",
             "last_assessed",
+            "external_references",
             "owner",
             "owner_name",
             "owner_person",

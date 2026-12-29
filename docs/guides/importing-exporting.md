@@ -25,6 +25,7 @@ The file's `serialNumber` belongs to the model and never changes. Its `version` 
 | Related CVEs | `vulnerabilities[]` |
 | Controls | `controls[]`. Inherited ones carry `precogly:owning-item` |
 | Framework requirements | `definitions.standards[]` |
+| External references | `externalReferences[]` of the record, with a `precogly:external-reference` property. Without a link: only the property |
 | Written, threat and test requirements | `definitions.requirements[]` |
 | Business objectives, use cases, abuse cases, attackers | `definitions`, `threats.abuseCases[]`, blueprint `actors` |
 | A signed version's number, approver and date | blueprint `metadata` |
@@ -172,3 +173,11 @@ Data with no field in the schema is written as a `precogly:` property. This tabl
 | `precogly:support-ends-on` | item | string | The date its support ends, as YYYY-MM-DD. |
 | `precogly:data-handled` | item | json | The kinds of data the item handles. |
 | `precogly:data-classification` | item | string | The item's data classification. |
+| `precogly:external-reference` | external-reference | json | The record in another tool that the link goes to: {relation, source, externalId, externalVersion, lastSyncedAt}. |
+| `precogly:external-reference` | asset | json | A record in another tool, without a link: {relation, source, externalId, externalVersion, lastSyncedAt}. |
+| `precogly:external-reference` | data-store | json | A record in another tool: {relation, source, externalId, url, externalVersion, lastSyncedAt}. A data store has no externalReferences. |
+| `precogly:external-reference` | threat | json | A record in another tool, without a link. As on an asset. |
+| `precogly:external-reference` | control | json | A record in another tool, without a link. As on an asset. |
+| `precogly:external-reference` | requirement | json | A record in another tool, without a link. As on an asset. |
+| `precogly:external-reference` | risk | json | A record in another tool, without a link. As on an asset. |
+| `precogly:external-reference` | item | json | A record in another tool, without a link. As on an asset. |

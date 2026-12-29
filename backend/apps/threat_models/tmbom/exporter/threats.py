@@ -21,6 +21,7 @@ from apps.threats.severity import (
     likelihood_score,
 )
 
+from ..external_references import write_references
 from ..properties import PropertyOwner, make_property
 from ..refs import RefRegistry, content_ref
 from ..spec_values import (
@@ -296,6 +297,7 @@ def threat_entry(
     properties.extend(others)
     if properties:
         entry["properties"] = properties
+    write_references(entry, threat, PropertyOwner.THREAT)
     return entry
 
 
@@ -362,6 +364,7 @@ def threats_queryset(threats):
         "data_at_stake",
         "business_objectives__owner",
         "vulnerabilities",
+        "external_references",
         "abuse_case_links__abuse_case",
     )
 

@@ -4042,6 +4042,419 @@ paths:
               schema:
                 $ref: '#/components/schemas/Evidence'
           description: ''
+  /api/external-references/:
+    get:
+      operationId: external_references_list
+      description: |-
+        References to records in other tools, such as Jira, a GRC tool or a CMDB.
+
+        ``?source=cmdb&external_id=APP-1042`` finds the records here that belong with
+        that one. A second ``same-as`` reference to the same outside record answers
+        409 with the record that has it, except on components.
+      parameters:
+      - in: query
+        name: component
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: control
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: external_id
+        schema:
+          type: string
+        description: The record's id there
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: record_type
+        schema:
+          type: string
+        description: portfolio_item, requirement, control, threat, risk, component
+      - in: query
+        name: relation
+        schema:
+          type: string
+        description: same-as or related
+      - in: query
+        name: requirement
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only on this one
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: source
+        schema:
+          type: string
+        description: The other tool, as jira-acme
+      - in: query
+        name: threat
+        schema:
+          type: integer
+        description: Only on this one
+      tags:
+      - external-references
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRecordReferenceList'
+          description: ''
+    post:
+      operationId: external_references_create
+      description: |-
+        References to records in other tools, such as Jira, a GRC tool or a CMDB.
+
+        ``?source=cmdb&external_id=APP-1042`` finds the records here that belong with
+        that one. A second ``same-as`` reference to the same outside record answers
+        409 with the record that has it, except on components.
+      parameters:
+      - in: query
+        name: component
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: control
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: external_id
+        schema:
+          type: string
+        description: The record's id there
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: record_type
+        schema:
+          type: string
+        description: portfolio_item, requirement, control, threat, risk, component
+      - in: query
+        name: relation
+        schema:
+          type: string
+        description: same-as or related
+      - in: query
+        name: requirement
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: source
+        schema:
+          type: string
+        description: The other tool, as jira-acme
+      - in: query
+        name: threat
+        schema:
+          type: integer
+        description: Only on this one
+      tags:
+      - external-references
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordReference'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecordReference'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordReference'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordReference'
+          description: ''
+  /api/external-references/{id}/:
+    get:
+      operationId: external_references_retrieve
+      description: |-
+        References to records in other tools, such as Jira, a GRC tool or a CMDB.
+
+        ``?source=cmdb&external_id=APP-1042`` finds the records here that belong with
+        that one. A second ``same-as`` reference to the same outside record answers
+        409 with the record that has it, except on components.
+      parameters:
+      - in: query
+        name: component
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: control
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: external_id
+        schema:
+          type: string
+        description: The record's id there
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this external reference.
+        required: true
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: record_type
+        schema:
+          type: string
+        description: portfolio_item, requirement, control, threat, risk, component
+      - in: query
+        name: relation
+        schema:
+          type: string
+        description: same-as or related
+      - in: query
+        name: requirement
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: source
+        schema:
+          type: string
+        description: The other tool, as jira-acme
+      - in: query
+        name: threat
+        schema:
+          type: integer
+        description: Only on this one
+      tags:
+      - external-references
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordReference'
+          description: ''
+    patch:
+      operationId: external_references_partial_update
+      description: |-
+        References to records in other tools, such as Jira, a GRC tool or a CMDB.
+
+        ``?source=cmdb&external_id=APP-1042`` finds the records here that belong with
+        that one. A second ``same-as`` reference to the same outside record answers
+        409 with the record that has it, except on components.
+      parameters:
+      - in: query
+        name: component
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: control
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: external_id
+        schema:
+          type: string
+        description: The record's id there
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this external reference.
+        required: true
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: record_type
+        schema:
+          type: string
+        description: portfolio_item, requirement, control, threat, risk, component
+      - in: query
+        name: relation
+        schema:
+          type: string
+        description: same-as or related
+      - in: query
+        name: requirement
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: source
+        schema:
+          type: string
+        description: The other tool, as jira-acme
+      - in: query
+        name: threat
+        schema:
+          type: integer
+        description: Only on this one
+      tags:
+      - external-references
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRecordReference'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRecordReference'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRecordReference'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordReference'
+          description: ''
+    delete:
+      operationId: external_references_destroy
+      description: |-
+        References to records in other tools, such as Jira, a GRC tool or a CMDB.
+
+        ``?source=cmdb&external_id=APP-1042`` finds the records here that belong with
+        that one. A second ``same-as`` reference to the same outside record answers
+        409 with the record that has it, except on components.
+      parameters:
+      - in: query
+        name: component
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: control
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: external_id
+        schema:
+          type: string
+        description: The record's id there
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this external reference.
+        required: true
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: record_type
+        schema:
+          type: string
+        description: portfolio_item, requirement, control, threat, risk, component
+      - in: query
+        name: relation
+        schema:
+          type: string
+        description: same-as or related
+      - in: query
+        name: requirement
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
+        name: source
+        schema:
+          type: string
+        description: The other tool, as jira-acme
+      - in: query
+        name: threat
+        schema:
+          type: integer
+        description: Only on this one
+      tags:
+      - external-references
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/flow-assets/:
     get:
       operationId: flow_assets_list
@@ -14305,13 +14718,12 @@ components:
             type: string
             maxLength: 255
           description: Teams or vendors
-        externalTicketUrl:
-          oneOf:
-          - type: string
-            format: uri
-            maxLength: 500
-          - type: string
-            maxLength: 0
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         owner:
           type: integer
           nullable: true
@@ -14458,13 +14870,12 @@ components:
             type: string
             maxLength: 255
           description: Teams or vendors
-        externalTicketUrl:
-          oneOf:
-          - type: string
-            format: uri
-            maxLength: 500
-          - type: string
-            maxLength: 0
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         owner:
           type: integer
           nullable: true
@@ -15227,6 +15638,44 @@ components:
       - name
       - outcome
       - requirement
+    ExternalReference:
+      type: object
+      description: A reference as its record shows it, and as a new record is given
+        one.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        relation:
+          allOf:
+          - $ref: '#/components/schemas/RelationEnum'
+          description: |-
+            same-as: the same record in another tool. related: something connected to it, such as a ticket
+
+            * `same-as` - Same as
+            * `related` - Related
+        source:
+          type: string
+          description: A fixed short name for one installation of the other tool,
+            such as jira-acme. Stored in lower case
+          maxLength: 100
+        externalId:
+          type: string
+          description: The record's id there
+          maxLength: 500
+        url:
+          type: string
+          maxLength: 2000
+        externalVersion:
+          type: string
+          maxLength: 100
+        lastSyncedAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - relation
     ExternalTaxonomy:
       type: object
       properties:
@@ -16065,13 +16514,6 @@ components:
           minimum: 0.0
           nullable: true
           description: 0 to 1, set by a person
-        externalTicketUrl:
-          oneOf:
-          - type: string
-            format: uri
-            maxLength: 500
-          - type: string
-            maxLength: 0
     NodeType:
       type: object
       description: One row of the "Edit types" list. No id means a new type.
@@ -16288,6 +16730,9 @@ components:
         id:
           type: integer
           readOnly: true
+        refId:
+          type: string
+          readOnly: true
         name:
           type: string
           maxLength: 255
@@ -16366,6 +16811,12 @@ components:
         parentComponent:
           type: integer
           nullable: true
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         formatMetadata:
           readOnly: true
         createdAt:
@@ -16384,6 +16835,7 @@ components:
       - formatMetadata
       - id
       - name
+      - refId
       - threatModel
       - updatedAt
     OutOfScopeItem:
@@ -16776,6 +17228,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrgsystemComponent'
+    PaginatedRecordReferenceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordReference'
     PaginatedThreatControlLinkList:
       type: object
       required:
@@ -17501,13 +17976,12 @@ components:
             type: string
             maxLength: 255
           description: Teams or vendors
-        externalTicketUrl:
-          oneOf:
-          - type: string
-            format: uri
-            maxLength: 500
-          - type: string
-            maxLength: 0
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         owner:
           type: integer
           nullable: true
@@ -18000,6 +18474,9 @@ components:
         id:
           type: integer
           readOnly: true
+        refId:
+          type: string
+          readOnly: true
         name:
           type: string
           maxLength: 255
@@ -18078,6 +18555,12 @@ components:
         parentComponent:
           type: integer
           nullable: true
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         formatMetadata:
           readOnly: true
         createdAt:
@@ -18224,6 +18707,9 @@ components:
         id:
           type: integer
           readOnly: true
+        refId:
+          type: string
+          readOnly: true
         name:
           type: string
           maxLength: 255
@@ -18292,6 +18778,12 @@ components:
         certifications:
           description: A list of {standard, ...}
         links: {}
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         myLevels:
           type: object
           additionalProperties: {}
@@ -18311,6 +18803,83 @@ components:
           type: integer
           readOnly: true
           default: 0
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedRecordReference:
+      type: object
+      description: A reference with the record it is on. Name one record when adding
+        it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        relation:
+          allOf:
+          - $ref: '#/components/schemas/RelationEnum'
+          description: |-
+            same-as: the same record in another tool. related: something connected to it, such as a ticket
+
+            * `same-as` - Same as
+            * `related` - Related
+        source:
+          type: string
+          description: A fixed short name for one installation of the other tool,
+            such as jira-acme. Stored in lower case
+          maxLength: 100
+        externalId:
+          type: string
+          description: The record's id there
+          maxLength: 500
+        url:
+          type: string
+          maxLength: 2000
+        externalVersion:
+          type: string
+          maxLength: 100
+        lastSyncedAt:
+          type: string
+          format: date-time
+          nullable: true
+        portfolioItem:
+          type: integer
+          nullable: true
+        requirement:
+          type: integer
+          nullable: true
+          description: A portfolio item's own requirement, not one of a requirement
+            set
+        control:
+          type: integer
+          nullable: true
+        threat:
+          type: integer
+          nullable: true
+        risk:
+          type: integer
+          nullable: true
+        component:
+          type: integer
+          nullable: true
+        recordType:
+          type: string
+          readOnly: true
+        recordRefId:
+          type: string
+          readOnly: true
+        recordName:
+          type: string
+          readOnly: true
+        threatModel:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Of a threat or a component
         createdAt:
           type: string
           format: date-time
@@ -18404,6 +18973,12 @@ components:
             type: integer
             writeOnly: true
           writeOnly: true
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         closedAt:
           type: string
           format: date-time
@@ -18536,6 +19111,12 @@ components:
           nullable: true
           readOnly: true
           description: The approved assessment of its item, when it covers this risk
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         owner:
           type: integer
           nullable: true
@@ -18899,6 +19480,12 @@ components:
           nullable: true
           readOnly: true
           description: The requirement saved when it was first triaged Mitigate
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         flaggedAt:
           type: string
           format: date-time
@@ -19447,6 +20034,9 @@ components:
         id:
           type: integer
           readOnly: true
+        refId:
+          type: string
+          readOnly: true
         name:
           type: string
           maxLength: 255
@@ -19515,6 +20105,12 @@ components:
         certifications:
           description: A list of {standard, ...}
         links: {}
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         myLevels:
           type: object
           additionalProperties: {}
@@ -19553,6 +20149,7 @@ components:
       - owningOrgUnitName
       - parent
       - path
+      - refId
       - threatModelCount
       - typeName
       - updatedAt
@@ -19606,6 +20203,100 @@ components:
           type: string
       required:
       - reason
+    RecordReference:
+      type: object
+      description: A reference with the record it is on. Name one record when adding
+        it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        relation:
+          allOf:
+          - $ref: '#/components/schemas/RelationEnum'
+          description: |-
+            same-as: the same record in another tool. related: something connected to it, such as a ticket
+
+            * `same-as` - Same as
+            * `related` - Related
+        source:
+          type: string
+          description: A fixed short name for one installation of the other tool,
+            such as jira-acme. Stored in lower case
+          maxLength: 100
+        externalId:
+          type: string
+          description: The record's id there
+          maxLength: 500
+        url:
+          type: string
+          maxLength: 2000
+        externalVersion:
+          type: string
+          maxLength: 100
+        lastSyncedAt:
+          type: string
+          format: date-time
+          nullable: true
+        portfolioItem:
+          type: integer
+          nullable: true
+        requirement:
+          type: integer
+          nullable: true
+          description: A portfolio item's own requirement, not one of a requirement
+            set
+        control:
+          type: integer
+          nullable: true
+        threat:
+          type: integer
+          nullable: true
+        risk:
+          type: integer
+          nullable: true
+        component:
+          type: integer
+          nullable: true
+        recordType:
+          type: string
+          readOnly: true
+        recordRefId:
+          type: string
+          readOnly: true
+        recordName:
+          type: string
+          readOnly: true
+        threatModel:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Of a threat or a component
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - createdAt
+      - id
+      - recordName
+      - recordRefId
+      - recordType
+      - relation
+      - threatModel
+      - updatedAt
+    RelationEnum:
+      enum:
+      - same-as
+      - related
+      type: string
+      description: |-
+        * `same-as` - Same as
+        * `related` - Related
     Requirement:
       type: object
       description: A requirement of an item. A framework's own fields are read-only.
@@ -19691,6 +20382,12 @@ components:
             type: integer
             writeOnly: true
           writeOnly: true
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         closedAt:
           type: string
           format: date-time
@@ -19809,6 +20506,12 @@ components:
             type: integer
             writeOnly: true
           writeOnly: true
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         closedAt:
           type: string
           format: date-time
@@ -20019,6 +20722,12 @@ components:
           nullable: true
           readOnly: true
           description: The approved assessment of its item, when it covers this risk
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         owner:
           type: integer
           nullable: true
@@ -20342,6 +21051,12 @@ components:
           nullable: true
           readOnly: true
           description: The approved assessment of its item, when it covers this risk
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         owner:
           type: integer
           nullable: true
@@ -20963,6 +21678,12 @@ components:
           nullable: true
           readOnly: true
           description: The requirement saved when it was first triaged Mitigate
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
         flaggedAt:
           type: string
           format: date-time

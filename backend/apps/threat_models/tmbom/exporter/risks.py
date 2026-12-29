@@ -10,6 +10,7 @@ from apps.risks.models import Risk, RiskAssessment
 from apps.risks.ratings import Method, ratings_of
 from apps.threats.models import InstanceThreat, ThreatModelVulnerability
 
+from ..external_references import write_references
 from ..properties import PropertyOwner, make_property
 from ..refs import RefRegistry
 from ..spec_values import RISK_DOMAINS, custom_type
@@ -118,6 +119,7 @@ def _risk(risk, ratings, refs, parties, objectives) -> dict:
     ):
         if value:
             entry[key] = value
+    write_references(entry, risk, PropertyOwner.RISK)
     return entry
 
 
@@ -127,6 +129,7 @@ def risks_queryset(risks):
         .select_related("owner")
         .prefetch_related(
             "threat_links__threat",
+            "external_references",
             "business_objectives__owner",
             "responses__owner",
             "responses__control_links__control",

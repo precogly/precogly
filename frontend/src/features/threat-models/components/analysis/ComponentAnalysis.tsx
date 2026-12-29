@@ -20,6 +20,7 @@ import {
   type AnalysisTree,
 } from '@/features/dfd-editor/components/threat-analysis/hierarchy-utils'
 import { ListState } from '@/features/organization/components/ListState'
+import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { errorMessage } from '@/lib/error-message'
 import { useBoundaries } from '../../api/boundaries'
 import { useAnalysisComponents, useZones } from '../../api/components'
@@ -216,6 +217,15 @@ function TreeAndThreats({
               }
               emptyText="No threats here yet."
             />
+            {target?.type === 'component' && (
+              <div className="mt-4 border-t pt-4">
+                <ExternalReferences
+                  key={target.id}
+                  subject={{ component: target.id }}
+                  canEdit={canEdit}
+                />
+              </div>
+            )}
           </AnalysisColumn>
         </ResizablePanel>
         <ResizableHandle withHandle />

@@ -19,7 +19,6 @@ export function makeControl(changes: Partial<Control> = {}): Control {
     countermeasureKey: '',
     effectiveness: null,
     implementedByParties: [],
-    externalTicketUrl: '',
     owner: null,
     ownerName: '',
     ownerPerson: null,

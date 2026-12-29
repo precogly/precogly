@@ -402,7 +402,6 @@ def test_a_new_control_takes_every_field_it_can_be_edited_with(setup):
         "owner": setup.person("owner", "engineer").user.pk,
         "implemented_by_parties": ["Payments"],
         "effectiveness": 0.8,
-        "external_ticket_url": "https://tickets.example/1",
     }
     link = add_control(setup, setup.add_threat(), new_control=details)
     control = setup.call("get", f"controls/{link['control']['id']}/")
@@ -413,10 +412,10 @@ def test_a_new_control_takes_every_field_it_can_be_edited_with(setup):
     "details",
     [
         {"description": "No name"},
-        {"name": "Rate limit", "external_ticket_url": "javascript:alert(1)"},
+        {"name": "  "},
     ],
 )
-def test_a_new_control_needs_a_name_and_a_web_link(setup, details):
+def test_a_new_control_needs_a_name(setup, details):
     add_control(setup, setup.add_threat(), status=400, new_control=details)
     assert not Control.objects.exists()
 

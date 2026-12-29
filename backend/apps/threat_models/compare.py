@@ -9,6 +9,7 @@ import base64
 import json
 
 from .tmbom.exporter.identity import digest_of, without_identity
+from .tmbom.external_references import drop_references
 from .tmbom.spec_values import PRECOGLY_DFD_MEDIA_TYPE
 
 # Where each kind of object sits, and what a person calls it.
@@ -63,9 +64,11 @@ def _drawn_notes(visualization: dict) -> list:
 
 
 def _design_of(document: dict) -> dict:
-    """The document without its identity, its signature, and the progress of the
-    work: a control that is implemented now is still the same design."""
+    """The document without its identity, its signature, its links to other tools
+    and the progress of the work: a control that is implemented now is still the
+    same design."""
     design = without_identity(document)
+    drop_references(design)
     parties = {
         row.get("refId"): row
         for row in (design.get("definitions") or {}).get("parties") or []

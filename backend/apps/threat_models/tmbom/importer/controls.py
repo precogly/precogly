@@ -35,6 +35,11 @@ from apps.organizations.models import AccessLevel
 from apps.organizations.presets import Area
 from apps.threats.models import CountermeasureLibrary
 
+from ..external_references import (
+    import_references,
+    read_references,
+    without_own_references,
+)
 from ..passthrough import keep_unknown
 from ..properties import PropertyOwner, json_items, read_properties
 from ..spec_values import CRITERION_STATUSES, REQUIREMENT_PRIORITIES, type_name
@@ -233,6 +238,13 @@ class RequirementImporter:
             requirement.source = StandardRequirement.Source.THREAT
             requirement.save(update_fields=["source"])
             self._attach(requirement, threats[0])
+        import_references(
+            "requirement",
+            requirement,
+            read_references(data, PropertyOwner.REQUIREMENT),
+            self.state,
+            f"Requirement '{values['name']}'",
+        )
         self.state.count("requirements")
         return requirement
 
@@ -274,21 +286,23 @@ class ControlImporter:
         return float(percentage) if 0 <= percentage <= 1 else None
 
     def _values(self, data: dict, name: str) -> dict:
-        tickets = [
-            row.get("url")
-            for row in dicts_in(data.get("externalReferences"))
-            if row.get("type") == "issue-tracker"
-        ]
         return {
             "name": name,
             "description": text_of(data.get("description")),
             "category": choice(data.get("category"), ControlCategory.values),
             "status": self._status(data, name),
             "effectiveness": self._effectiveness(data),
-            "external_ticket_url": self.state.web_link(
-                tickets[0] if tickets else "", f"Control '{name}'"
-            ),
         }
+
+    @staticmethod
+    def _references(data: dict) -> list[dict]:
+        """Precogly's own, and the ticket links of other tools."""
+        tickets = [
+            {"relation": "related", "url": row.get("url")}
+            for row in dicts_in(without_own_references(data).get("externalReferences"))
+            if row.get("type") == "issue-tracker"
+        ]
+        return read_references(data, PropertyOwner.CONTROL) + tickets
 
     def _match(self, data: dict, countermeasure) -> Control | None:
         """The same control, else one from the same library countermeasure. One
@@ -339,6 +353,13 @@ class ControlImporter:
             implemented_by_parties=list(dict.fromkeys(filter(None, parties))),
             **values,
             **self.state.owner_fields(data.get("owner"), f"Control '{values['name']}'"),
+        )
+        import_references(
+            "control",
+            control,
+            self._references(data),
+            self.state,
+            f"Control '{values['name']}'",
         )
         keep_unknown(control, data, "control", self.state.warnings)
         effectiveness = data.get("effectiveness")

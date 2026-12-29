@@ -46,7 +46,10 @@ export const modelReport: ModelReport = {
       implementedBy: [],
       appliesTo: [],
       threats: ['threat-1'],
-      ticketUrl: '',
+      externalReferences: [
+        { relation: 'same-as', label: 'grc CTL-7', url: '' },
+        { relation: 'related', label: 'https://jira.example.com/1', url: 'https://jira.example.com/1' },
+      ],
       now: {
         id: 3,
         displayNumber: 'C3',
@@ -62,6 +65,7 @@ export const modelReport: ModelReport = {
   businessObjectives: [],
   useCases: [],
   abuseCases: [],
+  referenceImages: [{ filename: 'whiteboard.png', description: 'First sketch' }],
 }
 
 export const itemReport: ItemReport = {

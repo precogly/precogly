@@ -33,6 +33,8 @@ class PropertyOwner(StrEnum):
     ASSESSMENT = "assessment"
     DATA_SET = "data-set"
     USE_CASE = "use-case"
+    RISK = "risk"
+    EXTERNAL_REFERENCE = "external-reference"
 
 
 class PropertyValueType(StrEnum):
@@ -397,6 +399,56 @@ REGISTRY: tuple[PrecoglyProperty, ...] = (
         PropertyOwner.ITEM,
         PropertyValueType.STRING,
         "The item's data classification.",
+    ),
+    PrecoglyProperty(
+        "precogly:external-reference",
+        PropertyOwner.EXTERNAL_REFERENCE,
+        PropertyValueType.JSON,
+        "The record in another tool that the link goes to: "
+        "{relation, source, externalId, externalVersion, lastSyncedAt}.",
+    ),
+    PrecoglyProperty(
+        "precogly:external-reference",
+        PropertyOwner.ASSET,
+        PropertyValueType.JSON,
+        "A record in another tool, without a link: {relation, source, externalId, externalVersion, lastSyncedAt}.",
+    ),
+    PrecoglyProperty(
+        "precogly:external-reference",
+        PropertyOwner.DATA_STORE,
+        PropertyValueType.JSON,
+        "A record in another tool: {relation, source, externalId, url, externalVersion, "
+        "lastSyncedAt}. A data store has no externalReferences.",
+    ),
+    PrecoglyProperty(
+        "precogly:external-reference",
+        PropertyOwner.THREAT,
+        PropertyValueType.JSON,
+        "A record in another tool, without a link. As on an asset.",
+    ),
+    PrecoglyProperty(
+        "precogly:external-reference",
+        PropertyOwner.CONTROL,
+        PropertyValueType.JSON,
+        "A record in another tool, without a link. As on an asset.",
+    ),
+    PrecoglyProperty(
+        "precogly:external-reference",
+        PropertyOwner.REQUIREMENT,
+        PropertyValueType.JSON,
+        "A record in another tool, without a link. As on an asset.",
+    ),
+    PrecoglyProperty(
+        "precogly:external-reference",
+        PropertyOwner.RISK,
+        PropertyValueType.JSON,
+        "A record in another tool, without a link. As on an asset.",
+    ),
+    PrecoglyProperty(
+        "precogly:external-reference",
+        PropertyOwner.ITEM,
+        PropertyValueType.JSON,
+        "A record in another tool, without a link. As on an asset.",
     ),
 )
 

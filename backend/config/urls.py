@@ -80,6 +80,7 @@ urlpatterns = [
     path("api/", include("apps.compliance.urls")),  # frameworks and what they list
     path("api/", include("apps.controls.urls")),  # controls, requirements, evidence
     path("api/", include("apps.risks.urls")),  # risks, responses, assessments
+    path("api/", include("apps.references.urls")),  # ids in other tools
     path(
         "api/", include("apps.threats.urls")
     ),  # threat/countermeasure libraries, instances

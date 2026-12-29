@@ -32,6 +32,7 @@ from apps.systems.models import (
 from apps.threat_models.models import MODEL_TYPES, Blueprint, OutOfScopeItem
 
 from ..dfd_layout import build_canvas
+from ..external_references import import_references, read_references
 from ..passthrough import keep_unknown
 from ..properties import PropertyOwner, json_items, read_properties
 from ..spec_values import (
@@ -352,6 +353,13 @@ def _import_assets(data: dict, blueprint, context) -> None:
             zone=_zone_for(asset_data, blueprint, context, label),
             **_library_fields(properties, context, label),
         )
+        import_references(
+            "component",
+            component,
+            read_references(asset_data, PropertyOwner.ASSET),
+            context,
+            f"Asset '{label}'",
+        )
         _keep_rest(component, asset_data, "asset", context)
         _keep_custom_type(component, kept)
         ref_kind = "datastore" if category == "datastore" else "asset"
@@ -396,6 +404,13 @@ def _import_data_stores(data: dict, blueprint, context) -> None:
                 context,
                 label,
             ),
+        )
+        import_references(
+            "component",
+            component,
+            read_references(store_data, PropertyOwner.DATA_STORE),
+            context,
+            f"Data store '{label}'",
         )
         _keep_rest(component, store_data, "data-store", context)
         context.register(store_data.get("refId"), "datastore", component)

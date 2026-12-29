@@ -10,6 +10,7 @@ import { SeverityBadge } from '@/components/shared/StatusBadges'
 import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
 import { ListState } from '@/features/organization/components/ListState'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
+import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { ActivityList } from '@/features/verifications/components/ActivityList'
 import { ControlDrawer } from '@/features/verifications/components/controls/ControlDrawer'
 import { ApiError } from '@/lib/api'
@@ -115,6 +116,9 @@ function RiskContent({ item, risk }: { item: PortfolioItem; risk: RiskDetail }) 
             <Field label="Owner">{ownerLabel(risk)}</Field>
             <Field label="Method">{METHOD_LABELS[risk.methodology]}</Field>
           </dl>
+          <div className="mt-4">
+            <ExternalReferences subject={{ risk: risk.id }} canEdit={risk.canEdit} />
+          </div>
         </CardContent>
       </Card>
 

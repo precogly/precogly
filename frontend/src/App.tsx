@@ -24,7 +24,7 @@ function App() {
         <FirstRun onDone={() => router.navigate('/')}>
           <RouterProvider router={router} />
         </FirstRun>
-        <Toaster position="bottom-right" richColors />
+        <Toaster position="bottom-center" richColors />
       </AuthProvider>
       {import.meta.env.VITE_ENABLE_ANALYTICS === 'true' && <Analytics />}
     </QueryClientProvider>

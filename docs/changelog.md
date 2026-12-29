@@ -64,6 +64,11 @@ This release is built around one organization per installation. Threat models, r
 - OU admins can import catalog packs, and set, switch or remove packs on the items their OUs own.
 - Taking a pack off an item deletes no work. An OU admin cannot drop a requirement that is Failing, or has evidence or an opt-out.
 
+### External references
+
+- Portfolio items, requirements, controls, risks, components and threats can point to the same or a related record in another tool, such as a GRC tool, Jira or a CMDB. See [External References](concepts/external-references.md).
+- They replace the ticket link of a control.
+
 ### Files and agents
 
 - TM-BOM import and export use a newer CycloneDX 2.0 draft.

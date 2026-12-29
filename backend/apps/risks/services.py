@@ -18,6 +18,7 @@ from apps.organizations.presets import Area
 from apps.organizations.trees import ids_above, ids_below
 from apps.systems.models import PortfolioItem
 from apps.threat_models.tmbom.exporter.identity import digest_of
+from apps.threat_models.tmbom.external_references import drop_references
 from apps.threats.models import InstanceThreat
 
 from .models import (
@@ -385,6 +386,7 @@ def risk_digests(risks) -> dict[int, tuple[str, str]]:
     risks = list(risks)
     ratings = ratings_of(risks)
     entries = risk_entries(risks, ratings)
+    drop_references(list(entries.values()))
     return {
         risk.pk: (
             _snapshot(entries[risk.pk], ratings[risk.pk].residual.level),

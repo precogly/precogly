@@ -18,6 +18,7 @@ from apps.systems.models import (
     OrgsystemComponent,
 )
 
+from ..external_references import write_references
 from ..properties import PropertyOwner, make_property
 from ..refs import RefRegistry
 from ..spec_values import (
@@ -124,6 +125,7 @@ def _asset(component, refs: RefRegistry) -> dict:
         )
     if properties:
         asset["properties"] = properties
+    write_references(asset, component, PropertyOwner.ASSET)
     return asset
 
 
@@ -172,6 +174,7 @@ def _data_store(component, refs: RefRegistry, datasets_by_component: dict) -> di
     properties.extend(_library_properties(component, refs))
     if properties:
         store["properties"] = properties
+    write_references(store, component, PropertyOwner.DATA_STORE)
     return store
 
 
@@ -501,6 +504,7 @@ def export_blueprint(blueprint, refs: RefRegistry) -> dict:
     components = list(
         OrgsystemComponent.objects.filter(blueprint=blueprint)
         .select_related("component_library__source_pack", "zone")
+        .prefetch_related("external_references")
         .order_by("id")
     )
     zones = list(blueprint.zones.select_related("parent").order_by("id"))

@@ -33,6 +33,7 @@ from apps.threats.services import create_threat
 from apps.threats.severity import LIKELIHOOD_LEVELS, impact_score, likelihood_score
 
 from ..exporter.threats import spec_category
+from ..external_references import import_references, read_references
 from ..passthrough import keep_unknown
 from ..properties import PropertyOwner, json_items, read_properties
 from ..spec_values import (
@@ -523,6 +524,14 @@ class ThreatImporter:
             **self._actor(scenario, label),
         )
         self._link_vulnerabilities(threat, data, scenario, label)
+        if first_of_threat:
+            import_references(
+                "threat",
+                threat,
+                read_references(data, PropertyOwner.THREAT),
+                state,
+                f"Threat '{label}'",
+            )
         self._keep_the_rest(
             threat,
             data if first_of_threat else {},

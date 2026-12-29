@@ -24,6 +24,7 @@ from apps.organizations.models import AccessLevel
 from apps.organizations.presets import Area
 from apps.organizations.serializers import PersonSerializer
 from apps.organizations.trees import ids_below, path_to
+from apps.references.services import add_references
 from apps.systems.models import PortfolioItem
 from apps.threats.models import InstanceThreat, ThreatControlLink, TriageStatus
 
@@ -177,6 +178,7 @@ class ControlViewSet(ItemRowsMixin, viewsets.ModelViewSet):
                 "requirement_links__requirement__framework",
                 "evidence_targets__record",
                 "change_requests",
+                "external_references",
                 Prefetch(
                     "threat_links",
                     ThreatControlLink.objects.select_related("threat__threat_model"),
@@ -250,6 +252,9 @@ class ControlViewSet(ItemRowsMixin, viewsets.ModelViewSet):
             )
         for requirement in satisfies:
             requirements.link_requirement(requirement, choice.control, item, self.actor)
+        add_references(
+            "control", choice.control, serializer.given_references, self.actor
+        )
         return Response(
             {"created": choice.created, **self._shown(choice.control)},
             status=status.HTTP_201_CREATED if choice.created else status.HTTP_200_OK,
@@ -337,6 +342,7 @@ def requirement_rows(item, item_ids, context) -> list[dict]:
         .select_related("framework", "owner")
         .prefetch_related(
             "threats__threat_model",
+            "external_references",
             Prefetch(
                 "removed_controls",
                 RequirementControlRemoval.objects.select_related(
@@ -507,6 +513,7 @@ class RequirementViewSet(ItemRowsMixin, viewsets.ModelViewSet):
         self.need(requirement.portfolio_item_id)
         return requirement.portfolio_item
 
+    @transaction.atomic
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -518,6 +525,9 @@ class RequirementViewSet(ItemRowsMixin, viewsets.ModelViewSet):
             requirement = requirements.create_from_test(test, self.actor, **values)
         else:
             requirement = requirements.write_requirement(item, self.actor, **values)
+        add_references(
+            "requirement", requirement, serializer.given_references, self.actor
+        )
         return Response(self._shown(requirement, item), status=status.HTTP_201_CREATED)
 
     def partial_update(self, request, *args, **kwargs):

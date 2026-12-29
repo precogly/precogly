@@ -10,7 +10,6 @@ export interface ControlFormValues {
   ownerName: string
   implementedBy: string
   effectivenessPercent: string
-  externalTicketUrl: string
 }
 
 export function formValues(control?: Control): ControlFormValues {
@@ -24,7 +23,6 @@ export function formValues(control?: Control): ControlFormValues {
     implementedBy: control?.implementedByParties?.join(', ') ?? '',
     effectivenessPercent:
       control?.effectiveness == null ? '' : String(Math.round(control.effectiveness * 100)),
-    externalTicketUrl: control?.externalTicketUrl ?? '',
   }
 }
 
@@ -42,7 +40,6 @@ export function controlInput(values: ControlFormValues): ControlInput {
       .filter(Boolean),
     effectiveness:
       values.effectivenessPercent === '' ? null : Number(values.effectivenessPercent) / 100,
-    externalTicketUrl: values.externalTicketUrl.trim(),
   }
 }
 
@@ -52,7 +49,6 @@ export function countControlDetails(values: ControlFormValues): number {
     values.owner !== null || values.ownerName !== '',
     values.implementedBy.trim() !== '',
     values.effectivenessPercent !== '',
-    values.externalTicketUrl.trim() !== '',
   ].filter(Boolean).length
 }
 

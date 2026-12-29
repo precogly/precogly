@@ -13,6 +13,7 @@ from rest_framework.response import Response
 
 from apps.controls.decisions import item_of_change
 from apps.controls.library_links import link_controls_to_framework
+from apps.core.actors import actor_of
 from apps.core.permissions import IsAdmin, IsAdminOrReadOnly
 from apps.core.scope import refuse_people_outside
 from apps.organizations.access import (
@@ -28,6 +29,7 @@ from apps.organizations.serializers import PersonSerializer
 from apps.organizations.trees import lock_trees
 from apps.organizations.views import NodeTypesView, TreeNodeMixin
 from apps.packs.placement import check_move_keeps_one_version, frameworks_of_item
+from apps.references.services import add_references
 
 from .deleting import delete_item, what_goes
 from .figures import (
@@ -80,9 +82,11 @@ class PortfolioItemViewSet(TreeNodeMixin, viewsets.ModelViewSet):
         ) and is_admin(self.request.user)
 
     def get_queryset(self):
-        items = PortfolioItem.objects.select_related(
-            "type", "owning_org_unit", "owner"
-        ).annotate(threat_model_count=Count("threat_models", distinct=True))
+        items = (
+            PortfolioItem.objects.select_related("type", "owning_org_unit", "owner")
+            .prefetch_related("external_references")
+            .annotate(threat_model_count=Count("threat_models", distinct=True))
+        )
         if self._manages():
             return items
         return items.filter(pk__in=list(levels_by_item(self.request.user)))
@@ -112,6 +116,12 @@ class PortfolioItemViewSet(TreeNodeMixin, viewsets.ModelViewSet):
             super().perform_create(serializer)
             self._after_save(serializer)
             self._record(item=serializer.instance, after=serializer.instance.name)
+            add_references(
+                "portfolio_item",
+                serializer.instance,
+                serializer.given_references,
+                actor_of(self.request),
+            )
 
     def perform_update(self, serializer):
         item = serializer.instance

@@ -86,7 +86,6 @@ class Control(RefIdModel, OwnedModel, TimestampedModel):
         blank=True,
         help_text="Teams or vendors",
     )
-    external_ticket_url = models.URLField(max_length=500, blank=True, default="")
     format_metadata = models.JSONField(default=dict, blank=True)
 
     class Meta:

@@ -69,6 +69,7 @@ LOCAL_APPS = [
     "apps.compliance",
     "apps.controls",
     "apps.risks",
+    "apps.references",
     "apps.packs",
     "apps.oauth",
 ]

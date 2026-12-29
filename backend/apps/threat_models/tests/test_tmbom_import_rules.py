@@ -302,7 +302,7 @@ def test_only_web_links_come_in(example):
     copied, warnings = imported(example, document)
     vulnerability = copied.vulnerabilities.get()
     assert (vulnerability.url, vulnerability.severity) == ("", "")
-    assert Control.objects.get(name="WAF").external_ticket_url == ""
+    assert not Control.objects.get(name="WAF").external_references.exists()
     assert "1 vulnerabilities that no threat points to were not imported" in warnings
 
 

@@ -490,6 +490,30 @@ describeWithBackend('server export', () => {
     expect(comparable(result.document)).toEqual(comparable(readBackendExport()))
   })
 
+  it('keeps the external references of components, threats and controls', () => {
+    const source = readBackendExport() as {
+      blueprints: Array<Record<'assets' | 'dataStores', Array<Record<string, unknown>>>>
+      threats: { threats: Array<Record<string, unknown>> }
+      controls: Array<Record<string, unknown>>
+    }
+    const own = { name: 'precogly:external-reference', value: '{"externalId":"7","relation":"same-as","source":"grc"}' }
+    const linked = { type: 'other', url: 'https://grc.example/7', properties: [own] }
+    const records = [
+      source.blueprints[0].assets[0],
+      source.blueprints[0].dataStores[0],
+      source.threats.threats[0],
+      source.controls[0],
+    ]
+    for (const [index, record] of records.entries()) {
+      record.properties = [...((record.properties as unknown[]) ?? []), own]
+      // CycloneDX gives a data store no externalReferences.
+      if (index !== 1) record.externalReferences = [linked]
+    }
+    const result = reopen(deserializeCycloneDxToGuest(JSON.stringify(source)))
+    assertValidTmBom(result.document, 'references')
+    expect(comparable(result.document)).toEqual(comparable(source))
+  })
+
   it('writes a changed severity and status, and drops the likelihood that no longer fits', () => {
     const loaded = deserializeCycloneDxToGuest(source())
     const result = reopen(loaded, {

@@ -26,7 +26,11 @@ export function OverviewTab({
   return (
     <div className="space-y-4">
       <div className="grid gap-4 xl:grid-cols-2">
-        <DiagramCard threatModel={threatModel} canEdit={canEdit} />
+        <DiagramCard
+          threatModel={threatModel}
+          canEdit={canEdit}
+          onOpenDetails={onOpenDetails}
+        />
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium">Completion Status</CardTitle>

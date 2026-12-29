@@ -207,6 +207,15 @@ function diagrams(report: ModelReport): ReportPart {
     })
   }
   if (!blocks.length) blocks.push({ kind: 'text', text: 'No diagrams.' })
+  if (report.referenceImages.length) {
+    blocks.push(
+      table(
+        ['Reference image', 'Description'],
+        report.referenceImages.map((image) => [image.filename, image.description]),
+        `Reference images as of ${formatDay(report.generatedAt)}`
+      )
+    )
+  }
   return { title: 'Diagrams', blocks }
 }
 
@@ -379,7 +388,7 @@ function controls(report: ModelReport): ReportPart {
       'Owner',
       'Threats',
       'Description',
-      'Ticket',
+      'External references',
     ],
     report.controls.map((control) => [
       controlLabel(control),
@@ -388,7 +397,14 @@ function controls(report: ModelReport): ReportPart {
       control.owner,
       control.threats.flatMap((ref) => threatNumbers.get(ref) ?? []).join(', '),
       control.description,
-      control.ticketUrl ? { links: [{ url: control.ticketUrl }] } : '',
+      control.externalReferences.length
+        ? {
+            links: control.externalReferences.map(({ label, url }) => ({
+              label: label === url ? '' : label,
+              url,
+            })),
+          }
+        : '',
     ]),
     'No controls.'
   )

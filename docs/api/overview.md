@@ -99,6 +99,13 @@ Most lists are paged, 20 per page, with `count`, `next`, `previous` and `results
 | GET, POST | `business-objectives/` | Business objectives |
 | GET, PATCH, DELETE | `business-objectives/{id}/` | One objective |
 
+### External references
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET, POST | `external-references/` | Find a record by `source` and `external_id`, or link one to another tool |
+| GET, PATCH, DELETE | `external-references/{id}/` | One reference |
+
 ### Threat models
 
 | Method | Endpoint | Description |

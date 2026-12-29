@@ -16,6 +16,7 @@ from rest_framework.response import Response
 from apps.core.actors import actor_of
 from apps.core.permissions import HasItemAccess, WritableParentsMixin
 from apps.core.scope import threat_model_id_of
+from apps.references.services import add_references
 from apps.threat_models.changes import MarksEditsMixin
 from apps.threat_models.models import ThreatModel
 from apps.threats.services import before_deleting_rows
@@ -230,13 +231,25 @@ class OrgsystemComponentViewSet(
     search_fields = ["name"]
 
     def get_queryset(self):
-        return self.scope_queryset(OrgsystemComponent.objects.all()).select_related(
-            "component_library", "zone", "blueprint"
+        return (
+            self.scope_queryset(OrgsystemComponent.objects.all())
+            .select_related("component_library", "zone", "blueprint")
+            .prefetch_related("external_references")
         )
 
     def going_ids(self, instance):
         # Flows to and from the component cascade; the helper covers them.
         return {"component_ids": [instance.id]}
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        add_references(
+            "component",
+            serializer.instance,
+            serializer.given_references,
+            actor_of(self.request),
+        )
 
     def perform_update(self, serializer):
         """Another type keeps the threats, and flags those that no longer fit."""

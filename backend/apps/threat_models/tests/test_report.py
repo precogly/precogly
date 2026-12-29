@@ -39,6 +39,17 @@ def test_the_report_reads_everything_the_document_holds():
     assert report["methodologies"] == ["STRIDE", "Our own checklist"]
 
 
+def test_the_report_lists_the_reference_images():
+    threat_model = Example().full_model()
+    threat_model.reference_images.create(
+        filename="whiteboard.png", description="First sketch"
+    )
+    report = build_report(export_threat_model(threat_model), threat_model)
+    assert report["reference_images"] == [
+        {"filename": "whiteboard.png", "description": "First sketch"}
+    ]
+
+
 def test_a_version_report_is_frozen_but_control_status_is_live():
     setup = VersionSetup()
     threat = setup.threat()

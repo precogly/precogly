@@ -5,6 +5,7 @@ from rest_framework import serializers
 from apps.compliance.models import StandardRequirement
 from apps.core.links import validate_links
 from apps.organizations.serializers import OwnedSerializerMixin, PersonSerializer
+from apps.references.serializers import WithExternalReferences
 from apps.systems.models import PortfolioItem
 from apps.threats.models import CountermeasureLibrary, InstanceThreat
 
@@ -95,7 +96,9 @@ class ControlSummarySerializer(serializers.ModelSerializer):
         return control.evidence_from
 
 
-class ControlSerializer(OwnedSerializerMixin, ControlSummarySerializer):
+class ControlSerializer(
+    WithExternalReferences, OwnedSerializerMixin, ControlSummarySerializer
+):
     """One control. The threats, requirements and rights come with the drawer."""
 
     countermeasure_name = serializers.CharField(
@@ -128,7 +131,7 @@ class ControlSerializer(OwnedSerializerMixin, ControlSummarySerializer):
             "countermeasure_key",
             "effectiveness",
             "implemented_by_parties",
-            "external_ticket_url",
+            "external_references",
             "owner",
             "owner_name",
             "owner_person",
@@ -153,11 +156,6 @@ class ControlSerializer(OwnedSerializerMixin, ControlSummarySerializer):
             "created_at",
             "updated_at",
         ]
-
-    def validate_external_ticket_url(self, url):
-        if url:
-            validate_links([{"label": "", "url": url}])
-        return url
 
     def get_countermeasure_key(self, control) -> str:
         library = control.countermeasure_library
@@ -328,7 +326,9 @@ class ChangeDecisionSerializer(serializers.Serializer):
 # ---------------------------------------------------------------------------
 
 
-class RequirementSerializer(OwnedSerializerMixin, serializers.ModelSerializer):
+class RequirementSerializer(
+    WithExternalReferences, OwnedSerializerMixin, serializers.ModelSerializer
+):
     """A requirement of an item. A framework's own fields are read-only."""
 
     code = serializers.CharField(source="display_code", read_only=True)
@@ -370,6 +370,7 @@ class RequirementSerializer(OwnedSerializerMixin, serializers.ModelSerializer):
             "source_deleted_at",
             "threats",
             "threat_ids",
+            "external_references",
             "closed_at",
             "closed_reason",
             "created_at",

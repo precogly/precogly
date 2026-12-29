@@ -39,7 +39,6 @@ export interface Control extends ControlSummary, Owned {
   countermeasureKey: string
   effectiveness: number | null
   implementedByParties: string[]
-  externalTicketUrl: string
   satisfies: SatisfiedRequirement[]
   mitigates: MitigatedThreat[]
   optedOutHere: boolean
@@ -62,7 +61,6 @@ export type ControlInput = Partial<
     | 'status'
     | 'effectiveness'
     | 'implementedByParties'
-    | 'externalTicketUrl'
     | 'owner'
     | 'ownerName'
   >

@@ -15,6 +15,7 @@ from apps.compliance.models import StandardRequirement
 from apps.controls.models import Control
 from apps.controls.status import requirement_controls
 
+from ..external_references import write_references
 from ..properties import PropertyOwner, make_property
 from ..refs import RefRegistry, content_ref
 from .blueprint import library_entry
@@ -115,6 +116,7 @@ class RequirementIndex:
             )
         if properties:
             entry["properties"] = properties
+        write_references(entry, requirement, PropertyOwner.REQUIREMENT)
         return entry
 
     def write_to(self, definitions: dict) -> None:
@@ -130,6 +132,7 @@ def embedded_controls(control_ids):
         .select_related(
             "countermeasure_library__source_pack", "owner", "portfolio_item"
         )
+        .prefetch_related("external_references")
         .order_by("number")
     )
 
@@ -139,7 +142,7 @@ def requirements_queryset(requirement_ids):
         StandardRequirement.objects.filter(pk__in=requirement_ids)
         .filter(closed_at__isnull=True)
         .select_related("framework__source_pack")
-        .prefetch_related("threats")
+        .prefetch_related("threats", "external_references")
         .order_by("framework_id", "number", "id")
     )
 
@@ -193,10 +196,6 @@ def control_entry(
     owner = parties.owner_of(control)
     if owner is not None:
         entry["owner"] = owner
-    if control.external_ticket_url:
-        entry["externalReferences"] = [
-            {"type": "issue-tracker", "url": control.external_ticket_url}
-        ]
     entry["properties"] = [
         make_property(
             "precogly:owning-item", PropertyOwner.CONTROL, control.portfolio_item.ref_id
@@ -210,6 +209,7 @@ def control_entry(
                 library_entry(control.countermeasure_library),
             )
         )
+    write_references(entry, control, PropertyOwner.CONTROL)
     return entry
 
 
