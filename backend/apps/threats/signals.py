@@ -1,6 +1,6 @@
 """Row-lifecycle rules for threats and countermeasures.
 
-Two rules, both written as ``post_delete`` handlers so they hold whichever
+Three rules, all written as ``post_delete`` handlers so they hold whichever
 path deletes the row (the API, DFD sync, a blueprint delete, a cascade):
 
 - A countermeasure that library generation created and nobody edited is
@@ -13,6 +13,9 @@ path deletes the row (the API, DFD sync, a blueprint delete, a cascade):
   the same answer for one deleted node, several in one save, or a whole
   blueprint. It does nothing when the delete started from the threat itself,
   its model or its organization, where the threat is already going.
+- A threat that loses a control because the control was deleted gets its status
+  and its risks' residuals recalculated. Explicit unlinks do that where they
+  happen.
 """
 
 from django.db.models.signals import post_delete
@@ -45,6 +48,24 @@ def cleanup_orphaned_countermeasure(sender, instance, origin=None, **kwargs):
         return  # Already deleted (e.g., during threat model cascade)
 
     delete_if_orphaned(countermeasure)
+
+
+@receiver(post_delete, sender="threats.CountermeasureThreatLink")
+def recalculate_threat_that_lost_a_control(sender, instance, origin=None, **kwargs):
+    """Recalculate status and residuals once a deleted control's link is gone."""
+    from apps.threats.models import InstanceCountermeasure, InstanceThreat
+    from apps.threats.services import (
+        recalculate_risks_for_threat,
+        recalculate_threat_status,
+    )
+
+    if _origin_model(origin) is not InstanceCountermeasure:
+        return
+
+    threat = InstanceThreat.objects.filter(pk=instance.threat_id).first()
+    if threat is not None:
+        recalculate_threat_status(threat)
+        recalculate_risks_for_threat(threat)
 
 
 @receiver(post_delete, sender="threats.InstanceThreatTarget")
