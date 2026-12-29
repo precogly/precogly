@@ -18,7 +18,7 @@ import {
 import { SuggestionCombobox } from '@/features/dfd-editor/components/suggestion-combobox'
 import { COMPONENT_KINDS, ZONE_TYPES, type ComponentKind, type ZoneType } from '@/types/domain'
 import { getComponentKind, getZoneType } from '@/features/dfd-editor/lib/canvas-defaults'
-import { NEW_ZONE_TRUST_LEVEL, getTrustLevel, zoneTypeHasTrustLevel } from '@/features/dfd-editor/lib/zone-trust-level'
+import { NEW_ZONE_TRUST_LEVEL, getTrustLevel, zoneDisplayColor, zoneTypeHasTrustLevel } from '@/features/dfd-editor/lib/zone-trust-level'
 import type {
   DiagramNode,
   DiagramNodeType,
@@ -503,7 +503,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
             <div className="space-y-2">
               <Label>Zone Color</Label>
               <Select
-                value={(node.data as { zoneColor?: string }).zoneColor || '#22c55e'}
+                value={zoneDisplayColor(node.data) || '#22c55e'}
                 onValueChange={(value) => updateNodeData({ zoneColor: value })}
               >
                 <SelectTrigger className="h-9">
@@ -511,9 +511,9 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                     <div className="flex items-center gap-2">
                       <div
                         className="w-3 h-3 rounded-full border"
-                        style={{ backgroundColor: getZoneColorConfig((node.data as { zoneColor?: string }).zoneColor).borderColor }}
+                        style={{ backgroundColor: getZoneColorConfig(zoneDisplayColor(node.data)).borderColor }}
                       />
-                      {ZONE_COLOR_OPTIONS.find(o => o.borderColor === ((node.data as { zoneColor?: string }).zoneColor || '#22c55e'))?.label || 'Green'}
+                      {ZONE_COLOR_OPTIONS.find(o => o.borderColor === (zoneDisplayColor(node.data) || '#22c55e'))?.label || 'Green'}
                     </div>
                   </SelectValue>
                 </SelectTrigger>

@@ -7,6 +7,7 @@ import {
 } from '../lib/cyclonedx-guest'
 import { removeDiagramElements, removeThreats, deriveThreatStatus } from '../lib/guest-model'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
+import { zoneDisplayColor } from '@/features/dfd-editor/lib/zone-trust-level'
 import type { GuestThreat, GuestCountermeasure, GuestSystemContext, GuestDocumentState } from '../types'
 import type { CycloneDxDocument } from '../lib/cyclonedx-types'
 import { BACKEND_AVAILABLE, assertValidTmBom, readReferenceFixture } from './tmbom-schema'
@@ -722,6 +723,30 @@ describeWithBackend('lenient import', () => {
     expect(result.warnings.some((warning) => warning.includes('affectedAssets'))).toBe(true)
     expect(result.document.controls?.[0].status).toBe('implemented')
     assertValidTmBom(result.document, 'third-party round trip')
+  })
+
+  it('leaves an imported zone its trust colour instead of writing a fixed green', () => {
+    const document = {
+      specFormat: 'CycloneDX',
+      specVersion: '2.0',
+      version: 1,
+      blueprints: [{
+        name: 'Trust bands',
+        modelTypes: ['data-flow'],
+        zones: [
+          { 'bom-ref': 'z1', name: 'Internet', properties: [{ name: 'precogly:trust-level', value: '10' }] },
+          { 'bom-ref': 'z2', name: 'Core', type: 'network', properties: [{ name: 'precogly:trust-level', value: '90' }] },
+          { 'bom-ref': 'z3', name: 'Unrated' },
+        ],
+        assets: [{ 'bom-ref': 'a1', name: 'Web', type: 'process', zone: 'z1' }],
+      }],
+    }
+    const loaded = deserializeCycloneDxToGuest(JSON.stringify(document))
+    const zones = loaded.nodes.filter((node) => node.type === 'trustZone')
+    expect(zones.map((zone) => zone.data.trustLevel)).toEqual([10, 90, undefined])
+    // No colour is stored, so the canvas tints each zone by its level (#684).
+    expect(zones.map((zone) => zone.data.zoneColor)).toEqual([undefined, undefined, undefined])
+    expect(zones.map((zone) => zoneDisplayColor(zone.data))).toEqual(['#ef4444', '#14b8a6', undefined])
   })
 
   it('reports a decoded canvas that disagrees with the blueprint on a name', () => {
