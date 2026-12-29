@@ -125,7 +125,7 @@ than an exhaustive inventory.
 - Classify each component as process, datastore, humanActor, or systemActor.
 - Create ONE data flow per logical communication channel between two components. \
 Summarize multiple operations into a single flow description \
-(e.g. "HTTPS: authentication, course browsing, subscription management").
+("<protocol>: <operation>, <operation>"), naming only operations the diagram shows.
 - Group process and datastore components into zones based on network \
 boundaries, cloud regions, or security domains. Zones describe the inside of \
 the system.
@@ -228,7 +228,7 @@ with no process or datastore inside it is wrong.
 Simplification:
 - Create exactly ONE dataFlow edge per ordered source and target pair. Several \
 flows in the same direction between the same two nodes combine into one edge \
-with a combined label (e.g. "HTTPS: auth, course data, subscriptions"). A \
+with a combined label ("<protocol>: <operation>, <operation>"). A \
 request and its response are two edges, one per direction, because each \
 direction carries different data.
 - Do not split a single analysis component into multiple nodes. One component = one node.
