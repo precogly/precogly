@@ -1,6 +1,6 @@
 """Row-lifecycle rules for threats and countermeasures.
 
-Two rules, both written as ``post_delete`` handlers so they hold whichever
+Three rules, all written as ``post_delete`` handlers so they hold whichever
 path deletes the row (the API, DFD sync, a blueprint delete, a cascade):
 
 - A countermeasure that library generation created and nobody edited is
@@ -13,6 +13,9 @@ path deletes the row (the API, DFD sync, a blueprint delete, a cascade):
   the same answer for one deleted node, several in one save, or a whole
   blueprint. It does nothing when the delete started from the threat itself,
   its model or its organization, where the threat is already going.
+- A risk that loses a threat because the threat was deleted is rescored, so its
+  residual keeps no credit for that threat's controls. Explicit unlinks rescore
+  where they happen.
 """
 
 from django.db.models.signals import post_delete
@@ -63,6 +66,22 @@ def delete_threat_that_lost_its_last_target(sender, instance, origin=None, **kwa
     if threat.targets.exists():
         return
     threat.delete()
+
+
+@receiver(post_delete, sender="threats.RiskThreat")
+def rescore_risk_that_lost_a_threat(sender, instance, origin=None, **kwargs):
+    """Recompute the residual once a deleted threat's link is gone."""
+    from apps.organizations.models import Organization
+    from apps.threat_models.models import ThreatModel
+    from apps.threats.models import Risk, RiskThreat
+    from apps.threats.services import recalculate_residual
+
+    if _origin_model(origin) in (Risk, RiskThreat, ThreatModel, Organization):
+        return
+
+    risk = Risk.objects.filter(pk=instance.risk_id).first()
+    if risk is not None:
+        recalculate_residual(risk)
 
 
 @receiver(post_delete, sender="threats.InstanceThreat")
