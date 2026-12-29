@@ -47,8 +47,9 @@ def dispatch(
     `params` becomes the query string and `body`, if given, is sent as JSON.
 
     Returns the status, the parsed JSON body and the `Location` header. The body is
-    `None` when empty, and the text for anything else, such as Django's HTML 404 for
-    an unrouted path. Raises `APIError` for a streaming response, such as a file.
+    `None` when empty, and the text for anything else, except that an error page, such
+    as Django's HTML 404 for an unrouted path, is reduced to its reason phrase. Raises
+    `APIError` for a streaming response, such as a file.
     """
     # Addressed to the endpoint's public origin. `RequestFactory` defaults to
     # `testserver` over http, which production refuses twice: the host is not in
@@ -90,6 +91,10 @@ def dispatch(
         return status, None, location
     if response.get("Content-Type", "").startswith("application/json"):
         return status, json.loads(response.content), location
+    # An HTML error page, such as Django's 404 for an unrouted path. Under DEBUG it
+    # is hundreds of thousands of characters, enough to fill the agent's context.
+    if status >= 400:
+        return status, response.reason_phrase, location
     return status, response.content.decode("utf-8", errors="replace"), location
 
 

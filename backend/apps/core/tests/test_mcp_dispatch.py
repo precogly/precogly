@@ -136,6 +136,19 @@ class DispatchTests(TestCase):
             "No ThreatModel matches the given query."
         )
 
+    def test_request_does_not_return_the_html_page_for_an_unrouted_path(self):
+        access_token = AccessToken(
+            token="t",
+            client_id="c",
+            scopes=["read"],
+            subject=str(self.kestrel_user.pk),
+        )
+
+        with pytest.raises(APIError) as raised:
+            async_to_sync(mcp.request)(access_token, "GET", "/api/no-such-route/")
+
+        assert str(raised.value) == "GET /api/no-such-route/ returned 404: Not Found"
+
     def test_request_raises_on_a_redirect_with_where_it_points(self):
         # Without the trailing slash, Django answers 301 before the view runs, so
         # `request` used to return None as though the PATCH had saved.
