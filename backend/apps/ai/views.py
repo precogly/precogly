@@ -73,13 +73,18 @@ class AIProviderConfigViewSet(viewsets.ModelViewSet):
     def _save_with_key_and_default(self, serializer, organization) -> None:
         """Persist the config, honoring the write-only key and single-default rule.
 
-        ``api_key`` is a write-only serializer field with no model setter, so it
-        must be pulled out before the model is saved and applied through
-        :meth:`AIProviderConfig.set_api_key`. A blank value means "keep the
-        stored key", matching the UI's masked "leave blank to keep" affordance.
+        The api_key and remove_api_key fields are extracted before saving
+        the model. A blank key preserves the stored key unless explicit
+        removal is requested. A non-blank key replaces the stored key.
         """
         raw_key = serializer.validated_data.pop("api_key", "")
+        remove_api_key = serializer.validated_data.pop("remove_api_key", False)
         making_default = serializer.validated_data.get("is_default", False)
+
+        if remove_api_key and raw_key:
+            raise serializers.ValidationError(
+                {"remove_api_key": "Cannot remove and replace the API key at the same time."}
+            )
 
         with transaction.atomic():
             if making_default:
@@ -87,9 +92,9 @@ class AIProviderConfigViewSet(viewsets.ModelViewSet):
                     organization, exclude_pk=getattr(serializer.instance, "pk", None)
                 )
             config = serializer.save()
-            if raw_key:
+            if raw_key or remove_api_key:
                 try:
-                    config.set_api_key(raw_key)
+                    config.set_api_key("" if remove_api_key else raw_key)
                 except ImproperlyConfigured as err:
                     # Storing a key needs AI_SECRET_KEY configured on the server.
                     # Surface that as a 400 the operator can act on rather than a
