@@ -72,6 +72,38 @@ describe('boundaryLine', () => {
     expect(boundaryLine(zone(0, 0, 800, 600), zone(100, 100))).toBeNull()
   })
 
+  it('stays inside a gap narrower than the hugging offset', () => {
+    // A 9px gap between the two zones: hugging either side by 10px would put
+    // the fence inside a zone, so the offset is clamped to half the gap.
+    const line = boundaryLine(zone(0, 0, 100, 200), zone(109, 0, 200, 200))!
+    expect(line.x1).toBeGreaterThan(100)
+    expect(line.x1).toBeLessThan(109)
+  })
+
+  it('looks across the gap when the middle and both edges are taken', () => {
+    const mobile = zone(0, 0)
+    const cloud = zone(800, 0)
+    // One zone takes the middle of the gap, two more sit beside the facing
+    // edges, and a quarter of the way across is clear.
+    const middle = zone(520, 0, 120, 260)
+    const nearEdge = zone(365, 0, 30, 260)
+    const farEdge = zone(770, 0, 30, 260)
+    const line = boundaryLine(mobile, cloud, [middle, nearEdge, farEdge])!
+    expect(line.x1).toBe(470)
+    for (const blocker of [middle, nearEdge, farEdge]) {
+      expect(line.x1 < blocker.x || line.x1 > blocker.x + blocker.width).toBe(true)
+    }
+  })
+
+  it('falls back to the middle when every position in the gap is blocked', () => {
+    const mobile = zone(0, 0)
+    const cloud = zone(800, 0)
+    // A single zone filling the whole gap leaves nowhere clear to draw.
+    const wide = zone(361, 0, 438, 260)
+    const line = boundaryLine(mobile, cloud, [wide])!
+    expect(line.x1).toBe(580)
+  })
+
   it('never runs past the facing sides of either zone', () => {
     const a = zone(0, 0)
     const b = zone(400, 40)
