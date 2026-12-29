@@ -7,7 +7,7 @@ import { InlineEditableLabel } from './InlineEditableLabel'
 import type { TrustZoneNodeData } from '../../types'
 import { getZoneColorConfig } from '../../types'
 import { getZoneType } from '../../lib/canvas-defaults'
-import { getDisplayedTrustLevel } from '../../lib/zone-trust-level'
+import { getDisplayedTrustLevel, zoneDisplayColor } from '../../lib/zone-trust-level'
 
 type TrustZoneNodeType = Node<TrustZoneNodeData, 'trustZone'>
 
@@ -27,7 +27,7 @@ export const TrustZoneNode = memo(function TrustZoneNode({
   const zoneType = getZoneType(data)
   const zoneTypeLabel = ZONE_TYPES.find((entry) => entry.value === zoneType)?.label ?? 'Zone'
   const displayedTrustLevel = getDisplayedTrustLevel(data)
-  const { color: displayColor, borderColor: displayBorderColor } = getZoneColorConfig(data.zoneColor)
+  const { color: displayColor, borderColor: displayBorderColor } = getZoneColorConfig(zoneDisplayColor(data))
 
   // Trigger lock animation when receiveChildAnimationKey changes (new timestamp = new animation)
   useEffect(() => {
