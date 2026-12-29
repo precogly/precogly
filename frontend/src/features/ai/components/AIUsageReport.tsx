@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { formatCurrency, formatMonth, formatNumber } from '@/lib/format'
 
 const WINDOW_OPTIONS: { value: UsageWindow; label: string }[] = [
   { value: 'this_month', label: 'This month' },
@@ -44,31 +45,21 @@ const WINDOW_OPTIONS: { value: UsageWindow; label: string }[] = [
 
 // Compact for headline/table figures ("2.16M"); full grouping reads as false
 // precision on six-figure token counts.
-const compactTokens = new Intl.NumberFormat('en-US', {
-  notation: 'compact',
-  maximumFractionDigits: 2,
-})
-
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const compactTokens = (tokens: number) =>
+  formatNumber(tokens, { notation: 'compact', maximumFractionDigits: 2 })
 
 function formatCost(cost: number | null): string {
   // A null sum means the whole group was self-hosted (unpriced), not free.
-  return cost === null ? '—' : usd.format(cost)
+  return cost === null ? '—' : formatCurrency(cost, 'USD')
 }
 
 // Hover tooltips want the exact figure, not the compact headline form: the
 // point of hovering a bar is to read the real count, and sub-cent per-month
 // costs would round away at the default two decimals.
-const exactTokens = new Intl.NumberFormat('en-US')
-const preciseUsd = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-})
-
 function exactCost(cost: number | null): string {
-  return cost === null ? '—' : preciseUsd.format(cost)
+  return cost === null
+    ? '—'
+    : formatCurrency(cost, 'USD', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 }
 
 // Feature labels are slugs on the wire ("suggest_threats"); title-case them for
@@ -185,15 +176,15 @@ function KpiCards({
       title: 'Total tokens',
       icon: Coins,
       iconClass: 'text-blue-600 dark:text-blue-400',
-      value: totals ? compactTokens.format(totals.tokens) : '0',
+      value: totals ? compactTokens(totals.tokens) : '0',
       subtitle: windowLabel.toLowerCase(),
     },
     {
       title: 'Avg tokens / call',
       icon: Gauge,
       iconClass: 'text-purple-600 dark:text-purple-400',
-      value: totals ? totals.avgTokensPerCall.toLocaleString() : '0',
-      subtitle: totals ? `${totals.calls.toLocaleString()} calls` : '0 calls',
+      value: totals ? formatNumber(totals.avgTokensPerCall) : '0',
+      subtitle: totals ? `${formatNumber(totals.calls)} calls` : '0 calls',
     },
   ]
 
@@ -234,7 +225,7 @@ function buildTrendBuckets(trend: TrendPoint[]) {
     const point = byMonth.get(key)
     buckets.push({
       key,
-      label: d.toLocaleString('en-US', { month: 'short' }),
+      label: formatMonth(d),
       tokens: point?.tokens ?? 0,
       cost: point?.cost ?? null,
     })
@@ -291,7 +282,7 @@ function TrendChart({ trend }: { trend: TrendPoint[] }) {
             const isUnpricedActivity = value === 0 && bucket.tokens > 0
             const exact =
               active === 'tokens'
-                ? `${exactTokens.format(bucket.tokens)} tokens`
+                ? `${formatNumber(bucket.tokens)} tokens`
                 : exactCost(bucket.cost)
             return (
               <div
@@ -364,7 +355,7 @@ function FeatureBreakdown({ data }: { data: AIUsageSummary }) {
         <TableRow key={row.feature}>
           <TableCell className="font-medium">{formatFeature(row.feature)}</TableCell>
           <TableCell className="text-right text-muted-foreground">
-            {compactTokens.format(row.tokens)}
+            {compactTokens(row.tokens)}
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
             {formatCost(row.cost)}
@@ -384,7 +375,7 @@ function UserBreakdown({ data }: { data: AIUsageSummary }) {
             {row.email ?? 'Deleted user'}
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
-            {compactTokens.format(row.tokens)}
+            {compactTokens(row.tokens)}
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
             {formatCost(row.cost)}
@@ -411,7 +402,7 @@ function ModelBreakdown({ data }: { data: AIUsageSummary }) {
             </div>
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
-            {compactTokens.format(row.tokens)}
+            {compactTokens(row.tokens)}
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
             {formatCost(row.cost)}

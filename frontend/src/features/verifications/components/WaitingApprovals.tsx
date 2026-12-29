@@ -9,6 +9,7 @@ import { FormDialog } from '@/features/organization/components/FormDialog'
 import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { errorMessage } from '@/lib/error-message'
+import { formatDate } from '@/lib/format'
 import {
   useDecide,
   useOptOuts,
@@ -18,7 +19,7 @@ import {
 } from '../api/approvals'
 import { CHANGE_LABELS, type ChangeRequest, type OptOut } from '../types/control'
 import { approvalRight, type ApprovalRight } from './approval-rights'
-import { formatDay, personName } from './format'
+import { personName } from './format'
 
 interface WaitingRow {
   kind: DecisionKind
@@ -114,7 +115,7 @@ function WaitingRowItem({ row }: { row: WaitingRow }) {
       <div>
         <p className="font-medium">{row.title}</p>
         <p className="text-muted-foreground">
-          {personName(decision.submittedBy)}, {formatDay(decision.submittedAt)}: {decision.reason}
+          {personName(decision.submittedBy)}, {formatDate(decision.submittedAt)}: {decision.reason}
         </p>
       </div>
       <div className="flex gap-2">

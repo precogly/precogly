@@ -30,6 +30,7 @@ import {
   createNumberingConfig,
   createPageProperties,
 } from '@/features/reports/utils/wordHelpers'
+import { formatDate } from '@/lib/format'
 
 // ---------------------------------------------------------------------------
 // Input data interface
@@ -685,7 +686,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
     new Paragraph({
       children: [
         new TextRun({
-          text: `Generated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`,
+          text: `Generated: ${formatDate(new Date(), 'long')}`,
           size: 24,
           color: '888888',
         }),

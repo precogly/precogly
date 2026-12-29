@@ -11,10 +11,11 @@ import { ListState } from '@/features/organization/components/ListState'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
+import { formatDate } from '@/lib/format'
 import { downloadFile } from '../api/download'
 import { useAssessment, useAssessmentRisks, useDeleteAssessment } from '../api/risks'
 import { assessmentActions } from '../lib/assessments'
-import { formatDay, wordLabel } from '../lib/labels'
+import { wordLabel } from '../lib/labels'
 import { assessmentListPath, assessmentPath } from '../lib/views'
 import { ASSESSMENT_STATUS_LABELS, CADENCE_LABELS, type Assessment } from '../types/risk'
 import { AssessmentFormDialog } from './AssessmentFormDialog'
@@ -118,7 +119,7 @@ function AssessmentContent({
         {[
           assessment.types.map(wordLabel).join(', '),
           CADENCE_LABELS[assessment.cadence],
-          formatDay(assessment.performedAt),
+          formatDate(assessment.performedAt),
           assessment.assessors.length > 0 &&
             `assessors ${assessment.assessors.map((person) => person.name || person.email).join(', ')}`,
           assessment.triggeredBy.length > 0 &&

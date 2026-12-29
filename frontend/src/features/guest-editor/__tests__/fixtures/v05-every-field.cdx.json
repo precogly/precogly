@@ -1,0 +1,2592 @@
+{
+  "specFormat": "CycloneDX",
+  "specVersion": "2.0",
+  "serialNumber": "urn:uuid:8cb9178a-1eb0-4e83-a98c-f9907bbc2903",
+  "metadata": {
+    "timestamp": "2026-12-29T12:23:47.721Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "Precogly Guest Editor",
+          "version": "2.0.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "system-model-1",
+      "name": "Full model",
+      "properties": [
+        {
+          "name": "precogly:criticality",
+          "value": "critical"
+        }
+      ]
+    }
+  },
+  "blueprints": [
+    {
+      "bom-ref": "blueprint-1",
+      "name": "Full model",
+      "modelTypes": [
+        "data-flow"
+      ],
+      "description": "Shop",
+      "scope": {
+        "name": "Full model scope",
+        "properties": [
+          {
+            "name": "precogly:out-of-scope",
+            "value": "{\"name\":\"Mainframe\",\"reason\":\"Separate\"}"
+          },
+          {
+            "name": "precogly:out-of-scope",
+            "value": "{\"name\":\"Fax\",\"reason\":\"\"}"
+          }
+        ]
+      },
+      "assets": [
+        {
+          "bom-ref": "asset-scope",
+          "name": "Scope box",
+          "type": "system",
+          "description": "scope d",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-user",
+          "name": "Customer",
+          "type": "actor",
+          "description": "a user",
+          "zone": "zone-zone-0",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_human_actor"
+            },
+            {
+              "name": "precogly:actor-type",
+              "value": "customer"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-odd",
+          "name": "Odd actor",
+          "type": "actor",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_human_actor"
+            },
+            {
+              "name": "precogly:actor-type",
+              "value": "Night watchman"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-partner",
+          "name": "Gateway",
+          "type": "actor",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "external_system_actor"
+            },
+            {
+              "name": "precogly:actor-type",
+              "value": "api"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-0",
+          "name": "Proc actor",
+          "type": "actor",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "public"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-1",
+          "name": "Proc agent",
+          "type": "agent",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "internal"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-2",
+          "name": "Proc api",
+          "type": "api",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-3",
+          "name": "Proc broker",
+          "type": "broker",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-4",
+          "name": "Proc cache",
+          "type": "cache",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "public"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-5",
+          "name": "Proc component",
+          "type": "component",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "internal"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-6",
+          "name": "Proc container",
+          "type": "container",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-7",
+          "name": "Proc data",
+          "type": "data",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-8",
+          "name": "Proc data-store",
+          "type": "data-store",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "public"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-9",
+          "name": "Proc device",
+          "type": "device",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "internal"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-10",
+          "name": "Proc endpoint",
+          "type": "endpoint",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-11",
+          "name": "Proc function",
+          "type": "function",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-12",
+          "name": "Proc gateway",
+          "type": "gateway",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "public"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-13",
+          "name": "Proc infrastructure",
+          "type": "infrastructure",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "internal"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-14",
+          "name": "Proc interface",
+          "type": "interface",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-15",
+          "name": "Proc model",
+          "type": "model",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-16",
+          "name": "Proc module",
+          "type": "module",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "public"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-17",
+          "name": "Proc network",
+          "type": "network",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "internal"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-18",
+          "name": "Proc process",
+          "type": "process",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-19",
+          "name": "Proc queue",
+          "type": "queue",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-20",
+          "name": "Proc resource",
+          "type": "resource",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "public"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-21",
+          "name": "Proc service",
+          "type": "service",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "internal"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-22",
+          "name": "Proc stream",
+          "type": "stream",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "confidential"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-23",
+          "name": "Proc subsystem",
+          "type": "subsystem",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "restricted"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-24",
+          "name": "Proc system",
+          "type": "system",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "public"
+            }
+          ]
+        },
+        {
+          "bom-ref": "asset-proc-25",
+          "name": "Proc tool",
+          "type": "tool",
+          "description": "pd",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:category",
+              "value": "process"
+            },
+            {
+              "name": "precogly:data-sensitivity",
+              "value": "internal"
+            }
+          ]
+        }
+      ],
+      "dataStores": [
+        {
+          "bom-ref": "datastore-store-0",
+          "name": "Store block",
+          "type": {
+            "name": "block"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-1",
+          "name": "Store blockchain",
+          "type": {
+            "name": "blockchain"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-2",
+          "name": "Store cache",
+          "type": "cache",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "cache"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-store-3",
+          "name": "Store column-family",
+          "type": {
+            "name": "column-family"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-4",
+          "name": "Store data-lake",
+          "type": {
+            "name": "data-lake"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-5",
+          "name": "Store data-warehouse",
+          "type": {
+            "name": "data-warehouse"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-6",
+          "name": "Store document",
+          "type": "document",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "document"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-store-7",
+          "name": "Store event-log",
+          "type": {
+            "name": "event-log"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-8",
+          "name": "Store file",
+          "type": "file",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "file"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-store-9",
+          "name": "Store graph",
+          "type": "graph",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "graph"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-store-10",
+          "name": "Store hierarchical",
+          "type": {
+            "name": "hierarchical"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-11",
+          "name": "Store in-memory",
+          "type": {
+            "name": "in-memory"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-12",
+          "name": "Store key-value",
+          "type": "key-value",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "key-value"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-store-13",
+          "name": "Store ledger",
+          "type": {
+            "name": "ledger"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-14",
+          "name": "Store message-queue",
+          "type": {
+            "name": "message-queue"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-15",
+          "name": "Store multi-model",
+          "type": {
+            "name": "multi-model"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-16",
+          "name": "Store object",
+          "type": "object",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "object"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-store-17",
+          "name": "Store registry",
+          "type": {
+            "name": "registry"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-18",
+          "name": "Store relational",
+          "type": "relational",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "relational"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-store-19",
+          "name": "Store search",
+          "type": "search",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "search"
+            }
+          ]
+        },
+        {
+          "bom-ref": "datastore-store-20",
+          "name": "Store spatial",
+          "type": {
+            "name": "spatial"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-21",
+          "name": "Store time-series",
+          "type": {
+            "name": "time-series"
+          },
+          "zone": "zone-zone-1"
+        },
+        {
+          "bom-ref": "datastore-store-22",
+          "name": "Store vector",
+          "type": "vector",
+          "zone": "zone-zone-1",
+          "properties": [
+            {
+              "name": "precogly:data-store-type",
+              "value": "vector"
+            }
+          ]
+        }
+      ],
+      "dataSets": [
+        {
+          "bom-ref": "dataset-da0",
+          "name": "Asset public",
+          "description": "ad",
+          "dataProfiles": [
+            {
+              "bom-ref": "dataset-da0-profile",
+              "name": "Asset public profile",
+              "classification": "public",
+              "regulations": [
+                "PCI DSS",
+                "GDPR"
+              ]
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:confidentiality",
+              "value": "low"
+            },
+            {
+              "name": "precogly:availability",
+              "value": "high"
+            },
+            {
+              "name": "precogly:data-sensitivity-tags",
+              "value": "[\"pii\",\"Own\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "dataset-da1",
+          "name": "Asset internal",
+          "description": "ad",
+          "dataProfiles": [
+            {
+              "bom-ref": "dataset-da1-profile",
+              "name": "Asset internal profile",
+              "classification": "internal",
+              "regulations": [
+                "PCI DSS",
+                "GDPR"
+              ]
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:integrity",
+              "value": "high"
+            },
+            {
+              "name": "precogly:availability",
+              "value": "low"
+            },
+            {
+              "name": "precogly:data-sensitivity-tags",
+              "value": "[\"pii\",\"Own\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "dataset-da2",
+          "name": "Asset confidential",
+          "description": "ad",
+          "dataProfiles": [
+            {
+              "bom-ref": "dataset-da2-profile",
+              "name": "Asset confidential profile",
+              "classification": "confidential",
+              "regulations": [
+                "PCI DSS",
+                "GDPR"
+              ]
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:confidentiality",
+              "value": "high"
+            },
+            {
+              "name": "precogly:integrity",
+              "value": "low"
+            },
+            {
+              "name": "precogly:data-sensitivity-tags",
+              "value": "[\"pii\",\"Own\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "dataset-da3",
+          "name": "Asset restricted",
+          "description": "ad",
+          "dataProfiles": [
+            {
+              "bom-ref": "dataset-da3-profile",
+              "name": "Asset restricted profile",
+              "classification": "restricted",
+              "regulations": [
+                "PCI DSS",
+                "GDPR"
+              ]
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:confidentiality",
+              "value": "low"
+            },
+            {
+              "name": "precogly:availability",
+              "value": "high"
+            },
+            {
+              "name": "precogly:data-sensitivity-tags",
+              "value": "[\"pii\",\"Own\"]"
+            }
+          ]
+        }
+      ],
+      "zones": [
+        {
+          "bom-ref": "zone-zone-0",
+          "name": "Zone availability",
+          "type": "availability",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-1",
+          "name": "Zone compliance",
+          "type": "compliance",
+          "description": "zd",
+          "parent": "zone-zone-0"
+        },
+        {
+          "bom-ref": "zone-zone-2",
+          "name": "Zone data",
+          "type": "data",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-3",
+          "name": "Zone deployment",
+          "type": "deployment",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-4",
+          "name": "Zone functional",
+          "type": "functional",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-5",
+          "name": "Zone geographic",
+          "type": "geographic",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-6",
+          "name": "Zone logical",
+          "type": "logical",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-7",
+          "name": "Zone network",
+          "type": "network",
+          "description": "zd",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "49"
+            }
+          ]
+        },
+        {
+          "bom-ref": "zone-zone-8",
+          "name": "Zone organizational",
+          "type": "organizational",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-9",
+          "name": "Zone physical",
+          "type": "physical",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-10",
+          "name": "Zone process",
+          "type": "process",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-11",
+          "name": "Zone tenant",
+          "type": "tenant",
+          "description": "zd"
+        },
+        {
+          "bom-ref": "zone-zone-12",
+          "name": "Zone trust",
+          "type": "trust",
+          "description": "zd",
+          "properties": [
+            {
+              "name": "precogly:trust-level",
+              "value": "84"
+            }
+          ]
+        }
+      ],
+      "boundaries": [
+        {
+          "bom-ref": "boundary-bound",
+          "zones": [
+            "zone-zone-0",
+            "zone-zone-2"
+          ],
+          "type": "trust",
+          "name": "Edge",
+          "crossingRequirements": {
+            "authentication": [
+              "oauth2",
+              {
+                "name": "Badge"
+              }
+            ],
+            "authorization": [
+              "rbac"
+            ],
+            "dataValidation": true,
+            "rateLimit": "100 rps"
+          },
+          "sessionManagement": {
+            "accessTokenExpires": true,
+            "accessTokenTtl": 900,
+            "userLogout": true
+          }
+        }
+      ],
+      "flows": [
+        {
+          "bom-ref": "flow-flow-0",
+          "name": "Flow control",
+          "type": "control",
+          "source": "asset-proc-0",
+          "destination": "asset-user",
+          "description": "fd",
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-1",
+          "name": "Flow data",
+          "type": "data",
+          "source": "asset-proc-0",
+          "destination": "datastore-store-0",
+          "description": "fd",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:port",
+              "value": "443"
+            },
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-2",
+          "name": "Flow energy",
+          "type": "energy",
+          "source": "asset-proc-0",
+          "destination": "asset-user",
+          "description": "fd",
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-3",
+          "name": "Flow event",
+          "type": "event",
+          "source": "asset-proc-0",
+          "destination": "datastore-store-0",
+          "description": "fd",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:port",
+              "value": "443"
+            },
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-4",
+          "name": "Flow financial",
+          "type": "financial",
+          "source": "asset-proc-0",
+          "destination": "asset-user",
+          "description": "fd",
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-5",
+          "name": "Flow message",
+          "type": "message",
+          "source": "asset-proc-0",
+          "destination": "datastore-store-0",
+          "description": "fd",
+          "encrypted": true,
+          "protocols": [
+            "HTTPS"
+          ],
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:port",
+              "value": "443"
+            },
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-6",
+          "name": "Flow physical",
+          "type": "physical",
+          "source": "asset-proc-0",
+          "destination": "asset-user",
+          "description": "fd",
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-7",
+          "name": "Flow process",
+          "type": "process",
+          "source": "asset-proc-0",
+          "destination": "datastore-store-0",
+          "description": "fd",
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-8",
+          "name": "Flow signal",
+          "type": "signal",
+          "source": "asset-proc-0",
+          "destination": "asset-user",
+          "description": "fd",
+          "authentication": [
+            "oauth2",
+            {
+              "name": "mfa"
+            }
+          ],
+          "properties": [
+            {
+              "name": "precogly:has-sensitive-data",
+              "value": "true"
+            },
+            {
+              "name": "precogly:data-classification",
+              "value": "[\"pii\",\"Own tag\"]"
+            }
+          ]
+        },
+        {
+          "bom-ref": "flow-flow-none",
+          "name": "Gateway to Proc agent",
+          "type": "data",
+          "source": "asset-partner",
+          "destination": "asset-proc-1",
+          "encrypted": false,
+          "authentication": [
+            "none"
+          ]
+        }
+      ],
+      "visualizations": [
+        {
+          "bom-ref": "visualization-1",
+          "name": "Full model",
+          "type": {
+            "type": "data-flow"
+          },
+          "attachment": {
+            "mediaType": "application/vnd.precogly.dfd+json",
+            "encoding": "base64",
+            "content": "eyJub3RhdGlvbl9zdHlsZSI6ImRmZDMiLCJub2RlcyI6W3siaWQiOiJ6b25lLTAiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6MCwieSI6MH0sInN0eWxlIjp7IndpZHRoIjoyMDAsImhlaWdodCI6MTIwfSwiZGF0YSI6eyJsYWJlbCI6IlpvbmUgYXZhaWxhYmlsaXR5Iiwiem9uZV90eXBlIjoiYXZhaWxhYmlsaXR5Iiwiem9uZV9jb2xvciI6IiNlZjQ0NDQiLCJkZXNjcmlwdGlvbiI6InpkIiwiYm9tX3JlZiI6InpvbmUtem9uZS0wIn19LHsiaWQiOiJ6b25lLTEiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6MzcsInkiOjUzfSwicGFyZW50X2lkIjoiem9uZS0wIiwic3R5bGUiOnsid2lkdGgiOjIwMSwiaGVpZ2h0IjoxMjF9LCJkYXRhIjp7ImxhYmVsIjoiWm9uZSBjb21wbGlhbmNlIiwiem9uZV90eXBlIjoiY29tcGxpYW5jZSIsInpvbmVfY29sb3IiOiIjZWY0NDQ0IiwiZGVzY3JpcHRpb24iOiJ6ZCIsImJvbV9yZWYiOiJ6b25lLXpvbmUtMSJ9fSx7ImlkIjoiem9uZS0yIiwidHlwZSI6InRydXN0Wm9uZSIsInBvc2l0aW9uIjp7IngiOjc0LCJ5IjoxMDZ9LCJzdHlsZSI6eyJ3aWR0aCI6MjAyLCJoZWlnaHQiOjEyMn0sImRhdGEiOnsibGFiZWwiOiJab25lIGRhdGEiLCJ6b25lX3R5cGUiOiJkYXRhIiwiem9uZV9jb2xvciI6IiNlZjQ0NDQiLCJkZXNjcmlwdGlvbiI6InpkIiwiYm9tX3JlZiI6InpvbmUtem9uZS0yIn19LHsiaWQiOiJ6b25lLTMiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6MTExLCJ5IjoxNTl9LCJzdHlsZSI6eyJ3aWR0aCI6MjAzLCJoZWlnaHQiOjEyM30sImRhdGEiOnsibGFiZWwiOiJab25lIGRlcGxveW1lbnQiLCJ6b25lX3R5cGUiOiJkZXBsb3ltZW50Iiwiem9uZV9jb2xvciI6IiNlZjQ0NDQiLCJkZXNjcmlwdGlvbiI6InpkIiwiYm9tX3JlZiI6InpvbmUtem9uZS0zIn19LHsiaWQiOiJ6b25lLTQiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6MTQ4LCJ5IjoyMTJ9LCJzdHlsZSI6eyJ3aWR0aCI6MjA0LCJoZWlnaHQiOjEyNH0sImRhdGEiOnsibGFiZWwiOiJab25lIGZ1bmN0aW9uYWwiLCJ6b25lX3R5cGUiOiJmdW5jdGlvbmFsIiwiem9uZV9jb2xvciI6IiNlZjQ0NDQiLCJkZXNjcmlwdGlvbiI6InpkIiwiYm9tX3JlZiI6InpvbmUtem9uZS00In19LHsiaWQiOiJ6b25lLTUiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6MTg1LCJ5IjoyNjV9LCJzdHlsZSI6eyJ3aWR0aCI6MjA1LCJoZWlnaHQiOjEyNX0sImRhdGEiOnsibGFiZWwiOiJab25lIGdlb2dyYXBoaWMiLCJ6b25lX3R5cGUiOiJnZW9ncmFwaGljIiwiem9uZV9jb2xvciI6IiNlZjQ0NDQiLCJkZXNjcmlwdGlvbiI6InpkIiwiYm9tX3JlZiI6InpvbmUtem9uZS01In19LHsiaWQiOiJ6b25lLTYiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6MjIyLCJ5IjozMTh9LCJzdHlsZSI6eyJ3aWR0aCI6MjA2LCJoZWlnaHQiOjEyNn0sImRhdGEiOnsibGFiZWwiOiJab25lIGxvZ2ljYWwiLCJ6b25lX3R5cGUiOiJsb2dpY2FsIiwiem9uZV9jb2xvciI6IiNlZjQ0NDQiLCJkZXNjcmlwdGlvbiI6InpkIiwiYm9tX3JlZiI6InpvbmUtem9uZS02In19LHsiaWQiOiJ6b25lLTciLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6MjU5LCJ5IjozNzF9LCJzdHlsZSI6eyJ3aWR0aCI6MjA3LCJoZWlnaHQiOjEyN30sImRhdGEiOnsibGFiZWwiOiJab25lIG5ldHdvcmsiLCJ6b25lX3R5cGUiOiJuZXR3b3JrIiwidHJ1c3RfbGV2ZWwiOjQ5LCJ6b25lX2NvbG9yIjoiI2VmNDQ0NCIsImRlc2NyaXB0aW9uIjoiemQiLCJib21fcmVmIjoiem9uZS16b25lLTcifX0seyJpZCI6InpvbmUtOCIsInR5cGUiOiJ0cnVzdFpvbmUiLCJwb3NpdGlvbiI6eyJ4IjoyOTYsInkiOjQyNH0sInN0eWxlIjp7IndpZHRoIjoyMDgsImhlaWdodCI6MTI4fSwiZGF0YSI6eyJsYWJlbCI6IlpvbmUgb3JnYW5pemF0aW9uYWwiLCJ6b25lX3R5cGUiOiJvcmdhbml6YXRpb25hbCIsInpvbmVfY29sb3IiOiIjZWY0NDQ0IiwiZGVzY3JpcHRpb24iOiJ6ZCIsImJvbV9yZWYiOiJ6b25lLXpvbmUtOCJ9fSx7ImlkIjoiem9uZS05IiwidHlwZSI6InRydXN0Wm9uZSIsInBvc2l0aW9uIjp7IngiOjMzMywieSI6NDc3fSwic3R5bGUiOnsid2lkdGgiOjIwOSwiaGVpZ2h0IjoxMjl9LCJkYXRhIjp7ImxhYmVsIjoiWm9uZSBwaHlzaWNhbCIsInpvbmVfdHlwZSI6InBoeXNpY2FsIiwiem9uZV9jb2xvciI6IiNlZjQ0NDQiLCJkZXNjcmlwdGlvbiI6InpkIiwiYm9tX3JlZiI6InpvbmUtem9uZS05In19LHsiaWQiOiJ6b25lLTEwIiwidHlwZSI6InRydXN0Wm9uZSIsInBvc2l0aW9uIjp7IngiOjM3MCwieSI6NTMwfSwic3R5bGUiOnsid2lkdGgiOjIxMCwiaGVpZ2h0IjoxMzB9LCJkYXRhIjp7ImxhYmVsIjoiWm9uZSBwcm9jZXNzIiwiem9uZV90eXBlIjoicHJvY2VzcyIsInpvbmVfY29sb3IiOiIjZWY0NDQ0IiwiZGVzY3JpcHRpb24iOiJ6ZCIsImJvbV9yZWYiOiJ6b25lLXpvbmUtMTAifX0seyJpZCI6InpvbmUtMTEiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6NDA3LCJ5Ijo1ODN9LCJzdHlsZSI6eyJ3aWR0aCI6MjExLCJoZWlnaHQiOjEzMX0sImRhdGEiOnsibGFiZWwiOiJab25lIHRlbmFudCIsInpvbmVfdHlwZSI6InRlbmFudCIsInpvbmVfY29sb3IiOiIjZWY0NDQ0IiwiZGVzY3JpcHRpb24iOiJ6ZCIsImJvbV9yZWYiOiJ6b25lLXpvbmUtMTEifX0seyJpZCI6InpvbmUtMTIiLCJ0eXBlIjoidHJ1c3Rab25lIiwicG9zaXRpb24iOnsieCI6NDQ0LCJ5Ijo2MzZ9LCJzdHlsZSI6eyJ3aWR0aCI6MjEyLCJoZWlnaHQiOjEzMn0sImRhdGEiOnsibGFiZWwiOiJab25lIHRydXN0Iiwiem9uZV90eXBlIjoidHJ1c3QiLCJ0cnVzdF9sZXZlbCI6ODQsInpvbmVfY29sb3IiOiIjZWY0NDQ0IiwiZGVzY3JpcHRpb24iOiJ6ZCIsImJvbV9yZWYiOiJ6b25lLXpvbmUtMTIifX0seyJpZCI6InNjb3BlIiwidHlwZSI6InN5c3RlbVNjb3BlIiwicG9zaXRpb24iOnsieCI6MTExLCJ5IjoxNTl9LCJzdHlsZSI6eyJ3aWR0aCI6MjAzLCJoZWlnaHQiOjEyM30sImRhdGEiOnsibGFiZWwiOiJTY29wZSBib3giLCJkZXNjcmlwdGlvbiI6InNjb3BlIGQiLCJib21fcmVmIjoiYXNzZXQtc2NvcGUifX0seyJpZCI6InVzZXIiLCJ0eXBlIjoiaHVtYW5BY3RvciIsInBvc2l0aW9uIjp7IngiOjM3LCJ5Ijo1M30sInBhcmVudF9pZCI6InpvbmUtMCIsInN0eWxlIjp7IndpZHRoIjoyMDEsImhlaWdodCI6MTIxfSwiZGF0YSI6eyJsYWJlbCI6IkN1c3RvbWVyIiwiYWN0b3JfdHlwZSI6ImN1c3RvbWVyIiwiZGVzY3JpcHRpb24iOiJhIHVzZXIiLCJib21fcmVmIjoiYXNzZXQtdXNlciJ9fSx7ImlkIjoib2RkIiwidHlwZSI6Imh1bWFuQWN0b3IiLCJwb3NpdGlvbiI6eyJ4Ijo3NCwieSI6MTA2fSwic3R5bGUiOnsid2lkdGgiOjIwMiwiaGVpZ2h0IjoxMjJ9LCJkYXRhIjp7ImxhYmVsIjoiT2RkIGFjdG9yIiwiYWN0b3JfdHlwZSI6Ik5pZ2h0IHdhdGNobWFuIiwiYm9tX3JlZiI6ImFzc2V0LW9kZCJ9fSx7ImlkIjoicGFydG5lciIsInR5cGUiOiJzeXN0ZW1BY3RvciIsInBvc2l0aW9uIjp7IngiOjE0OCwieSI6MjEyfSwic3R5bGUiOnsid2lkdGgiOjIwNCwiaGVpZ2h0IjoxMjR9LCJkYXRhIjp7ImxhYmVsIjoiR2F0ZXdheSIsInN5c3RlbV90eXBlIjoiYXBpIiwidmVuZG9yIjoiU3RyaXBlIiwicGxhdGZvcm0iOiJBV1MiLCJvd25lciI6IlRlYW0gQSIsImJvbV9yZWYiOiJhc3NldC1wYXJ0bmVyIn19LHsiaWQiOiJub3RlIiwidHlwZSI6InN0aWNreU5vdGUiLCJwb3NpdGlvbiI6eyJ4IjoxODUsInkiOjI2NX0sInN0eWxlIjp7IndpZHRoIjoyMDUsImhlaWdodCI6MTI1fSwiZGF0YSI6eyJsYWJlbCI6IlJlbWVtYmVyXG5saW5lIHR3byIsIm5vdGVfY29sb3IiOiJ5ZWxsb3cifX0seyJpZCI6InByb2MtMCIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6MCwieSI6MH0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMDAsImhlaWdodCI6MTIwfSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgYWN0b3IiLCJraW5kIjoiYWN0b3IiLCJ0ZWNobm9sb2d5IjoiTm9kZS5qcyIsImRlc2NyaXB0aW9uIjoicGQiLCJkYXRhX3NlbnNpdGl2aXR5IjoicHVibGljIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy0wIn19LHsiaWQiOiJwcm9jLTEiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjM3LCJ5Ijo1M30sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMDEsImhlaWdodCI6MTIxfSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgYWdlbnQiLCJraW5kIjoiYWdlbnQiLCJ0ZWNobm9sb2d5IjoiTm9kZS5qcyIsImRlc2NyaXB0aW9uIjoicGQiLCJkYXRhX3NlbnNpdGl2aXR5IjoiaW50ZXJuYWwiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTEifX0seyJpZCI6InByb2MtMiIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6NzQsInkiOjEwNn0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMDIsImhlaWdodCI6MTIyfSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgYXBpIiwia2luZCI6ImFwaSIsInRlY2hub2xvZ3kiOiJOb2RlLmpzIiwiZGVzY3JpcHRpb24iOiJwZCIsImRhdGFfc2Vuc2l0aXZpdHkiOiJjb25maWRlbnRpYWwiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTIifX0seyJpZCI6InByb2MtMyIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6MTExLCJ5IjoxNTl9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjAzLCJoZWlnaHQiOjEyM30sImRhdGEiOnsibGFiZWwiOiJQcm9jIGJyb2tlciIsImtpbmQiOiJicm9rZXIiLCJ0ZWNobm9sb2d5IjoiTm9kZS5qcyIsImRlc2NyaXB0aW9uIjoicGQiLCJkYXRhX3NlbnNpdGl2aXR5IjoicmVzdHJpY3RlZCIsIm93bmVyIjoiQW5uIiwiYm9tX3JlZiI6ImFzc2V0LXByb2MtMyJ9fSx7ImlkIjoicHJvYy00IiwidHlwZSI6InByb2Nlc3MiLCJwb3NpdGlvbiI6eyJ4IjoxNDgsInkiOjIxMn0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMDQsImhlaWdodCI6MTI0fSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgY2FjaGUiLCJraW5kIjoiY2FjaGUiLCJ0ZWNobm9sb2d5IjoiTm9kZS5qcyIsImRlc2NyaXB0aW9uIjoicGQiLCJkYXRhX3NlbnNpdGl2aXR5IjoicHVibGljIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy00In19LHsiaWQiOiJwcm9jLTUiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjE4NSwieSI6MjY1fSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIwNSwiaGVpZ2h0IjoxMjV9LCJkYXRhIjp7ImxhYmVsIjoiUHJvYyBjb21wb25lbnQiLCJraW5kIjoiY29tcG9uZW50IiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6ImludGVybmFsIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy01In19LHsiaWQiOiJwcm9jLTYiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjIyMiwieSI6MzE4fSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIwNiwiaGVpZ2h0IjoxMjZ9LCJkYXRhIjp7ImxhYmVsIjoiUHJvYyBjb250YWluZXIiLCJraW5kIjoiY29udGFpbmVyIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6ImNvbmZpZGVudGlhbCIsIm93bmVyIjoiQW5uIiwiYm9tX3JlZiI6ImFzc2V0LXByb2MtNiJ9fSx7ImlkIjoicHJvYy03IiwidHlwZSI6InByb2Nlc3MiLCJwb3NpdGlvbiI6eyJ4IjoyNTksInkiOjM3MX0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMDcsImhlaWdodCI6MTI3fSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgZGF0YSIsImtpbmQiOiJkYXRhIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6InJlc3RyaWN0ZWQiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTcifX0seyJpZCI6InByb2MtOCIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6Mjk2LCJ5Ijo0MjR9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjA4LCJoZWlnaHQiOjEyOH0sImRhdGEiOnsibGFiZWwiOiJQcm9jIGRhdGEtc3RvcmUiLCJraW5kIjoiZGF0YS1zdG9yZSIsInRlY2hub2xvZ3kiOiJOb2RlLmpzIiwiZGVzY3JpcHRpb24iOiJwZCIsImRhdGFfc2Vuc2l0aXZpdHkiOiJwdWJsaWMiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTgifX0seyJpZCI6InByb2MtOSIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6MzMzLCJ5Ijo0Nzd9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjA5LCJoZWlnaHQiOjEyOX0sImRhdGEiOnsibGFiZWwiOiJQcm9jIGRldmljZSIsImtpbmQiOiJkZXZpY2UiLCJ0ZWNobm9sb2d5IjoiTm9kZS5qcyIsImRlc2NyaXB0aW9uIjoicGQiLCJkYXRhX3NlbnNpdGl2aXR5IjoiaW50ZXJuYWwiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTkifX0seyJpZCI6InByb2MtMTAiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjM3MCwieSI6NTMwfSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIxMCwiaGVpZ2h0IjoxMzB9LCJkYXRhIjp7ImxhYmVsIjoiUHJvYyBlbmRwb2ludCIsImtpbmQiOiJlbmRwb2ludCIsInRlY2hub2xvZ3kiOiJOb2RlLmpzIiwiZGVzY3JpcHRpb24iOiJwZCIsImRhdGFfc2Vuc2l0aXZpdHkiOiJjb25maWRlbnRpYWwiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTEwIn19LHsiaWQiOiJwcm9jLTExIiwidHlwZSI6InByb2Nlc3MiLCJwb3NpdGlvbiI6eyJ4Ijo0MDcsInkiOjU4M30sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMTEsImhlaWdodCI6MTMxfSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgZnVuY3Rpb24iLCJraW5kIjoiZnVuY3Rpb24iLCJ0ZWNobm9sb2d5IjoiTm9kZS5qcyIsImRlc2NyaXB0aW9uIjoicGQiLCJkYXRhX3NlbnNpdGl2aXR5IjoicmVzdHJpY3RlZCIsIm93bmVyIjoiQW5uIiwiYm9tX3JlZiI6ImFzc2V0LXByb2MtMTEifX0seyJpZCI6InByb2MtMTIiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjQ0NCwieSI6NjM2fSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIxMiwiaGVpZ2h0IjoxMzJ9LCJkYXRhIjp7ImxhYmVsIjoiUHJvYyBnYXRld2F5Iiwia2luZCI6ImdhdGV3YXkiLCJ0ZWNobm9sb2d5IjoiTm9kZS5qcyIsImRlc2NyaXB0aW9uIjoicGQiLCJkYXRhX3NlbnNpdGl2aXR5IjoicHVibGljIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy0xMiJ9fSx7ImlkIjoicHJvYy0xMyIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6NDgxLCJ5Ijo2ODl9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjEzLCJoZWlnaHQiOjEzM30sImRhdGEiOnsibGFiZWwiOiJQcm9jIGluZnJhc3RydWN0dXJlIiwia2luZCI6ImluZnJhc3RydWN0dXJlIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6ImludGVybmFsIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy0xMyJ9fSx7ImlkIjoicHJvYy0xNCIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6NTE4LCJ5Ijo3NDJ9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjE0LCJoZWlnaHQiOjEzNH0sImRhdGEiOnsibGFiZWwiOiJQcm9jIGludGVyZmFjZSIsImtpbmQiOiJpbnRlcmZhY2UiLCJ0ZWNobm9sb2d5IjoiTm9kZS5qcyIsImRlc2NyaXB0aW9uIjoicGQiLCJkYXRhX3NlbnNpdGl2aXR5IjoiY29uZmlkZW50aWFsIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy0xNCJ9fSx7ImlkIjoicHJvYy0xNSIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6NTU1LCJ5Ijo3OTV9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjE1LCJoZWlnaHQiOjEzNX0sImRhdGEiOnsibGFiZWwiOiJQcm9jIG1vZGVsIiwia2luZCI6Im1vZGVsIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6InJlc3RyaWN0ZWQiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTE1In19LHsiaWQiOiJwcm9jLTE2IiwidHlwZSI6InByb2Nlc3MiLCJwb3NpdGlvbiI6eyJ4Ijo1OTIsInkiOjg0OH0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMTYsImhlaWdodCI6MTM2fSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgbW9kdWxlIiwia2luZCI6Im1vZHVsZSIsInRlY2hub2xvZ3kiOiJOb2RlLmpzIiwiZGVzY3JpcHRpb24iOiJwZCIsImRhdGFfc2Vuc2l0aXZpdHkiOiJwdWJsaWMiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTE2In19LHsiaWQiOiJwcm9jLTE3IiwidHlwZSI6InByb2Nlc3MiLCJwb3NpdGlvbiI6eyJ4Ijo2MjksInkiOjkwMX0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMTcsImhlaWdodCI6MTM3fSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgbmV0d29yayIsImtpbmQiOiJuZXR3b3JrIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6ImludGVybmFsIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy0xNyJ9fSx7ImlkIjoicHJvYy0xOCIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6NjY2LCJ5Ijo5NTR9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjE4LCJoZWlnaHQiOjEzOH0sImRhdGEiOnsibGFiZWwiOiJQcm9jIHByb2Nlc3MiLCJraW5kIjoicHJvY2VzcyIsInRlY2hub2xvZ3kiOiJOb2RlLmpzIiwiZGVzY3JpcHRpb24iOiJwZCIsImRhdGFfc2Vuc2l0aXZpdHkiOiJjb25maWRlbnRpYWwiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTE4In19LHsiaWQiOiJwcm9jLTE5IiwidHlwZSI6InByb2Nlc3MiLCJwb3NpdGlvbiI6eyJ4Ijo3MDMsInkiOjEwMDd9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjE5LCJoZWlnaHQiOjEzOX0sImRhdGEiOnsibGFiZWwiOiJQcm9jIHF1ZXVlIiwia2luZCI6InF1ZXVlIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6InJlc3RyaWN0ZWQiLCJvd25lciI6IkFubiIsImJvbV9yZWYiOiJhc3NldC1wcm9jLTE5In19LHsiaWQiOiJwcm9jLTIwIiwidHlwZSI6InByb2Nlc3MiLCJwb3NpdGlvbiI6eyJ4Ijo3NDAsInkiOjEwNjB9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjIwLCJoZWlnaHQiOjE0MH0sImRhdGEiOnsibGFiZWwiOiJQcm9jIHJlc291cmNlIiwia2luZCI6InJlc291cmNlIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6InB1YmxpYyIsIm93bmVyIjoiQW5uIiwiYm9tX3JlZiI6ImFzc2V0LXByb2MtMjAifX0seyJpZCI6InByb2MtMjEiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjc3NywieSI6MTExM30sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMjEsImhlaWdodCI6MTQxfSwiZGF0YSI6eyJsYWJlbCI6IlByb2Mgc2VydmljZSIsImtpbmQiOiJzZXJ2aWNlIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6ImludGVybmFsIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy0yMSJ9fSx7ImlkIjoicHJvYy0yMiIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6ODE0LCJ5IjoxMTY2fSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIyMiwiaGVpZ2h0IjoxNDJ9LCJkYXRhIjp7ImxhYmVsIjoiUHJvYyBzdHJlYW0iLCJraW5kIjoic3RyZWFtIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6ImNvbmZpZGVudGlhbCIsIm93bmVyIjoiQW5uIiwiYm9tX3JlZiI6ImFzc2V0LXByb2MtMjIifX0seyJpZCI6InByb2MtMjMiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjg1MSwieSI6MTIxOX0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMjMsImhlaWdodCI6MTQzfSwiZGF0YSI6eyJsYWJlbCI6IlByb2Mgc3Vic3lzdGVtIiwia2luZCI6InN1YnN5c3RlbSIsInRlY2hub2xvZ3kiOiJOb2RlLmpzIiwiZGVzY3JpcHRpb24iOiJwZCIsImRhdGFfc2Vuc2l0aXZpdHkiOiJyZXN0cmljdGVkIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy0yMyJ9fSx7ImlkIjoicHJvYy0yNCIsInR5cGUiOiJwcm9jZXNzIiwicG9zaXRpb24iOnsieCI6ODg4LCJ5IjoxMjcyfSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIyNCwiaGVpZ2h0IjoxNDR9LCJkYXRhIjp7ImxhYmVsIjoiUHJvYyBzeXN0ZW0iLCJraW5kIjoic3lzdGVtIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6InB1YmxpYyIsIm93bmVyIjoiQW5uIiwiYm9tX3JlZiI6ImFzc2V0LXByb2MtMjQifX0seyJpZCI6InByb2MtMjUiLCJ0eXBlIjoicHJvY2VzcyIsInBvc2l0aW9uIjp7IngiOjkyNSwieSI6MTMyNX0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMjUsImhlaWdodCI6MTQ1fSwiZGF0YSI6eyJsYWJlbCI6IlByb2MgdG9vbCIsImtpbmQiOiJ0b29sIiwidGVjaG5vbG9neSI6Ik5vZGUuanMiLCJkZXNjcmlwdGlvbiI6InBkIiwiZGF0YV9zZW5zaXRpdml0eSI6ImludGVybmFsIiwib3duZXIiOiJBbm4iLCJib21fcmVmIjoiYXNzZXQtcHJvYy0yNSJ9fSx7ImlkIjoic3RvcmUtMCIsInR5cGUiOiJkYXRhc3RvcmUiLCJwb3NpdGlvbiI6eyJ4IjowLCJ5IjowfSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIwMCwiaGVpZ2h0IjoxMjB9LCJkYXRhIjp7ImxhYmVsIjoiU3RvcmUgYmxvY2siLCJkYXRhX3N0b3JlX3R5cGUiOiJibG9jayIsInRlY2hub2xvZ3kiOiJQb3N0Z3JlU1FMIiwiZW5jcnlwdGVkX2F0X3Jlc3QiOnRydWUsImJvbV9yZWYiOiJkYXRhc3RvcmUtc3RvcmUtMCJ9fSx7ImlkIjoic3RvcmUtMSIsInR5cGUiOiJkYXRhc3RvcmUiLCJwb3NpdGlvbiI6eyJ4IjozNywieSI6NTN9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjAxLCJoZWlnaHQiOjEyMX0sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBibG9ja2NoYWluIiwiZGF0YV9zdG9yZV90eXBlIjoiYmxvY2tjaGFpbiIsInRlY2hub2xvZ3kiOiJQb3N0Z3JlU1FMIiwiZW5jcnlwdGVkX2F0X3Jlc3QiOmZhbHNlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTEifX0seyJpZCI6InN0b3JlLTIiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6NzQsInkiOjEwNn0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMDIsImhlaWdodCI6MTIyfSwiZGF0YSI6eyJsYWJlbCI6IlN0b3JlIGNhY2hlIiwiZGF0YV9zdG9yZV90eXBlIjoiY2FjaGUiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0Ijp0cnVlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTIifX0seyJpZCI6InN0b3JlLTMiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6MTExLCJ5IjoxNTl9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjAzLCJoZWlnaHQiOjEyM30sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBjb2x1bW4tZmFtaWx5IiwiZGF0YV9zdG9yZV90eXBlIjoiY29sdW1uLWZhbWlseSIsInRlY2hub2xvZ3kiOiJQb3N0Z3JlU1FMIiwiZW5jcnlwdGVkX2F0X3Jlc3QiOmZhbHNlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTMifX0seyJpZCI6InN0b3JlLTQiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6MTQ4LCJ5IjoyMTJ9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjA0LCJoZWlnaHQiOjEyNH0sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBkYXRhLWxha2UiLCJkYXRhX3N0b3JlX3R5cGUiOiJkYXRhLWxha2UiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0Ijp0cnVlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTQifX0seyJpZCI6InN0b3JlLTUiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6MTg1LCJ5IjoyNjV9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjA1LCJoZWlnaHQiOjEyNX0sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBkYXRhLXdhcmVob3VzZSIsImRhdGFfc3RvcmVfdHlwZSI6ImRhdGEtd2FyZWhvdXNlIiwidGVjaG5vbG9neSI6IlBvc3RncmVTUUwiLCJlbmNyeXB0ZWRfYXRfcmVzdCI6ZmFsc2UsImJvbV9yZWYiOiJkYXRhc3RvcmUtc3RvcmUtNSJ9fSx7ImlkIjoic3RvcmUtNiIsInR5cGUiOiJkYXRhc3RvcmUiLCJwb3NpdGlvbiI6eyJ4IjoyMjIsInkiOjMxOH0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMDYsImhlaWdodCI6MTI2fSwiZGF0YSI6eyJsYWJlbCI6IlN0b3JlIGRvY3VtZW50IiwiZGF0YV9zdG9yZV90eXBlIjoiZG9jdW1lbnQiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0Ijp0cnVlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTYifX0seyJpZCI6InN0b3JlLTciLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6MjU5LCJ5IjozNzF9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjA3LCJoZWlnaHQiOjEyN30sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBldmVudC1sb2ciLCJkYXRhX3N0b3JlX3R5cGUiOiJldmVudC1sb2ciLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0IjpmYWxzZSwiYm9tX3JlZiI6ImRhdGFzdG9yZS1zdG9yZS03In19LHsiaWQiOiJzdG9yZS04IiwidHlwZSI6ImRhdGFzdG9yZSIsInBvc2l0aW9uIjp7IngiOjI5NiwieSI6NDI0fSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIwOCwiaGVpZ2h0IjoxMjh9LCJkYXRhIjp7ImxhYmVsIjoiU3RvcmUgZmlsZSIsImRhdGFfc3RvcmVfdHlwZSI6ImZpbGUiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0Ijp0cnVlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTgifX0seyJpZCI6InN0b3JlLTkiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6MzMzLCJ5Ijo0Nzd9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjA5LCJoZWlnaHQiOjEyOX0sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBncmFwaCIsImRhdGFfc3RvcmVfdHlwZSI6ImdyYXBoIiwidGVjaG5vbG9neSI6IlBvc3RncmVTUUwiLCJlbmNyeXB0ZWRfYXRfcmVzdCI6ZmFsc2UsImJvbV9yZWYiOiJkYXRhc3RvcmUtc3RvcmUtOSJ9fSx7ImlkIjoic3RvcmUtMTAiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6MzcwLCJ5Ijo1MzB9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjEwLCJoZWlnaHQiOjEzMH0sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBoaWVyYXJjaGljYWwiLCJkYXRhX3N0b3JlX3R5cGUiOiJoaWVyYXJjaGljYWwiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0Ijp0cnVlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTEwIn19LHsiaWQiOiJzdG9yZS0xMSIsInR5cGUiOiJkYXRhc3RvcmUiLCJwb3NpdGlvbiI6eyJ4Ijo0MDcsInkiOjU4M30sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMTEsImhlaWdodCI6MTMxfSwiZGF0YSI6eyJsYWJlbCI6IlN0b3JlIGluLW1lbW9yeSIsImRhdGFfc3RvcmVfdHlwZSI6ImluLW1lbW9yeSIsInRlY2hub2xvZ3kiOiJQb3N0Z3JlU1FMIiwiZW5jcnlwdGVkX2F0X3Jlc3QiOmZhbHNlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTExIn19LHsiaWQiOiJzdG9yZS0xMiIsInR5cGUiOiJkYXRhc3RvcmUiLCJwb3NpdGlvbiI6eyJ4Ijo0NDQsInkiOjYzNn0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMTIsImhlaWdodCI6MTMyfSwiZGF0YSI6eyJsYWJlbCI6IlN0b3JlIGtleS12YWx1ZSIsImRhdGFfc3RvcmVfdHlwZSI6ImtleS12YWx1ZSIsInRlY2hub2xvZ3kiOiJQb3N0Z3JlU1FMIiwiZW5jcnlwdGVkX2F0X3Jlc3QiOnRydWUsImJvbV9yZWYiOiJkYXRhc3RvcmUtc3RvcmUtMTIifX0seyJpZCI6InN0b3JlLTEzIiwidHlwZSI6ImRhdGFzdG9yZSIsInBvc2l0aW9uIjp7IngiOjQ4MSwieSI6Njg5fSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIxMywiaGVpZ2h0IjoxMzN9LCJkYXRhIjp7ImxhYmVsIjoiU3RvcmUgbGVkZ2VyIiwiZGF0YV9zdG9yZV90eXBlIjoibGVkZ2VyIiwidGVjaG5vbG9neSI6IlBvc3RncmVTUUwiLCJlbmNyeXB0ZWRfYXRfcmVzdCI6ZmFsc2UsImJvbV9yZWYiOiJkYXRhc3RvcmUtc3RvcmUtMTMifX0seyJpZCI6InN0b3JlLTE0IiwidHlwZSI6ImRhdGFzdG9yZSIsInBvc2l0aW9uIjp7IngiOjUxOCwieSI6NzQyfSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIxNCwiaGVpZ2h0IjoxMzR9LCJkYXRhIjp7ImxhYmVsIjoiU3RvcmUgbWVzc2FnZS1xdWV1ZSIsImRhdGFfc3RvcmVfdHlwZSI6Im1lc3NhZ2UtcXVldWUiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0Ijp0cnVlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTE0In19LHsiaWQiOiJzdG9yZS0xNSIsInR5cGUiOiJkYXRhc3RvcmUiLCJwb3NpdGlvbiI6eyJ4Ijo1NTUsInkiOjc5NX0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMTUsImhlaWdodCI6MTM1fSwiZGF0YSI6eyJsYWJlbCI6IlN0b3JlIG11bHRpLW1vZGVsIiwiZGF0YV9zdG9yZV90eXBlIjoibXVsdGktbW9kZWwiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0IjpmYWxzZSwiYm9tX3JlZiI6ImRhdGFzdG9yZS1zdG9yZS0xNSJ9fSx7ImlkIjoic3RvcmUtMTYiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6NTkyLCJ5Ijo4NDh9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjE2LCJoZWlnaHQiOjEzNn0sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBvYmplY3QiLCJkYXRhX3N0b3JlX3R5cGUiOiJvYmplY3QiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0Ijp0cnVlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTE2In19LHsiaWQiOiJzdG9yZS0xNyIsInR5cGUiOiJkYXRhc3RvcmUiLCJwb3NpdGlvbiI6eyJ4Ijo2MjksInkiOjkwMX0sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMTcsImhlaWdodCI6MTM3fSwiZGF0YSI6eyJsYWJlbCI6IlN0b3JlIHJlZ2lzdHJ5IiwiZGF0YV9zdG9yZV90eXBlIjoicmVnaXN0cnkiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0IjpmYWxzZSwiYm9tX3JlZiI6ImRhdGFzdG9yZS1zdG9yZS0xNyJ9fSx7ImlkIjoic3RvcmUtMTgiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6NjY2LCJ5Ijo5NTR9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjE4LCJoZWlnaHQiOjEzOH0sImRhdGEiOnsibGFiZWwiOiJTdG9yZSByZWxhdGlvbmFsIiwiZGF0YV9zdG9yZV90eXBlIjoicmVsYXRpb25hbCIsInRlY2hub2xvZ3kiOiJQb3N0Z3JlU1FMIiwiZW5jcnlwdGVkX2F0X3Jlc3QiOnRydWUsImJvbV9yZWYiOiJkYXRhc3RvcmUtc3RvcmUtMTgifX0seyJpZCI6InN0b3JlLTE5IiwidHlwZSI6ImRhdGFzdG9yZSIsInBvc2l0aW9uIjp7IngiOjcwMywieSI6MTAwN30sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMTksImhlaWdodCI6MTM5fSwiZGF0YSI6eyJsYWJlbCI6IlN0b3JlIHNlYXJjaCIsImRhdGFfc3RvcmVfdHlwZSI6InNlYXJjaCIsInRlY2hub2xvZ3kiOiJQb3N0Z3JlU1FMIiwiZW5jcnlwdGVkX2F0X3Jlc3QiOmZhbHNlLCJib21fcmVmIjoiZGF0YXN0b3JlLXN0b3JlLTE5In19LHsiaWQiOiJzdG9yZS0yMCIsInR5cGUiOiJkYXRhc3RvcmUiLCJwb3NpdGlvbiI6eyJ4Ijo3NDAsInkiOjEwNjB9LCJwYXJlbnRfaWQiOiJ6b25lLTEiLCJzdHlsZSI6eyJ3aWR0aCI6MjIwLCJoZWlnaHQiOjE0MH0sImRhdGEiOnsibGFiZWwiOiJTdG9yZSBzcGF0aWFsIiwiZGF0YV9zdG9yZV90eXBlIjoic3BhdGlhbCIsInRlY2hub2xvZ3kiOiJQb3N0Z3JlU1FMIiwiZW5jcnlwdGVkX2F0X3Jlc3QiOnRydWUsImJvbV9yZWYiOiJkYXRhc3RvcmUtc3RvcmUtMjAifX0seyJpZCI6InN0b3JlLTIxIiwidHlwZSI6ImRhdGFzdG9yZSIsInBvc2l0aW9uIjp7IngiOjc3NywieSI6MTExM30sInBhcmVudF9pZCI6InpvbmUtMSIsInN0eWxlIjp7IndpZHRoIjoyMjEsImhlaWdodCI6MTQxfSwiZGF0YSI6eyJsYWJlbCI6IlN0b3JlIHRpbWUtc2VyaWVzIiwiZGF0YV9zdG9yZV90eXBlIjoidGltZS1zZXJpZXMiLCJ0ZWNobm9sb2d5IjoiUG9zdGdyZVNRTCIsImVuY3J5cHRlZF9hdF9yZXN0IjpmYWxzZSwiYm9tX3JlZiI6ImRhdGFzdG9yZS1zdG9yZS0yMSJ9fSx7ImlkIjoic3RvcmUtMjIiLCJ0eXBlIjoiZGF0YXN0b3JlIiwicG9zaXRpb24iOnsieCI6ODE0LCJ5IjoxMTY2fSwicGFyZW50X2lkIjoiem9uZS0xIiwic3R5bGUiOnsid2lkdGgiOjIyMiwiaGVpZ2h0IjoxNDJ9LCJkYXRhIjp7ImxhYmVsIjoiU3RvcmUgdmVjdG9yIiwiZGF0YV9zdG9yZV90eXBlIjoidmVjdG9yIiwidGVjaG5vbG9neSI6IlBvc3RncmVTUUwiLCJlbmNyeXB0ZWRfYXRfcmVzdCI6dHJ1ZSwiYm9tX3JlZiI6ImRhdGFzdG9yZS1zdG9yZS0yMiJ9fV0sImVkZ2VzIjpbeyJpZCI6ImZsb3ctMCIsInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6InByb2MtMCIsInRhcmdldCI6InVzZXIiLCJzb3VyY2VfaGFuZGxlIjoicmlnaHQtc291cmNlIiwidGFyZ2V0X2hhbmRsZSI6ImxlZnQtdGFyZ2V0IiwiZGF0YSI6eyJsYWJlbCI6IkZsb3cgY29udHJvbCIsImRlc2NyaXB0aW9uIjoiZmQiLCJmbG93X3R5cGUiOiJjb250cm9sIiwicHJvdG9jb2wiOiJIVFRQUyIsInBvcnQiOjQ0MywiZW5jcnlwdGVkIjp0cnVlLCJhdXRoZW50aWNhdGlvbiI6WyJvYXV0aDIiLCJtZmEiXSwiZGF0YV9jbGFzc2lmaWNhdGlvbiI6WyJwaWkiLCJPd24gdGFnIl0sImhhc19zZW5zaXRpdmVfZGF0YSI6dHJ1ZSwiYm9tX3JlZiI6ImZsb3ctZmxvdy0wIn19LHsiaWQiOiJmbG93LTEiLCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jLTAiLCJ0YXJnZXQiOiJzdG9yZS0wIiwic291cmNlX2hhbmRsZSI6InJpZ2h0LXNvdXJjZSIsInRhcmdldF9oYW5kbGUiOiJsZWZ0LXRhcmdldCIsImRhdGEiOnsibGFiZWwiOiJGbG93IGRhdGEiLCJkZXNjcmlwdGlvbiI6ImZkIiwiZmxvd190eXBlIjoiZGF0YSIsInByb3RvY29sIjoiSFRUUFMiLCJwb3J0Ijo0NDMsImVuY3J5cHRlZCI6dHJ1ZSwiYXV0aGVudGljYXRpb24iOlsib2F1dGgyIiwibWZhIl0sImRhdGFfY2xhc3NpZmljYXRpb24iOlsicGlpIiwiT3duIHRhZyJdLCJoYXNfc2Vuc2l0aXZlX2RhdGEiOnRydWUsImJvbV9yZWYiOiJmbG93LWZsb3ctMSJ9fSx7ImlkIjoiZmxvdy0yIiwidHlwZSI6ImRhdGFGbG93Iiwic291cmNlIjoicHJvYy0wIiwidGFyZ2V0IjoidXNlciIsInNvdXJjZV9oYW5kbGUiOiJyaWdodC1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoibGVmdC10YXJnZXQiLCJkYXRhIjp7ImxhYmVsIjoiRmxvdyBlbmVyZ3kiLCJkZXNjcmlwdGlvbiI6ImZkIiwiZmxvd190eXBlIjoiZW5lcmd5IiwicHJvdG9jb2wiOiJIVFRQUyIsInBvcnQiOjQ0MywiZW5jcnlwdGVkIjp0cnVlLCJhdXRoZW50aWNhdGlvbiI6WyJvYXV0aDIiLCJtZmEiXSwiZGF0YV9jbGFzc2lmaWNhdGlvbiI6WyJwaWkiLCJPd24gdGFnIl0sImhhc19zZW5zaXRpdmVfZGF0YSI6dHJ1ZSwiYm9tX3JlZiI6ImZsb3ctZmxvdy0yIn19LHsiaWQiOiJmbG93LTMiLCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jLTAiLCJ0YXJnZXQiOiJzdG9yZS0wIiwic291cmNlX2hhbmRsZSI6InJpZ2h0LXNvdXJjZSIsInRhcmdldF9oYW5kbGUiOiJsZWZ0LXRhcmdldCIsImRhdGEiOnsibGFiZWwiOiJGbG93IGV2ZW50IiwiZGVzY3JpcHRpb24iOiJmZCIsImZsb3dfdHlwZSI6ImV2ZW50IiwicHJvdG9jb2wiOiJIVFRQUyIsInBvcnQiOjQ0MywiZW5jcnlwdGVkIjp0cnVlLCJhdXRoZW50aWNhdGlvbiI6WyJvYXV0aDIiLCJtZmEiXSwiZGF0YV9jbGFzc2lmaWNhdGlvbiI6WyJwaWkiLCJPd24gdGFnIl0sImhhc19zZW5zaXRpdmVfZGF0YSI6dHJ1ZSwiYm9tX3JlZiI6ImZsb3ctZmxvdy0zIn19LHsiaWQiOiJmbG93LTQiLCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jLTAiLCJ0YXJnZXQiOiJ1c2VyIiwic291cmNlX2hhbmRsZSI6InJpZ2h0LXNvdXJjZSIsInRhcmdldF9oYW5kbGUiOiJsZWZ0LXRhcmdldCIsImRhdGEiOnsibGFiZWwiOiJGbG93IGZpbmFuY2lhbCIsImRlc2NyaXB0aW9uIjoiZmQiLCJmbG93X3R5cGUiOiJmaW5hbmNpYWwiLCJwcm90b2NvbCI6IkhUVFBTIiwicG9ydCI6NDQzLCJlbmNyeXB0ZWQiOnRydWUsImF1dGhlbnRpY2F0aW9uIjpbIm9hdXRoMiIsIm1mYSJdLCJkYXRhX2NsYXNzaWZpY2F0aW9uIjpbInBpaSIsIk93biB0YWciXSwiaGFzX3NlbnNpdGl2ZV9kYXRhIjp0cnVlLCJib21fcmVmIjoiZmxvdy1mbG93LTQifX0seyJpZCI6ImZsb3ctNSIsInR5cGUiOiJkYXRhRmxvdyIsInNvdXJjZSI6InByb2MtMCIsInRhcmdldCI6InN0b3JlLTAiLCJzb3VyY2VfaGFuZGxlIjoicmlnaHQtc291cmNlIiwidGFyZ2V0X2hhbmRsZSI6ImxlZnQtdGFyZ2V0IiwiZGF0YSI6eyJsYWJlbCI6IkZsb3cgbWVzc2FnZSIsImRlc2NyaXB0aW9uIjoiZmQiLCJmbG93X3R5cGUiOiJtZXNzYWdlIiwicHJvdG9jb2wiOiJIVFRQUyIsInBvcnQiOjQ0MywiZW5jcnlwdGVkIjp0cnVlLCJhdXRoZW50aWNhdGlvbiI6WyJvYXV0aDIiLCJtZmEiXSwiZGF0YV9jbGFzc2lmaWNhdGlvbiI6WyJwaWkiLCJPd24gdGFnIl0sImhhc19zZW5zaXRpdmVfZGF0YSI6dHJ1ZSwiYm9tX3JlZiI6ImZsb3ctZmxvdy01In19LHsiaWQiOiJmbG93LTYiLCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jLTAiLCJ0YXJnZXQiOiJ1c2VyIiwic291cmNlX2hhbmRsZSI6InJpZ2h0LXNvdXJjZSIsInRhcmdldF9oYW5kbGUiOiJsZWZ0LXRhcmdldCIsImRhdGEiOnsibGFiZWwiOiJGbG93IHBoeXNpY2FsIiwiZGVzY3JpcHRpb24iOiJmZCIsImZsb3dfdHlwZSI6InBoeXNpY2FsIiwicHJvdG9jb2wiOiJIVFRQUyIsInBvcnQiOjQ0MywiZW5jcnlwdGVkIjp0cnVlLCJhdXRoZW50aWNhdGlvbiI6WyJvYXV0aDIiLCJtZmEiXSwiZGF0YV9jbGFzc2lmaWNhdGlvbiI6WyJwaWkiLCJPd24gdGFnIl0sImhhc19zZW5zaXRpdmVfZGF0YSI6dHJ1ZSwiYm9tX3JlZiI6ImZsb3ctZmxvdy02In19LHsiaWQiOiJmbG93LTciLCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwcm9jLTAiLCJ0YXJnZXQiOiJzdG9yZS0wIiwic291cmNlX2hhbmRsZSI6InJpZ2h0LXNvdXJjZSIsInRhcmdldF9oYW5kbGUiOiJsZWZ0LXRhcmdldCIsImRhdGEiOnsibGFiZWwiOiJGbG93IHByb2Nlc3MiLCJkZXNjcmlwdGlvbiI6ImZkIiwiZmxvd190eXBlIjoicHJvY2VzcyIsInByb3RvY29sIjoiSFRUUFMiLCJwb3J0Ijo0NDMsImVuY3J5cHRlZCI6dHJ1ZSwiYXV0aGVudGljYXRpb24iOlsib2F1dGgyIiwibWZhIl0sImRhdGFfY2xhc3NpZmljYXRpb24iOlsicGlpIiwiT3duIHRhZyJdLCJoYXNfc2Vuc2l0aXZlX2RhdGEiOnRydWUsImJvbV9yZWYiOiJmbG93LWZsb3ctNyJ9fSx7ImlkIjoiZmxvdy04IiwidHlwZSI6ImRhdGFGbG93Iiwic291cmNlIjoicHJvYy0wIiwidGFyZ2V0IjoidXNlciIsInNvdXJjZV9oYW5kbGUiOiJyaWdodC1zb3VyY2UiLCJ0YXJnZXRfaGFuZGxlIjoibGVmdC10YXJnZXQiLCJkYXRhIjp7ImxhYmVsIjoiRmxvdyBzaWduYWwiLCJkZXNjcmlwdGlvbiI6ImZkIiwiZmxvd190eXBlIjoic2lnbmFsIiwicHJvdG9jb2wiOiJIVFRQUyIsInBvcnQiOjQ0MywiZW5jcnlwdGVkIjp0cnVlLCJhdXRoZW50aWNhdGlvbiI6WyJvYXV0aDIiLCJtZmEiXSwiZGF0YV9jbGFzc2lmaWNhdGlvbiI6WyJwaWkiLCJPd24gdGFnIl0sImhhc19zZW5zaXRpdmVfZGF0YSI6dHJ1ZSwiYm9tX3JlZiI6ImZsb3ctZmxvdy04In19LHsiaWQiOiJmbG93LW5vbmUiLCJ0eXBlIjoiZGF0YUZsb3ciLCJzb3VyY2UiOiJwYXJ0bmVyIiwidGFyZ2V0IjoicHJvYy0xIiwiZGF0YSI6eyJsYWJlbCI6IiIsImVuY3J5cHRlZCI6ZmFsc2UsImF1dGhlbnRpY2F0aW9uIjpbIm5vbmUiXSwiYm9tX3JlZiI6ImZsb3ctZmxvdy1ub25lIn19LHsiaWQiOiJib3VuZCIsInR5cGUiOiJ0cnVzdEJvdW5kYXJ5Iiwic291cmNlIjoiem9uZS0wIiwidGFyZ2V0Ijoiem9uZS0yIiwiZGF0YSI6eyJsYWJlbCI6IkVkZ2UiLCJib3VuZGFyeV90eXBlIjoidHJ1c3QiLCJhdXRoZW50aWNhdGlvbl9tZXRob2RzIjpbIm9hdXRoMiIsIkJhZGdlIl0sImFjY2Vzc19jb250cm9sX21ldGhvZHMiOlsicmJhYyJdLCJkYXRhX3ZhbGlkYXRpb24iOnRydWUsInJhdGVfbGltaXQiOiIxMDAgcnBzIiwiYWNjZXNzX3Rva2VuX2V4cGlyZXMiOnRydWUsImFjY2Vzc190b2tlbl90dGwiOjkwMCwiY2FuX3VzZXJfbG9nb3V0Ijp0cnVlLCJib21fcmVmIjoiYm91bmRhcnktYm91bmQifX1dfQ=="
+          },
+          "properties": [
+            {
+              "name": "precogly:diagram-type",
+              "value": "level1"
+            },
+            {
+              "name": "precogly:primary",
+              "value": "true"
+            }
+          ]
+        }
+      ],
+      "assumptions": [
+        {
+          "bom-ref": "assumption-a0",
+          "description": "Assume unverified",
+          "validity": "unverified"
+        },
+        {
+          "bom-ref": "assumption-a1",
+          "description": "Assume verified",
+          "validity": "verified",
+          "topic": "security"
+        },
+        {
+          "bom-ref": "assumption-a2",
+          "description": "Assume invalid",
+          "validity": "invalid",
+          "topic": "security"
+        },
+        {
+          "bom-ref": "assumption-a3",
+          "description": "Assume unknown",
+          "validity": "unknown",
+          "topic": "security"
+        }
+      ]
+    }
+  ],
+  "threats": {
+    "threats": [
+      {
+        "bom-ref": "threat-custom-t0",
+        "name": "Threat info open",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "control-c0"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t1",
+        "name": "Threat info accept",
+        "description": "Desc 1",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "control-c1"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t2",
+        "name": "Threat info mitigate",
+        "description": "Desc 2",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "repudiation"
+          }
+        ],
+        "mitigations": [
+          "control-c2"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t3",
+        "name": "Threat info delegate",
+        "mitigations": [
+          "control-c3"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t4",
+        "name": "Threat info eliminate",
+        "description": "Desc 4",
+        "mitigations": [
+          "control-c4"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t5",
+        "name": "Threat low open",
+        "description": "Desc 5",
+        "mitigations": [
+          "control-c5"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t6",
+        "name": "Threat low accept"
+      },
+      {
+        "bom-ref": "threat-custom-t7",
+        "name": "Threat low mitigate",
+        "description": "Desc 7",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ],
+        "mitigations": [
+          "control-c0"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t8",
+        "name": "Threat low delegate",
+        "description": "Desc 8",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ],
+        "mitigations": [
+          "control-c1"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t9",
+        "name": "Threat low eliminate",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "repudiation"
+          }
+        ],
+        "mitigations": [
+          "control-c2"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t10",
+        "name": "Threat medium open",
+        "description": "Desc 10",
+        "mitigations": [
+          "control-c3"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t11",
+        "name": "Threat medium accept",
+        "description": "Desc 11",
+        "mitigations": [
+          "control-c4"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t12",
+        "name": "Threat medium mitigate",
+        "mitigations": [
+          "control-c5"
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t13",
+        "name": "Threat medium delegate",
+        "description": "Desc 13"
+      },
+      {
+        "bom-ref": "threat-custom-t14",
+        "name": "Threat medium eliminate",
+        "description": "Desc 14",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t15",
+        "name": "Threat high open",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t16",
+        "name": "Threat high accept",
+        "description": "Desc 16",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "repudiation"
+          }
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t17",
+        "name": "Threat high mitigate",
+        "description": "Desc 17"
+      },
+      {
+        "bom-ref": "threat-custom-t18",
+        "name": "Threat high delegate"
+      },
+      {
+        "bom-ref": "threat-custom-t19",
+        "name": "Threat high eliminate",
+        "description": "Desc 19"
+      },
+      {
+        "bom-ref": "threat-custom-t20",
+        "name": "Threat critical open",
+        "description": "Desc 20"
+      },
+      {
+        "bom-ref": "threat-custom-t21",
+        "name": "Threat critical accept",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "spoofing"
+          }
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t22",
+        "name": "Threat critical mitigate",
+        "description": "Desc 22",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "tampering"
+          }
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t23",
+        "name": "Threat critical delegate",
+        "description": "Desc 23",
+        "categories": [
+          {
+            "taxonomy": "STRIDE",
+            "category": "repudiation"
+          }
+        ]
+      },
+      {
+        "bom-ref": "threat-custom-t24",
+        "name": "Threat critical eliminate"
+      }
+    ],
+    "scenarios": [
+      {
+        "bom-ref": "scenario-t0",
+        "name": "Threat info open",
+        "threats": [
+          "threat-custom-t0"
+        ],
+        "affectedAssets": [
+          "asset-proc-0"
+        ],
+        "riskScore": {
+          "level": "info",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "3"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t1",
+        "name": "Threat info accept",
+        "threats": [
+          "threat-custom-t1"
+        ],
+        "description": "Desc 1",
+        "affectedAssets": [
+          "flow-flow-0",
+          "asset-proc-1"
+        ],
+        "riskScore": {
+          "level": "info",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "4"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "accept"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 1"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t2",
+        "name": "Threat info mitigate",
+        "threats": [
+          "threat-custom-t2"
+        ],
+        "description": "Desc 2",
+        "affectedAssets": [
+          "boundary-bound",
+          "zone-zone-0"
+        ],
+        "riskScore": {
+          "level": "info",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "5"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 2"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t3",
+        "name": "Threat info delegate",
+        "threats": [
+          "threat-custom-t3"
+        ],
+        "affectedAssets": [
+          "asset-user"
+        ],
+        "riskScore": {
+          "level": "info",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "6"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "delegate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 3"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t4",
+        "name": "Threat info eliminate",
+        "threats": [
+          "threat-custom-t4"
+        ],
+        "description": "Desc 4",
+        "affectedAssets": [
+          "asset-scope"
+        ],
+        "riskScore": {
+          "level": "info",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "7"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "eliminate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 4"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t5",
+        "name": "Threat low open",
+        "threats": [
+          "threat-custom-t5"
+        ],
+        "description": "Desc 5",
+        "affectedAssets": [
+          "system-model-1"
+        ],
+        "riskScore": {
+          "level": "low",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "8"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t6",
+        "name": "Threat low accept",
+        "threats": [
+          "threat-custom-t6"
+        ],
+        "affectedAssets": [
+          "asset-proc-0"
+        ],
+        "riskScore": {
+          "level": "low",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "9"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "accept"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 6"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t7",
+        "name": "Threat low mitigate",
+        "threats": [
+          "threat-custom-t7"
+        ],
+        "description": "Desc 7",
+        "affectedAssets": [
+          "flow-flow-0",
+          "asset-proc-1"
+        ],
+        "riskScore": {
+          "level": "low",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "10"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 7"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t8",
+        "name": "Threat low delegate",
+        "threats": [
+          "threat-custom-t8"
+        ],
+        "description": "Desc 8",
+        "affectedAssets": [
+          "boundary-bound",
+          "zone-zone-0"
+        ],
+        "riskScore": {
+          "level": "low",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "11"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "delegate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 8"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t9",
+        "name": "Threat low eliminate",
+        "threats": [
+          "threat-custom-t9"
+        ],
+        "affectedAssets": [
+          "asset-user"
+        ],
+        "riskScore": {
+          "level": "low",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "12"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "eliminate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 9"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t10",
+        "name": "Threat medium open",
+        "threats": [
+          "threat-custom-t10"
+        ],
+        "description": "Desc 10",
+        "affectedAssets": [
+          "asset-scope"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "13"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t11",
+        "name": "Threat medium accept",
+        "threats": [
+          "threat-custom-t11"
+        ],
+        "description": "Desc 11",
+        "affectedAssets": [
+          "system-model-1"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "14"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "accept"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 11"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t12",
+        "name": "Threat medium mitigate",
+        "threats": [
+          "threat-custom-t12"
+        ],
+        "affectedAssets": [
+          "asset-proc-0"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "15"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "addressable"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 12"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t13",
+        "name": "Threat medium delegate",
+        "threats": [
+          "threat-custom-t13"
+        ],
+        "description": "Desc 13",
+        "affectedAssets": [
+          "flow-flow-0",
+          "asset-proc-1"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "16"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "delegate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 13"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t14",
+        "name": "Threat medium eliminate",
+        "threats": [
+          "threat-custom-t14"
+        ],
+        "description": "Desc 14",
+        "affectedAssets": [
+          "boundary-bound",
+          "zone-zone-0"
+        ],
+        "riskScore": {
+          "level": "medium",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "17"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "eliminate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 14"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t15",
+        "name": "Threat high open",
+        "threats": [
+          "threat-custom-t15"
+        ],
+        "affectedAssets": [
+          "asset-user"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "18"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t16",
+        "name": "Threat high accept",
+        "threats": [
+          "threat-custom-t16"
+        ],
+        "description": "Desc 16",
+        "affectedAssets": [
+          "asset-scope"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "19"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "accept"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 16"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t17",
+        "name": "Threat high mitigate",
+        "threats": [
+          "threat-custom-t17"
+        ],
+        "description": "Desc 17",
+        "affectedAssets": [
+          "system-model-1"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "20"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 17"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t18",
+        "name": "Threat high delegate",
+        "threats": [
+          "threat-custom-t18"
+        ],
+        "affectedAssets": [
+          "asset-proc-0"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "21"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "delegate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 18"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t19",
+        "name": "Threat high eliminate",
+        "threats": [
+          "threat-custom-t19"
+        ],
+        "description": "Desc 19",
+        "affectedAssets": [
+          "flow-flow-0",
+          "asset-proc-1"
+        ],
+        "riskScore": {
+          "level": "high",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "22"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "eliminate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 19"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t20",
+        "name": "Threat critical open",
+        "threats": [
+          "threat-custom-t20"
+        ],
+        "description": "Desc 20",
+        "affectedAssets": [
+          "boundary-bound",
+          "zone-zone-0"
+        ],
+        "riskScore": {
+          "level": "critical",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "23"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "open"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t21",
+        "name": "Threat critical accept",
+        "threats": [
+          "threat-custom-t21"
+        ],
+        "affectedAssets": [
+          "asset-user"
+        ],
+        "riskScore": {
+          "level": "critical",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "24"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "accept"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 21"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t22",
+        "name": "Threat critical mitigate",
+        "threats": [
+          "threat-custom-t22"
+        ],
+        "description": "Desc 22",
+        "affectedAssets": [
+          "asset-scope"
+        ],
+        "riskScore": {
+          "level": "critical",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "25"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "mitigate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 22"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t23",
+        "name": "Threat critical delegate",
+        "threats": [
+          "threat-custom-t23"
+        ],
+        "description": "Desc 23",
+        "affectedAssets": [
+          "system-model-1"
+        ],
+        "riskScore": {
+          "level": "critical",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "26"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "delegate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 23"
+          }
+        ]
+      },
+      {
+        "bom-ref": "scenario-t24",
+        "name": "Threat critical eliminate",
+        "threats": [
+          "threat-custom-t24"
+        ],
+        "affectedAssets": [
+          "asset-proc-0"
+        ],
+        "riskScore": {
+          "level": "critical",
+          "methodology": {
+            "name": "manual"
+          }
+        },
+        "properties": [
+          {
+            "name": "precogly:number",
+            "value": "27"
+          },
+          {
+            "name": "precogly:threat-status",
+            "value": "exposed"
+          },
+          {
+            "name": "precogly:triage-status",
+            "value": "eliminate"
+          },
+          {
+            "name": "precogly:decision-rationale",
+            "value": "because 24"
+          }
+        ]
+      }
+    ],
+    "trustBoundaries": [
+      {
+        "bom-ref": "trustboundary-bound",
+        "boundary": "boundary-bound",
+        "name": "Edge",
+        "threatsAtBoundary": [
+          "scenario-t2",
+          "scenario-t8",
+          "scenario-t14",
+          "scenario-t20"
+        ]
+      }
+    ]
+  },
+  "controls": [
+    {
+      "bom-ref": "control-c0",
+      "name": "Control preventive",
+      "category": "preventive",
+      "status": "recommended",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "2"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-t0\",\"scenario-t7\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-c1",
+      "name": "Control detective",
+      "description": "cd",
+      "category": "detective",
+      "status": "recommended",
+      "appliesTo": [
+        "asset-proc-0"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "3"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"detective\",\"preventive\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-t1\",\"scenario-t8\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-c2",
+      "name": "Control corrective",
+      "category": "corrective",
+      "status": "recommended",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "4"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"corrective\",\"detective\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "physical"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-t2\",\"scenario-t9\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-c3",
+      "name": "Control deterrent",
+      "description": "cd",
+      "category": "deterrent",
+      "status": "recommended",
+      "appliesTo": [
+        "asset-proc-0"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "5"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"deterrent\",\"corrective\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "technical"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-t3\",\"scenario-t10\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-c4",
+      "name": "Control recovery",
+      "category": "recovery",
+      "status": "recommended",
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "6"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"recovery\",\"deterrent\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "administrative"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-t4\",\"scenario-t11\"]"
+        }
+      ]
+    },
+    {
+      "bom-ref": "control-c5",
+      "name": "Control compensating",
+      "description": "cd",
+      "category": "compensating",
+      "status": "recommended",
+      "appliesTo": [
+        "asset-proc-0"
+      ],
+      "properties": [
+        {
+          "name": "precogly:number",
+          "value": "7"
+        },
+        {
+          "name": "precogly:control-functions",
+          "value": "[\"compensating\",\"recovery\"]"
+        },
+        {
+          "name": "precogly:control-nature",
+          "value": "physical"
+        },
+        {
+          "name": "precogly:mitigates",
+          "value": "[\"scenario-t5\",\"scenario-t12\"]"
+        }
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "name": "precogly:next-threat-number",
+      "value": "40"
+    },
+    {
+      "name": "precogly:next-countermeasure-number",
+      "value": "20"
+    },
+    {
+      "name": "precogly-guest:session",
+      "value": "{\"facilitator\":\"Alice\",\"meetingDate\":\"2026-11-15\",\"participants\":[\"Bob\",\"Zoë\"]}"
+    }
+  ],
+  "version": 1
+}

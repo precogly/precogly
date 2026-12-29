@@ -15,8 +15,9 @@ import { ActivityList } from '@/features/verifications/components/ActivityList'
 import { ControlDrawer } from '@/features/verifications/components/controls/ControlDrawer'
 import { ApiError } from '@/lib/api'
 import { ownerLabel } from '@/lib/owner-label'
+import { formatDate } from '@/lib/format'
 import { useChangedSince, useDeleteRisk, useRisk } from '../api/risks'
-import { formatDay, wordLabel } from '../lib/labels'
+import { wordLabel } from '../lib/labels'
 import { riskListPath } from '../lib/views'
 import {
   METHOD_LABELS,
@@ -170,7 +171,7 @@ function ChangedSinceNotice({ risk }: { risk: RiskDetail }) {
   if (!assessed || !change) return null
   return (
     <p className="rounded-md border p-3 text-sm">
-      Changed since the assessment approved on {formatDay(assessed.approvedAt)}
+      Changed since the assessment approved on {formatDate(assessed.approvedAt)}
       {change.residualBefore !== change.residualNow && (
         <span className="ml-2 inline-flex items-center gap-1">
           residual <SeverityBadge severity={change.residualBefore} /> now{' '}

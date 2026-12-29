@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ListState } from '@/features/organization/components/ListState'
 import { errorMessage } from '@/lib/error-message'
+import { formatDate } from '@/lib/format'
 import { useActivity, useAddComment } from '../api/activity'
 import type { ActivitySubject } from '../types/activity'
 import { activityWords } from './activity-words'
-import { formatDay, personName } from './format'
+import { personName } from './format'
 
 export function ActivityList({
   subject,
@@ -32,7 +33,7 @@ export function ActivityList({
             const { action, note } = activityWords(entry)
             return (
               <li key={entry.id}>
-                <span className="text-muted-foreground">{formatDay(entry.createdAt)}: </span>
+                <span className="text-muted-foreground">{formatDate(entry.createdAt)}: </span>
                 {personName(entry.actor) || 'Precogly'} {action}
                 {entry.client !== 'web' && (
                   <span className="text-muted-foreground"> via {entry.client}</span>

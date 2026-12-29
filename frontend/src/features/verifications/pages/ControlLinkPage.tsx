@@ -4,10 +4,10 @@ import { NotFoundNotice } from '@/components/shared/NotFoundNotice'
 import { VerificationBadge } from '@/components/shared/StatusBadges'
 import { ListState } from '@/features/organization/components/ListState'
 import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
+import { formatDate } from '@/lib/format'
 import { useControlByNumber } from '../api/controls'
 import { ControlFacts } from '../components/controls/ControlFacts'
 import { ControlRequirements } from '../components/controls/ControlRequirements'
-import { formatDay } from '../components/format'
 
 /** /controls/C9 */
 export function ControlLinkPage() {
@@ -37,7 +37,7 @@ export function ControlLinkPage() {
         <VerificationBadge verification={control.verification} />
         {control.evidenceFrom && (
           <span className="text-sm text-muted-foreground">
-            evidence from {formatDay(control.evidenceFrom)}
+            evidence from {formatDate(control.evidenceFrom)}
           </span>
         )}
         <CopyLinkButton path={`/controls/${control.displayNumber}`} />

@@ -6,6 +6,7 @@ from dj_rest_auth.registration.serializers import RegisterSerializer
 from dj_rest_auth.serializers import (
     PasswordChangeSerializer,
     PasswordResetConfirmSerializer,
+    UserDetailsSerializer,
 )
 from dj_rest_auth.serializers import (
     PasswordResetSerializer as BasePasswordResetSerializer,
@@ -16,6 +17,13 @@ from rest_framework import serializers
 
 from .forms import CustomPasswordResetForm
 from .sign_ins import end_access
+
+
+class ProfileSerializer(UserDetailsSerializer):
+    """The signed-in person: who they are and the language they read."""
+
+    class Meta(UserDetailsSerializer.Meta):
+        fields = (*UserDetailsSerializer.Meta.fields, "language")
 
 
 class CustomPasswordResetSerializer(BasePasswordResetSerializer):

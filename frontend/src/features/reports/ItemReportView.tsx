@@ -1,5 +1,5 @@
 import { ListState } from '@/features/organization/components/ListState'
-import { formatDay } from '@/features/portfolio/lib/figures'
+import { formatDate } from '@/lib/format'
 import { useItemReport } from './api/report-data'
 import { ReportDocument } from './components/ReportDocument'
 import { itemReportParts } from './lib/item-report-parts'
@@ -10,7 +10,7 @@ export function ItemReportView({ itemId }: { itemId: number }) {
   return (
     <ReportDocument
       title={`${report.item.name}: item report`}
-      subtitle={`Made on ${formatDay(report.generatedAt)}. It holds what you can see.`}
+      subtitle={`Made on ${formatDate(report.generatedAt)}. It holds what you can see.`}
       fileName={`${report.item.name} item report`}
       parts={itemReportParts(report)}
     />

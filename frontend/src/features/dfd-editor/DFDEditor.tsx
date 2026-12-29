@@ -51,6 +51,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { formatDateTime } from '@/lib/format'
 import { useThreatModel, useDeleteDFD, useBlueprints } from '@/features/threat-models/api/threat-models'
 import { OwlMark } from '@/features/ai/components/OwlMark'
 import { AI_PROVIDER_SETTINGS_PATH } from '@/features/ai/constants'
@@ -996,7 +997,7 @@ function DFDEditorContent() {
               <TooltipContent>
                 {hasUnsavedChanges
                   ? 'You have unsaved changes. Press Cmd/Ctrl+S to save.'
-                  : `Last saved: ${lastSaved?.toLocaleString() || 'Never'}`}
+                  : `Last saved: ${formatDateTime(lastSaved) || 'Never'}`}
               </TooltipContent>
             </Tooltip>
 

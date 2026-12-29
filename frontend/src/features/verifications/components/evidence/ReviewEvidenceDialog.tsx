@@ -8,11 +8,12 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { FormDialog } from '@/features/organization/components/FormDialog'
 import { errorMessage } from '@/lib/error-message'
+import { formatDate } from '@/lib/format'
 import { useAddComment } from '../../api/activity'
 import { useEvidence, useReviewEvidence } from '../../api/evidence'
 import type { Evidence, Outcome } from '../../types/evidence'
 import { approvalRight } from '../approval-rights'
-import { formatDay, personName } from '../format'
+import { personName } from '../format'
 import { EvidenceLinks } from './EvidenceLinks'
 import { isReviewComplete, reviewResults, type ReviewAnswers } from './review-form'
 
@@ -86,7 +87,7 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
 
   return (
     <FormDialog
-      title={`Evidence from ${personName(record.addedBy)} · ${formatDay(record.addedAt)}`}
+      title={`Evidence from ${personName(record.addedBy)} · ${formatDate(record.addedAt)}`}
       description={record.plan ? `${record.planName} · ${record.name}` : undefined}
       submitLabel="Save review"
       isPending={review.isPending}

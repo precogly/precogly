@@ -32,8 +32,8 @@ const inReview: ThreatModelVersion = {
 describe('version labels', () => {
   it('says which copy the report shows', () => {
     expect(versionLabel(null)).toBe('Working copy')
-    expect(versionLabel(version)).toBe('v3 · approved 30 Oct 2026 · S. Haddad')
-    expect(versionLabel(inReview)).toBe('Copy in review, submitted 29 Oct 2026')
+    expect(versionLabel(version)).toBe('v3 · approved Oct 30, 2026 · S. Haddad')
+    expect(versionLabel(inReview)).toBe('Copy in review, submitted Oct 29, 2026')
   })
 
   it('starts at the latest signed version, or the working copy without one', () => {

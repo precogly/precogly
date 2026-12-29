@@ -4,7 +4,13 @@ Views for diagrams app.
 
 from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, status, viewsets
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_view,
+    inline_serializer,
+)
+from rest_framework import filters, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
@@ -13,6 +19,7 @@ from rest_framework.response import Response
 from apps.ai.providers.base import AIDisabledError, AIProviderError
 from apps.ai.resolver import resolve_config
 from apps.core.actors import actor_of
+from apps.core.params import id_from
 from apps.core.permissions import HasItemAccess, check_write_access
 from apps.threat_models.changes import mark_edited
 from apps.threat_models.models import Blueprint, ThreatModel
@@ -23,6 +30,7 @@ from .canvas import normalize_canvas
 from .library import ComponentFinder
 from .models import DFD, DFDTemplatesLibrary
 from .serializers import (
+    DFDCreateSerializer,
     DFDListSerializer,
     DFDSerializer,
     DFDTemplatesLibrarySerializer,
@@ -34,6 +42,14 @@ _ACCEPTED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 _MAX_IMAGE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter("threat_model", int, description="Only this model's"),
+            OpenApiParameter("blueprint", int, description="Only this blueprint's"),
+        ]
+    )
+)
 class DFDViewSet(viewsets.ModelViewSet):
     """ViewSet for DFD CRUD operations."""
 
@@ -58,11 +74,11 @@ class DFDViewSet(viewsets.ModelViewSet):
                 self.request.user
             )
         ).select_related("updated_by", "blueprint", "blueprint__threat_model")
-        threat_model_id = self.request.query_params.get("threat_model")
-        if threat_model_id:
+        threat_model_id = id_from(self.request.query_params, "threat_model")
+        if threat_model_id is not None:
             queryset = queryset.filter(blueprint__threat_model_id=threat_model_id)
-        blueprint_id = self.request.query_params.get("blueprint")
-        if blueprint_id:
+        blueprint_id = id_from(self.request.query_params, "blueprint")
+        if blueprint_id is not None:
             queryset = queryset.filter(blueprint_id=blueprint_id)
         return queryset
 
@@ -72,6 +88,7 @@ class DFDViewSet(viewsets.ModelViewSet):
             return DFDListSerializer
         return DFDSerializer
 
+    @extend_schema(request=DFDCreateSerializer, responses={201: DFDSerializer})
     def create(self, request, *args, **kwargs):
         """
         Create a DFD for a blueprint.
@@ -80,8 +97,8 @@ class DFDViewSet(viewsets.ModelViewSet):
         blueprint. Both are scoped to the caller's organizations. The first DFD
         of a blueprint becomes its primary diagram, the one that syncs to rows.
         """
-        blueprint_id = request.data.get("blueprint_id")
-        threat_model_id = request.data.get("threat_model_id")
+        blueprint_id = id_from(request.data, "blueprint_id")
+        threat_model_id = id_from(request.data, "threat_model_id")
         if not blueprint_id and not threat_model_id:
             return Response(
                 {
@@ -161,11 +178,13 @@ class DFDViewSet(viewsets.ModelViewSet):
         response.data.update({key: v for key, v in self._sync_told.items() if v})
         return response
 
+    @extend_schema(request=DFDCreateSerializer, responses={201: DFDSerializer})
     @action(detail=False, methods=["post"])
     def create_for_threat_model(self, request):
         """Create a DFD and associate it with a threat model. Delegates to create()."""
         return self.create(request)
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def delete_preview(self, request, pk=None):
         """
@@ -239,10 +258,21 @@ class DFDViewSet(viewsets.ModelViewSet):
             }
         )
 
+    @extend_schema(
+        parameters=[OpenApiParameter("threat_model_id", int, required=True)],
+        responses=inline_serializer(
+            "DiagramAIAvailability",
+            {
+                "available": serializers.BooleanField(),
+                "reason": serializers.CharField(allow_null=True),
+            },
+        ),
+        filters=False,
+    )
     @action(detail=False, methods=["get"], url_path="ai-availability")
     def ai_availability(self, request):
         """Report whether AI-powered DFD generation is available for an org."""
-        threat_model_id = request.query_params.get("threat_model_id")
+        threat_model_id = id_from(request.query_params, "threat_model_id")
         if not threat_model_id:
             return Response(
                 {"error": "threat_model_id query parameter is required"},
@@ -263,13 +293,41 @@ class DFDViewSet(viewsets.ModelViewSet):
             return Response({"available": False, "reason": str(err)})
         return Response({"available": True, "reason": None})
 
+    @extend_schema(
+        request={
+            "multipart/form-data": inline_serializer(
+                "AnalyzeImage",
+                {
+                    "image": serializers.FileField(
+                        help_text="JPEG, PNG or WebP, up to 10 MB"
+                    ),
+                    "app_name": serializers.CharField(),
+                    "app_description": serializers.CharField(required=False),
+                    "threat_model_id": serializers.IntegerField(),
+                },
+            )
+        },
+        responses=inline_serializer(
+            "ImageAnalysis",
+            {
+                "components": serializers.ListField(child=serializers.DictField()),
+                "flows": serializers.ListField(child=serializers.DictField()),
+                "zones": serializers.ListField(child=serializers.DictField()),
+                "boundaries": serializers.ListField(
+                    child=serializers.DictField(), required=False
+                ),
+                "system_scope": serializers.DictField(),
+                "questions": serializers.ListField(child=serializers.CharField()),
+            },
+        ),
+    )
     @action(detail=False, methods=["post"], url_path="analyze-image")
     def analyze_image(self, request):
         """Analyze an architecture diagram image and extract components."""
         image = request.FILES.get("image")
         app_name = request.data.get("app_name", "").strip()
         app_description = request.data.get("app_description", "").strip()
-        threat_model_id = request.data.get("threat_model_id")
+        threat_model_id = id_from(request.data, "threat_model_id")
 
         if not image:
             return Response(
@@ -330,10 +388,37 @@ class DFDViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
+    @extend_schema(
+        request=inline_serializer(
+            "GenerateDiagram",
+            {
+                "threat_model_id": serializers.IntegerField(),
+                "analysis": serializers.DictField(
+                    help_text="What analyze-image answered"
+                ),
+                "answers": inline_serializer(
+                    "GenerateDiagramAnswer",
+                    {
+                        "question": serializers.CharField(),
+                        "answer": serializers.CharField(),
+                    },
+                    many=True,
+                    required=False,
+                ),
+            },
+        ),
+        responses=inline_serializer(
+            "GeneratedDiagram",
+            {
+                "nodes": serializers.ListField(child=serializers.DictField()),
+                "edges": serializers.ListField(child=serializers.DictField()),
+            },
+        ),
+    )
     @action(detail=False, methods=["post"], url_path="generate-dfd")
     def generate_dfd(self, request):
         """Generate DFD canvas data from an analysis and user answers."""
-        threat_model_id = request.data.get("threat_model_id")
+        threat_model_id = id_from(request.data, "threat_model_id")
         analysis = request.data.get("analysis")
         answers = request.data.get("answers", [])
 
@@ -375,6 +460,16 @@ class DFDViewSet(viewsets.ModelViewSet):
 
         return Response(canvas_data)
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "delete_orphaned_components",
+                bool,
+                description="Also delete the components only this diagram shows",
+            )
+        ],
+        responses={200: dict},
+    )
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         """
@@ -455,6 +550,17 @@ class DFDViewSet(viewsets.ModelViewSet):
         )
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "threat_model",
+                int,
+                description="Only what this threat model's item has set",
+            )
+        ]
+    )
+)
 class DFDTemplatesLibraryViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for browsing DFD templates (read-only)."""
 
@@ -485,6 +591,7 @@ class DFDTemplatesLibraryViewSet(viewsets.ReadOnlyModelViewSet):
             qs = qs.filter(source_pack__in=packs)
         return qs
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def resolved(self, request, pk=None):
         """

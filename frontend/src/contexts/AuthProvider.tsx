@@ -8,10 +8,12 @@ import {
   isAuthenticated,
   clearTokens,
   onSessionExpired,
+  type CurrentUser,
   type LoginCredentials,
   type RegisterInput,
 } from '@/lib/api'
-import { AuthContext, type AuthContextType, type User } from './AuthContext'
+import i18n, { browserLanguage } from '@/i18n'
+import { AuthContext, type AuthContextType } from './AuthContext'
 
 interface AuthProviderProps {
   children: ReactNode
@@ -19,14 +21,18 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const queryClient = useQueryClient()
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<CurrentUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   // True after the user signs out from the menu, so RootRoute sends them to a plain
   // /login rather than to /login?redirect=<the page they left>.
   const [signedOutByUser, setSignedOutByUser] = useState(false)
-  const userRef = useRef<User | null>(null)
+  const userRef = useRef<CurrentUser | null>(null)
   useEffect(() => {
     userRef.current = user
+  }, [user])
+
+  useEffect(() => {
+    void i18n.changeLanguage(user?.language ?? browserLanguage())
   }, [user])
 
   // Check for existing auth on mount

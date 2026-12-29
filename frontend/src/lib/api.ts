@@ -4,6 +4,8 @@
  * Handles JWT token management and provides typed fetch wrapper.
  */
 
+import { currentLanguage } from '@/i18n'
+
 export const API_BASE = '/api'
 
 // Token storage keys
@@ -73,7 +75,7 @@ async function requestNewAccessToken(): Promise<string | null> {
   try {
     response = await fetch(`${API_BASE}/auth/token/refresh/`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': currentLanguage() },
       body: JSON.stringify({ refresh: refreshToken }),
     })
   } catch {
@@ -132,6 +134,7 @@ async function fetchWithAuth(
   { announceExpiry = true }: { announceExpiry?: boolean } = {}
 ): Promise<Response> {
   const headers = new Headers(init.headers)
+  headers.set('Accept-Language', currentLanguage())
   const token = getAccessToken()
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
@@ -305,13 +308,17 @@ export interface LoginCredentials {
   password: string
 }
 
+export interface CurrentUser {
+  pk: number
+  email: string
+  /** A code of `LANGUAGES`: 'en'. */
+  language: string
+}
+
 export interface LoginResponse {
   access: string
   refresh: string
-  user: {
-    pk: number
-    email: string
-  }
+  user: CurrentUser
 }
 
 export interface RegisterInput {
@@ -330,7 +337,7 @@ export async function login(credentials: LoginCredentials): Promise<LoginRespons
 
   const response = await fetch(`${API_BASE}/auth/login/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': currentLanguage() },
     body: JSON.stringify(credentials),
   })
 
@@ -358,7 +365,7 @@ export async function register(input: RegisterInput): Promise<LoginResponse> {
 
   const response = await fetch(`${API_BASE}/auth/registration/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': currentLanguage() },
     body: JSON.stringify(payload),
   })
 
@@ -384,5 +391,5 @@ export async function logout(): Promise<void> {
 }
 
 export async function getCurrentUser() {
-  return apiFetch<{ pk: number; email: string }>('/auth/user/')
+  return apiFetch<CurrentUser>('/auth/user/')
 }

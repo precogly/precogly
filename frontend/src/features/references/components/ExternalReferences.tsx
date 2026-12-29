@@ -3,7 +3,7 @@ import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
-import { formatDay } from '@/features/verifications/components/format'
+import { formatDate } from '@/lib/format'
 import { useDeleteReference, useExternalReferences } from '../api'
 import { referenceLabel, syncText } from '../lib/reference-text'
 import { RELATION_LABELS, type ExternalReference, type ReferenceSubject } from '../types'
@@ -87,7 +87,7 @@ export function ReferenceRow({
   onRemove: () => void
 }) {
   const label = referenceLabel(reference)
-  const synced = syncText(reference, formatDay)
+  const synced = syncText(reference, formatDate)
   return (
     <li className="flex items-center gap-2 px-3 py-2">
       <div className="min-w-0 flex-1">

@@ -45,7 +45,7 @@ Most lists are paged, 20 per page, with `count`, `next`, `previous` and `results
 | POST | `auth/login/`, `auth/logout/` | Log in and out |
 | POST | `auth/registration/` | Make an account. Needs the `invitation` token of an invitation link |
 | POST | `auth/registration/verify-email/`, `auth/registration/resend-email/` | Email verification (not required by Precogly) |
-| GET, PUT, PATCH | `auth/user/` | Your profile |
+| GET, PUT, PATCH | `auth/user/` | Your profile, with your `language`. Only `en` for now |
 | POST | `auth/password/change/`, `auth/password/reset/`, `auth/password/reset/confirm/` | Passwords |
 | POST | `auth/token/refresh/`, `auth/token/verify/` | Tokens |
 | GET, POST | `setup/` | Create the organization and first Admin. Closed (`410`) once it exists |

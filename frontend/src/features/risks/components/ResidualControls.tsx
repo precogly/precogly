@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ControlStatusBadge, VerificationBadge } from '@/components/shared/StatusBadges'
-import { formatDay } from '../lib/labels'
+import { formatDate } from '@/lib/format'
 import type { RiskDetail } from '../types/risk'
 
 const percent = (share: number) => `${Math.round(share * 100)}%`
@@ -42,7 +42,7 @@ export function ResidualControls({
                   <VerificationBadge verification={control.verification} />
                   {control.verification === 'verified' && control.evidenceFrom && (
                     <span className="text-muted-foreground">
-                      evidence from {formatDay(control.evidenceFrom)}
+                      evidence from {formatDate(control.evidenceFrom)}
                     </span>
                   )}
                   <span className="ml-auto font-medium">{percent(control.share)}</span>

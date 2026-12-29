@@ -1,0 +1,2178 @@
+{
+ "title": "Full model",
+ "notation": "dfd3",
+ "nodes": {
+  "zone-0": {
+   "type": "trustZone",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "style": {
+    "width": 200,
+    "height": 120
+   },
+   "data": {
+    "label": "Zone availability",
+    "zoneType": "availability",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-0"
+   }
+  },
+  "zone-1": {
+   "type": "trustZone",
+   "position": {
+    "x": 37,
+    "y": 53
+   },
+   "parentId": "zone-0",
+   "style": {
+    "width": 201,
+    "height": 121
+   },
+   "data": {
+    "label": "Zone compliance",
+    "zoneType": "compliance",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-1"
+   }
+  },
+  "zone-2": {
+   "type": "trustZone",
+   "position": {
+    "x": 74,
+    "y": 106
+   },
+   "style": {
+    "width": 202,
+    "height": 122
+   },
+   "data": {
+    "label": "Zone data",
+    "zoneType": "data",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-2"
+   }
+  },
+  "zone-3": {
+   "type": "trustZone",
+   "position": {
+    "x": 111,
+    "y": 159
+   },
+   "style": {
+    "width": 203,
+    "height": 123
+   },
+   "data": {
+    "label": "Zone deployment",
+    "zoneType": "deployment",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-3"
+   }
+  },
+  "zone-4": {
+   "type": "trustZone",
+   "position": {
+    "x": 148,
+    "y": 212
+   },
+   "style": {
+    "width": 204,
+    "height": 124
+   },
+   "data": {
+    "label": "Zone functional",
+    "zoneType": "functional",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-4"
+   }
+  },
+  "zone-5": {
+   "type": "trustZone",
+   "position": {
+    "x": 185,
+    "y": 265
+   },
+   "style": {
+    "width": 205,
+    "height": 125
+   },
+   "data": {
+    "label": "Zone geographic",
+    "zoneType": "geographic",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-5"
+   }
+  },
+  "zone-6": {
+   "type": "trustZone",
+   "position": {
+    "x": 222,
+    "y": 318
+   },
+   "style": {
+    "width": 206,
+    "height": 126
+   },
+   "data": {
+    "label": "Zone logical",
+    "zoneType": "logical",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-6"
+   }
+  },
+  "zone-7": {
+   "type": "trustZone",
+   "position": {
+    "x": 259,
+    "y": 371
+   },
+   "style": {
+    "width": 207,
+    "height": 127
+   },
+   "data": {
+    "label": "Zone network",
+    "zoneType": "network",
+    "trustLevel": 49,
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-7"
+   }
+  },
+  "zone-8": {
+   "type": "trustZone",
+   "position": {
+    "x": 296,
+    "y": 424
+   },
+   "style": {
+    "width": 208,
+    "height": 128
+   },
+   "data": {
+    "label": "Zone organizational",
+    "zoneType": "organizational",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-8"
+   }
+  },
+  "zone-9": {
+   "type": "trustZone",
+   "position": {
+    "x": 333,
+    "y": 477
+   },
+   "style": {
+    "width": 209,
+    "height": 129
+   },
+   "data": {
+    "label": "Zone physical",
+    "zoneType": "physical",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-9"
+   }
+  },
+  "zone-10": {
+   "type": "trustZone",
+   "position": {
+    "x": 370,
+    "y": 530
+   },
+   "style": {
+    "width": 210,
+    "height": 130
+   },
+   "data": {
+    "label": "Zone process",
+    "zoneType": "process",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-10"
+   }
+  },
+  "zone-11": {
+   "type": "trustZone",
+   "position": {
+    "x": 407,
+    "y": 583
+   },
+   "style": {
+    "width": 211,
+    "height": 131
+   },
+   "data": {
+    "label": "Zone tenant",
+    "zoneType": "tenant",
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-11"
+   }
+  },
+  "zone-12": {
+   "type": "trustZone",
+   "position": {
+    "x": 444,
+    "y": 636
+   },
+   "style": {
+    "width": 212,
+    "height": 132
+   },
+   "data": {
+    "label": "Zone trust",
+    "zoneType": "trust",
+    "trustLevel": 84,
+    "zoneColor": "#ef4444",
+    "description": "zd",
+    "bomRef": "zone-zone-12"
+   }
+  },
+  "scope": {
+   "type": "systemScope",
+   "position": {
+    "x": 111,
+    "y": 159
+   },
+   "style": {
+    "width": 203,
+    "height": 123
+   },
+   "data": {
+    "label": "Scope box",
+    "description": "scope d",
+    "bomRef": "asset-scope"
+   }
+  },
+  "user": {
+   "type": "humanActor",
+   "position": {
+    "x": 37,
+    "y": 53
+   },
+   "parentId": "zone-0",
+   "style": {
+    "width": 201,
+    "height": 121
+   },
+   "data": {
+    "label": "Customer",
+    "actorType": "customer",
+    "description": "a user",
+    "bomRef": "asset-user"
+   }
+  },
+  "odd": {
+   "type": "humanActor",
+   "position": {
+    "x": 74,
+    "y": 106
+   },
+   "style": {
+    "width": 202,
+    "height": 122
+   },
+   "data": {
+    "label": "Odd actor",
+    "actorType": "Night watchman",
+    "bomRef": "asset-odd"
+   }
+  },
+  "partner": {
+   "type": "systemActor",
+   "position": {
+    "x": 148,
+    "y": 212
+   },
+   "style": {
+    "width": 204,
+    "height": 124
+   },
+   "data": {
+    "label": "Gateway",
+    "systemType": "api",
+    "vendor": "Stripe",
+    "platform": "AWS",
+    "owner": "Team A",
+    "bomRef": "asset-partner"
+   }
+  },
+  "note": {
+   "type": "stickyNote",
+   "position": {
+    "x": 185,
+    "y": 265
+   },
+   "style": {
+    "width": 205,
+    "height": 125
+   },
+   "data": {
+    "label": "Remember\nline two",
+    "noteColor": "yellow"
+   }
+  },
+  "proc-0": {
+   "type": "process",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 200,
+    "height": 120
+   },
+   "data": {
+    "label": "Proc actor",
+    "kind": "actor",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "public",
+    "owner": "Ann",
+    "bomRef": "asset-proc-0"
+   }
+  },
+  "proc-1": {
+   "type": "process",
+   "position": {
+    "x": 37,
+    "y": 53
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 201,
+    "height": 121
+   },
+   "data": {
+    "label": "Proc agent",
+    "kind": "agent",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "internal",
+    "owner": "Ann",
+    "bomRef": "asset-proc-1"
+   }
+  },
+  "proc-2": {
+   "type": "process",
+   "position": {
+    "x": 74,
+    "y": 106
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 202,
+    "height": 122
+   },
+   "data": {
+    "label": "Proc api",
+    "kind": "api",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "confidential",
+    "owner": "Ann",
+    "bomRef": "asset-proc-2"
+   }
+  },
+  "proc-3": {
+   "type": "process",
+   "position": {
+    "x": 111,
+    "y": 159
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 203,
+    "height": 123
+   },
+   "data": {
+    "label": "Proc broker",
+    "kind": "broker",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "restricted",
+    "owner": "Ann",
+    "bomRef": "asset-proc-3"
+   }
+  },
+  "proc-4": {
+   "type": "process",
+   "position": {
+    "x": 148,
+    "y": 212
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 204,
+    "height": 124
+   },
+   "data": {
+    "label": "Proc cache",
+    "kind": "cache",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "public",
+    "owner": "Ann",
+    "bomRef": "asset-proc-4"
+   }
+  },
+  "proc-5": {
+   "type": "process",
+   "position": {
+    "x": 185,
+    "y": 265
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 205,
+    "height": 125
+   },
+   "data": {
+    "label": "Proc component",
+    "kind": "component",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "internal",
+    "owner": "Ann",
+    "bomRef": "asset-proc-5"
+   }
+  },
+  "proc-6": {
+   "type": "process",
+   "position": {
+    "x": 222,
+    "y": 318
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 206,
+    "height": 126
+   },
+   "data": {
+    "label": "Proc container",
+    "kind": "container",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "confidential",
+    "owner": "Ann",
+    "bomRef": "asset-proc-6"
+   }
+  },
+  "proc-7": {
+   "type": "process",
+   "position": {
+    "x": 259,
+    "y": 371
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 207,
+    "height": 127
+   },
+   "data": {
+    "label": "Proc data",
+    "kind": "data",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "restricted",
+    "owner": "Ann",
+    "bomRef": "asset-proc-7"
+   }
+  },
+  "proc-8": {
+   "type": "process",
+   "position": {
+    "x": 296,
+    "y": 424
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 208,
+    "height": 128
+   },
+   "data": {
+    "label": "Proc data-store",
+    "kind": "data-store",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "public",
+    "owner": "Ann",
+    "bomRef": "asset-proc-8"
+   }
+  },
+  "proc-9": {
+   "type": "process",
+   "position": {
+    "x": 333,
+    "y": 477
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 209,
+    "height": 129
+   },
+   "data": {
+    "label": "Proc device",
+    "kind": "device",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "internal",
+    "owner": "Ann",
+    "bomRef": "asset-proc-9"
+   }
+  },
+  "proc-10": {
+   "type": "process",
+   "position": {
+    "x": 370,
+    "y": 530
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 210,
+    "height": 130
+   },
+   "data": {
+    "label": "Proc endpoint",
+    "kind": "endpoint",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "confidential",
+    "owner": "Ann",
+    "bomRef": "asset-proc-10"
+   }
+  },
+  "proc-11": {
+   "type": "process",
+   "position": {
+    "x": 407,
+    "y": 583
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 211,
+    "height": 131
+   },
+   "data": {
+    "label": "Proc function",
+    "kind": "function",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "restricted",
+    "owner": "Ann",
+    "bomRef": "asset-proc-11"
+   }
+  },
+  "proc-12": {
+   "type": "process",
+   "position": {
+    "x": 444,
+    "y": 636
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 212,
+    "height": 132
+   },
+   "data": {
+    "label": "Proc gateway",
+    "kind": "gateway",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "public",
+    "owner": "Ann",
+    "bomRef": "asset-proc-12"
+   }
+  },
+  "proc-13": {
+   "type": "process",
+   "position": {
+    "x": 481,
+    "y": 689
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 213,
+    "height": 133
+   },
+   "data": {
+    "label": "Proc infrastructure",
+    "kind": "infrastructure",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "internal",
+    "owner": "Ann",
+    "bomRef": "asset-proc-13"
+   }
+  },
+  "proc-14": {
+   "type": "process",
+   "position": {
+    "x": 518,
+    "y": 742
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 214,
+    "height": 134
+   },
+   "data": {
+    "label": "Proc interface",
+    "kind": "interface",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "confidential",
+    "owner": "Ann",
+    "bomRef": "asset-proc-14"
+   }
+  },
+  "proc-15": {
+   "type": "process",
+   "position": {
+    "x": 555,
+    "y": 795
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 215,
+    "height": 135
+   },
+   "data": {
+    "label": "Proc model",
+    "kind": "model",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "restricted",
+    "owner": "Ann",
+    "bomRef": "asset-proc-15"
+   }
+  },
+  "proc-16": {
+   "type": "process",
+   "position": {
+    "x": 592,
+    "y": 848
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 216,
+    "height": 136
+   },
+   "data": {
+    "label": "Proc module",
+    "kind": "module",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "public",
+    "owner": "Ann",
+    "bomRef": "asset-proc-16"
+   }
+  },
+  "proc-17": {
+   "type": "process",
+   "position": {
+    "x": 629,
+    "y": 901
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 217,
+    "height": 137
+   },
+   "data": {
+    "label": "Proc network",
+    "kind": "network",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "internal",
+    "owner": "Ann",
+    "bomRef": "asset-proc-17"
+   }
+  },
+  "proc-18": {
+   "type": "process",
+   "position": {
+    "x": 666,
+    "y": 954
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 218,
+    "height": 138
+   },
+   "data": {
+    "label": "Proc process",
+    "kind": "process",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "confidential",
+    "owner": "Ann",
+    "bomRef": "asset-proc-18"
+   }
+  },
+  "proc-19": {
+   "type": "process",
+   "position": {
+    "x": 703,
+    "y": 1007
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 219,
+    "height": 139
+   },
+   "data": {
+    "label": "Proc queue",
+    "kind": "queue",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "restricted",
+    "owner": "Ann",
+    "bomRef": "asset-proc-19"
+   }
+  },
+  "proc-20": {
+   "type": "process",
+   "position": {
+    "x": 740,
+    "y": 1060
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 220,
+    "height": 140
+   },
+   "data": {
+    "label": "Proc resource",
+    "kind": "resource",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "public",
+    "owner": "Ann",
+    "bomRef": "asset-proc-20"
+   }
+  },
+  "proc-21": {
+   "type": "process",
+   "position": {
+    "x": 777,
+    "y": 1113
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 221,
+    "height": 141
+   },
+   "data": {
+    "label": "Proc service",
+    "kind": "service",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "internal",
+    "owner": "Ann",
+    "bomRef": "asset-proc-21"
+   }
+  },
+  "proc-22": {
+   "type": "process",
+   "position": {
+    "x": 814,
+    "y": 1166
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 222,
+    "height": 142
+   },
+   "data": {
+    "label": "Proc stream",
+    "kind": "stream",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "confidential",
+    "owner": "Ann",
+    "bomRef": "asset-proc-22"
+   }
+  },
+  "proc-23": {
+   "type": "process",
+   "position": {
+    "x": 851,
+    "y": 1219
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 223,
+    "height": 143
+   },
+   "data": {
+    "label": "Proc subsystem",
+    "kind": "subsystem",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "restricted",
+    "owner": "Ann",
+    "bomRef": "asset-proc-23"
+   }
+  },
+  "proc-24": {
+   "type": "process",
+   "position": {
+    "x": 888,
+    "y": 1272
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 224,
+    "height": 144
+   },
+   "data": {
+    "label": "Proc system",
+    "kind": "system",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "public",
+    "owner": "Ann",
+    "bomRef": "asset-proc-24"
+   }
+  },
+  "proc-25": {
+   "type": "process",
+   "position": {
+    "x": 925,
+    "y": 1325
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 225,
+    "height": 145
+   },
+   "data": {
+    "label": "Proc tool",
+    "kind": "tool",
+    "technology": "Node.js",
+    "description": "pd",
+    "dataSensitivity": "internal",
+    "owner": "Ann",
+    "bomRef": "asset-proc-25"
+   }
+  },
+  "store-0": {
+   "type": "datastore",
+   "position": {
+    "x": 0,
+    "y": 0
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 200,
+    "height": 120
+   },
+   "data": {
+    "label": "Store block",
+    "dataStoreType": "block",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-0"
+   }
+  },
+  "store-1": {
+   "type": "datastore",
+   "position": {
+    "x": 37,
+    "y": 53
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 201,
+    "height": 121
+   },
+   "data": {
+    "label": "Store blockchain",
+    "dataStoreType": "blockchain",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-1"
+   }
+  },
+  "store-2": {
+   "type": "datastore",
+   "position": {
+    "x": 74,
+    "y": 106
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 202,
+    "height": 122
+   },
+   "data": {
+    "label": "Store cache",
+    "dataStoreType": "cache",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-2"
+   }
+  },
+  "store-3": {
+   "type": "datastore",
+   "position": {
+    "x": 111,
+    "y": 159
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 203,
+    "height": 123
+   },
+   "data": {
+    "label": "Store column-family",
+    "dataStoreType": "column-family",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-3"
+   }
+  },
+  "store-4": {
+   "type": "datastore",
+   "position": {
+    "x": 148,
+    "y": 212
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 204,
+    "height": 124
+   },
+   "data": {
+    "label": "Store data-lake",
+    "dataStoreType": "data_lake",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-4"
+   }
+  },
+  "store-5": {
+   "type": "datastore",
+   "position": {
+    "x": 185,
+    "y": 265
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 205,
+    "height": 125
+   },
+   "data": {
+    "label": "Store data-warehouse",
+    "dataStoreType": "data_warehouse",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-5"
+   }
+  },
+  "store-6": {
+   "type": "datastore",
+   "position": {
+    "x": 222,
+    "y": 318
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 206,
+    "height": 126
+   },
+   "data": {
+    "label": "Store document",
+    "dataStoreType": "document",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-6"
+   }
+  },
+  "store-7": {
+   "type": "datastore",
+   "position": {
+    "x": 259,
+    "y": 371
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 207,
+    "height": 127
+   },
+   "data": {
+    "label": "Store event-log",
+    "dataStoreType": "event-log",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-7"
+   }
+  },
+  "store-8": {
+   "type": "datastore",
+   "position": {
+    "x": 296,
+    "y": 424
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 208,
+    "height": 128
+   },
+   "data": {
+    "label": "Store file",
+    "dataStoreType": "file",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-8"
+   }
+  },
+  "store-9": {
+   "type": "datastore",
+   "position": {
+    "x": 333,
+    "y": 477
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 209,
+    "height": 129
+   },
+   "data": {
+    "label": "Store graph",
+    "dataStoreType": "graph",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-9"
+   }
+  },
+  "store-10": {
+   "type": "datastore",
+   "position": {
+    "x": 370,
+    "y": 530
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 210,
+    "height": 130
+   },
+   "data": {
+    "label": "Store hierarchical",
+    "dataStoreType": "hierarchical",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-10"
+   }
+  },
+  "store-11": {
+   "type": "datastore",
+   "position": {
+    "x": 407,
+    "y": 583
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 211,
+    "height": 131
+   },
+   "data": {
+    "label": "Store in-memory",
+    "dataStoreType": "in-memory",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-11"
+   }
+  },
+  "store-12": {
+   "type": "datastore",
+   "position": {
+    "x": 444,
+    "y": 636
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 212,
+    "height": 132
+   },
+   "data": {
+    "label": "Store key-value",
+    "dataStoreType": "key-value",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-12"
+   }
+  },
+  "store-13": {
+   "type": "datastore",
+   "position": {
+    "x": 481,
+    "y": 689
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 213,
+    "height": 133
+   },
+   "data": {
+    "label": "Store ledger",
+    "dataStoreType": "ledger",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-13"
+   }
+  },
+  "store-14": {
+   "type": "datastore",
+   "position": {
+    "x": 518,
+    "y": 742
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 214,
+    "height": 134
+   },
+   "data": {
+    "label": "Store message-queue",
+    "dataStoreType": "queue",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-14"
+   }
+  },
+  "store-15": {
+   "type": "datastore",
+   "position": {
+    "x": 555,
+    "y": 795
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 215,
+    "height": 135
+   },
+   "data": {
+    "label": "Store multi-model",
+    "dataStoreType": "multi-model",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-15"
+   }
+  },
+  "store-16": {
+   "type": "datastore",
+   "position": {
+    "x": 592,
+    "y": 848
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 216,
+    "height": 136
+   },
+   "data": {
+    "label": "Store object",
+    "dataStoreType": "object",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-16"
+   }
+  },
+  "store-17": {
+   "type": "datastore",
+   "position": {
+    "x": 629,
+    "y": 901
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 217,
+    "height": 137
+   },
+   "data": {
+    "label": "Store registry",
+    "dataStoreType": "registry",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-17"
+   }
+  },
+  "store-18": {
+   "type": "datastore",
+   "position": {
+    "x": 666,
+    "y": 954
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 218,
+    "height": 138
+   },
+   "data": {
+    "label": "Store relational",
+    "dataStoreType": "relational",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-18"
+   }
+  },
+  "store-19": {
+   "type": "datastore",
+   "position": {
+    "x": 703,
+    "y": 1007
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 219,
+    "height": 139
+   },
+   "data": {
+    "label": "Store search",
+    "dataStoreType": "search",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-19"
+   }
+  },
+  "store-20": {
+   "type": "datastore",
+   "position": {
+    "x": 740,
+    "y": 1060
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 220,
+    "height": 140
+   },
+   "data": {
+    "label": "Store spatial",
+    "dataStoreType": "spatial",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-20"
+   }
+  },
+  "store-21": {
+   "type": "datastore",
+   "position": {
+    "x": 777,
+    "y": 1113
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 221,
+    "height": 141
+   },
+   "data": {
+    "label": "Store time-series",
+    "dataStoreType": "time_series",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": false,
+    "bomRef": "datastore-store-21"
+   }
+  },
+  "store-22": {
+   "type": "datastore",
+   "position": {
+    "x": 814,
+    "y": 1166
+   },
+   "parentId": "zone-1",
+   "style": {
+    "width": 222,
+    "height": 142
+   },
+   "data": {
+    "label": "Store vector",
+    "dataStoreType": "vector",
+    "technology": "PostgreSQL",
+    "encryptedAtRest": true,
+    "bomRef": "datastore-store-22"
+   }
+  }
+ },
+ "edges": {
+  "flow-0": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "user",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow control",
+    "description": "fd",
+    "flowType": "control",
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-0"
+   }
+  },
+  "flow-1": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "store-0",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow data",
+    "description": "fd",
+    "flowType": "data",
+    "protocol": "HTTPS",
+    "port": 443,
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-1"
+   }
+  },
+  "flow-2": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "user",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow energy",
+    "description": "fd",
+    "flowType": "energy",
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-2"
+   }
+  },
+  "flow-3": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "store-0",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow event",
+    "description": "fd",
+    "flowType": "event",
+    "protocol": "HTTPS",
+    "port": 443,
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-3"
+   }
+  },
+  "flow-4": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "user",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow financial",
+    "description": "fd",
+    "flowType": "financial",
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-4"
+   }
+  },
+  "flow-5": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "store-0",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow message",
+    "description": "fd",
+    "flowType": "message",
+    "protocol": "HTTPS",
+    "port": 443,
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-5"
+   }
+  },
+  "flow-6": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "user",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow physical",
+    "description": "fd",
+    "flowType": "physical",
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-6"
+   }
+  },
+  "flow-7": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "store-0",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow process",
+    "description": "fd",
+    "flowType": "process",
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-7"
+   }
+  },
+  "flow-8": {
+   "type": "dataFlow",
+   "source": "proc-0",
+   "target": "user",
+   "sourceHandle": "right-source",
+   "targetHandle": "left-target",
+   "data": {
+    "label": "Flow signal",
+    "description": "fd",
+    "flowType": "signal",
+    "encrypted": true,
+    "authentication": [
+     "oauth2",
+     "mfa"
+    ],
+    "dataClassification": [
+     "pii",
+     "Own tag"
+    ],
+    "hasSensitiveData": true,
+    "bomRef": "flow-flow-8"
+   }
+  },
+  "flow-none": {
+   "type": "dataFlow",
+   "source": "partner",
+   "target": "proc-1",
+   "data": {
+    "label": "",
+    "encrypted": false,
+    "authentication": [
+     "none"
+    ],
+    "bomRef": "flow-flow-none"
+   }
+  },
+  "bound": {
+   "type": "trustBoundary",
+   "source": "zone-0",
+   "target": "zone-2",
+   "data": {
+    "label": "Edge",
+    "boundaryType": "trust",
+    "authenticationMethods": [
+     "oauth2",
+     "Badge"
+    ],
+    "accessControlMethods": [
+     "rbac"
+    ],
+    "dataValidation": true,
+    "rateLimit": "100 rps",
+    "accessTokenExpires": true,
+    "accessTokenTtl": 900,
+    "canUserLogout": true,
+    "bomRef": "boundary-bound"
+   }
+  }
+ },
+ "threats": {
+  "Threat info open": {
+   "number": 3,
+   "description": "",
+   "level": "info",
+   "category": "spoofing",
+   "status": "open",
+   "targets": [
+    {
+     "id": "proc-0",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat info accept": {
+   "number": 4,
+   "description": "Desc 1",
+   "level": "info",
+   "category": "tampering",
+   "status": "accept",
+   "decisionRationale": "because 1",
+   "targets": [
+    {
+     "id": "flow-0",
+     "type": "flow"
+    },
+    {
+     "id": "proc-1",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat info mitigate": {
+   "number": 5,
+   "description": "Desc 2",
+   "level": "info",
+   "category": "repudiation",
+   "status": "mitigate",
+   "decisionRationale": "because 2",
+   "targets": [
+    {
+     "id": "bound",
+     "type": "boundary"
+    },
+    {
+     "id": "zone-0",
+     "type": "zone"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat info delegate": {
+   "number": 6,
+   "description": "",
+   "level": "info",
+   "status": "delegate",
+   "decisionRationale": "because 3",
+   "targets": [
+    {
+     "id": "user",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat info eliminate": {
+   "number": 7,
+   "description": "Desc 4",
+   "level": "info",
+   "status": "eliminate",
+   "decisionRationale": "because 4",
+   "targets": [
+    {
+     "id": "scope",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat low open": {
+   "number": 8,
+   "description": "Desc 5",
+   "level": "low",
+   "status": "open",
+   "targets": [],
+   "wholeSystem": true,
+   "hiddenTargetRefs": []
+  },
+  "Threat low accept": {
+   "number": 9,
+   "description": "",
+   "level": "low",
+   "status": "accept",
+   "decisionRationale": "because 6",
+   "targets": [
+    {
+     "id": "proc-0",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat low mitigate": {
+   "number": 10,
+   "description": "Desc 7",
+   "level": "low",
+   "category": "spoofing",
+   "status": "mitigate",
+   "decisionRationale": "because 7",
+   "targets": [
+    {
+     "id": "flow-0",
+     "type": "flow"
+    },
+    {
+     "id": "proc-1",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat low delegate": {
+   "number": 11,
+   "description": "Desc 8",
+   "level": "low",
+   "category": "tampering",
+   "status": "delegate",
+   "decisionRationale": "because 8",
+   "targets": [
+    {
+     "id": "bound",
+     "type": "boundary"
+    },
+    {
+     "id": "zone-0",
+     "type": "zone"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat low eliminate": {
+   "number": 12,
+   "description": "",
+   "level": "low",
+   "category": "repudiation",
+   "status": "eliminate",
+   "decisionRationale": "because 9",
+   "targets": [
+    {
+     "id": "user",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat medium open": {
+   "number": 13,
+   "description": "Desc 10",
+   "level": "medium",
+   "status": "open",
+   "targets": [
+    {
+     "id": "scope",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat medium accept": {
+   "number": 14,
+   "description": "Desc 11",
+   "level": "medium",
+   "status": "accept",
+   "decisionRationale": "because 11",
+   "targets": [],
+   "wholeSystem": true,
+   "hiddenTargetRefs": []
+  },
+  "Threat medium mitigate": {
+   "number": 15,
+   "description": "",
+   "level": "medium",
+   "status": "mitigate",
+   "decisionRationale": "because 12",
+   "targets": [
+    {
+     "id": "proc-0",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat medium delegate": {
+   "number": 16,
+   "description": "Desc 13",
+   "level": "medium",
+   "status": "delegate",
+   "decisionRationale": "because 13",
+   "targets": [
+    {
+     "id": "flow-0",
+     "type": "flow"
+    },
+    {
+     "id": "proc-1",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat medium eliminate": {
+   "number": 17,
+   "description": "Desc 14",
+   "level": "medium",
+   "category": "spoofing",
+   "status": "eliminate",
+   "decisionRationale": "because 14",
+   "targets": [
+    {
+     "id": "bound",
+     "type": "boundary"
+    },
+    {
+     "id": "zone-0",
+     "type": "zone"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat high open": {
+   "number": 18,
+   "description": "",
+   "level": "high",
+   "category": "tampering",
+   "status": "open",
+   "targets": [
+    {
+     "id": "user",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat high accept": {
+   "number": 19,
+   "description": "Desc 16",
+   "level": "high",
+   "category": "repudiation",
+   "status": "accept",
+   "decisionRationale": "because 16",
+   "targets": [
+    {
+     "id": "scope",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat high mitigate": {
+   "number": 20,
+   "description": "Desc 17",
+   "level": "high",
+   "status": "mitigate",
+   "decisionRationale": "because 17",
+   "targets": [],
+   "wholeSystem": true,
+   "hiddenTargetRefs": []
+  },
+  "Threat high delegate": {
+   "number": 21,
+   "description": "",
+   "level": "high",
+   "status": "delegate",
+   "decisionRationale": "because 18",
+   "targets": [
+    {
+     "id": "proc-0",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat high eliminate": {
+   "number": 22,
+   "description": "Desc 19",
+   "level": "high",
+   "status": "eliminate",
+   "decisionRationale": "because 19",
+   "targets": [
+    {
+     "id": "flow-0",
+     "type": "flow"
+    },
+    {
+     "id": "proc-1",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat critical open": {
+   "number": 23,
+   "description": "Desc 20",
+   "level": "critical",
+   "status": "open",
+   "targets": [
+    {
+     "id": "bound",
+     "type": "boundary"
+    },
+    {
+     "id": "zone-0",
+     "type": "zone"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat critical accept": {
+   "number": 24,
+   "description": "",
+   "level": "critical",
+   "category": "spoofing",
+   "status": "accept",
+   "decisionRationale": "because 21",
+   "targets": [
+    {
+     "id": "user",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat critical mitigate": {
+   "number": 25,
+   "description": "Desc 22",
+   "level": "critical",
+   "category": "tampering",
+   "status": "mitigate",
+   "decisionRationale": "because 22",
+   "targets": [
+    {
+     "id": "scope",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  },
+  "Threat critical delegate": {
+   "number": 26,
+   "description": "Desc 23",
+   "level": "critical",
+   "category": "repudiation",
+   "status": "delegate",
+   "decisionRationale": "because 23",
+   "targets": [],
+   "wholeSystem": true,
+   "hiddenTargetRefs": []
+  },
+  "Threat critical eliminate": {
+   "number": 27,
+   "description": "",
+   "level": "critical",
+   "status": "eliminate",
+   "decisionRationale": "because 24",
+   "targets": [
+    {
+     "id": "proc-0",
+     "type": "component"
+    }
+   ],
+   "wholeSystem": false,
+   "hiddenTargetRefs": []
+  }
+ },
+ "controls": {
+  "Control preventive": {
+   "number": 2,
+   "description": "",
+   "controlFunction": [
+    "preventive"
+   ],
+   "controlNature": "technical",
+   "targets": [],
+   "hiddenTargetRefs": [],
+   "threats": [
+    "Threat info open",
+    "Threat low mitigate"
+   ]
+  },
+  "Control detective": {
+   "number": 3,
+   "description": "cd",
+   "controlFunction": [
+    "detective",
+    "preventive"
+   ],
+   "controlNature": "administrative",
+   "targets": [
+    {
+     "id": "proc-0",
+     "type": "component"
+    }
+   ],
+   "hiddenTargetRefs": [],
+   "threats": [
+    "Threat info accept",
+    "Threat low delegate"
+   ]
+  },
+  "Control corrective": {
+   "number": 4,
+   "description": "",
+   "controlFunction": [
+    "corrective",
+    "detective"
+   ],
+   "controlNature": "physical",
+   "targets": [],
+   "hiddenTargetRefs": [],
+   "threats": [
+    "Threat info mitigate",
+    "Threat low eliminate"
+   ]
+  },
+  "Control deterrent": {
+   "number": 5,
+   "description": "cd",
+   "controlFunction": [
+    "deterrent",
+    "corrective"
+   ],
+   "controlNature": "technical",
+   "targets": [
+    {
+     "id": "proc-0",
+     "type": "component"
+    }
+   ],
+   "hiddenTargetRefs": [],
+   "threats": [
+    "Threat info delegate",
+    "Threat medium open"
+   ]
+  },
+  "Control recovery": {
+   "number": 6,
+   "description": "",
+   "controlFunction": [
+    "recovery",
+    "deterrent"
+   ],
+   "controlNature": "administrative",
+   "targets": [],
+   "hiddenTargetRefs": [],
+   "threats": [
+    "Threat info eliminate",
+    "Threat medium accept"
+   ]
+  },
+  "Control compensating": {
+   "number": 7,
+   "description": "cd",
+   "controlFunction": [
+    "compensating",
+    "recovery"
+   ],
+   "controlNature": "physical",
+   "targets": [
+    {
+     "id": "proc-0",
+     "type": "component"
+    }
+   ],
+   "hiddenTargetRefs": [],
+   "threats": [
+    "Threat low open",
+    "Threat medium mitigate"
+   ]
+  }
+ },
+ "session": {
+  "facilitator": "Alice",
+  "participants": [
+   "Bob",
+   "Zoë"
+  ],
+  "meetingDate": "2026-11-15"
+ },
+ "systemInfo": {
+  "description": "Shop",
+  "criticality": "critical"
+ },
+ "dataAssets": [
+  {
+   "name": "Asset public",
+   "description": "ad",
+   "classification": "public",
+   "confidentiality": "low",
+   "integrity": "medium",
+   "availability": "high",
+   "complianceTags": [
+    "PCI DSS",
+    "GDPR"
+   ],
+   "dataSensitivity": [
+    "pii",
+    "Own"
+   ]
+  },
+  {
+   "name": "Asset internal",
+   "description": "ad",
+   "classification": "internal",
+   "confidentiality": "medium",
+   "integrity": "high",
+   "availability": "low",
+   "complianceTags": [
+    "PCI DSS",
+    "GDPR"
+   ],
+   "dataSensitivity": [
+    "pii",
+    "Own"
+   ]
+  },
+  {
+   "name": "Asset confidential",
+   "description": "ad",
+   "classification": "confidential",
+   "confidentiality": "high",
+   "integrity": "low",
+   "availability": "medium",
+   "complianceTags": [
+    "PCI DSS",
+    "GDPR"
+   ],
+   "dataSensitivity": [
+    "pii",
+    "Own"
+   ]
+  },
+  {
+   "name": "Asset restricted",
+   "description": "ad",
+   "classification": "restricted",
+   "confidentiality": "low",
+   "integrity": "medium",
+   "availability": "high",
+   "complianceTags": [
+    "PCI DSS",
+    "GDPR"
+   ],
+   "dataSensitivity": [
+    "pii",
+    "Own"
+   ]
+  }
+ ],
+ "assumptions": [
+  {
+   "description": "Assume unverified",
+   "validity": "unverified",
+   "topic": ""
+  },
+  {
+   "description": "Assume verified",
+   "validity": "verified",
+   "topic": "security"
+  },
+  {
+   "description": "Assume invalid",
+   "validity": "invalid",
+   "topic": "security"
+  },
+  {
+   "description": "Assume unknown",
+   "validity": "unknown",
+   "topic": "security"
+  }
+ ],
+ "outOfScope": [
+  {
+   "name": "Mainframe",
+   "reason": "Separate"
+  },
+  {
+   "name": "Fax",
+   "reason": ""
+  }
+ ],
+ "counters": [
+  40,
+  20
+ ],
+ "serial": "urn:uuid:8cb9178a-1eb0-4e83-a98c-f9907bbc2903",
+ "warnings": []
+}

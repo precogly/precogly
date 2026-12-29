@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CheckLinks } from '@/features/threat-models/components/versions/ChecksList'
 import {
-  formatDay,
   signOffStatus,
 } from '@/features/threat-models/components/versions/labels'
 import { useModelChanges, useVersions } from '@/features/threat-models/api/versions'
 import type { ModelCheck, ThreatCounts, ThreatModel } from '@/features/threat-models/types/core'
+import { formatDate } from '@/lib/format'
 
 export function StatusCard({ threatModel }: { threatModel: ThreatModel }) {
   const signOff = threatModel.signOff
@@ -42,7 +42,7 @@ export function StatusCard({ threatModel }: { threatModel: ThreatModel }) {
           <dd>
             {last ? (
               <Link to={`/threat-models/${threatModel.id}/versions/${last.number}`} className="underline">
-                v{last.number} · {formatDay(last.signedAt)} · {last.signedBy}
+                v{last.number} · {formatDate(last.signedAt)} · {last.signedBy}
               </Link>
             ) : (
               'None yet'

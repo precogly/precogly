@@ -1,3 +1,4 @@
+import { currentLanguage } from '@/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, getAccessToken } from '@/lib/api'
 import type { ReferenceImage } from '@/features/threat-models/types/core'
@@ -31,7 +32,10 @@ export function useReferenceImageSource(image: ReferenceImage) {
     queryFn: async () => {
       const token = getAccessToken()
       const response = await fetch(image.imageUrl, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: {
+          'Accept-Language': currentLanguage(),
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
       })
       if (!response.ok) throw new Error(`Could not load the picture: ${response.status}`)
       return readAsDataUrl(await response.blob())

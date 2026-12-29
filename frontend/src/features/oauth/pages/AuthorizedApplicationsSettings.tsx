@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Check, Loader2, Plug } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatDate } from '@/lib/format'
 import {
   type AuthorizedApplication,
   useAuthorizedApplications,
@@ -21,6 +23,7 @@ import {
 
 /** Lists the MCP clients that can act on the user's account, and revokes their access. */
 export function AuthorizedApplicationsSettings() {
+  const { t } = useTranslation(['oauth', 'common'])
   const { data, isLoading, isError } = useAuthorizedApplications()
   const revoke = useRevokeApplication()
   // The application whose revocation is waiting for confirmation.
@@ -30,8 +33,8 @@ export function AuthorizedApplicationsSettings() {
     if (!confirming) return
     const { id, name } = confirming
     revoke.mutate(id, {
-      onSuccess: () => toast.success(`Revoked access for ${name}`),
-      onError: () => toast.error(`Could not revoke access for ${name}`),
+      onSuccess: () => toast.success(t('authorizedApps.revoked', { name })),
+      onError: () => toast.error(t('authorizedApps.revokeError', { name })),
     })
     setConfirming(null)
   }
@@ -39,27 +42,23 @@ export function AuthorizedApplicationsSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Authorized applications</CardTitle>
-        <CardDescription>
-          MCP clients you have allowed to act on your account. Revoking access takes effect
-          immediately; the client has to ask for your permission again to reconnect.
-        </CardDescription>
+        <CardTitle>{t('authorizedApps.title')}</CardTitle>
+        <CardDescription>{t('authorizedApps.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading ? (
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         ) : isError ? (
-          <p className="text-sm text-destructive">Could not load authorized applications.</p>
+          <p className="text-sm text-destructive">{t('authorizedApps.loadError')}</p>
         ) : !data?.length ? (
           <div className="flex flex-col items-center gap-2 py-8 text-muted-foreground">
             <Plug className="h-8 w-8" />
-            <p className="text-sm">No MCP clients have access to your account.</p>
+            <p className="text-sm">{t('authorizedApps.empty')}</p>
           </div>
         ) : (
           <>
             <p className="text-sm text-muted-foreground mb-2">
-              You have granted {data.length} {data.length === 1 ? 'application' : 'applications'}{' '}
-              access to your account.
+              {t('authorizedApps.grantedCount', { count: data.length })}
             </p>
             <ul className="divide-y">
               {data.map((application) => (
@@ -69,10 +68,10 @@ export function AuthorizedApplicationsSettings() {
                     <p className="font-medium">{application.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {application.runsLocally
-                        ? 'Runs on this computer'
-                        : `Returns to ${application.redirectHost}`}
+                        ? t('authorizedApps.runsLocally')
+                        : t('authorizedApps.returnsTo', { host: application.redirectHost })}
                       {' · '}
-                      Added {new Date(application.registeredAt).toLocaleDateString()}
+                      {t('authorizedApps.addedOn', { date: formatDate(application.registeredAt) })}
                     </p>
                     <ul className="pt-1 space-y-0.5">
                       {application.scopes.map((scope) => (
@@ -89,7 +88,7 @@ export function AuthorizedApplicationsSettings() {
                     disabled={revoke.isPending}
                     onClick={() => setConfirming(application)}
                   >
-                    Revoke access
+                    {t('authorizedApps.revoke')}
                   </Button>
                 </li>
               ))}
@@ -101,19 +100,20 @@ export function AuthorizedApplicationsSettings() {
       <AlertDialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Revoke access for {confirming?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t('authorizedApps.revokeConfirmTitle', { name: confirming?.name ?? '' })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              It will lose access to your account immediately, including any session it
-              has open now. To use it again, you will have to approve it again.
+              {t('authorizedApps.revokeConfirmDescription')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={revokeConfirmed}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Revoke access
+              {t('authorizedApps.revoke')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

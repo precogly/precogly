@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useVersions, type VersionRef } from '@/features/threat-models/api/versions'
-import { formatDay } from './labels'
+import { formatDate } from '@/lib/format'
 
 export function VersionPicker({
   threatModelId,
@@ -55,7 +55,7 @@ export function VersionPicker({
             onSelect={() => navigate(`/threat-models/${threatModelId}/versions/${version.number}`)}
           >
             v{version.number} · {version.state === 'approved' ? 'approved' : 'attested'}{' '}
-            {formatDay(version.signedAt)}
+            {formatDate(version.signedAt)}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

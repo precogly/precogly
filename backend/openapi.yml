@@ -1,7 +1,9 @@
 openapi: 3.0.3
 info:
   title: Precogly API
+  x-release-please-start-version: true
   version: 0.5.0
+  x-release-please-end: true
   description: Threat Modeling Platform API
 paths:
   /api/access-changes/:
@@ -399,18 +401,6 @@ paths:
         required: true
       tags:
       - ai-providers
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AIProviderConfig'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AIProviderConfig'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AIProviderConfig'
-        required: true
       security:
       - jwtAuth: []
       responses:
@@ -418,7 +408,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AIProviderConfig'
+                $ref: '#/components/schemas/ConnectionTest'
           description: ''
   /api/ai-usage/summary/:
     get:
@@ -433,13 +423,34 @@ paths:
 
         Scope is the organization named by an ``organization`` query param. A
         ``window`` query param selects the period; it defaults to ``this_month``.
+      parameters:
+      - in: query
+        name: organization
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: window
+        schema:
+          type: string
+          enum:
+          - all_time
+          - last_30_days
+          - last_month
+          - this_month
+          default: this_month
       tags:
       - ai-usage
       security:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/auth/login/:
     post:
       operationId: auth_login_create
@@ -760,7 +771,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDetails'
+                $ref: '#/components/schemas/Profile'
           description: ''
     put:
       operationId: auth_user_update
@@ -779,13 +790,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserDetails'
+              $ref: '#/components/schemas/Profile'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/UserDetails'
+              $ref: '#/components/schemas/Profile'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/UserDetails'
+              $ref: '#/components/schemas/Profile'
       security:
       - jwtAuth: []
       responses:
@@ -793,7 +804,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDetails'
+                $ref: '#/components/schemas/Profile'
           description: ''
     patch:
       operationId: auth_user_partial_update
@@ -812,13 +823,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedUserDetails'
+              $ref: '#/components/schemas/PatchedProfile'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedUserDetails'
+              $ref: '#/components/schemas/PatchedProfile'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedUserDetails'
+              $ref: '#/components/schemas/PatchedProfile'
       security:
       - jwtAuth: []
       responses:
@@ -826,13 +837,18 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDetails'
+                $ref: '#/components/schemas/Profile'
           description: ''
   /api/boundaries/:
     get:
       operationId: boundaries_list
       description: ViewSet for Boundary CRUD operations.
       parameters:
+      - in: query
+        name: blueprint
+        schema:
+          type: integer
+        description: Only this blueprint's
       - in: query
         name: boundary_type
         schema:
@@ -873,6 +889,11 @@ paths:
         description: A search term.
         schema:
           type: string
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only this model's
       - in: query
         name: zone_a
         schema:
@@ -1020,8 +1041,13 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/business-objectives/:
     get:
       operationId: business_objectives_list
@@ -1035,6 +1061,11 @@ paths:
         description: Which field to use when ordering the results.
         schema:
           type: string
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Its item
       - name: search
         required: false
         in: query
@@ -1059,6 +1090,12 @@ paths:
       description: |-
         With ``portfolio_item``: the item's own objectives and those of the items
         above it, which apply to it too.
+      parameters:
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Its item
       tags:
       - business-objectives
       requestBody:
@@ -1095,6 +1132,11 @@ paths:
           type: integer
         description: A unique integer value identifying this business objective.
         required: true
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Its item
       tags:
       - business-objectives
       security:
@@ -1118,6 +1160,11 @@ paths:
           type: integer
         description: A unique integer value identifying this business objective.
         required: true
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Its item
       tags:
       - business-objectives
       requestBody:
@@ -1152,6 +1199,11 @@ paths:
           type: integer
         description: A unique integer value identifying this business objective.
         required: true
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Its item
       tags:
       - business-objectives
       security:
@@ -1976,6 +2028,11 @@ paths:
       description: ViewSet for ComponentDataAsset CRUD operations.
       parameters:
       - in: query
+        name: blueprint
+        schema:
+          type: integer
+        description: Only this blueprint's
+      - in: query
         name: component
         schema:
           type: integer
@@ -1995,6 +2052,11 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only this model's
       tags:
       - component-data-assets
       security:
@@ -2229,6 +2291,11 @@ paths:
         description: A search term.
         schema:
           type: string
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only what its portfolio item uses
       tags:
       - component-library
       security:
@@ -2253,6 +2320,11 @@ paths:
           type: integer
         description: A unique integer value identifying this component library.
         required: true
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only what its portfolio item uses
       tags:
       - component-library
       security:
@@ -2269,6 +2341,11 @@ paths:
       operationId: components_list
       description: ViewSet for OrgsystemComponent CRUD operations.
       parameters:
+      - in: query
+        name: blueprint
+        schema:
+          type: integer
+        description: Only this blueprint's
       - in: query
         name: kind
         schema:
@@ -2351,6 +2428,11 @@ paths:
         description: A search term.
         schema:
           type: string
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only this model's
       - in: query
         name: zone
         schema:
@@ -2494,8 +2576,13 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/controls/:
     get:
       operationId: controls_list
@@ -2975,6 +3062,11 @@ paths:
       description: ViewSet for DataAsset CRUD operations.
       parameters:
       - in: query
+        name: blueprint
+        schema:
+          type: integer
+        description: Only this blueprint's
+      - in: query
         name: classification
         schema:
           type: string
@@ -2996,6 +3088,11 @@ paths:
         description: A search term.
         schema:
           type: string
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only this model's
       tags:
       - data-assets
       security:
@@ -3178,6 +3275,11 @@ paths:
         description: A search term.
         schema:
           type: string
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only what this threat model's item has set
       tags:
       - dfd-templates
       security:
@@ -3235,13 +3337,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DFDTemplatesLibrary'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/diagrams/:
     get:
       operationId: diagrams_list
       description: ViewSet for DFD CRUD operations.
       parameters:
+      - in: query
+        name: blueprint
+        schema:
+          type: integer
+        description: Only this blueprint's
       - in: query
         name: diagram_type
         schema:
@@ -3278,6 +3386,11 @@ paths:
         description: A search term.
         schema:
           type: string
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only this model's
       tags:
       - diagrams
       security:
@@ -3303,13 +3416,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/DFDCreate'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/DFDCreate'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/DFDCreate'
         required: true
       security:
       - jwtAuth: []
@@ -3418,6 +3531,11 @@ paths:
         - delete_orphaned_components: If "true", also delete components
           that are only referenced by this DFD.
       parameters:
+      - in: query
+        name: delete_orphaned_components
+        schema:
+          type: boolean
+        description: Also delete the components only this diagram shows
       - in: path
         name: id
         schema:
@@ -3429,8 +3547,13 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/diagrams/{id}/delete_preview/:
     get:
       operationId: diagrams_delete_preview_retrieve
@@ -3457,12 +3580,19 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DFD'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/diagrams/ai-availability/:
     get:
       operationId: diagrams_ai_availability_retrieve
       description: Report whether AI-powered DFD generation is available for an org.
+      parameters:
+      - in: query
+        name: threat_model_id
+        schema:
+          type: integer
+        required: true
       tags:
       - diagrams
       security:
@@ -3472,7 +3602,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DFD'
+                $ref: '#/components/schemas/DiagramAIAvailability'
           description: ''
   /api/diagrams/analyze-image/:
     post:
@@ -3482,15 +3612,9 @@ paths:
       - diagrams
       requestBody:
         content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/DFD'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DFD'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/AnalyzeImage'
         required: true
       security:
       - jwtAuth: []
@@ -3499,7 +3623,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DFD'
+                $ref: '#/components/schemas/ImageAnalysis'
           description: ''
   /api/diagrams/create_for_threat_model/:
     post:
@@ -3512,18 +3636,18 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/DFDCreate'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/DFDCreate'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/DFDCreate'
         required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
@@ -3539,13 +3663,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/GenerateDiagram'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/GenerateDiagram'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/DFD'
+              $ref: '#/components/schemas/GenerateDiagram'
         required: true
       security:
       - jwtAuth: []
@@ -3554,7 +3678,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DFD'
+                $ref: '#/components/schemas/GeneratedDiagram'
           description: ''
   /api/dismissed-suggestions/:
     get:
@@ -4461,6 +4585,11 @@ paths:
       description: ViewSet for FlowAsset CRUD operations.
       parameters:
       - in: query
+        name: blueprint
+        schema:
+          type: integer
+        description: Only this blueprint's
+      - in: query
         name: data_asset
         schema:
           type: integer
@@ -4480,6 +4609,11 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only this model's
       tags:
       - flow-assets
       security:
@@ -4627,6 +4761,11 @@ paths:
       description: ViewSet for Flow CRUD operations.
       parameters:
       - in: query
+        name: blueprint
+        schema:
+          type: integer
+        description: Only this blueprint's
+      - in: query
         name: crosses_boundary
         schema:
           type: boolean
@@ -4672,6 +4811,11 @@ paths:
         name: protocol
         schema:
           type: string
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only this model's
       tags:
       - flows
       security:
@@ -4811,8 +4955,13 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/framework-requirements/:
     get:
       operationId: framework_requirements_list
@@ -6523,7 +6672,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LibraryPackDetail'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/packs/{id}/unimport/:
     delete:
@@ -6533,6 +6683,11 @@ paths:
 
         With ``?dry_run=true`` it only says what uses it.
       parameters:
+      - in: query
+        name: dry_run
+        schema:
+          type: boolean
+        description: Only say what uses it
       - in: path
         name: id
         schema:
@@ -6544,8 +6699,20 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/packs/available_from_source/:
     get:
       operationId: packs_available_from_source_retrieve
@@ -6568,7 +6735,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LibraryPackDetail'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/packs/import_single/:
     post:
@@ -6591,21 +6759,30 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LibraryPackDetail'
+              $ref: '#/components/schemas/ImportPack'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/LibraryPackDetail'
+              $ref: '#/components/schemas/ImportPack'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/LibraryPackDetail'
+              $ref: '#/components/schemas/ImportPack'
+        required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LibraryPackDetail'
+                type: object
+                additionalProperties: {}
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
           description: ''
   /api/packs/preview_from_source/:
     get:
@@ -6620,6 +6797,12 @@ paths:
         Returns pack metadata along with all components, threats, and
         countermeasures. A catalog pack is downloaded for the request; 502 when
         that fails.
+      parameters:
+      - in: query
+        name: path
+        schema:
+          type: string
+        required: true
       tags:
       - packs
       security:
@@ -6629,7 +6812,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LibraryPackDetail'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/packs/upload/:
     post:
@@ -6677,13 +6861,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LibraryPackDetail'
+              $ref: '#/components/schemas/ValidatePack'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/LibraryPackDetail'
+              $ref: '#/components/schemas/ValidatePack'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/LibraryPackDetail'
+              $ref: '#/components/schemas/ValidatePack'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -6691,7 +6876,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LibraryPackDetail'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/people/:
     get:
@@ -7615,20 +7801,14 @@ paths:
       - reference-images
       requestBody:
         content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ThreatModelReferenceImage'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ThreatModelReferenceImage'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModelReferenceImage'
+              $ref: '#/components/schemas/ThreatModelReferenceImageUpload'
         required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
@@ -8653,6 +8833,11 @@ paths:
         description: Which field to use when ordering the results.
         schema:
           type: string
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only this risk's
       - name: search
         required: false
         in: query
@@ -8675,6 +8860,12 @@ paths:
     post:
       operationId: risk_responses_create
       description: 'Responses to a risk: reduce, accept, share or avoid.'
+      parameters:
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only this risk's
       tags:
       - risk-responses
       requestBody:
@@ -8709,6 +8900,11 @@ paths:
           type: integer
         description: A unique integer value identifying this risk response.
         required: true
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only this risk's
       tags:
       - risk-responses
       security:
@@ -8730,6 +8926,11 @@ paths:
           type: integer
         description: A unique integer value identifying this risk response.
         required: true
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only this risk's
       tags:
       - risk-responses
       requestBody:
@@ -8762,6 +8963,11 @@ paths:
           type: integer
         description: A unique integer value identifying this risk response.
         required: true
+      - in: query
+        name: risk
+        schema:
+          type: integer
+        description: Only this risk's
       tags:
       - risk-responses
       security:
@@ -8777,6 +8983,10 @@ paths:
         Highest residual first.
       parameters:
       - in: query
+        name: above_target
+        schema:
+          type: boolean
+      - in: query
         name: include_children
         schema:
           type: boolean
@@ -8788,21 +8998,33 @@ paths:
         schema:
           type: string
       - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
+      - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
-      - name: search
-        required: false
-        in: query
-        description: A search term.
+      - in: query
+        name: search
         schema:
           type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -8828,20 +9050,42 @@ paths:
         Highest residual first.
       parameters:
       - in: query
+        name: above_target
+        schema:
+          type: boolean
+      - in: query
         name: include_children
         schema:
           type: boolean
         description: Also the items below it
+      - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
       - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -8877,6 +9121,10 @@ paths:
         Risks of an item, or without ``portfolio_item`` the Risk Register.
         Highest residual first.
       parameters:
+      - in: query
+        name: above_target
+        schema:
+          type: boolean
       - in: path
         name: id
         schema:
@@ -8889,15 +9137,33 @@ paths:
           type: boolean
         description: Also the items below it
       - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
+      - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -8920,6 +9186,10 @@ paths:
         Risks of an item, or without ``portfolio_item`` the Risk Register.
         Highest residual first.
       parameters:
+      - in: query
+        name: above_target
+        schema:
+          type: boolean
       - in: path
         name: id
         schema:
@@ -8932,15 +9202,33 @@ paths:
           type: boolean
         description: Also the items below it
       - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
+      - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -8974,6 +9262,10 @@ paths:
         Risks of an item, or without ``portfolio_item`` the Risk Register.
         Highest residual first.
       parameters:
+      - in: query
+        name: above_target
+        schema:
+          type: boolean
       - in: path
         name: id
         schema:
@@ -8986,15 +9278,33 @@ paths:
           type: boolean
         description: Also the items below it
       - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
+      - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -9013,20 +9323,42 @@ paths:
       description: The same list as a CSV file.
       parameters:
       - in: query
+        name: above_target
+        schema:
+          type: boolean
+      - in: query
         name: include_children
         schema:
           type: boolean
         description: Also the items below it
+      - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
       - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -9051,20 +9383,42 @@ paths:
         threats, so it needs Read on Threat Models as well.
       parameters:
       - in: query
+        name: above_target
+        schema:
+          type: boolean
+      - in: query
         name: include_children
         schema:
           type: boolean
         description: Also the items below it
+      - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
       - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -9089,20 +9443,42 @@ paths:
         to.
       parameters:
       - in: query
+        name: above_target
+        schema:
+          type: boolean
+      - in: query
         name: include_children
         schema:
           type: boolean
         description: Also the items below it
+      - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
       - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -9126,20 +9502,42 @@ paths:
       description: The sixteen OWASP factors with their words, for the rating form.
       parameters:
       - in: query
+        name: above_target
+        schema:
+          type: boolean
+      - in: query
         name: include_children
         schema:
           type: boolean
         description: Also the items below it
+      - in: query
+        name: owner
+        schema:
+          type: string
+        description: me, a person's id, or a name
       - in: query
         name: portfolio_item
         schema:
           type: integer
         description: Only this item
       - in: query
+        name: residual
+        schema:
+          type: string
+        description: Only this residual level
+      - in: query
         name: scope
         schema:
           type: integer
         description: Items this OU owns, and below
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: show_retired
+        schema:
+          type: boolean
       - in: query
         name: sub_ous
         schema:
@@ -9625,6 +10023,10 @@ paths:
       description: ViewSet for ThreatModel CRUD operations.
       parameters:
       - in: query
+        name: include_retired
+        schema:
+          type: boolean
+      - in: query
         name: is_main
         schema:
           type: boolean
@@ -9792,13 +10194,23 @@ paths:
           type: integer
         description: A unique integer value identifying this threat model.
         required: true
+      - in: query
+        name: new_main
+        schema:
+          type: integer
+        description: The next main model, when this was the main one
       tags:
       - threat-models
       security:
       - jwtAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/threat-models/{id}/add_referenced_model/:
     post:
       operationId: threat_models_add_referenced_model_create
@@ -9818,13 +10230,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ReferencedModel'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ReferencedModel'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ReferencedModel'
         required: true
       security:
       - jwtAuth: []
@@ -9833,7 +10245,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{id}/attest/:
     post:
@@ -9852,22 +10265,21 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/Signing'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/Signing'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
-        required: true
+              $ref: '#/components/schemas/Signing'
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                $ref: '#/components/schemas/ThreatModelVersion'
           description: ''
   /api/threat-models/{id}/before-signing/:
     get:
@@ -9889,7 +10301,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{id}/bring-back/:
     post:
@@ -9904,18 +10317,6 @@ paths:
         required: true
       tags:
       - threat-models
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ThreatModel'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ThreatModel'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ThreatModel'
-        required: true
       security:
       - jwtAuth: []
       responses:
@@ -9923,11 +10324,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                $ref: '#/components/schemas/MainModelState'
           description: ''
   /api/threat-models/{id}/changes/:
     get:
-      operationId: threat_models_changes_retrieve
+      operationId: threat_models_changes_list
       description: The change log, newest first, with its notes.
       parameters:
       - in: path
@@ -9936,6 +10337,18 @@ paths:
           type: integer
         description: A unique integer value identifying this threat model.
         required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
       tags:
       - threat-models
       security:
@@ -9945,7 +10358,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                $ref: '#/components/schemas/PaginatedThreatModelChangeList'
           description: ''
   /api/threat-models/{id}/delete_preview/:
     get:
@@ -9968,7 +10381,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{id}/export/cyclonedx/:
     get:
@@ -9995,7 +10409,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{id}/make-main/:
     post:
@@ -10011,18 +10426,6 @@ paths:
         required: true
       tags:
       - threat-models
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ThreatModel'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ThreatModel'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ThreatModel'
-        required: true
       security:
       - jwtAuth: []
       responses:
@@ -10030,7 +10433,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                $ref: '#/components/schemas/MainModelState'
           description: ''
   /api/threat-models/{id}/notes/:
     post:
@@ -10050,22 +10453,22 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ChangeNote'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ChangeNote'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ChangeNote'
         required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                $ref: '#/components/schemas/ThreatModelChange'
           description: ''
   /api/threat-models/{id}/overview/:
     get:
@@ -10087,7 +10490,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{id}/remove_referenced_model/:
     post:
@@ -10106,13 +10510,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ReferencedModel'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ReferencedModel'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ReferencedModel'
         required: true
       security:
       - jwtAuth: []
@@ -10121,7 +10525,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{id}/report/:
     get:
@@ -10143,7 +10548,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{id}/retire/:
     post:
@@ -10156,20 +10562,24 @@ paths:
           type: integer
         description: A unique integer value identifying this threat model.
         required: true
+      - in: query
+        name: new_main
+        schema:
+          type: integer
+        description: The next main model, when this was the main one
       tags:
       - threat-models
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/NewMainModel'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/NewMainModel'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
-        required: true
+              $ref: '#/components/schemas/NewMainModel'
       security:
       - jwtAuth: []
       responses:
@@ -10177,7 +10587,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{id}/submit/:
     post:
@@ -10196,22 +10607,21 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/Signing'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/Signing'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
-        required: true
+              $ref: '#/components/schemas/Signing'
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                $ref: '#/components/schemas/ThreatModelVersion'
           description: ''
   /api/threat-models/{id}/threats/:
     get:
@@ -10236,7 +10646,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{threat_model_pk}/abuse-cases/:
     get:
@@ -10466,13 +10877,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AbuseCase'
+              $ref: '#/components/schemas/ThreatToLink'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/AbuseCase'
+              $ref: '#/components/schemas/ThreatToLink'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/AbuseCase'
+              $ref: '#/components/schemas/ThreatToLink'
         required: true
       security:
       - jwtAuth: []
@@ -10506,13 +10917,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AbuseCase'
+              $ref: '#/components/schemas/ThreatToLink'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/AbuseCase'
+              $ref: '#/components/schemas/ThreatToLink'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/AbuseCase'
+              $ref: '#/components/schemas/ThreatToLink'
         required: true
       security:
       - jwtAuth: []
@@ -10966,8 +11377,13 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/threat-models/{threat_model_pk}/blueprints/{id}/delete_preview/:
     get:
       operationId: threat_models_blueprints_delete_preview_retrieve
@@ -10994,7 +11410,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Blueprint'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{threat_model_pk}/out-of-scope-items/:
     get:
@@ -11416,20 +11833,14 @@ paths:
       - threat-models
       requestBody:
         content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ThreatModelReferenceImage'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ThreatModelReferenceImage'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModelReferenceImage'
+              $ref: '#/components/schemas/ThreatModelReferenceImageUpload'
         required: true
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
@@ -11928,13 +12339,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
       security:
       - jwtAuth: []
       responses:
@@ -11963,6 +12374,11 @@ paths:
           type: string
           pattern: ^\d+$
         required: true
+      - in: query
+        name: with
+        schema:
+          type: integer
+        description: Up to this version, not the working copy
       tags:
       - threat-models
       security:
@@ -11972,7 +12388,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModelVersion'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{threat_model_pk}/versions/{number}/export/cyclonedx/:
     get:
@@ -12000,7 +12417,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModelVersion'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{threat_model_pk}/versions/{number}/report/:
     get:
@@ -12030,7 +12448,8 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModelVersion'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-models/{threat_model_pk}/versions/{number}/request-changes/:
     post:
@@ -12059,13 +12478,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
       security:
       - jwtAuth: []
       responses:
@@ -12098,17 +12517,17 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModelVersion'
+              $ref: '#/components/schemas/ReviewDecision'
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
@@ -12118,25 +12537,32 @@ paths:
     post:
       operationId: threat_models_import_cyclonedx_create
       description: Import a CycloneDX 2.0 TM-BOM JSON file as a new threat model.
+      parameters:
+      - in: query
+        name: portfolio_item
+        schema:
+          type: integer
+        description: Where to import into, when the body is the document
       tags:
       - threat-models
       requestBody:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
+              $ref: '#/components/schemas/ImportThreatModel'
           application/json:
             schema:
-              $ref: '#/components/schemas/ThreatModel'
-        required: true
+              type: object
+              additionalProperties: {}
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ThreatModel'
+                type: object
+                additionalProperties: {}
           description: ''
   /api/threat-sources/:
     get:
@@ -13243,6 +13669,11 @@ paths:
       operationId: zones_list
       description: ViewSet for Zone CRUD operations.
       parameters:
+      - in: query
+        name: blueprint
+        schema:
+          type: integer
+        description: Only this blueprint's
       - name: page
         required: false
         in: query
@@ -13265,6 +13696,11 @@ paths:
         description: A search term.
         schema:
           type: string
+      - in: query
+        name: threat_model
+        schema:
+          type: integer
+        description: Only this model's
       - in: query
         name: zone_type
         schema:
@@ -13438,8 +13874,13 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
 components:
   schemas:
     AIProviderConfig:
@@ -13803,6 +14244,23 @@ components:
       - riskAssessmentsLevel
       - threatModelsLevel
       - verificationsLevel
+    AnalyzeImage:
+      type: object
+      properties:
+        image:
+          type: string
+          format: uri
+          description: JPEG, PNG or WebP, up to 10 MB
+        appName:
+          type: string
+        appDescription:
+          type: string
+        threatModelId:
+          type: integer
+      required:
+      - appName
+      - image
+      - threatModelId
     Approval:
       type: object
       properties:
@@ -14413,6 +14871,13 @@ components:
         * `decommission` - Decommission the control
         * `unlink-requirement` - Remove from the requirement
         * `close-requirement` - Close the requirement
+    ChangeNote:
+      type: object
+      properties:
+        note:
+          type: string
+      required:
+      - note
     ChangeRequest:
       type: object
       properties:
@@ -14647,6 +15112,16 @@ components:
         * `acceptable` - Acceptable
         * `unacceptable` - Unacceptable
         * `inconclusive` - Inconclusive
+    ConnectionTest:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        detail:
+          type: string
+      required:
+      - detail
+      - ok
     Control:
       type: object
       description: One control. The threats, requirements and rights come with the
@@ -15187,6 +15662,64 @@ components:
       - threatModel
       - updatedAt
       - updatedByEmail
+    DFDCreate:
+      type: object
+      description: |-
+        What creating one takes, for the API schema: one of the two ids. The view
+        reads them itself.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        diagramType:
+          $ref: '#/components/schemas/DiagramTypeEnum'
+        blueprint:
+          type: integer
+          readOnly: true
+        threatModel:
+          type: integer
+          readOnly: true
+        isPrimary:
+          type: boolean
+          default: false
+          description: Only the primary DFD of a blueprint syncs nodes to components/threats.
+        canvasData: {}
+        templateLibrary:
+          type: integer
+          nullable: true
+        updatedBy:
+          type: integer
+          nullable: true
+        updatedByEmail:
+          type: string
+          format: email
+          readOnly: true
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+        blueprintId:
+          type: integer
+          writeOnly: true
+        threatModelId:
+          type: integer
+          writeOnly: true
+          description: Its default blueprint gets the diagram
+      required:
+      - blueprint
+      - createdAt
+      - id
+      - name
+      - threatModel
+      - updatedAt
+      - updatedByEmail
     DFDList:
       type: object
       description: Lightweight serializer for DFD listing.
@@ -15345,6 +15878,17 @@ components:
         * `medium` - Medium
         * `high` - High
         * `critical` - Critical
+    DiagramAIAvailability:
+      type: object
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+      required:
+      - available
+      - reason
     DiagramTypeEnum:
       enum:
       - context
@@ -15903,6 +16447,109 @@ components:
       - id
       - name
       - sectionCode
+    GenerateDiagram:
+      type: object
+      properties:
+        threatModelId:
+          type: integer
+        analysis:
+          type: object
+          additionalProperties: {}
+          description: What analyze-image answered
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenerateDiagramAnswer'
+      required:
+      - analysis
+      - threatModelId
+    GenerateDiagramAnswer:
+      type: object
+      properties:
+        question:
+          type: string
+        answer:
+          type: string
+      required:
+      - answer
+      - question
+    GeneratedDiagram:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        edges:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - edges
+      - nodes
+    ImageAnalysis:
+      type: object
+      properties:
+        components:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        flows:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        zones:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        boundaries:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        systemScope:
+          type: object
+          additionalProperties: {}
+        questions:
+          type: array
+          items:
+            type: string
+      required:
+      - components
+      - flows
+      - questions
+      - systemScope
+      - zones
+    ImportPack:
+      type: object
+      properties:
+        slug:
+          type: string
+        alsoImport:
+          type: array
+          items:
+            type: string
+        skipValidation:
+          type: boolean
+          description: Import although there are warnings
+      required:
+      - slug
+    ImportThreatModel:
+      type: object
+      properties:
+        file:
+          type: string
+          format: uri
+        portfolioItem:
+          type: integer
+      required:
+      - file
+      - portfolioItem
     IntentEnum:
       enum:
       - accidental
@@ -16081,7 +16728,7 @@ components:
         refresh:
           type: string
         user:
-          $ref: '#/components/schemas/UserDetails'
+          $ref: '#/components/schemas/Profile'
       required:
       - access
       - refresh
@@ -16142,6 +16789,11 @@ components:
         * `subsystem` - subsystem
         * `system` - system
         * `tool` - tool
+    LanguageEnum:
+      enum:
+      - en
+      type: string
+      description: '* `en` - English'
     LeaveOut:
       type: object
       properties:
@@ -16387,6 +17039,16 @@ components:
           type: string
       required:
       - refresh
+    MainModelState:
+      type: object
+      properties:
+        id:
+          type: integer
+        isMain:
+          type: boolean
+      required:
+      - id
+      - isMain
     ManualInherentLevelEnum:
       enum:
       - negligible
@@ -16514,6 +17176,11 @@ components:
           minimum: 0.0
           nullable: true
           description: 0 to 1, set by a person
+    NewMainModel:
+      type: object
+      properties:
+        newMain:
+          type: integer
     NodeType:
       type: object
       description: One row of the "Edit types" list. No id means a new type.
@@ -17297,6 +17964,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Threat'
+    PaginatedThreatModelChangeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ThreatModelChange'
     PaginatedThreatModelListList:
       type: object
       required:
@@ -18811,6 +19501,20 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedProfile:
+      type: object
+      description: 'The signed-in person: who they are and the language they read.'
+      properties:
+        pk:
+          type: integer
+          readOnly: true
+          title: ID
+        email:
+          type: string
+          format: email
+          readOnly: true
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
     PatchedRecordReference:
       type: object
       description: A reference with the record it is on. Name one record when adding
@@ -19778,18 +20482,6 @@ components:
           type: string
           format: date-time
           readOnly: true
-    PatchedUserDetails:
-      type: object
-      description: User model w/o password
-      properties:
-        pk:
-          type: integer
-          readOnly: true
-          title: ID
-        email:
-          type: string
-          format: email
-          readOnly: true
     PatchedZone:
       type: object
       description: Serializer for Zone model.
@@ -20177,6 +20869,23 @@ components:
         * `high` - High
         * `medium` - Medium
         * `low` - Low
+    Profile:
+      type: object
+      description: 'The signed-in person: who they are and the language they read.'
+      properties:
+        pk:
+          type: integer
+          readOnly: true
+          title: ID
+        email:
+          type: string
+          format: email
+          readOnly: true
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+      required:
+      - email
+      - pk
     ProtectionMethodEnum:
       enum:
       - encrypted
@@ -20289,6 +20998,15 @@ components:
       - relation
       - threatModel
       - updatedAt
+    ReferencedModel:
+      type: object
+      properties:
+        targetModelId:
+          type: integer
+        relationType:
+          $ref: '#/components/schemas/RelationTypeEnum'
+      required:
+      - targetModelId
     RelationEnum:
       enum:
       - same-as
@@ -20297,6 +21015,16 @@ components:
       description: |-
         * `same-as` - Same as
         * `related` - Related
+    RelationTypeEnum:
+      enum:
+      - depends-on
+      - related-to
+      - superseded-by
+      type: string
+      description: |-
+        * `depends-on` - Depends on
+        * `related-to` - Related to
+        * `superseded-by` - Superseded by
     Requirement:
       type: object
       description: A requirement of an item. A framework's own fields are read-only.
@@ -20606,6 +21334,28 @@ components:
         overrideReason:
           type: string
           default: ''
+    ReviewDecision:
+      type: object
+      description: What an approver or reviewer sends.
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ReviewDecisionKindEnum'
+          default: no-concerns
+        comment:
+          type: string
+          default: ''
+        overrideReason:
+          type: string
+          default: ''
+    ReviewDecisionKindEnum:
+      enum:
+      - no-concerns
+      - changes-suggested
+      type: string
+      description: |-
+        * `no-concerns` - no-concerns
+        * `changes-suggested` - changes-suggested
     Risk:
       type: object
       description: A risk with its three ratings. Residual is worked out from the
@@ -21322,6 +22072,12 @@ components:
       - invitation
       - password1
       - password2
+    Signing:
+      type: object
+      properties:
+        note:
+          type: string
+          default: ''
     Source30aEnum:
       enum:
       - framework
@@ -22002,6 +22758,57 @@ components:
       - serialNumber
       - signOff
       - updatedAt
+    ThreatModelChange:
+      type: object
+      description: 'A line of the change log: "A. Osei added T14", through the web
+        or an app.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ThreatModelChangeKindEnum'
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+          description: added T14, or the note itself
+        objectType:
+          type: string
+          readOnly: true
+        objectLabel:
+          type: string
+          readOnly: true
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/Person'
+          readOnly: true
+        client:
+          type: string
+          readOnly: true
+          description: 'web, or the app: Claude Code'
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actor
+      - client
+      - createdAt
+      - id
+      - kind
+      - objectLabel
+      - objectType
+      - summary
+    ThreatModelChangeKindEnum:
+      enum:
+      - change
+      - note
+      type: string
+      description: |-
+        * `change` - Change
+        * `note` - Note
     ThreatModelCreate:
       type: object
       description: A new threat model on a portfolio item the person can write.
@@ -22153,6 +22960,24 @@ components:
       - threatModel
       - uploadedBy
       - uploadedByEmail
+    ThreatModelReferenceImageUpload:
+      type: object
+      description: Serializer for uploading reference images.
+      properties:
+        image:
+          type: string
+          format: uri
+          description: Reference image file (JPEG, PNG, WebP)
+        filename:
+          type: string
+          description: Original filename for display
+          maxLength: 255
+        description:
+          type: string
+          description: Optional description of what this image shows
+      required:
+      - filename
+      - image
     ThreatModelSignoffEnum:
       enum:
       - team-attests
@@ -22339,6 +23164,13 @@ components:
       - name
       - slug
       - updatedAt
+    ThreatToLink:
+      type: object
+      properties:
+        threatId:
+          type: integer
+      required:
+      - threatId
     TokenRefresh:
       type: object
       properties:
@@ -22500,21 +23332,13 @@ components:
       - id
       - name
       - updatedAt
-    UserDetails:
+    ValidatePack:
       type: object
-      description: User model w/o password
       properties:
-        pk:
-          type: integer
-          readOnly: true
-          title: ID
-        email:
+        slug:
           type: string
-          format: email
-          readOnly: true
       required:
-      - email
-      - pk
+      - slug
     ValidityEnum:
       enum:
       - unverified

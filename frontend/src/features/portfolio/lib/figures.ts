@@ -1,4 +1,3 @@
-import { format } from 'date-fns'
 import type {
   Figures,
   ItemFigures,
@@ -6,6 +5,7 @@ import type {
   WaitingForMe,
 } from '@/features/portfolio/types/figures'
 import type { SignOff, VersionLine } from '@/features/portfolio/types/sign-off'
+import { formatDate } from '@/lib/format'
 
 function addUp<Area extends object>(rows: Array<Area | null>): Area | null {
   const readable = rows.filter((row): row is Area => row !== null)
@@ -58,9 +58,6 @@ export function rollUpLabel(figures: Pick<ItemFigures, 'hasOwnWork' | 'childrenW
   return `incl. ${count} ${count === 1 ? 'child' : 'children'}`
 }
 
-export const formatDay = (value: string | null | undefined) =>
-  value ? format(new Date(value), 'd MMM yyyy') : ''
-
 export function signOffLabel(signOff: SignOff): string {
   if (signOff.state === 'in-review') return 'In review'
   if (signOff.state === 'changes-requested') return 'Changes requested'
@@ -72,7 +69,7 @@ export function signOffLabel(signOff: SignOff): string {
 
 export const lastVersionLabel = (version: VersionLine | null) =>
   version
-    ? [`v${version.number}`, formatDay(version.signedAt), version.signedBy]
+    ? [`v${version.number}`, formatDate(version.signedAt), version.signedBy]
         .filter(Boolean)
         .join(' · ')
     : '-'

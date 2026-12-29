@@ -14,9 +14,9 @@ import { ListState } from '@/features/organization/components/ListState'
 import { usePortfolioItem } from '@/features/portfolio/api/portfolio'
 import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { ApiError } from '@/lib/api'
+import { formatDate } from '@/lib/format'
 import { useControl } from '../../api/controls'
 import { CHANGE_LABELS, type Control } from '../../types/control'
-import { formatDay } from '../format'
 import { ControlActions } from './ControlActions'
 import { ControlFacts } from './ControlFacts'
 import { ControlOptOut } from './ControlOptOut'
@@ -92,7 +92,7 @@ function DrawerBody({
           <VerificationBadge verification={control.verification} />
           {control.evidenceFrom && (
             <span className="text-sm text-muted-foreground">
-              evidence from {formatDay(control.evidenceFrom)}
+              evidence from {formatDate(control.evidenceFrom)}
             </span>
           )}
           {control.awaitingReview > 0 && control.canSeeProof && (

@@ -4,9 +4,9 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/contexts/AuthContext'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { FormDialog } from '@/features/organization/components/FormDialog'
+import { formatDate } from '@/lib/format'
 import { useApproveAssessment, useRequestChanges } from '../api/risks'
 import { approvalRule } from '../lib/assessments'
-import { formatDay } from '../lib/labels'
 import type { Assessment } from '../types/risk'
 import { TextAreaField } from './TextAreaField'
 
@@ -59,7 +59,7 @@ export function ApproveDialog({
             <Label htmlFor="accept-residual" className="font-normal leading-snug">
               I accept the residual risk for {assessment.itemName}
               {assessment.nextReview &&
-                ` until the next review on ${formatDay(assessment.nextReview)}`}
+                ` until the next review on ${formatDate(assessment.nextReview)}`}
               .
             </Label>
           </div>

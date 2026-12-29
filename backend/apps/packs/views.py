@@ -7,14 +7,19 @@ from typing import assert_never
 from django.db import transaction
 from django.db.models import ProtectedError, RestrictedError
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import filters, mixins, status, viewsets
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    inline_serializer,
+)
+from rest_framework import filters, mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.compliance.models import ItemFramework, StandardRequirement
+from apps.core.params import id_from
 from apps.core.permissions import IsAdmin, SignedInAndNoAppWrites
 from apps.organizations.access import is_admin, levels_by_item
 from apps.organizations.managing import ManagesAccess
@@ -89,6 +94,7 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
             return LibraryPackListSerializer
         return LibraryPackDetailSerializer
 
+    @extend_schema(responses=dict, filters=False)
     @action(detail=False, methods=["get"])
     def available_from_source(self, request):
         """
@@ -122,6 +128,21 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
             }
         )
 
+    @extend_schema(
+        request=inline_serializer(
+            "ImportPack",
+            {
+                "slug": serializers.CharField(),
+                "also_import": serializers.ListField(
+                    child=serializers.CharField(), required=False
+                ),
+                "skip_validation": serializers.BooleanField(
+                    required=False, help_text="Import although there are warnings"
+                ),
+            },
+        ),
+        responses={201: dict, 422: dict},
+    )
     @action(
         detail=False,
         methods=["post"],
@@ -235,11 +256,17 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
             case _:
                 assert_never(outcome.status)
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def preview(self, request, pk=None):
         """Everything in an imported version of a pack."""
         return Response(get_pack_preview_from_database(self.get_object()))
 
+    @extend_schema(
+        parameters=[OpenApiParameter("path", str, required=True)],
+        responses=dict,
+        filters=False,
+    )
     @action(detail=False, methods=["get"])
     def preview_from_source(self, request):
         """
@@ -276,6 +303,10 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
 
         return Response(preview_data)
 
+    @extend_schema(
+        request=inline_serializer("ValidatePack", {"slug": serializers.CharField()}),
+        responses=dict,
+    )
     @action(
         detail=False,
         methods=["post"],
@@ -327,6 +358,12 @@ class LibraryPackViewSet(viewsets.ReadOnlyModelViewSet):
         ]
         return Response(response_body)
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("dry_run", bool, description="Only say what uses it")
+        ],
+        responses={200: dict, 409: dict},
+    )
     @action(
         detail=True, methods=["delete"], permission_classes=[IsAuthenticated, IsAdmin]
     )
@@ -496,7 +533,7 @@ class ItemFrameworkViewSet(SetOnItemViewSet):
     def size(self, request):
         """How much setting this many requirements on an item would ask for."""
         item = PortfolioItem.objects.filter(
-            pk=request.query_params.get("portfolio_item") or 0
+            pk=id_from(request.query_params, "portfolio_item") or 0
         ).first()
         count = request.query_params.get("requirements", "")
         if item is None or not count.isdecimal():

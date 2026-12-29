@@ -7,6 +7,7 @@ from pathlib import PurePath
 
 from django.db import transaction
 from django.db.models import Max
+from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from apps.organizations.access import level_on, require_level
@@ -960,6 +961,8 @@ class SigningSerializer(serializers.Serializer):
     note = serializers.CharField(required=False, allow_blank=True, default="")
 
 
+# Evidence has a ReviewSerializer too, and the API schema needs two names.
+@extend_schema_serializer(component_name="ReviewDecision")
 class ReviewSerializer(serializers.Serializer):
     """What an approver or reviewer sends."""
 

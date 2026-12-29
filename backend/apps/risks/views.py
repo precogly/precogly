@@ -150,6 +150,11 @@ REGISTER_COLUMNS = (
         OpenApiParameter(
             "sub_ous", bool, description="false: without the OUs below that one"
         ),
+        OpenApiParameter("owner", str, description="me, a person's id, or a name"),
+        OpenApiParameter("search", str),
+        OpenApiParameter("residual", str, description="Only this residual level"),
+        OpenApiParameter("above_target", bool),
+        OpenApiParameter("show_retired", bool),
     ]
 )
 class RiskViewSet(RiskRowsMixin, viewsets.ModelViewSet):
@@ -352,6 +357,9 @@ def _download(document, name) -> JsonResponse:
     return response
 
 
+@extend_schema(
+    parameters=[OpenApiParameter("risk", int, description="Only this risk's")]
+)
 class RiskResponseViewSet(RiskRowsMixin, viewsets.ModelViewSet):
     """Responses to a risk: reduce, accept, share or avoid."""
 

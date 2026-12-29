@@ -2,6 +2,7 @@
  * Auth API hooks for password reset, change, and other auth operations.
  */
 
+import { currentLanguage } from '@/i18n'
 import { useMutation } from '@tanstack/react-query'
 import { apiFetch, ApiError, API_BASE, login } from '@/lib/api'
 
@@ -40,7 +41,7 @@ export function useRequestPasswordReset() {
     mutationFn: async (email: string) => {
       const response = await fetch(`${API_BASE}/auth/password/reset/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept-Language': currentLanguage() },
         body: JSON.stringify({ email }),
       })
 
@@ -69,7 +70,7 @@ export function useConfirmPasswordReset() {
     mutationFn: async ({ uid, token, newPassword1, newPassword2 }: ConfirmPasswordResetInput) => {
       const response = await fetch(`${API_BASE}/auth/password/reset/confirm/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept-Language': currentLanguage() },
         body: JSON.stringify({
           uid,
           token,

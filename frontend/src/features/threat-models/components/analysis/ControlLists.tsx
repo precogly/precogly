@@ -6,21 +6,21 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ControlStatusBadge, VerificationBadge } from '@/components/shared/StatusBadges'
-import { formatDay } from '@/features/verifications/components/format'
 import type { Control } from '@/features/verifications/types/control'
 import { errorMessage } from '@/lib/error-message'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/format'
 import type { ControlSummary } from '@/types/verification'
 import { useCountermeasureLibrary, useDismissSuggestion } from '../../api/threats'
 import type { LibraryCountermeasure, SuggestedControl, Threat } from '../../types/threat'
 import { controlFor, linkableControls, satisfiesText } from './controls-for-threat'
 
-/** "Verified · evidence from 12 Nov 2026" */
+/** "Verified · evidence from Nov 12, 2026" */
 export function ControlVerification({ control }: { control: ControlSummary }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
       <VerificationBadge verification={control.verification} />
-      {control.evidenceFrom && `evidence from ${formatDay(control.evidenceFrom)}`}
+      {control.evidenceFrom && `evidence from ${formatDate(control.evidenceFrom)}`}
     </span>
   )
 }

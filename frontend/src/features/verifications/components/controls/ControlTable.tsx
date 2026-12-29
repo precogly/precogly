@@ -11,9 +11,10 @@ import {
 } from '@/components/ui/table'
 import { ControlStatusBadge, VerificationBadge } from '@/components/shared/StatusBadges'
 import { ownerLabel } from '@/lib/owner-label'
+import { formatDate } from '@/lib/format'
 import { STOPPED_STATUSES, type Control } from '../../types/control'
 import type { Evidence } from '../../types/evidence'
-import { formatDay, personName, requirementLabel } from '../format'
+import { personName, requirementLabel } from '../format'
 
 export function ControlTable({
   controls,
@@ -101,7 +102,7 @@ export function ControlTable({
                 )}
                 {control.evidenceFrom && (
                   <p className="text-xs text-muted-foreground">
-                    evidence from {formatDay(control.evidenceFrom)}
+                    evidence from {formatDate(control.evidenceFrom)}
                   </p>
                 )}
               </TableCell>
@@ -118,7 +119,7 @@ export function ControlTable({
                   <TableCell>
                     {waiting.map((record) => (
                       <p key={record.id}>
-                        {personName(record.addedBy)}, {formatDay(record.addedAt)}
+                        {personName(record.addedBy)}, {formatDate(record.addedAt)}
                       </p>
                     ))}
                   </TableCell>

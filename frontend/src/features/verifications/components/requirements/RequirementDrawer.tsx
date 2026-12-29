@@ -18,6 +18,7 @@ import { ExternalReferences } from '@/features/references/components/ExternalRef
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
 import { ownerLabel } from '@/lib/owner-label'
+import { formatDate } from '@/lib/format'
 import { announceChange, useEndOptOut, useRequestOptOut } from '../../api/approvals'
 import {
   useCloseRequirement,
@@ -35,7 +36,7 @@ import {
 import { ActivityList } from '../ActivityList'
 import { ReasonDialog } from '../controls/ReasonDialog'
 import { EvidenceSection } from '../evidence/EvidenceSection'
-import { formatDay, personName, requirementLabel } from '../format'
+import { personName, requirementLabel } from '../format'
 import { WaitingApprovals } from '../WaitingApprovals'
 import { RequirementControls } from './RequirementControls'
 import { RequirementFormDialog } from './RequirementFormDialog'
@@ -142,7 +143,7 @@ function DrawerBody({
           {requirement.source === 'written' && 'Written'}
           {requirement.source === 'threat' && `Threat ${requirement.sourceLabel}`}
           {requirement.source === 'test' && `Test ${requirement.sourceLabel}`}
-          {requirement.sourceDeletedAt && ` (deleted ${formatDay(requirement.sourceDeletedAt)})`}
+          {requirement.sourceDeletedAt && ` (deleted ${formatDate(requirement.sourceDeletedAt)})`}
           {owningItem && ` · inherited from ${owningItem.name}`}
           {frameworkItem && ` · inherited from ${frameworkItem.name}`}
         </Fact>
@@ -175,7 +176,7 @@ function DrawerBody({
         )}
         {requirement.closedAt && (
           <Fact term="Closed">
-            {formatDay(requirement.closedAt)}: {requirement.closedReason}
+            {formatDate(requirement.closedAt)}: {requirement.closedReason}
           </Fact>
         )}
       </dl>
@@ -377,9 +378,9 @@ function RequirementOptOuts({
           </p>
           <p>{optOut.reason}</p>
           <p className="text-muted-foreground">
-            Asked by {personName(optOut.submittedBy)}, {formatDay(optOut.submittedAt)}
+            Asked by {personName(optOut.submittedBy)}, {formatDate(optOut.submittedAt)}
             {optOut.state === 'approved' &&
-              ` · approved by ${personName(optOut.decidedBy)}, ${formatDay(optOut.decidedAt)}`}
+              ` · approved by ${personName(optOut.decidedBy)}, ${formatDate(optOut.decidedAt)}`}
           </p>
           {canWrite && optOut.state === 'approved' && optOut.portfolioItem === item.id && (
             <Button

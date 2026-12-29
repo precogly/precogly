@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/AuthContext'
 import { ListState } from '@/features/organization/components/ListState'
 import { errorMessage } from '@/lib/error-message'
+import { formatDate } from '@/lib/format'
 import { useDeleteEvidence, useEvidenceList } from '../../api/evidence'
 import type { Evidence, EvidenceSubject } from '../../types/evidence'
-import { formatDay, personName } from '../format'
+import { personName } from '../format'
 import { AddEvidenceDialog } from './AddEvidenceDialog'
 import { EvidenceLinks } from './EvidenceLinks'
 import { ReviewEvidenceDialog } from './ReviewEvidenceDialog'
@@ -123,7 +124,7 @@ function EvidenceRow({
       <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
         {record.addedAt && (
           <span>
-            Added by {personName(record.addedBy)}, {formatDay(record.addedAt)}
+            Added by {personName(record.addedBy)}, {formatDate(record.addedAt)}
           </span>
         )}
         {record.state === 'open' && <Badge variant="secondary">No result yet</Badge>}
@@ -131,7 +132,7 @@ function EvidenceRow({
         {record.state === 'reviewed' && (
           <span>
             <span className={target?.outcome === 'fail' ? 'font-medium text-destructive' : ''}>
-              {target?.outcome === 'fail' ? 'Failed' : 'Accepted'} {formatDay(record.reviewedAt)}
+              {target?.outcome === 'fail' ? 'Failed' : 'Accepted'} {formatDate(record.reviewedAt)}
             </span>{' '}
             · {personName(record.reviewer)}
             {record.approvalMethod === 'self' && ' · self-approved'}

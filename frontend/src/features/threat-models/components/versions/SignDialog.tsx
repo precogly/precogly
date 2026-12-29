@@ -9,9 +9,10 @@ import { FormDialog } from '@/features/organization/components/FormDialog'
 import { ListState } from '@/features/organization/components/ListState'
 import { useBeforeSigning, useSignVersion } from '@/features/threat-models/api/versions'
 import type { BeforeSigning, ThreatModel } from '@/features/threat-models/types/core'
+import { formatDate } from '@/lib/format'
 import { ChangeGroups } from './ChangeGroups'
 import { ChecksList, SetAsideTable } from './ChecksList'
-import { formatDay, isBlocked } from './labels'
+import { isBlocked } from './labels'
 
 export function SignDialog({
   threatModel,
@@ -93,7 +94,7 @@ function Comparison({ data }: { data: BeforeSigning }) {
     <div className="space-y-2">
       <h3 className="text-sm font-semibold">
         {last
-          ? `Changes since v${last.number} · ${formatDay(last.signedAt)} · ${last.signedBy ?? ''}`
+          ? `Changes since v${last.number} · ${formatDate(last.signedAt)} · ${last.signedBy ?? ''}`
           : 'This is the first version'}
       </h3>
       <ChangeGroups groups={data.changes} />

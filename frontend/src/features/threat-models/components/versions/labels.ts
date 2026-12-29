@@ -1,4 +1,3 @@
-import { format } from 'date-fns'
 import type { Person } from '@/features/organization/types/organization'
 import type {
   ChangeGroup,
@@ -6,13 +5,10 @@ import type {
   SignOff,
   ThreatModelVersion,
 } from '@/features/threat-models/types/core'
+import { formatDate } from '@/lib/format'
 
 export function personName(person: Person | null | undefined): string {
   return person ? person.name || person.email : 'Unknown'
-}
-
-export function formatDay(value: string | null | undefined): string {
-  return value ? format(new Date(value), 'd MMM yyyy') : ''
 }
 
 const STATE_LABELS: Record<SignOff['state'], string> = {
@@ -31,10 +27,10 @@ export function signOffStatus(signOff: SignOff | undefined): string {
   return `${label}, changed since`
 }
 
-/** "approved 30 Oct 2026 by S. Haddad" */
+/** "approved Oct 30, 2026 by S. Haddad" */
 export function signedLine(version: ThreatModelVersion): string {
   const how = version.state === 'approved' ? 'approved' : 'attested'
-  return `${how} ${formatDay(version.signedAt)} by ${personName(version.signedBy)}`
+  return `${how} ${formatDate(version.signedAt)} by ${personName(version.signedBy)}`
 }
 
 /** The same comparison read the other way round. */

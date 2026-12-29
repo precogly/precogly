@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
 import { ownerLabel } from '@/lib/owner-label'
+import { formatDate } from '@/lib/format'
 import { CONTROL_STATUS_LABELS } from '@/types/verification'
 import { useDeleteResponse } from '../api/risks'
-import { formatDay } from '../lib/labels'
 import { STRATEGY_LABELS, type RiskDetail, type RiskResponse } from '../types/risk'
 import { ResponseFormDialog } from './ResponseFormDialog'
 
@@ -86,7 +86,7 @@ export function RiskResponses({
             <p className="text-muted-foreground">
               {[
                 ownerLabel(response),
-                response.targetDate && `by ${formatDay(response.targetDate)}`,
+                response.targetDate && `by ${formatDate(response.targetDate)}`,
               ]
                 .filter(Boolean)
                 .join(' · ')}

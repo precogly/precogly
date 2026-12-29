@@ -1,13 +1,8 @@
 import { createContext, useContext } from 'react'
-import type { LoginCredentials, RegisterInput } from '@/lib/api'
-
-export interface User {
-  pk: number
-  email: string
-}
+import type { CurrentUser, LoginCredentials, RegisterInput } from '@/lib/api'
 
 export interface AuthContextType {
-  user: User | null
+  user: CurrentUser | null
   isLoading: boolean
   isAuthenticated: boolean
   /** The user signed out from the menu, as opposed to their session expiring. */

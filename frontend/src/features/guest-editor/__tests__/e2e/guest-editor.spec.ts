@@ -19,7 +19,7 @@ async function openFixture(page: import('@playwright/test').Page, name: string) 
   const fileChooserPromise = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Open' }).click()
   const fileChooser = await fileChooserPromise
-  await fileChooser.setFiles(path.join(FIXTURES, name))
+  await fileChooser.setFiles(path.resolve(FIXTURES, name))
 }
 
 // ---------------------------------------------------------------------------
@@ -137,5 +137,43 @@ test.describe('server export import', () => {
     await expect(sqlInjection).toContainText('also targets 2 elements not on the diagram')
     await sqlInjection.click()
     await expect(page.locator('text=Parameterized queries')).toBeVisible({ timeout: 5_000 })
+  })
+})
+
+// ---------------------------------------------------------------------------
+// A file of the 0.5.0 guest editor
+// ---------------------------------------------------------------------------
+
+test.describe('a file of Precogly 0.5', () => {
+  test('opens whole, and opens again after saving it in the current format', async ({ page }, testInfo) => {
+    await stubFileSystemAccess(page)
+    await page.goto(GUEST_URL)
+    await expect(page.locator('text=Components')).toBeVisible({ timeout: 10_000 })
+
+    async function expectWholeModel() {
+      await expect(page.locator('.react-flow__node')).toHaveCount(67)
+      await expect(page.locator('.react-flow__edge')).toHaveCount(11)
+      await expect(page.getByTestId('rf__node-partner')).toContainText('Gateway')
+      await page.getByRole('button', { name: 'Analyze Threats' }).click()
+      await expect(page.getByTestId('guest-threat-row')).toHaveCount(25)
+      await expect(page.getByText('Threat info accept')).toBeVisible()
+    }
+
+    await openFixture(page, '../../fixtures/v05-every-field.cdx.json')
+    await expect(page.getByText('Full model', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('guest-import-warnings')).toContainText('saved by Precogly 0.5 or earlier')
+    await expectWholeModel()
+
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    const download = page.waitForEvent('download')
+    await page.getByRole('dialog').getByRole('button', { name: 'Download', exact: true }).click()
+    const savedFile = testInfo.outputPath('saved.cdx.json')
+    await (await download).saveAs(savedFile)
+
+    await page.goto(GUEST_URL)
+    await openFixture(page, savedFile)
+    await expect(page.getByText('Full model', { exact: true })).toBeVisible()
+    await expect(page.getByTestId('guest-import-warnings')).toHaveCount(0)
+    await expectWholeModel()
   })
 })

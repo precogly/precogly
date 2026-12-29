@@ -11,14 +11,14 @@ export function referenceLabel(reference: Pick<ExternalReference, 'source' | 'ex
   return [reference.source, reference.externalId].filter(Boolean).join(' ') || reference.url
 }
 
-/** What the syncing tool wrote: "version 3 · synced 1 Dec 2026". */
+/** What the syncing tool wrote: "version 3 · synced Dec 1, 2026". */
 export function syncText(
   reference: Pick<ExternalReference, 'externalVersion' | 'lastSyncedAt'>,
-  formatDay: (value: string) => string
+  formatDate: (value: string) => string
 ): string {
   return [
     reference.externalVersion && `version ${reference.externalVersion}`,
-    reference.lastSyncedAt && `synced ${formatDay(reference.lastSyncedAt)}`,
+    reference.lastSyncedAt && `synced ${formatDate(reference.lastSyncedAt)}`,
   ]
     .filter(Boolean)
     .join(' · ')

@@ -1,7 +1,6 @@
 /** The sections of each type of threat model report. */
 
 import { canBeEncrypted } from '@/features/dfd-editor/lib/canvas-defaults'
-import { formatDay } from '@/features/portfolio/lib/figures'
 import { REVIEW_KIND_LABELS } from '@/features/portfolio/types/sign-off'
 import { THREAT_STATUS_LABELS } from '@/features/risks/types/risk'
 import type {
@@ -30,6 +29,7 @@ import {
   VERIFICATION_LABELS,
   type ControlStatus,
 } from '@/types/verification'
+import { formatDate } from '@/lib/format'
 import { table, tablePart, type ReportBlock, type ReportPart } from './blocks'
 import { versionLabel } from './version-label'
 
@@ -65,7 +65,7 @@ const controlLabel = (control: ReportControl) =>
 const verificationOf = (control: ReportControl) => {
   if (!control.now) return 'Deleted since'
   const label = VERIFICATION_LABELS[control.now.verification]
-  const from = formatDay(control.now.evidenceFrom)
+  const from = formatDate(control.now.evidenceFrom)
   return from ? `${label}, evidence from ${from}` : label
 }
 
@@ -102,7 +102,7 @@ function summary(report: ModelReport): ReportPart {
     .filter(Boolean)
   const reviews = (report.version?.reviews ?? []).map(
     (review) =>
-      `${review.reviewer?.name || review.reviewer?.email}, ${formatDay(review.createdAt)}: ${REVIEW_KIND_LABELS[review.kind]}${review.comment ? `. ${review.comment}` : ''}`
+      `${review.reviewer?.name || review.reviewer?.email}, ${formatDate(review.createdAt)}: ${REVIEW_KIND_LABELS[review.kind]}${review.comment ? `. ${review.comment}` : ''}`
   )
   return {
     title: 'Summary',
@@ -123,7 +123,7 @@ function summary(report: ModelReport): ReportPart {
           ],
           ['Severity of threats not set aside', bySeverity.join(' · ')],
           [
-            `Controls as of ${formatDay(report.generatedAt)}`,
+            `Controls as of ${formatDate(report.generatedAt)}`,
             `${verified('verified')} verified · ${verified('failing')} failing · ${verified('not-checked')} not checked`,
           ],
           ['Reviews', reviews.join('\n')],
@@ -218,7 +218,7 @@ function diagrams(report: ModelReport): ReportPart {
       table(
         ['Reference image', 'Description'],
         report.referenceImages.map((image) => [image.filename, image.description]),
-        `Reference images as of ${formatDay(report.generatedAt)}`
+        `Reference images as of ${formatDate(report.generatedAt)}`
       )
     )
   }
@@ -384,7 +384,7 @@ function controls(report: ModelReport): ReportPart {
   const threatNumbers = new Map(
     report.threats.map((threat) => [threat.refId, threat.displayNumber])
   )
-  const asOf = `as of ${formatDay(report.generatedAt)}`
+  const asOf = `as of ${formatDate(report.generatedAt)}`
   return tablePart(
     'Controls',
     [

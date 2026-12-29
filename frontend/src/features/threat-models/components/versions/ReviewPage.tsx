@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { FormError } from '@/features/organization/components/FormError'
 import { ListState } from '@/features/organization/components/ListState'
 import { ApiError } from '@/lib/api'
+import { formatDate } from '@/lib/format'
 import { VersionContent } from '@/features/reports/VersionContent'
 import {
   useApproveVersion,
@@ -22,7 +23,7 @@ import type { ThreatModel, ThreatModelVersion } from '@/features/threat-models/t
 import { ChangeGroups } from './ChangeGroups'
 import { ChecksList, SetAsideTable } from './ChecksList'
 import { ExportButton } from './ExportButton'
-import { formatDay, personName, reverseChanges } from './labels'
+import { personName, reverseChanges } from './labels'
 
 export function ReviewPage({
   threatModel,
@@ -125,7 +126,7 @@ function Decision({
       <CardHeader>
         <CardTitle>Review</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Submitted by {personName(version.submittedBy)}, {formatDay(version.submittedAt)}
+          Submitted by {personName(version.submittedBy)}, {formatDate(version.submittedAt)}
         </p>
         {version.note && <p className="whitespace-pre-line text-sm">{version.note}</p>}
       </CardHeader>

@@ -8,9 +8,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { formatDate } from '@/lib/format'
 import type { Evidence } from '../../types/evidence'
 import { EvidenceLinks } from '../evidence/EvidenceLinks'
-import { formatDay, personName } from '../format'
+import { personName } from '../format'
 import { hasFailed, testActions, type TestAction, type TestRights } from './plan-tests'
 
 const STATE_LABELS = {
@@ -108,7 +109,7 @@ function Result({ test }: { test: Evidence }) {
     <>
       {!test.isExploratory && (
         <span className={hasFailed(test) ? 'font-medium text-destructive' : ''}>
-          {hasFailed(test) ? 'Failed' : 'Passed'} {formatDay(test.reviewedAt)}
+          {hasFailed(test) ? 'Failed' : 'Passed'} {formatDate(test.reviewedAt)}
         </span>
       )}
       {test.isExploratory && test.createdRequirements.length === 0 && 'Reviewed, no requirement'}

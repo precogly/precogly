@@ -17,9 +17,10 @@ import { ListState } from '@/features/organization/components/ListState'
 import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
 import { useItemScope } from '@/features/portfolio/lib/use-item-scope'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
+import { formatDate } from '@/lib/format'
 import { usePlans } from '../../api/plans'
 import { PLAN_TYPE_LABELS, type PlanCounts } from '../../types/plan'
-import { formatDay, personName } from '../format'
+import { personName } from '../format'
 import { PlanDetail } from './PlanDetail'
 import { NewPlanDialog } from './PlanDialogs'
 
@@ -155,8 +156,8 @@ function PlanList({ item }: { item: PortfolioItem }) {
                 <TableCell>{personName(plan.ownerPerson) || '-'}</TableCell>
                 <TableCell>
                   {plan.closedAt
-                    ? `closed ${formatDay(plan.closedAt)}`
-                    : formatDay(plan.dueDate) || '-'}
+                    ? `closed ${formatDate(plan.closedAt)}`
+                    : formatDate(plan.dueDate) || '-'}
                 </TableCell>
               </TableRow>
             ))}

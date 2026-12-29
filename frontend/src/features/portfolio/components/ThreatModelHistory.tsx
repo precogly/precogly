@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
+import { formatDate } from '@/lib/format'
 import { ChangeList } from '@/features/organization/components/ChangeList'
 import { ListState } from '@/features/organization/components/ListState'
 import {
@@ -14,7 +15,6 @@ import {
   useThreatModelVersions,
   type ListedThreatModel,
 } from '@/features/portfolio/api/item-threat-models'
-import { formatDay } from '@/features/portfolio/lib/figures'
 import { notesSince } from '@/features/portfolio/lib/history'
 import {
   REVIEW_KIND_LABELS,
@@ -78,7 +78,7 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
               ))}
             {notes.map((note) => (
               <li key={note.id} className="py-2">
-                Note: "{note.summary}" · {formatDay(note.createdAt)}
+                Note: "{note.summary}" · {formatDate(note.createdAt)}
                 {note.actor && ` · ${personName(note.actor)}`}
               </li>
             ))}
@@ -142,10 +142,10 @@ function ChangeLog({ threatModelId }: { threatModelId: number }) {
 function versionHeadline(version: ThreatModelVersion) {
   if (version.number === null) {
     const state = version.state === 'changes-requested' ? 'Changes requested' : 'In review'
-    return `${state}, submitted ${formatDay(version.submittedAt)} · ${personName(version.submittedBy)}`
+    return `${state}, submitted ${formatDate(version.submittedAt)} · ${personName(version.submittedBy)}`
   }
   const word = version.state === 'approved' ? 'approved' : 'attested'
-  return `v${version.number} ${word} ${formatDay(version.signedAt)} · ${personName(version.signedBy)}`
+  return `v${version.number} ${word} ${formatDate(version.signedAt)} · ${personName(version.signedBy)}`
 }
 
 function VersionRow({ version }: { version: ThreatModelVersion }) {
@@ -175,7 +175,7 @@ function VersionRow({ version }: { version: ThreatModelVersion }) {
       {version.reviews.map((review) => (
         <p key={review.id} className="text-muted-foreground">
           {REVIEW_KIND_LABELS[review.kind]} · {personName(review.reviewer)} ·{' '}
-          {formatDay(review.createdAt)}
+          {formatDate(review.createdAt)}
           {review.comment && `: ${review.comment}`}
         </p>
       ))}

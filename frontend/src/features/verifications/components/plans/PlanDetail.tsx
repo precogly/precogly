@@ -14,6 +14,7 @@ import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
+import { formatDate } from '@/lib/format'
 import { useEvidenceList } from '../../api/evidence'
 import {
   useAddTests,
@@ -26,7 +27,7 @@ import type { Evidence } from '../../types/evidence'
 import { PLAN_TYPE_LABELS, type Plan } from '../../types/plan'
 import { AddEvidenceDialog } from '../evidence/AddEvidenceDialog'
 import { ReviewEvidenceDialog } from '../evidence/ReviewEvidenceDialog'
-import { formatDay, personName } from '../format'
+import { personName } from '../format'
 import { RequirementFormDialog } from '../requirements/RequirementFormDialog'
 import { AddTestDialog, EditPlanDialog } from './PlanDialogs'
 import { retestOf, type TestAction } from './plan-tests'
@@ -121,7 +122,7 @@ function PlanBody({
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold">{plan.name}</h2>
         <Badge variant="secondary">{PLAN_TYPE_LABELS[plan.type]}</Badge>
-        {isClosed && <Badge variant="outline">Closed {formatDay(plan.closedAt)}</Badge>}
+        {isClosed && <Badge variant="outline">Closed {formatDate(plan.closedAt)}</Badge>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <CopyLinkButton path={`/plans/${plan.id}`} />
           {plan.canManage && !isClosed && (
@@ -157,7 +158,7 @@ function PlanBody({
         {[
           plan.itemName,
           plan.ownerPerson && `Owner ${personName(plan.ownerPerson)}`,
-          plan.dueDate && `due ${formatDay(plan.dueDate)}`,
+          plan.dueDate && `due ${formatDate(plan.dueDate)}`,
           `${counts.reviewed} of ${counts.tests} reviewed`,
           counts.awaitingReview > 0 && `${counts.awaitingReview} waiting for review`,
         ]

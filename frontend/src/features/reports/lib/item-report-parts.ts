@@ -1,7 +1,7 @@
 /** The sections of the item report, for auditors. */
 
 import { requirementText } from '@/features/compliance/lib/requirement-text'
-import { formatDay, signOffLabel } from '@/features/portfolio/lib/figures'
+import { signOffLabel } from '@/features/portfolio/lib/figures'
 import { criticalityLabel } from '@/features/portfolio/lib/item-display'
 import { LIFECYCLE_LABELS } from '@/features/portfolio/types/portfolio'
 import {
@@ -23,6 +23,7 @@ import {
 } from '@/features/verifications/types/requirement'
 import { PLAN_TYPE_LABELS } from '@/features/verifications/types/plan'
 import { ownerLabel } from '@/lib/owner-label'
+import { formatDate } from '@/lib/format'
 import { SEVERITY_LABELS, type Severity } from '@/types/severity'
 import { CONTROL_STATUS_LABELS, VERIFICATION_LABELS } from '@/types/verification'
 import { table, tablePart, type ReportBlock, type ReportPart } from './blocks'
@@ -104,7 +105,7 @@ function summaryPart({ figures }: ItemReport): ReportPart {
 
 const signedText = (version: ThreatModelVersion) =>
   [
-    formatDay(version.signedAt),
+    formatDate(version.signedAt),
     personName(version.signedBy),
     approvalText(version.signMethod, version.overrideReason),
   ]
@@ -132,7 +133,7 @@ function threatModelPart(report: ItemReport): ReportPart {
           [
             REVIEW_KIND_LABELS[review.kind],
             personName(review.reviewer),
-            formatDay(review.createdAt),
+            formatDate(review.createdAt),
             review.comment,
           ]
             .filter(Boolean)
@@ -191,7 +192,7 @@ function riskParts(report: ItemReport): ReportPart[] {
         report.riskAssessments.map((assessment) => [
           `${assessment.name}\n${ASSESSMENT_STATUS_LABELS[assessment.status]}`,
           assessment.itemName,
-          formatDay(assessment.performedAt),
+          formatDate(assessment.performedAt),
           [
             assessment.conclusion && CONCLUSION_LABELS[assessment.conclusion],
             assessment.overallLevel && `Overall ${severityLabel(assessment.overallLevel)}`,
@@ -201,7 +202,7 @@ function riskParts(report: ItemReport): ReportPart[] {
             .join('\n'),
           assessment.assessors.map(personName).join(', '),
           [
-            formatDay(assessment.decidedAt),
+            formatDate(assessment.decidedAt),
             personName(assessment.decidedBy),
             approvalText(assessment.approvalMethod, assessment.overrideReason),
           ]
@@ -227,7 +228,7 @@ function controlPart(controls: ReportedControl[]): ReportPart {
         ? 'Not applicable (opted out)'
         : [
             VERIFICATION_LABELS[control.verification],
-            control.evidenceFrom && `evidence from ${formatDay(control.evidenceFrom)}`,
+            control.evidenceFrom && `evidence from ${formatDate(control.evidenceFrom)}`,
           ]
             .filter(Boolean)
             .join(', '),
@@ -242,9 +243,9 @@ function controlPart(controls: ReportedControl[]): ReportPart {
       row.outcome === 'pass' ? 'Accepted' : 'Failed',
       [row.text, row.comment].filter(Boolean).join('\n'),
       { links: row.links },
-      `${formatDay(row.addedAt)} · ${personName(row.addedBy)}`,
+      `${formatDate(row.addedAt)} · ${personName(row.addedBy)}`,
       [
-        formatDay(row.reviewedAt),
+        formatDate(row.reviewedAt),
         personName(row.reviewer),
         approvalText(row.approvalMethod, row.overrideReason),
       ]
@@ -265,7 +266,7 @@ function planPart(plans: NonNullable<ItemReport['plans']>): ReportPart {
     const title = [
       `${plan.name} (${PLAN_TYPE_LABELS[plan.type]})`,
       plan.itemName,
-      plan.closedAt ? `closed ${formatDay(plan.closedAt)}` : 'open',
+      plan.closedAt ? `closed ${formatDate(plan.closedAt)}` : 'open',
     ].join(' · ')
     return table(
       ['Test', 'Item', 'Results', 'Notes', 'Links', 'Reviewed', 'Requirements it led to'],
@@ -285,7 +286,7 @@ function planPart(plans: NonNullable<ItemReport['plans']>): ReportPart {
           .join('\n') || (test.isExploratory ? 'Exploratory' : ''),
         test.text,
         { links: test.links },
-        [formatDay(test.reviewedAt), personName(test.reviewer)].filter(Boolean).join(' · '),
+        [formatDate(test.reviewedAt), personName(test.reviewer)].filter(Boolean).join(' · '),
         test.createdRequirements.map((row) => row.code).join(', '),
       ]),
       title
@@ -334,7 +335,7 @@ function requirementTable(title: string, requirements: Requirement[]) {
           (optOut) => `${optOut.itemName} opted out (${optOut.state}): ${optOut.reason}`
         ),
         requirement.closedAt
-          ? `Closed ${formatDay(requirement.closedAt)}: ${requirement.closedReason}`
+          ? `Closed ${formatDate(requirement.closedAt)}: ${requirement.closedReason}`
           : '',
       ]
         .filter(Boolean)

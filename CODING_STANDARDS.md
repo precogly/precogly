@@ -122,6 +122,93 @@ import type { STRIDECategory } from '@/types/domain'
 type STRIDECategory = 'spoofing' | 'tampering' | ...
 ```
 
+## Internationalization (i18n)
+
+Precogly is English only today, but new code must be ready for other languages.
+
+### UI text goes through `t()`
+
+```tsx
+// Good
+const { t } = useTranslation('oauth')
+<Button>{t('authorizedApps.revoke')}</Button>
+
+// Bad
+<Button>Revoke access</Button>
+```
+
+- English text lives in `frontend/src/features/<feature>/locales/en.json`. A new file is registered in `frontend/src/i18n/index.ts`.
+- Words used across features (Save, Cancel, Delete) live in `frontend/src/i18n/locales/en/common.json`. To use both: `useTranslation(['oauth', 'common'])` and `t('common:cancel')`.
+- Keys are `camelCase` and describe the meaning, not the wording: `deleteConfirmTitle`, not `areYouSure`. A mistyped key is a type error.
+- ESLint warns on hardcoded text. Use `t()` for the text you add or change. Most screens still have theirs inline, and move over bit by bit.
+- A complete example: `frontend/src/features/oauth/pages/AuthorizedApplicationsSettings.tsx`.
+
+### Never build sentences by joining strings
+
+Word order changes between languages. Use placeholders and plurals.
+
+```tsx
+// Good
+t('deletedCount', { count })   // en.json: "deletedCount_one": "Deleted {{count}} item", "deletedCount_other": "Deleted {{count}} items"
+
+// Bad
+'Deleted ' + count + ' items'
+```
+
+### Dates and numbers go through `@/lib/format`
+
+```tsx
+// Good
+import { formatDate } from '@/lib/format'
+formatDate(threatModel.createdAt)   // "Nov 15, 2026"
+
+// Bad
+new Date(threatModel.createdAt).toLocaleDateString('en-US')
+```
+
+### Logic uses codes, never display text
+
+```tsx
+// Good
+if (risk.severity === 'high')
+
+// Bad
+if (severityLabel === 'High')
+```
+
+### The API sends codes, the frontend shows words
+
+Status, severity and other enum fields go over the API as their code (`'in-progress'`). The frontend turns the code into words with `t()`. Don't add `*_label` or `*_display` fields to serializers for UI text.
+
+### Backend messages are wrapped in `gettext`
+
+Any text a user can see (validation errors, email text, template text) is wrapped in new code, even though it's only English today:
+
+```python
+from django.utils.translation import gettext as _
+
+raise serializers.ValidationError(_("A threat model with this name already exists."))
+```
+
+Use `gettext_lazy` for text defined at import time, such as model `verbose_name` and `TextChoices` labels.
+
+New custom errors also include a stable `code`, so the frontend can show its own text without matching English:
+
+```python
+raise serializers.ValidationError(
+    _("A threat model with this name already exists."),
+    code="duplicate-name",
+)
+```
+
+### Library pack items are found by `slug`
+
+Pack items (components, threats, countermeasures, requirements) are looked up by `slug`, never by `name`. Names will be translated later; slugs never change.
+
+### Leave room for longer text
+
+Translated text is often 30% longer than English. Don't give buttons, tabs, badges or table headers a fixed width that only fits the English word. Let them grow or truncate with a tooltip.
+
 ## Quick Rules
 
 1. **Python code**: Always `snake_case` for variables, functions, and dict keys
@@ -131,6 +218,11 @@ type STRIDECategory = 'spoofing' | 'tampering' | ...
 5. **Query params**: Keep `snake_case` (backend convention, not auto-converted)
 6. **Never manually convert**: The middleware handles all JSON key conversion
 7. **Shared types**: Define once in `domain.ts`, import everywhere
+8. **UI text**: Use `t()` from `react-i18next`, never hardcoded English in JSX
+9. **Dates and numbers**: Use `@/lib/format`, never `toLocaleDateString` or `Intl.*` directly
+10. **Backend user-facing text**: Wrap in `gettext` / `gettext_lazy`
+11. **Logic**: Compare codes and slugs, never display text
+12. **Ids from a query string or body**: Read them with `id_from` from `apps.core.params`, so a wrong value is a 400 and not a server error
 
 ## Common Mistakes to Avoid
 
@@ -150,4 +242,24 @@ type Status = 'in_progress' | 'pending_review'  // Should be: 'in-progress' | 'p
 
 // WRONG: camelCase in Python dict keys
 validated_data["workspaceData"] = {}  # Should be: validated_data["workspace_data"] = {}
+
+// WRONG: Hardcoded UI text
+<Button>Cancel</Button>                                 // Should be: <Button>{t('common:cancel')}</Button>
+
+// WRONG: Building a sentence by joining strings
+`Deleted ${count} items`                                // Should be: t('deletedCount', { count })
+
+// WRONG: Formatting a date by hand
+new Date(createdAt).toLocaleDateString('en-US')         // Should be: formatDate(createdAt)
+
+// WRONG: Checking display text in logic
+if (statusLabel === 'In Progress')                      // Should be: if (status === 'in-progress')
+```
+
+```python
+# WRONG: Bare English in a user-facing backend message
+raise ValidationError("Name is required")
+
+# RIGHT
+raise ValidationError(_("Name is required"), code="name-required")
 ```

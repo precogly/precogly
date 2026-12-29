@@ -15,8 +15,9 @@ import {
 import { SeverityBadge } from '@/components/shared/StatusBadges'
 import { ListState } from '@/features/organization/components/ListState'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
+import { formatDate } from '@/lib/format'
 import { useAssessments, useChangedSince } from '../api/risks'
-import { changedCount, formatDay } from '../lib/labels'
+import { changedCount } from '../lib/labels'
 import { assessmentPath } from '../lib/views'
 import {
   ASSESSMENT_STATUS_LABELS,
@@ -99,13 +100,13 @@ function AssessmentRow({ assessment }: { assessment: Assessment }) {
         <span className="block text-xs text-muted-foreground">
           {assessment.status === 'approved' || assessment.status === 'superseded'
             ? [
-                `approved ${formatDay(assessment.decidedAt)}`,
+                `approved ${formatDate(assessment.decidedAt)}`,
                 assessment.decidedBy?.name || assessment.decidedBy?.email,
-                assessment.nextReview && `next review ${formatDay(assessment.nextReview)}`,
+                assessment.nextReview && `next review ${formatDate(assessment.nextReview)}`,
               ]
                 .filter(Boolean)
                 .join(' · ')
-            : formatDay(assessment.performedAt)}
+            : formatDate(assessment.performedAt)}
         </span>
       </TableCell>
       <TableCell>{CADENCE_LABELS[assessment.cadence]}</TableCell>
@@ -135,7 +136,7 @@ function ChangesSinceApproval({ assessment }: { assessment: Assessment }) {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">
-          Changed since {formatDay(assessment.decidedAt)}
+          Changed since {formatDate(assessment.decidedAt)}
         </CardTitle>
       </CardHeader>
       <CardContent>

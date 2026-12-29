@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { ReferenceImage } from '@/features/threat-models/types/core'
+import { formatDate } from '@/lib/format'
 import { ReferenceImagePicture } from './ReferenceImagePicture'
 
 interface ReferenceImageViewerProps {
@@ -96,7 +97,7 @@ export function ReferenceImageViewer({
           )}
           {currentImage.createdAt && (
             <span className="ml-2">
-              • {new Date(currentImage.createdAt).toLocaleDateString()}
+              • {formatDate(currentImage.createdAt)}
             </span>
           )}
         </div>

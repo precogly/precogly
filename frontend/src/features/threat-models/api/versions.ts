@@ -1,5 +1,6 @@
 /** Versions of a threat model: signing, reviewing, comparing, notes and export. */
 
+import { currentLanguage } from '@/i18n'
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, getAccessToken, getPage } from '@/lib/api'
 import { invalidateModels, threatModelKeys } from './threat-models'
@@ -133,7 +134,10 @@ export async function exportCycloneDx(
   const path = version === undefined ? '' : `versions/${version}/`
   const token = getAccessToken()
   const response = await fetch(`/api/threat-models/${threatModelId}/${path}export/cyclonedx/`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: {
+      'Accept-Language': currentLanguage(),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
   })
 
   if (!response.ok) {

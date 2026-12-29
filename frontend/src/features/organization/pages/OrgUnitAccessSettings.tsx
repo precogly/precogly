@@ -18,7 +18,6 @@ import { ListState } from '@/features/organization/components/ListState'
 import { SettingsPageHeader } from '@/features/organization/components/SettingsPageHeader'
 import {
   lastChangeText,
-  shortDate,
   SECOND_APPROVER_OPTIONS,
   SIGNOFF_OPTIONS,
 } from '@/features/organization/lib/organization-settings'
@@ -34,6 +33,7 @@ import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { PRESET_LABELS } from '@/features/organization/lib/presets'
 import { errorMessage } from '@/lib/error-message'
 import { treeRows } from '@/lib/tree'
+import { formatDate } from '@/lib/format'
 
 export function OrgUnitAccessSettings() {
   const items = useManagedPortfolioItems()
@@ -135,7 +135,7 @@ export function OrgUnitAccessSettings() {
                     {given.map((access) => (
                       <div key={access.key} className="flex items-center h-8">
                         {access.grantedBy?.name || access.grantedBy?.email || '-'},{' '}
-                        {shortDate(access.createdAt)}
+                        {formatDate(access.createdAt)}
                       </div>
                     ))}
                   </TableCell>

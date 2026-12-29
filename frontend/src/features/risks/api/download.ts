@@ -1,11 +1,15 @@
 /** A file from the API. A plain link would not send the Authorization header. */
 
+import { currentLanguage } from '@/i18n'
 import { API_BASE, ApiError, getAccessToken, getCurrentUser } from '@/lib/api'
 
 function fetchFile(path: string) {
   const token = getAccessToken()
   return fetch(`${API_BASE}${path}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: {
+      'Accept-Language': currentLanguage(),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
   })
 }
 

@@ -1,5 +1,6 @@
 /** The wording of the organization's settings, from the design. */
 
+import { formatDate } from '@/lib/format'
 import type {
   Organization,
   SecondApprover,
@@ -47,10 +48,6 @@ export const SECOND_APPROVER_OPTIONS: SettingOption<SecondApprover>[] = [
   },
 ]
 
-export function shortDate(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-}
-
 export function lastChangeText(lastChange: NonNullable<Organization['lastChange']>): string {
-  return `Last change: ${lastChange.changedBy}, ${shortDate(lastChange.createdAt)}`
+  return `Last change: ${lastChange.changedBy}, ${formatDate(lastChange.createdAt)}`
 }

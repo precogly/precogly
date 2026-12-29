@@ -9,9 +9,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { SeverityBadge } from '@/components/shared/StatusBadges'
+import { formatDate } from '@/lib/format'
 import { useChangedSince } from '../api/risks'
 import { fromFrozen, isAboveTarget } from '../lib/assessments'
-import { changedCount, formatDay } from '../lib/labels'
+import { changedCount } from '../lib/labels'
 import {
   APPROVAL_METHOD_LABELS,
   CONCLUSION_LABELS,
@@ -60,7 +61,7 @@ export function FrozenAssessment({
           )}
           <TextList label="Recommendations" entries={assessment.recommendations} />
           <TextList label="Assumptions" entries={assessment.assumptions} />
-          {assessment.nextReview && <p>Next review {formatDay(assessment.nextReview)}</p>}
+          {assessment.nextReview && <p>Next review {formatDate(assessment.nextReview)}</p>}
         </CardContent>
       </Card>
 
@@ -141,7 +142,7 @@ export function FrozenAssessment({
           <dl className="space-y-2 text-sm">
             <Row label="Submitted by">
               {personName(assessment.submittedBy)}
-              {assessment.submittedAt && `, ${formatDay(assessment.submittedAt)}`}
+              {assessment.submittedAt && `, ${formatDate(assessment.submittedAt)}`}
             </Row>
             {assessment.status === 'completed' ? (
               <Row label="Approver">Someone with Approve on Risk Assessments</Row>
@@ -149,7 +150,7 @@ export function FrozenAssessment({
               <>
                 <Row label="Approved by">
                   {personName(assessment.decidedBy)}
-                  {assessment.decidedAt && `, ${formatDay(assessment.decidedAt)}`}
+                  {assessment.decidedAt && `, ${formatDate(assessment.decidedAt)}`}
                 </Row>
                 {assessment.approvalMethod && (
                   <Row label="How">

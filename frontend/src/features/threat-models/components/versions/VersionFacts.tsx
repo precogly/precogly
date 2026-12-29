@@ -1,8 +1,9 @@
 /** Who signed a version and who reviewed it. */
 
-import { formatDay, personName, signedLine } from './labels'
+import { personName, signedLine } from './labels'
 import { REVIEW_KIND_LABELS } from '@/features/portfolio/types/sign-off'
 import type { ThreatModelVersion } from '@/features/threat-models/types/core'
+import { formatDate } from '@/lib/format'
 
 export function VersionFacts({ version }: { version: ThreatModelVersion }) {
   const signature =
@@ -24,7 +25,7 @@ export function VersionFacts({ version }: { version: ThreatModelVersion }) {
         <>
           <dt className="text-muted-foreground">Submitted by</dt>
           <dd>
-            {personName(version.submittedBy)}, {formatDay(version.submittedAt)}
+            {personName(version.submittedBy)}, {formatDate(version.submittedAt)}
           </dd>
         </>
       )}
@@ -48,7 +49,7 @@ export function VersionFacts({ version }: { version: ThreatModelVersion }) {
           <ul className="space-y-1">
             {version.reviews.map((review) => (
               <li key={review.id}>
-                {personName(review.reviewer)}, {formatDay(review.createdAt)} ·{' '}
+                {personName(review.reviewer)}, {formatDate(review.createdAt)} ·{' '}
                 {REVIEW_KIND_LABELS[review.kind]}
                 {review.comment && (
                   <p className="whitespace-pre-line text-muted-foreground">{review.comment}</p>
