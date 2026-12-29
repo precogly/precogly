@@ -1650,7 +1650,7 @@ class Importer {
       const sourceId = this.index.nodes.get(sourceRef)
       const targetId = this.index.nodes.get(destinationRef)
       if (!edge && this.generatedLayout && sourceId && targetId) {
-        edge = { id: this.newNodeId('flow'), type: 'dataFlow', source: sourceId, target: targetId, animated: true, data: {} } as DiagramEdge
+        edge = { id: this.newNodeId('flow'), type: 'dataFlow', source: sourceId, target: targetId, animated: false, data: {} } as DiagramEdge
         this.edges.push(edge)
         if (ref) this.index.edges.set(ref, edge.id)
       }
