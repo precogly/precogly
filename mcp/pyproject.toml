@@ -28,7 +28,6 @@ dev = [
     "pytest>=9.1.1,<10.0",
     "pytest-cov>=5.0,<6.0",
     "hypothesis>=6",
-    "syrupy>=4",
     "ruff>=0.16.3,<0.17",
     "mypy>=1.11,<2.0",
     "pre-commit>=4.0,<5.0",

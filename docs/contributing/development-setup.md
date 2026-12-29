@@ -160,7 +160,7 @@ uv run python manage.py migrate
 uv run python -m pytest
 ```
 
-`uv sync` installs the base and `dev` dependency groups; add `--group prod` for the deployment runtime (gunicorn, celery, sentry). Tests always use `config.settings.test`; `manage.py` defaults to the development module.
+`uv sync` installs the base and `dev` dependency groups; add `--group prod` for the deployment runtime (gunicorn). Tests always use `config.settings.test`; `manage.py` defaults to the development module.
 
 To add or remove a dependency, use `uv add` / `uv remove` rather than editing `pyproject.toml` by hand.
 
