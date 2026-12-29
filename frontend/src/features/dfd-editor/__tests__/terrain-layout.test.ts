@@ -83,6 +83,23 @@ describe('component icons', () => {
   })
 })
 
+describe('zone colours', () => {
+  it('tints a zone by its trust level, unless it has a colour of its own', () => {
+    const zones: DiagramNode[] = [
+      node({ id: 'untrusted', type: 'trustZone', data: { label: 'Internet', trustLevel: 10 } }),
+      node({ id: 'restricted', type: 'trustZone', data: { label: 'Vault', trustLevel: 90 } }),
+      node({ id: 'picked', type: 'trustZone', data: { label: 'Picked', trustLevel: 90, zoneColor: '#8b5cf6' } }),
+      node({ id: 'plain', type: 'trustZone', data: { label: 'Plain' } }),
+    ]
+    const layout = buildTerrainLayout(zones, [])
+    const color = (id: string) => layout.zones.find((zone) => zone.id === id)!.color
+    expect(color('untrusted')).toBe('#ef4444')
+    expect(color('restricted')).toBe('#14b8a6')
+    expect(color('picked')).toBe('#8b5cf6')
+    expect(color('plain')).toBe('#22c55e')
+  })
+})
+
 describe('summarizeThreats', () => {
   it('counts threats per target and keeps the worst level', () => {
     const summaries = summarizeThreats([
