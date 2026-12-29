@@ -426,7 +426,7 @@ function DFDEditorContent() {
         sourceHandle: connection.sourceHandle,
         targetHandle: connection.targetHandle,
         type: 'dataFlow',
-        animated: true,
+        animated: false,
         data: {
           label: '',
           flowType: DEFAULT_FLOW_TYPE,
@@ -1044,7 +1044,8 @@ function DFDEditorContent() {
               connectionMode={ConnectionMode.Loose}
               defaultEdgeOptions={{
                 type: 'dataFlow',
-                animated: true,
+                // Off by default: the dash shows security, so it must not move.
+                animated: false,
               }}
               fitView
               fitViewOptions={fitViewOptions}
