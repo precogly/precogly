@@ -1,12 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { FLOW_TYPES } from '@/types/domain'
 import {
-  FLOW_TYPE_STYLES,
+  FLOW_LINE_STYLES,
+  FLOW_TYPE_CHIP_CLASSES,
   describeVisibleFlowTypes,
   flowTypeShortLabel,
+  getFlowLineStyle,
   isFlowFilterActive,
   isFlowTypeVisible,
-  showsFlowTypeChip,
   toggleFlowTypeVisibility,
 } from '../lib/flow-visibility'
 
@@ -76,26 +77,50 @@ describe('flow type filter (plan F22)', () => {
     })
   })
 
-  describe('canvas styling by type', () => {
-    it('has a style for every flow type', () => {
-      for (const entry of FLOW_TYPES) {
-        expect(FLOW_TYPE_STYLES[entry.value]).toBeDefined()
-      }
+  describe('canvas line style by security', () => {
+    it('draws an encrypted flow solid', () => {
+      expect(getFlowLineStyle('data', true).strokeDasharray).toBeUndefined()
+      expect(getFlowLineStyle('message', true).strokeDasharray).toBeUndefined()
     })
 
-    it('draws a data flow solid and every other type with its own pattern or weight', () => {
-      expect(FLOW_TYPE_STYLES.data.strokeDasharray).toBeUndefined()
-      const patterns = FLOW_TYPES.filter((entry) => entry.value !== 'data').map(
-        (entry) => `${FLOW_TYPE_STYLES[entry.value].strokeDasharray ?? 'solid'}/${FLOW_TYPE_STYLES[entry.value].strokeWidth}`
-      )
+    it('draws a flow that is not encrypted dotted', () => {
+      expect(getFlowLineStyle('data', false).strokeDasharray).toBe('2 4')
+    })
+
+    it('gives a flow with no security recorded its own pattern', () => {
+      const unknown = getFlowLineStyle('data', undefined)
+      expect(unknown.strokeDasharray).toBe('8 4 2 4')
+      expect(unknown).toBe(FLOW_LINE_STYLES.unknown)
+      expect(getFlowLineStyle('data', null)).toBe(FLOW_LINE_STYLES.unknown)
+    })
+
+    it('keeps the long dash for a physical flow whatever its security says', () => {
+      expect(getFlowLineStyle('physical', true).strokeDasharray).toBe('20 5')
+      expect(getFlowLineStyle('physical', false).strokeDasharray).toBe('20 5')
+      expect(getFlowLineStyle('physical', undefined).strokeDasharray).toBe('20 5')
+    })
+
+    it('keeps the four line styles apart', () => {
+      const patterns = Object.values(FLOW_LINE_STYLES).map((style) => style.strokeDasharray ?? 'solid')
       expect(new Set(patterns).size).toBe(patterns.length)
     })
 
-    it('labels every type except data on the canvas', () => {
-      expect(showsFlowTypeChip('data')).toBe(false)
-      expect(showsFlowTypeChip('signal')).toBe(true)
-      expect(flowTypeShortLabel('signal')).toBe('Signal')
+    it('does not let the flow type change the line', () => {
+      expect(getFlowLineStyle('signal', false)).toBe(getFlowLineStyle('data', false))
+    })
+  })
+
+  describe('canvas chip by flow type', () => {
+    it('has a chip colour for every flow type', () => {
+      for (const entry of FLOW_TYPES) {
+        expect(FLOW_TYPE_CHIP_CLASSES[entry.value]).toBeTruthy()
+      }
+    })
+
+    it('names every type on the chip, data included', () => {
       expect(flowTypeShortLabel('data')).toBe('Data')
+      expect(flowTypeShortLabel('signal')).toBe('Signal')
+      expect(flowTypeShortLabel('physical')).toBe('Physical')
     })
   })
 })
