@@ -259,6 +259,19 @@ async def test_an_api_error_reaches_the_model(access_token: AccessToken) -> None
     assert "GET /api/missing/ returned 404: Not found." in text(result)
 
 
+async def test_a_long_error_is_cut_like_a_result(
+    access_token: AccessToken, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tools, "RESULT_MAX_CHARS", 300)
+
+    result = await call_execute('raise ValueError("start " + "x" * 5000)')
+
+    assert result.is_error
+    assert "ValueError: start xxx" in text(result)
+    assert "--- TRUNCATED ---" in text(result)
+    assert len(text(result)) < 400
+
+
 async def test_execute_stops_after_too_many_requests(
     access_token: AccessToken, monkeypatch: pytest.MonkeyPatch
 ) -> None:

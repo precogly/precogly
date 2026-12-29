@@ -364,11 +364,12 @@ async def _run(
                 print_callback=printed,
             )
     except (MontySyntaxError, MontyRuntimeError) as err:
-        message = err.display("traceback")
+        traceback = err.display("traceback")
+        message = fit(traceback, RESULT_MAX_CHARS)
         # A model that has not seen the description guesses names (`client`,
         # `token`, `schema`) or imports (`requests`, `urllib`); without this it
         # guesses again.
-        if "NameError" in message or "ModuleNotFoundError" in message:
+        if "NameError" in traceback or "ModuleNotFoundError" in traceback:
             message += (
                 f"\n\nThe only name provided here is {provided}. There is no client, "
                 f"token or HTTP library."
