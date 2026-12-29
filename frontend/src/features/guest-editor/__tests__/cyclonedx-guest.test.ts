@@ -821,3 +821,50 @@ describeWithBackend('files from the earlier guest editor', () => {
     expect(reopened.nodes.find((node) => node.id === 'process-web')?.position).toEqual({ x: 80, y: 100 })
   })
 })
+
+describeWithBackend('import layout', () => {
+  // Four elements in one zone: three across the top row, one under the first,
+  // so the element order decides which boxes a flow has to pass.
+  function rowModel(flows: { name: string; source: string; destination: string }[]) {
+    return JSON.stringify({
+      specFormat: 'CycloneDX',
+      specVersion: '2.0',
+      serialNumber: 'urn:uuid:22222222-3333-4444-8555-666666666666',
+      version: 1,
+      blueprints: [{
+        name: 'Row',
+        modelTypes: ['data-flow'],
+        zones: [{ 'bom-ref': 'z1', name: 'Inside', type: 'trust' }],
+        assets: [
+          { 'bom-ref': 'a1', name: 'One', type: 'process', zone: 'z1' },
+          { 'bom-ref': 'a2', name: 'Two', type: 'process', zone: 'z1' },
+          { 'bom-ref': 'a3', name: 'Three', type: 'process', zone: 'z1' },
+          { 'bom-ref': 'a4', name: 'Four', type: 'process', zone: 'z1' },
+        ],
+        dataStores: [],
+        flows: flows.map((flow, index) => ({ 'bom-ref': `f${index}`, type: 'data', encrypted: true, ...flow })),
+      }],
+      threats: { threats: [], scenarios: [], trustBoundaries: [] },
+      controls: [],
+      properties: [],
+    })
+  }
+
+  it('does not draw a flow through the element between its ends', () => {
+    // Three and Four sit either side of Two on the grid. The main axis between
+    // their centres is horizontal, so the old rule left Three to the left and
+    // entered Four from the right, straight through Two. Leaving to the right
+    // and entering Four from the left goes around it.
+    const loaded = deserializeCycloneDxToGuest(rowModel([{ name: 'Skips two', source: 'a3', destination: 'a4' }]))
+    const flow = loaded.edges.find((edge) => edge.data?.label === 'Skips two')!
+    expect(flow.sourceHandle).toBe('right-source')
+    expect(flow.targetHandle).toBe('left-target')
+  })
+
+  it('keeps the main-axis handles when nothing is in the way', () => {
+    const loaded = deserializeCycloneDxToGuest(rowModel([{ name: 'Next door', source: 'a1', destination: 'a2' }]))
+    const flow = loaded.edges.find((edge) => edge.data?.label === 'Next door')!
+    expect(flow.sourceHandle).toBe('right-source')
+    expect(flow.targetHandle).toBe('left-target')
+  })
+})
