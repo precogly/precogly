@@ -304,7 +304,7 @@ function GuestDFDEditorContent() {
         sourceHandle: connection.sourceHandle,
         targetHandle: connection.targetHandle,
         type: 'dataFlow',
-        animated: true,
+        animated: false,
         // A new flow is a data flow with no authentication recorded (plan 4.6).
         data: {
           label: '',
@@ -488,7 +488,8 @@ function GuestDFDEditorContent() {
               connectionMode={ConnectionMode.Loose}
               defaultEdgeOptions={{
                 type: 'dataFlow',
-                animated: true,
+                // Off by default: the dash shows security, so it must not move.
+                animated: false,
               }}
               fitView
               fitViewOptions={fitViewOptions}
