@@ -1,6 +1,6 @@
 /**
- * The flow type filter (the "physical view", plan F22) and the per-type
- * drawing of flow edges.
+ * The flow type filter (the "physical view", plan F22) and the line each flow
+ * edge is drawn with. The line carries security; the chip carries flow type.
  *
  * The canvas root stores `visibleFlowTypes`. A missing list means every type
  * is visible, which is what every diagram saved before this change has.
@@ -60,40 +60,55 @@ export function flowTypeShortLabel(flowType: FlowType): string {
   return (entry?.label ?? flowType).replace(/ flow$/, '')
 }
 
-export interface FlowTypeStyle {
+export interface FlowLineStyle {
   /** SVG dash pattern; `undefined` draws a solid line. */
   strokeDasharray?: string
   strokeWidth: number
-  /** Tailwind classes for the small type chip under the label. */
-  chipClassName: string
+  /** How the line reads in words, for the side panel and for tests. */
+  label: string
+}
+
+/** The four things a flow line says. Security first, physical medium second. */
+export type FlowLineStyleKind = 'encrypted' | 'unencrypted' | 'unknown' | 'physical'
+
+/**
+ * How each line style is drawn: solid is encrypted, dotted is not encrypted,
+ * dash-dot means no security is recorded, and the long dash is a physical flow.
+ */
+export const FLOW_LINE_STYLES: Record<FlowLineStyleKind, FlowLineStyle> = {
+  encrypted: { strokeWidth: 2, label: 'Encrypted' },
+  unencrypted: { strokeDasharray: '2 4', strokeWidth: 2, label: 'Not encrypted' },
+  unknown: { strokeDasharray: '8 4 2 4', strokeWidth: 2, label: 'Security not recorded' },
+  physical: { strokeDasharray: '20 5', strokeWidth: 3, label: 'Physical' },
 }
 
 /**
- * How each flow type is drawn. Data flows keep today's look (solid, or the
- * short animated dash); every other type gets its own dash pattern and a
- * chip so a signal is told from a data flow at a glance.
+ * The line for one flow. A physical flow keeps the long dash whatever its
+ * security says: the medium is the stronger statement, and a physical flow is
+ * not encrypted in transit.
  */
-export const FLOW_TYPE_STYLES: Record<FlowType, FlowTypeStyle> = {
-  data: { strokeWidth: 2, chipClassName: 'bg-gray-100 text-gray-700 border-gray-200 diagram-dark:bg-gray-950 diagram-dark:text-gray-300 diagram-dark:border-gray-800' },
-  message: { strokeDasharray: '8 4', strokeWidth: 2, chipClassName: 'bg-sky-100 text-sky-700 border-sky-200 diagram-dark:bg-sky-950 diagram-dark:text-sky-300 diagram-dark:border-sky-800' },
-  event: { strokeDasharray: '2 4', strokeWidth: 2, chipClassName: 'bg-violet-100 text-violet-700 border-violet-200 diagram-dark:bg-violet-950 diagram-dark:text-violet-300 diagram-dark:border-violet-800' },
-  control: {
-    strokeDasharray: '12 4 2 4',
-    strokeWidth: 2,
-    chipClassName: 'bg-amber-100 text-amber-800 border-amber-200 diagram-dark:bg-amber-950 diagram-dark:text-amber-300 diagram-dark:border-amber-800',
-  },
-  process: { strokeDasharray: '16 6', strokeWidth: 2, chipClassName: 'bg-teal-100 text-teal-700 border-teal-200 diagram-dark:bg-teal-950 diagram-dark:text-teal-300 diagram-dark:border-teal-800' },
-  signal: { strokeDasharray: '4 4', strokeWidth: 2, chipClassName: 'bg-orange-100 text-orange-700 border-orange-200 diagram-dark:bg-orange-950 diagram-dark:text-orange-300 diagram-dark:border-orange-800' },
-  financial: {
-    strokeDasharray: '10 3 3 3',
-    strokeWidth: 2,
-    chipClassName: 'bg-emerald-100 text-emerald-700 border-emerald-200 diagram-dark:bg-emerald-950 diagram-dark:text-emerald-300 diagram-dark:border-emerald-800',
-  },
-  energy: { strokeWidth: 3, chipClassName: 'bg-yellow-100 text-yellow-800 border-yellow-300 diagram-dark:bg-yellow-950 diagram-dark:text-yellow-300 diagram-dark:border-yellow-700' },
-  physical: { strokeDasharray: '20 5', strokeWidth: 3, chipClassName: 'bg-stone-200 text-stone-800 border-stone-300 diagram-dark:bg-stone-900 diagram-dark:text-stone-300 diagram-dark:border-stone-700' },
+export function getFlowLineStyle(
+  flowType: FlowType,
+  encrypted: boolean | null | undefined
+): FlowLineStyle {
+  if (flowType === 'physical') return FLOW_LINE_STYLES.physical
+  if (encrypted === true) return FLOW_LINE_STYLES.encrypted
+  if (encrypted === false) return FLOW_LINE_STYLES.unencrypted
+  return FLOW_LINE_STYLES.unknown
 }
 
-/** Whether the canvas shows a type chip for the flow: every type except `data`. */
-export function showsFlowTypeChip(flowType: FlowType): boolean {
-  return flowType !== 'data'
+/**
+ * The chip colour for each flow type. The chip, not the line, names the type,
+ * so every flow shows one.
+ */
+export const FLOW_TYPE_CHIP_CLASSES: Record<FlowType, string> = {
+  data: 'bg-gray-100 text-gray-700 border-gray-200 diagram-dark:bg-gray-950 diagram-dark:text-gray-300 diagram-dark:border-gray-800',
+  message: 'bg-sky-100 text-sky-700 border-sky-200 diagram-dark:bg-sky-950 diagram-dark:text-sky-300 diagram-dark:border-sky-800',
+  event: 'bg-violet-100 text-violet-700 border-violet-200 diagram-dark:bg-violet-950 diagram-dark:text-violet-300 diagram-dark:border-violet-800',
+  control: 'bg-amber-100 text-amber-800 border-amber-200 diagram-dark:bg-amber-950 diagram-dark:text-amber-300 diagram-dark:border-amber-800',
+  process: 'bg-teal-100 text-teal-700 border-teal-200 diagram-dark:bg-teal-950 diagram-dark:text-teal-300 diagram-dark:border-teal-800',
+  signal: 'bg-orange-100 text-orange-700 border-orange-200 diagram-dark:bg-orange-950 diagram-dark:text-orange-300 diagram-dark:border-orange-800',
+  financial: 'bg-emerald-100 text-emerald-700 border-emerald-200 diagram-dark:bg-emerald-950 diagram-dark:text-emerald-300 diagram-dark:border-emerald-800',
+  energy: 'bg-yellow-100 text-yellow-800 border-yellow-300 diagram-dark:bg-yellow-950 diagram-dark:text-yellow-300 diagram-dark:border-yellow-700',
+  physical: 'bg-stone-200 text-stone-800 border-stone-300 diagram-dark:bg-stone-900 diagram-dark:text-stone-300 diagram-dark:border-stone-700',
 }

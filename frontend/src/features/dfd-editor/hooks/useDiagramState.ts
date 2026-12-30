@@ -7,6 +7,7 @@ import type { DFDNotationStyle } from '../types/notation'
 import type { FlowType } from '@/types/domain'
 import { api } from '@/lib/api'
 import { invalidateUseCaseReaders } from '@/features/threat-models/api/threat-models'
+import { withoutEdgeAnimation } from '../lib/edge-animation'
 // Undo feature - remove this import to disable undo functionality
 import { useUndoHistory } from './useUndoHistory'
 
@@ -244,7 +245,10 @@ export function useDiagramState({
       const canvasData = diagram.canvasData
       // Use internal setters during initial load to avoid marking as changed
       setNodesInternal((canvasData?.nodes || []) as DiagramNode[])
-      setEdgesInternal((canvasData?.edges || []) as DiagramEdge[])
+      // A canvas saved before the line showed security can carry animated: true
+      // on its flows; React Flow would keep the edge moving and override the
+      // dash pattern, so the flag goes on load.
+      setEdgesInternal(withoutEdgeAnimation((canvasData?.edges || []) as DiagramEdge[]))
       const loadedNotation = canvasData?.notationStyle ?? 'yourdon'
       setInitialNotationStyle(loadedNotation)
       notationStyleRef.current = loadedNotation

@@ -4,6 +4,7 @@ import type { NodeChange, EdgeChange } from '@xyflow/react'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
 import { useUndoHistory } from '@/features/dfd-editor/hooks/useUndoHistory'
+import { withoutEdgeAnimation } from '@/features/dfd-editor/lib/edge-animation'
 
 interface LoadFromFileData {
   title: string
@@ -136,7 +137,9 @@ export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagr
   const loadFromFile = useCallback((data: LoadFromFileData) => {
     setTitleInternal(data.title)
     setNodesInternal(data.nodes)
-    setEdgesInternal(data.edges)
+    // The file can carry animated: true on its flows from an earlier save; the
+    // line shows security now, so the flag goes on load (see edge-animation).
+    setEdgesInternal(withoutEdgeAnimation(data.edges))
     setHasUnsavedDiagram(false)
   }, [])
 
