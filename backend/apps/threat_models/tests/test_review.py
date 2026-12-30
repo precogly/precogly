@@ -17,7 +17,7 @@ from apps.threat_models.models import ThreatModel, ThreatModelReview
 from apps.threat_models.review import approve, review_state
 from apps.threat_models.tmbom import TmBomAdapter
 from apps.threat_models.tmbom.testing import assert_valid_tmbom
-from apps.threats.models import CountermeasureComment
+from apps.threats.models import CountermeasureComment, Risk
 from apps.threats.services import create_instance_countermeasure, create_instance_threat
 
 User = get_user_model()
@@ -225,6 +225,24 @@ class DigestTests(TestCase):
         apply_rating(
             self.threat, "rating", rate_inputs(self.threat_model, {"level": "low"})
         )
+        self.assertEqual(review_state(self.threat_model)["approval_state"], "approved")
+
+    def test_unlinking_and_relinking_a_threat_restores_the_approval(self):
+        risk = Risk.objects.create(threat_model=self.threat_model, name="R")
+        client = self.api_client(self.security)
+        url = f"/api/threat-models/{self.threat_model.id}/risks/{risk.id}"
+        body = {"threat_ids": [self.threat.id]}
+
+        response = client.post(f"{url}/add-threats/", body, format="json")
+        self.assertEqual(response.status_code, 200)
+        approve(self.threat_model, self.security)
+
+        response = client.post(f"{url}/remove-threats/", body, format="json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(review_state(self.threat_model)["approval_state"], "changed")
+
+        response = client.post(f"{url}/add-threats/", body, format="json")
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(review_state(self.threat_model)["approval_state"], "approved")
 
     def test_a_stale_whole_row_save_does_not_bring_an_approval_back(self):
