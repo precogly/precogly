@@ -141,10 +141,18 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
   return messages.length > 0 ? messages.join(' ') : fallback
 }
 
-/** A `YYYY-MM-DD` target date for display, or a dash when there is none. */
+/**
+ * The `YYYY-MM-DD` value for a date input. The API stores a datetime, which a
+ * date input shows as empty.
+ */
+export function targetDateInputValue(targetDate: string | null | undefined): string {
+  return targetDate?.slice(0, 10) ?? ''
+}
+
+/** A target date or datetime for display, or a dash when there is none. */
 export function formatTargetDate(targetDate: string | null | undefined): string {
   if (!targetDate) return '-'
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(targetDate)
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(targetDate)
   if (!match) return targetDate
   const [, year, month, day] = match
   const date = new Date(Number(year), Number(month) - 1, Number(day))

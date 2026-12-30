@@ -6,6 +6,7 @@ import {
   RISK_BOARD_COLUMNS,
   apiErrorMessage,
   formatTargetDate,
+  targetDateInputValue,
   ratingInputsFromLinkedThreats,
   groupRisksByStatus,
   threatPickerLabel,
@@ -163,8 +164,23 @@ describe('formatTargetDate', () => {
     expect(formatted).toMatch(/Sep/)
   })
 
+  it('formats the datetime the API returns as its date', () => {
+    expect(formatTargetDate('2026-09-01T00:00:00Z')).toBe(formatTargetDate('2026-09-01'))
+  })
+
   it('returns anything that is not an ISO date unchanged', () => {
     expect(formatTargetDate('next quarter')).toBe('next quarter')
+  })
+})
+
+describe('targetDateInputValue', () => {
+  it('gives a date input the date of a saved response', () => {
+    expect(targetDateInputValue('2026-09-01T00:00:00Z')).toBe('2026-09-01')
+    expect(targetDateInputValue('2026-09-01')).toBe('2026-09-01')
+  })
+
+  it('is empty when there is no date', () => {
+    expect(targetDateInputValue(null)).toBe('')
   })
 })
 
