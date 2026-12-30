@@ -574,6 +574,32 @@ ROW_SOURCES = {
 # content, rather than as a table of their own keyed by id.
 INLINE_TABLES = {"threats.Rating"}
 
+# Link rows are identified by what they join, so unlinking and linking again is no change.
+LINK_TABLES = {
+    "threat_models.AssumptionComponent",
+    "threat_models.UseCaseTarget",
+    "threat_models.UseCaseBusinessObjective",
+    "threat_models.AbuseCaseUseCase",
+    "threat_models.AbuseCaseTarget",
+    "threat_models.AbuseCaseThreat",
+    "threat_models.ThreatModelFramework",
+    "threat_models.ThreatModelLibraryPack",
+    "systems.FlowAsset",
+    "systems.ComponentDataAsset",
+    "threats.InstanceThreatTarget",
+    "threats.InstanceCountermeasureTarget",
+    "threats.InstanceCountermeasureProvider",
+    "threats.CountermeasureThreatLink",
+    "threats.InstanceCountermeasureStandard",
+    "threats.InstanceThreatTaxonomyEntry",
+    "threats.ThreatSourceLink",
+    "threats.InstanceThreatBusinessObjective",
+    "threats.RiskThreat",
+    "threats.RiskBusinessObjective",
+    "threats.RiskResponseCountermeasure",
+    "threats.InstanceCountermeasureTest",
+}
+
 
 def _inline(row):
     label = row._meta.label
@@ -604,10 +630,17 @@ def model_snapshot(threat_model) -> dict:
         rows = ROW_SOURCES[label](threat_model)
         if hasattr(rows, "order_by"):
             rows = rows.order_by("pk")
-        snapshot[label] = [
+        values = [
             {name: _value(row, name) for name in fields} | {"pk": row.pk}
             for row in rows
         ]
+        if label in LINK_TABLES:
+            for value in values:
+                del value["pk"]
+            values.sort(
+                key=lambda value: json.dumps(value, sort_keys=True, default=str)
+            )
+        snapshot[label] = values
     return snapshot
 
 
