@@ -20,6 +20,7 @@
  * for the UI, never a silent drop (decision D17: no run-time schema check).
  */
 
+import { routeFlow, sidePoint as routeSidePoint } from '@/features/dfd-editor/lib/flow-routing'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
 import {
@@ -1363,14 +1364,15 @@ function crossesBox(a: { x: number; y: number }, b: { x: number; y: number }, bo
  * preferred pair from the main axis; when that line would run through another
  * element or an unrelated zone, the first pair whose line touches nothing wins
  * instead, so an imported diagram does not draw flows over boxes it has
- * nothing to do with.
+ * nothing to do with. ``crossings`` is what the winning pair still runs
+ * through: when it is not zero, no pair is clear and the flow needs a route.
  */
 function chooseHandles(
   source: LayoutBox,
   target: LayoutBox,
   blockers: LayoutBox[],
   pairAlreadyJoined: boolean,
-): { sourceHandle: string; targetHandle: string } {
+): { sourceHandle: string; targetHandle: string; crossings: number } {
   const centre = (box: LayoutBox) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
   const preferred = handlesFor(centre(source), centre(target), pairAlreadyJoined)
   const preferredPair: readonly [HandleSide, HandleSide] = [
@@ -1389,7 +1391,39 @@ function chooseHandles(
         : length < best.length
     if (better) best = { crossings, rank, length, pair }
   })
-  return { sourceHandle: `${best.pair[0]}-source`, targetHandle: `${best.pair[1]}-target` }
+  return { sourceHandle: `${best.pair[0]}-source`, targetHandle: `${best.pair[1]}-target`, crossings: best.crossings }
+}
+
+/**
+ * When no pair of sides is clear, pick the pair whose route around the boxes
+ * in the way is shortest, so the flow takes the way round that reads best
+ * instead of the first pair that leaves the main axis.
+ */
+function routeHandles(
+  source: LayoutBox,
+  target: LayoutBox,
+  blockers: LayoutBox[],
+): { sourceHandle: string; targetHandle: string } | undefined {
+  let best: { length: number; sourceHandle: string; targetHandle: string } | undefined
+  for (const [sourceSide, targetSide] of HANDLE_PAIRS) {
+    const points = routeFlow(
+      routeSidePoint(source, sourceSide),
+      sourceSide,
+      routeSidePoint(target, targetSide),
+      targetSide,
+      blockers,
+      { keepClear: [source, target] },
+    )
+    if (!points) continue
+    const length = points.reduce(
+      (total, point, index) => (index === 0 ? 0 : total + Math.abs(point.x - points[index - 1].x) + Math.abs(point.y - points[index - 1].y)),
+      0,
+    )
+    if (!best || length < best.length) {
+      best = { length, sourceHandle: `${sourceSide}-source`, targetHandle: `${targetSide}-target` }
+    }
+  }
+  return best ? { sourceHandle: best.sourceHandle, targetHandle: best.targetHandle } : undefined
 }
 
 class Importer {
@@ -1960,7 +1994,13 @@ class Importer {
       const skip = new Set([edge.source, edge.target, ...ancestorsOf(edge.source), ...ancestorsOf(edge.target)])
       const blockers = boxes.filter((box) => !skip.has(box.id))
       const pairKey = [edge.source, edge.target].sort().join('|')
-      Object.assign(edge, chooseHandles(source, target, blockers, joined.has(pairKey)))
+      const chosen = chooseHandles(source, target, blockers, joined.has(pairKey))
+      // No pair of sides is clear: take the pair whose route round the boxes
+      // in the way is shortest, and have the canvas draw that route
+      // (lib/flow-routing) instead of a curve through them.
+      const routed = chosen.crossings > 0 ? routeHandles(source, target, blockers) : undefined
+      Object.assign(edge, routed ?? { sourceHandle: chosen.sourceHandle, targetHandle: chosen.targetHandle })
+      if (routed) edge.data = { ...(edge.data ?? {}), routed: true }
       joined.add(pairKey)
     }
   }
