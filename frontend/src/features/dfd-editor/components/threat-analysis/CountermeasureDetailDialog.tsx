@@ -42,6 +42,7 @@ import {
   effectivenessToInput,
   formatAlsoMitigatesLine,
   formatTargetList,
+  isCountermeasureOverdue,
 } from './countermeasure-utils'
 
 export interface CountermeasureDetailDialogProps {
@@ -116,7 +117,6 @@ function CountermeasureDetailContent({
   const [advancedOpen, setAdvancedOpen] = useState(false)
 
   const setTargets = useSetCountermeasureTargets()
-  const today = new Date().toISOString().split('T')[0]
   const hasType = (countermeasure.controlFunctions && countermeasure.controlFunctions.length > 0) || countermeasure.controlNature
 
   const linkedThreats = useMemo(
@@ -243,7 +243,7 @@ function CountermeasureDetailContent({
             onChange={(event) => onDueDateChange(countermeasure.id, event.target.value ? event.target.value : null)}
             className={cn(
               'h-7 w-fit rounded border bg-background px-2 text-xs',
-              countermeasure.dueDate && countermeasure.dueDate < today ? 'border-red-500 bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400' : ''
+              isCountermeasureOverdue(countermeasure) ? 'border-red-500 bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400' : ''
             )}
             aria-label="Due date"
           />
