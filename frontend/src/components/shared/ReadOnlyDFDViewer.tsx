@@ -13,6 +13,7 @@ import type { TechnologyCatalogEntry } from '@/features/dfd-editor/lib/technolog
 import { DEFAULT_NOTATION } from '@/features/dfd-editor/types/notation'
 import type { FlowType } from '@/types/domain'
 import { captureDiagramImage } from '@/features/dfd-editor/lib/export-diagram-image'
+import { withoutEdgeAnimation } from '@/features/dfd-editor/lib/edge-animation'
 
 // Flexible canvas data type that accepts the API response format
 interface CanvasData {
@@ -45,7 +46,10 @@ const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerPr
   const wrapperRef = useRef<HTMLDivElement>(null)
   const reactFlow = useReactFlow()
   const nodes = (canvasData.nodes ?? []) as Node[]
-  const edges = (canvasData.edges ?? []) as Edge[]
+  // Saved edges can carry animated: true from an earlier save; without this
+  // React Flow keeps them moving and its animated class overrides the dash
+  // pattern the line style asks for.
+  const edges = withoutEdgeAnimation((canvasData.edges ?? []) as Edge[])
   const notationStyle = (canvasData.notationStyle as 'dfd3' | 'yourdon') ?? DEFAULT_NOTATION
 
   useImperativeHandle(ref, () => ({
