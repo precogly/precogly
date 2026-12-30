@@ -196,6 +196,7 @@ function AddPackDialog({
 
   return (
     <FormDialog
+      values={{ slug, versionId }}
       title={t('addPackDialog.addATo', { noun, name: item.name })}
       submitLabel={t('common:add')}
       isPending={setPack.isPending}

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog'
 import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
 import { ListState } from '@/features/organization/components/ListState'
+import { useDiscardPrompt } from '@/features/organization/components/use-discard-prompt'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { ApiError } from '@/lib/api'
@@ -73,16 +74,19 @@ export function RequirementDrawer({
 }) {
   const { t } = useTranslation('verifications')
   const { data: requirement, error } = useRequirement(requirementId, item.id)
+  const [hasDraft, setHasDraft] = useState(false)
+  const { requestClose, prompt } = useDiscardPrompt(hasDraft, onClose)
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="top-0 right-0 left-auto block h-dvh max-h-dvh w-full max-w-full translate-x-0 translate-y-0 space-y-5 overflow-y-auto rounded-none sm:max-w-2xl">
+    <Dialog open onOpenChange={(open) => !open && requestClose()}>
+      <DialogContent className="block space-y-5 sm:max-w-3xl">
         {requirement ? (
           <DrawerBody
             requirement={requirement}
             item={item}
             acrossItems={acrossItems}
             onOpenControl={onOpenControl}
+            onDraftChange={setHasDraft}
             onClose={onClose}
           />
         ) : (
@@ -98,6 +102,7 @@ export function RequirementDrawer({
             )}
           </>
         )}
+        {prompt}
       </DialogContent>
     </Dialog>
   )
@@ -108,12 +113,14 @@ function DrawerBody({
   item,
   acrossItems,
   onOpenControl,
+  onDraftChange,
   onClose,
 }: {
   requirement: Requirement
   item: PortfolioItem
   acrossItems: RequirementItemStatus[]
   onOpenControl: (controlId: number) => void
+  onDraftChange: (hasDraft: boolean) => void
   onClose: () => void
 }) {
   const { t } = useTranslation(['verifications', 'common'])
@@ -236,7 +243,7 @@ function DrawerBody({
       />
       {/* The API keeps no Activity list for a framework's requirement. */}
       {requirement.portfolioItem !== null && (
-        <ActivityList subject={{ requirement: requirement.id }} canComment={canWrite} />
+        <ActivityList subject={{ requirement: requirement.id }} canComment={canWrite} onDraftChange={onDraftChange} />
       )}
     </>
   )

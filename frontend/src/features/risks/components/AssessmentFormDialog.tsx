@@ -90,12 +90,13 @@ export function AssessmentFormDialog({
 
   return (
     <FormDialog
+      values={{ form, triggers }}
       title={assessment ? t('assessmentFormDialog.editAssessment') : t('assessmentFormDialog.newAssessment')}
       submitLabel={assessment ? t('common:save') : t('assessmentFormDialog.start')}
       isPending={save.isPending}
       canSubmit={!!form.name.trim() && form.types.length > 0 && !!form.performedAt}
       error={save.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+      className="sm:max-w-xl"
       onSubmit={submit}
       onClose={onClose}
     >

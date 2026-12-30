@@ -41,26 +41,29 @@ test("a shape's panel adds a threat and a control, renames it and sets it aside"
     await expect(page.getByRole('article').filter({ hasText: controlName })).toContainText('Proposed')
   })
 
-  await test.step('change its status on the card, and the rest under Edit', async () => {
+  await test.step('change its status on the card, and the rest under Details', async () => {
     const controlCard = page.getByRole('article').filter({ hasText: controlName })
     await controlCard.getByRole('combobox', { name: /^Implementation status of C/ }).click()
     await page.getByRole('option', { name: /^In progress/ }).click()
     await expect(controlCard).toContainText('In progress')
 
-    await controlCard.getByRole('button', { name: 'Edit', exact: true }).click()
+    await controlCard.getByRole('button', { name: 'Details', exact: true }).click()
+    const details = page.getByRole('dialog', { name: new RegExp(controlName) })
+    await details.getByRole('button', { name: 'Edit', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: /^Edit C/ })
     await dialog.getByRole('textbox', { name: /^Name/ }).fill(`${controlName} v2`)
     await dialog.getByRole('button', { name: /^More details/ }).click()
     await dialog.getByRole('spinbutton', { name: 'Effectiveness (%)' }).fill('80')
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog).toBeHidden()
+    await details.getByRole('button', { name: 'Close' }).click()
     await expect(controlCard).toContainText(`${controlName} v2`)
     await expect(controlCard).toContainText('In progress')
   })
 
   await test.step('rename it', async () => {
-    await card.getByRole('button', { name: 'Edit', exact: true }).click()
-    const dialog = page.getByRole('dialog', { name: 'Edit T1' })
+    await card.getByRole('button', { name: 'Details', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: /^T1 / })
     await dialog.getByRole('textbox', { name: /^Name/ }).fill('Injected event runs as code')
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(dialog).toBeHidden()

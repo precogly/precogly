@@ -55,8 +55,22 @@ export interface AnalysisTreeNode {
   zoneType?: ZoneType
   trustLevel?: number | null
   category?: string
+  /** The name a flow was given, blank when it goes by its two ends. */
+  flowName?: string
+  /** "API to Database" */
+  flowEnds?: string
   /** A component created in the analysis screen, deletable from there. */
   isAnalysisOnly?: boolean
+}
+
+/** What has a Details button. Boundaries are named on the diagram. */
+export type DetailedTreeNode = AnalysisTreeNode & {
+  kind: 'component' | 'zone' | 'flow'
+  backendId: number
+}
+
+export function hasDetails(node: AnalysisTreeNode): node is DetailedTreeNode {
+  return ['component', 'zone', 'flow'].includes(node.kind) && node.backendId !== undefined
 }
 
 export interface AnalysisTreeBlueprint {
@@ -316,12 +330,13 @@ export function buildAnalysisTree(input: AnalysisTreeInput): AnalysisTree {
     if (flows.length > 0) {
       const group = makeNode(`flows-${blueprintId}`, 'flowsGroup', i18n.t('dfd-editor:hierarchyUtils.flows'), null, { blueprintId })
       for (const flow of flows) {
+        const flowEnds = flowLabel({ ...flow, label: '' })
         group.children.push(
           makeNode(targetTreeKey('flow', flow.id), 'flow', flowLabel(flow), targetSelection('flow', flow.id), {
             secondaryLabel:
-              flow.label && (flow.sourceComponentName || flow.destComponentName)
-                ? i18n.t('dfd-editor:hierarchyUtils.to', { sourceComponentName: flow.sourceComponentName ?? '?', destComponentName: flow.destComponentName ?? '?' })
-                : undefined,
+              flow.label && (flow.sourceComponentName || flow.destComponentName) ? flowEnds : undefined,
+            flowName: flow.label,
+            flowEnds,
             backendId: flow.id,
             blueprintId,
             directThreatIds: directIds('flow', flow.id),

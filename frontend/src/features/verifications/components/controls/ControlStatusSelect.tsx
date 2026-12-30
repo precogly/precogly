@@ -8,6 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { BADGE_SELECT_CLASS } from '@/components/shared/badge-select'
+import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
 import { errorMessage } from '@/lib/error-message'
 import { CONTROL_STATUS_LABELS, type ControlStatus, type ControlSummary } from '@/types/verification'
@@ -49,7 +51,8 @@ export function ControlStatusSelect({ control }: { control: ControlSummary }) {
       >
         <SelectTrigger
           size="sm"
-          className="h-7 w-auto gap-1 px-2 text-xs"
+          className={cn(BADGE_SELECT_CLASS, 'bg-secondary text-secondary-foreground')}
+          title={t('controlStatusSelect.implementationStatus')}
           aria-label={t('controlStatusSelect.implementationStatusOf', { displayNumber: control.displayNumber })}
         >
           <SelectValue>{CONTROL_STATUS_LABELS[control.status]}</SelectValue>

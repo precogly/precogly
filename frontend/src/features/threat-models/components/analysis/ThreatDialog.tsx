@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { FormDialog } from '@/features/organization/components/FormDialog'
-import { useAddFromLibrary, useCreateThreat, useUpdateThreat } from '../../api/threats'
+import { useAddFromLibrary, useCreateThreat } from '../../api/threats'
 import { useThreatModel } from '../../api/threat-models'
 import type { LibraryPick, TargetRef, Threat, ThreatInput } from '../../types/threat'
 import { LibraryThreatPicker, type PickedThreat } from './LibraryThreatPicker'
@@ -13,7 +13,6 @@ import {
   NEW_THREAT,
   hasPlace,
   inputOf,
-  valuesOf,
   type ThreatFormValues,
 } from './threat-form'
 
@@ -111,6 +110,7 @@ export function AddThreatDialog({
 
   return (
     <FormDialog
+      values={{ picked, chosen, custom }}
       title={t('addThreatDialog.addThreat')}
       description={place.name ? t('addThreatDialog.on', { name: place.name }) : undefined}
       submitLabel={
@@ -119,7 +119,7 @@ export function AddThreatDialog({
       isPending={createThreat.isPending || addFromLibrary.isPending}
       canSubmit={canSubmit}
       error={createThreat.error ?? addFromLibrary.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]"
+      className="sm:max-w-[600px]"
       onSubmit={submit}
       onClose={onClose}
     >
@@ -167,49 +167,6 @@ export function AddThreatDialog({
           onChange={(changes) => setCustom((current) => ({ ...current, ...changes }))}
         />
       )}
-    </FormDialog>
-  )
-}
-
-export function EditThreatDialog({
-  threatModelId,
-  threat,
-  onClose,
-}: {
-  threatModelId: string
-  threat: Threat
-  onClose: () => void
-}) {
-  const { t } = useTranslation(['threat-models', 'common'])
-  const { data: threatModel } = useThreatModel(threatModelId)
-  const [before] = useState(() => valuesOf(threat))
-  const [values, setValues] = useState(before)
-  const updateThreat = useUpdateThreat()
-
-  const save = () => {
-    const data = inputOf(values, before)
-    if (Object.keys(data).length === 0) return onClose()
-    updateThreat.mutate({ id: threat.id, data }, { onSuccess: onClose })
-  }
-
-  return (
-    <FormDialog
-      title={t('editThreatDialog.edit', { displayNumber: threat.displayNumber })}
-      submitLabel={t('common:save')}
-      isPending={updateThreat.isPending}
-      canSubmit={values.name.trim() !== '' && hasPlace(values)}
-      error={updateThreat.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]"
-      onSubmit={save}
-      onClose={onClose}
-    >
-      <ThreatFields
-        threatModelId={threatModelId}
-        portfolioItemId={threatModel?.portfolioItem}
-        values={values}
-        knownTaxonomies={threat.taxonomyEntries}
-        onChange={(changes) => setValues((current) => ({ ...current, ...changes }))}
-      />
     </FormDialog>
   )
 }

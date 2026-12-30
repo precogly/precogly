@@ -107,6 +107,7 @@ export function RiskFormDialog({
 
   return (
     <FormDialog
+      values={form}
       title={risk ? t('riskFormDialog.editRisk') : t('riskFormDialog.newRisk')}
       submitLabel={risk ? t('common:save') : t('riskFormDialog.addRisk')}
       isPending={save.isPending}
@@ -120,7 +121,7 @@ export function RiskFormDialog({
         (form.methodology !== 'manual' || !!form.rationale.trim())
       }
       error={save.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+      className="sm:max-w-2xl"
       onSubmit={submit}
       onClose={onClose}
     >

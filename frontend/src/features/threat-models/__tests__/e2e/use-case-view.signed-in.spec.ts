@@ -59,7 +59,7 @@ test('the chain runs left to right: use case, abuse case, threat, control', asyn
   await test.step('its controls fill the fourth column', async () => {
     const threat = page.getByRole('article').filter({ hasText: 'Scripted checkout with stolen cards' })
     await expect(threat).toContainText('Card testing')
-    await expect(page.getByText('No controls yet.')).toBeVisible()
+    await expect(page.getByText('No controls yet.', { exact: true })).toBeVisible()
     await expect(page.getByTestId('use-case-view-step-4')).toContainText('For T1')
   })
 

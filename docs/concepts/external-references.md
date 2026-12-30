@@ -2,11 +2,11 @@
 
 Many companies keep the same record in more than one tool. A control is also in a GRC tool, a product is also in a CMDB, a requirement has a ticket in Jira. An external reference links the record in Precogly to the one in the other tool.
 
-You can add them to portfolio items, requirements, controls, risks and components. Threats can have them too, through the API and in files.
+You can add them to portfolio items, requirements, controls, risks, components and threats.
 
 ## Add one
 
-Open the record and find **External references**. For an item, click **Details**. For a component, select it on the diagram or in Threat Analysis.
+Open the record and find **External references**. For an item, click **Details**. For a component, select it on the diagram, or select it in Threat Analysis and click **Details**. For a threat, open its card and click **Details**.
 
 | Field | Meaning |
 | --- | --- |

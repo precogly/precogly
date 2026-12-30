@@ -232,19 +232,9 @@ export function useUpdateControlLink() {
   )
 }
 
-/** Asks why the control would stay. Empty when nothing else needs it. */
-export function useControlRemoval() {
-  return useMutation({
-    mutationFn: (id: number) =>
-      api.get<{ staysBecause: string }>(`/threat-control-links/${id}/removal/`),
-  })
-}
-
-/** Takes a control off a threat, and deletes it when asked and nothing else needs it. */
+/** Takes a control off a threat. The control itself stays. */
 export function useRemoveControl() {
-  return useThreatMutation(({ id, deleteControl }: { id: number; deleteControl: boolean }) =>
-    api.delete<{ controlDeleted: boolean; staysBecause: string }>(
-      `/threat-control-links/${id}/?delete_control=${deleteControl}`
-    )
+  return useThreatMutation((id: number) =>
+    api.delete<{ staysBecause: string }>(`/threat-control-links/${id}/`)
   )
 }

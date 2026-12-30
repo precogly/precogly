@@ -38,6 +38,7 @@ export function BusinessObjectivesFormDialog({
 
   return (
     <FormDialog
+      values={form}
       title={objective ? t('businessObjectivesFormDialog.editObjective') : t('businessObjectivesFormDialog.newObjective')}
       submitLabel={objective ? t('common:save') : t('businessObjectivesFormDialog.addObjective')}
       isPending={save.isPending}

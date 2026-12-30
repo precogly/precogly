@@ -34,6 +34,7 @@ export function ApproveDialog({
 
   return (
     <FormDialog
+      values={{ accepted, comment, overrideReason }}
       title={t('approveDialog.approve', { name: assessment.name })}
       submitLabel={t('approveDialog.approveButton')}
       isPending={approve.isPending}
@@ -98,6 +99,7 @@ export function RequestChangesDialog({
   const requestChanges = useRequestChanges(assessment.id)
   return (
     <FormDialog
+      values={comment}
       title={t('requestChangesDialog.requestChanges')}
       description={t('requestChangesDialog.theFrozenCopyIsDroppedAnd')}
       submitLabel={t('requestChangesDialog.requestChanges')}

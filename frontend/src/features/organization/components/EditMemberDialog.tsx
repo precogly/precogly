@@ -104,6 +104,7 @@ export function EditMemberDialog({
 
   return (
     <FormDialog
+      values={{ levels, isOrgUnitAdmin, isAdmin, isActive }}
       title={t('editMemberDialog.edit', { name })}
       description={membership ? `${account.email} · ${membership.orgUnitName}` : account.email}
       submitLabel={t('common:save')}

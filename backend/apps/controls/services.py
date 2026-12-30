@@ -410,7 +410,10 @@ def remove_from_threat(link, actor, *, and_delete: bool, may_delete: bool) -> di
     if deletes:
         delete_control(control, actor)
     elif not stays_because:
-        stays_because = f"It stays on {control.portfolio_item.name}."
+        stays_because = (
+            f"Nothing uses it now. It stays on {control.portfolio_item.name} "
+            "until someone deletes it."
+        )
     return {"control_deleted": deletes, "stays_because": stays_because}
 
 

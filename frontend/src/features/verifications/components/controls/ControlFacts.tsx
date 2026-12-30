@@ -13,7 +13,7 @@ function threatsByModel(threats: MitigatedThreat[]): MitigatedThreat[][] {
   return [...models.values()]
 }
 
-/** What the drawer says about a control, all of it visible without its proof. */
+/** What the details of a control say, all of it visible without its proof. */
 export function ControlFacts({ control }: { control: Control }) {
   const { t } = useTranslation(['verifications', 'common'])
   const owner = ownerLabel(control)
@@ -43,7 +43,7 @@ export function ControlFacts({ control }: { control: Control }) {
                 <Link
                   title={threat.name}
                   className="underline-offset-4 hover:underline"
-                  to={`/threat-models/${threat.threatModel}/threat-analysis?threat=${threat.displayNumber}`}
+                  to={`/threat-models/${threat.threatModel}/threats/${threat.displayNumber}`}
                 >
                   {threat.displayNumber}
                 </Link>

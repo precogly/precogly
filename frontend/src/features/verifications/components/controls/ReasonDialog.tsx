@@ -25,6 +25,7 @@ export function ReasonDialog({
   const [reason, setReason] = useState('')
   return (
     <FormDialog
+      values={reason}
       title={title}
       description={description}
       submitLabel={submitLabel}

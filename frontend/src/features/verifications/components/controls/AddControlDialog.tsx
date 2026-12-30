@@ -121,6 +121,7 @@ export function AddControlDialog({
 
   return (
     <FormDialog
+      values={{ countermeasure, libraryValues, customValues }}
       title={t('addControlDialog.addControl')}
       submitLabel={t('addControlDialog.addControl')}
       isPending={createControl.isPending}

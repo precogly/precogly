@@ -65,6 +65,7 @@ export function AddMemberDialog({
 
   return (
     <FormDialog
+      values={{ email, unitId, chosenLevels, isOrgUnitAdmin }}
       title={t('addMemberDialog.addMember')}
       description={t('addMemberDialog.someoneWithoutAnAccountGetsAn')}
       submitLabel={t('addMemberDialog.addMember')}

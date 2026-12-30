@@ -142,6 +142,25 @@ class RecomputeCrossingsMixin:
             recompute_crossings(blueprint)
 
 
+class RenamesOnDiagramsMixin:
+    """A new name shows on the diagrams too, or their next save undoes it."""
+
+    name_field = "name"
+    # Where a shape on a canvas keeps the id of its row.
+    canvas_id_key: str
+
+    def perform_update(self, serializer):
+        from apps.diagrams.services import rename_on_diagrams
+
+        before = getattr(serializer.instance, self.name_field)
+        with transaction.atomic():
+            super().perform_update(serializer)
+            row = serializer.instance
+            name = getattr(row, self.name_field)
+            if name != before:
+                rename_on_diagrams(row.blueprint_id, self.canvas_id_key, row.pk, name)
+
+
 def zone_subtree_ids(zone):
     """The zone and every zone nested under it (children cascade with it)."""
     ids = {zone.id}
@@ -160,11 +179,14 @@ def zone_subtree_ids(zone):
 class ZoneViewSet(
     TellWhatGoesMixin,
     MarksEditsMixin,
+    RenamesOnDiagramsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for Zone CRUD operations."""
+
+    canvas_id_key = "trust_zone_id"
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Zone.objects.none()
@@ -239,11 +261,14 @@ class ComponentLibraryViewSet(viewsets.ReadOnlyModelViewSet):
 class OrgsystemComponentViewSet(
     TellWhatGoesMixin,
     MarksEditsMixin,
+    RenamesOnDiagramsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for OrgsystemComponent CRUD operations."""
+
+    canvas_id_key = "component_id"
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = OrgsystemComponent.objects.none()
@@ -304,11 +329,15 @@ class DataAssetViewSet(MarksEditsMixin, BlueprintScopedMixin, viewsets.ModelView
 class FlowViewSet(
     TellWhatGoesMixin,
     MarksEditsMixin,
+    RenamesOnDiagramsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for Flow CRUD operations."""
+
+    name_field = "label"
+    canvas_id_key = "dataflow_id"
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Flow.objects.none()

@@ -28,6 +28,7 @@ export function MarkReviewedDialog({
 
   return (
     <FormDialog
+      values={{ kind, comment }}
       title={t('markReviewedDialog.markVReviewed', { versionNumber })}
       description={t('markReviewedDialog.aReviewNeverChangesTheVersion')}
       submitLabel={t('markReviewedDialog.markReviewed')}

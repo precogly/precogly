@@ -5,7 +5,6 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
 import { AddCustomComponentDialog } from '@/features/dfd-editor/components/threat-analysis/AddCustomComponentDialog'
 import { AnalysisTreeItem } from '@/features/dfd-editor/components/threat-analysis/ComponentTreeItem'
 import {
@@ -18,11 +17,11 @@ import {
 } from '@/features/dfd-editor/components/threat-analysis/analysis-selection'
 import {
   buildAnalysisTree,
+  hasDetails,
   initialAnalysisSelection,
   type AnalysisTree,
 } from '@/features/dfd-editor/components/threat-analysis/hierarchy-utils'
 import { ListState } from '@/features/organization/components/ListState'
-import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { errorMessage } from '@/lib/error-message'
 import { useBoundaries } from '../../api/boundaries'
 import { useAnalysisComponents, useZones } from '../../api/components'
@@ -36,15 +35,17 @@ import { DeleteComponentDialog } from './DeleteComponentDialog'
 import { ThreatColumn } from './ThreatColumn'
 import { ThreatControls } from './ThreatControls'
 import { AddThreatDialog } from './ThreatDialog'
+import { TargetDetails } from './TargetDetails'
 import { countSuggested } from './library-threats'
 
 interface ComponentAnalysisProps {
   threatModel: ThreatModel
   analysis: ThreatAnalysis
   canEdit: boolean
-  /** Where a link leads. Without one: the first place that has a threat. */
-  startPlace: AnalysisSelection | null
-  startThreatId: number | null
+  /** Null: the first place that has a threat. */
+  place: AnalysisSelection | null
+  openId: number | null
+  onSelect: (place: AnalysisSelection, openId: number | null) => void
 }
 
 /** The tree comes from the threat model's own rows, not from its diagrams, so
@@ -81,15 +82,15 @@ export function ComponentAnalysis(props: ComponentAnalysisProps) {
     return <ListState error={components.error ?? zones.error ?? flows.error ?? boundaries.error} />
   }
   const size = [
-    [components.data?.length, 'components'],
-    [zones.data?.length, 'zones'],
-    [flows.data?.length, 'flows'],
+    i18n.t('threat-models:blueprintUtils.components', { count: components.data?.length ?? 0 }),
+    i18n.t('threat-models:blueprintUtils.zones', { count: zones.data?.length ?? 0 }),
+    i18n.t('threat-models:blueprintUtils.flows', { count: flows.data?.length ?? 0 }),
   ]
   return (
     <TreeAndThreats
       {...props}
       tree={tree}
-      sizeText={size.map(([count, noun]) => `${count} ${noun}`).join(' · ')}
+      sizeText={size.join(' · ')}
     />
   )
 }
@@ -107,16 +108,18 @@ function TreeAndThreats({
   threatModel,
   analysis,
   canEdit,
-  startPlace,
-  startThreatId,
+  place: chosenPlace,
+  openId,
+  onSelect,
   tree,
   sizeText,
 }: ComponentAnalysisProps & { tree: AnalysisTree; sizeText: string }) {
   const { t } = useTranslation(['threat-models', 'common'])
-  const [picked, setPicked] = useState(() => startPlace ?? initialAnalysisSelection(tree.root))
-  const [openId, setOpenId] = useState<number | null>(startThreatId)
+  // Found once, so that a new threat elsewhere doesn't move the selection.
+  const [firstPlace] = useState(() => initialAnalysisSelection(tree.root))
+  const picked = chosenPlace ?? firstPlace
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
-  const [dialog, setDialog] = useState<'threat' | 'component' | null>(null)
+  const [dialog, setDialog] = useState<'threat' | 'component' | 'details' | null>(null)
   const [deleting, setDeleting] = useState<{ id: number; name: string } | null>(null)
   const threatModelId = String(threatModel.id)
   const { data: suggestions } = useSuggestedThreats(threatModelId, canEdit)
@@ -135,10 +138,7 @@ function TreeAndThreats({
   )
   const openThreat = threats.find(({ id }) => id === openId)
 
-  const select = (selection: AnalysisSelection) => {
-    setPicked(selection)
-    setOpenId(null)
-  }
+  const setOpenId = (threatId: number | null) => onSelect(place, threatId)
   const toggle = (key: string) =>
     setCollapsed((current) => {
       const next = new Set(current)
@@ -167,9 +167,10 @@ function TreeAndThreats({
                 node={tree.root}
                 selection={place}
                 collapsedKeys={collapsed}
-                onSelect={select}
+                onSelect={(selection) => onSelect(selection, null)}
                 onToggleCollapsed={toggle}
                 onRequestDeleteComponent={canEdit ? setDeleting : undefined}
+                onOpenDetails={() => setDialog('details')}
               />
             </div>
           </AnalysisColumn>
@@ -178,14 +179,7 @@ function TreeAndThreats({
         <ResizablePanel defaultSize="42%" minSize="22%">
           <AnalysisColumn
             title={t('common:threats')}
-            note={
-              <span className="flex flex-wrap items-center gap-x-2">
-                {node.label}
-                {target?.type === 'component' && (
-                  <CopyLinkButton path={`/threat-models/${threatModelId}/components/${target.id}`} />
-                )}
-              </span>
-            }
+            note={node.label}
             action={
               canEdit && (
                 <>
@@ -220,15 +214,6 @@ function TreeAndThreats({
               }
               emptyText={t('treeAndThreats.noThreatsHereYet')}
             />
-            {target?.type === 'component' && (
-              <div className="mt-4 border-t pt-4">
-                <ExternalReferences
-                  key={target.id}
-                  subject={{ component: target.id }}
-                  canEdit={canEdit}
-                />
-              </div>
-            )}
           </AnalysisColumn>
         </ResizablePanel>
         <ResizableHandle withHandle />
@@ -258,6 +243,14 @@ function TreeAndThreats({
             wholeSystem: target === null,
           }}
           onAdded={(added) => setOpenId(added[0]?.id ?? null)}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'details' && hasDetails(node) && (
+        <TargetDetails
+          threatModelId={threatModelId}
+          node={node}
+          canEdit={canEdit}
           onClose={() => setDialog(null)}
         />
       )}

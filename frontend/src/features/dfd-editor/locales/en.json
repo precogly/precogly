@@ -78,7 +78,7 @@
     "authenticated": "Authenticated",
     "crosses": "Crosses {{zone}}",
     "zone": "Zone",
-    "crossesWithTrustLevel": "Crosses {{zone}} (TL: {{trustLevel}})",
+    "crossesWithTrustLevel": "Crosses {{zone}} (trust level {{trustLevel}})",
     "unnamedZone": "zone"
   },
   "trustBoundaryEdge": {
@@ -272,7 +272,7 @@
     "containsSensitiveData": "Contains Sensitive Data",
     "crossesBoundary": "Crosses boundary",
     "selectZone": "Select zone...",
-    "tl": "(TL: {{trustLevel}})",
+    "tl": "(trust level {{trustLevel}})",
     "theZoneWhoseBoundaryThisFlow": "The zone whose boundary this flow crosses. Whether it crosses one is worked out from the boundaries when the diagram is saved.",
     "port": "Port",
     "id": "ID: {{id}}",
@@ -378,13 +378,12 @@
     "dataAssets": "Data Assets"
   },
   "analysisTreeItem": {
-    "onThisRowBeneathItEach": "{{ownCount}} on this row, {{beneathCount}} beneath it, each threat counted once",
-    "threatsEachCountedOnce": "Threats, each counted once",
-    "threatsOnThisRow": "{{total}} threats, {{ownCount}} on this row",
-    "threats": "{{total}} threats",
+    "threatsHereAndInside": "Threats: {{ownCount}} here, {{beneathCount}} inside",
+    "threats_one": "{{count}} threat",
+    "threats_other": "{{count}} threats",
     "expand": "Expand {{label}}",
     "collapse": "Collapse {{label}}",
-    "tl": "TL {{trustLevel}}",
+    "trustLevel": "Trust level {{trustLevel}}",
     "delete": "Delete {{label}}",
     "deleteComponent": "Delete component",
     "cannotDelete": "Cannot delete {{label}}",

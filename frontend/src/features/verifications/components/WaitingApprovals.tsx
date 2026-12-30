@@ -171,6 +171,7 @@ function DecisionDialog({
 
   return (
     <FormDialog
+      values={text}
       title={approve ? t('decisionDialog.approve') : t('decisionDialog.rejectRequest')}
       description={row.title}
       submitLabel={approve ? t('decisionDialog.approve') : t('decisionDialog.rejectRequest')}

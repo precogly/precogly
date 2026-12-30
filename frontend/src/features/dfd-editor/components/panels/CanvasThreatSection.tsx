@@ -46,6 +46,7 @@ export function CanvasThreatSection({
       <ThreatCard
         threat={threat}
         canEdit={canEdit}
+        isAtPlace
         isOpen={threat.id === openId}
         onOpen={() => setOpenId(threat.id === openId ? null : threat.id)}
       />

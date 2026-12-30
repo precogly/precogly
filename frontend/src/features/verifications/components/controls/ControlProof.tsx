@@ -8,10 +8,13 @@ export function ControlProof({
   control,
   canWrite,
   canApprove,
+  onDraftChange,
 }: {
   control: Control
   canWrite: boolean
   canApprove: boolean
+  /** Whether a comment is written and not sent. */
+  onDraftChange?: (hasDraft: boolean) => void
 }) {
   const { t } = useTranslation('verifications')
   if (!control.canSeeProof) {
@@ -29,7 +32,11 @@ export function ControlProof({
         canWrite={canWrite}
         canApprove={canApprove}
       />
-      <ActivityList subject={{ control: control.id }} canComment={canWrite} />
+      <ActivityList
+        subject={{ control: control.id }}
+        canComment={canWrite}
+        onDraftChange={onDraftChange}
+      />
     </>
   )
 }

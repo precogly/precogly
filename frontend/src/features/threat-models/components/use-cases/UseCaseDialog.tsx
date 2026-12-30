@@ -2,14 +2,14 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { MultiSelectCombobox } from '@/components/ui/multi-select-combobox'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { FormDialog } from '@/features/organization/components/FormDialog'
 import {
   useBusinessObjectives,
   useCreateUseCase,
@@ -21,7 +21,7 @@ import { ComponentFlowPicker } from './ComponentFlowPicker'
 import { FlowStepsEditor } from './FlowStepsEditor'
 import { USE_CASE_EXAMPLES } from './use-case-examples'
 import { StringListEditor } from './StringListEditor'
-import { buildUseCaseInput, errorMessages, initialUseCaseForm, type UseCaseFormState } from './use-case-utils'
+import { buildUseCaseInput, initialUseCaseForm, type UseCaseFormState } from './use-case-utils'
 
 interface UseCaseDialogProps {
   threatModelId: string
@@ -33,24 +33,16 @@ interface UseCaseDialogProps {
 }
 
 export function UseCaseDialog({ threatModelId, open, onOpenChange, useCase, onSaved }: UseCaseDialogProps) {
-  const { t } = useTranslation('threat-models')
+  if (!open) return null
+  // Mounted only while open, so the form starts fresh every time.
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{useCase ? t('useCaseDialog.editUseCase') : t('useCaseDialog.addUseCase')}</DialogTitle>
-          <DialogDescription>{t('useCaseDialog.whatTheSystemIsForStep')}</DialogDescription>
-        </DialogHeader>
-        {/* The content unmounts when the dialog closes, so the form starts fresh on every open. */}
-        <UseCaseForm
-          key={useCase?.id ?? 'new'}
-          threatModelId={threatModelId}
-          useCase={useCase}
-          onClose={() => onOpenChange(false)}
-          onSaved={onSaved}
-        />
-      </DialogContent>
-    </Dialog>
+    <UseCaseForm
+      key={useCase?.id ?? 'new'}
+      threatModelId={threatModelId}
+      useCase={useCase}
+      onClose={() => onOpenChange(false)}
+      onSaved={onSaved}
+    />
   )
 }
 
@@ -72,14 +64,11 @@ function UseCaseForm({ threatModelId, useCase, onClose, onSaved }: UseCaseFormPr
   const [showMore, setShowMore] = useState(
     () => (form.alternativeFlows.length > 0 || form.exceptions.length > 0)
   )
-  const [errors, setErrors] = useState<string[]>([])
 
   const patch = (changes: Partial<UseCaseFormState>) => setForm((current) => ({ ...current, ...changes }))
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault()
+  const handleSubmit = () => {
     if (!form.name.trim()) return
-    setErrors([])
     const data = buildUseCaseInput(form, objectives.length > 0)
     const options = {
       onSuccess: (saved: UseCase) => {
@@ -87,7 +76,6 @@ function UseCaseForm({ threatModelId, useCase, onClose, onSaved }: UseCaseFormPr
         onSaved?.(saved)
         onClose()
       },
-      onError: (error: Error) => setErrors(errorMessages(error, t('useCaseForm.couldNotSaveTheUseCase'))),
     }
     if (useCase) {
       updateMutation.mutate({ useCaseId: useCase.id, data }, options)
@@ -97,7 +85,18 @@ function UseCaseForm({ threatModelId, useCase, onClose, onSaved }: UseCaseFormPr
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <FormDialog
+      title={useCase ? t('useCaseDialog.editUseCase') : t('useCaseDialog.addUseCase')}
+      description={t('useCaseDialog.whatTheSystemIsForStep')}
+      values={form}
+      submitLabel={useCase ? t('common:save') : t('useCaseForm.addUseCase')}
+      isPending={isSaving}
+      canSubmit={form.name.trim() !== ''}
+      error={createMutation.error ?? updateMutation.error}
+      className="sm:max-w-2xl"
+      onSubmit={handleSubmit}
+      onClose={onClose}
+    >
       <div className="space-y-1.5">
         <Label htmlFor="use-case-name">{t('common:name')}</Label>
         <Input
@@ -192,24 +191,6 @@ function UseCaseForm({ threatModelId, useCase, onClose, onSaved }: UseCaseFormPr
           </div>
         )}
       </div>
-
-      {errors.length > 0 && (
-        <ul className="space-y-0.5 text-sm text-destructive" role="alert" data-testid="use-case-errors">
-          {errors.map((message, index) => (
-            <li key={index}>{message}</li>
-          ))}
-        </ul>
-      )}
-
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
-          {t('common:cancel')}
-        </Button>
-        <Button type="submit" disabled={!form.name.trim() || isSaving}>
-          {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {useCase ? t('common:save') : t('useCaseForm.addUseCase')}
-        </Button>
-      </DialogFooter>
-    </form>
+    </FormDialog>
   )
 }

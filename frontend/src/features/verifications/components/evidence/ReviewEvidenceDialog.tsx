@@ -90,6 +90,7 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
 
   return (
     <FormDialog
+      values={{ answers, overrideReason }}
       title={t('reviewForm.evidenceFrom', { personName: personName(record.addedBy), date: formatDate(record.addedAt) })}
       description={record.plan ? `${record.planName} · ${record.name}` : undefined}
       submitLabel={t('reviewForm.saveReview')}

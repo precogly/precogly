@@ -166,8 +166,10 @@
     "custom": "Custom",
     "eachOneIsAddedWhereIt": "Each one is added where it is suggested, with its pack's severity."
   },
-  "editThreatDialog": {
-    "edit": "Edit {{displayNumber}}"
+  "cardSeverity": {
+    "severityOf": "Severity of {{displayNumber}}",
+    "workedOut": "Worked out from likelihood and impact.",
+    "changeInDetails": "Worked out from likelihood and impact. Change them in Details."
   },
   "triageSelect": {
     "triageOf": "Triage of {{displayNumber}}"
@@ -176,28 +178,35 @@
     "triage": "Triage {{displayNumber}}"
   },
   "threatCard": {
-    "theWholeSystem": "The whole system",
     "dragToReorder": "Drag to reorder",
     "stillRelevantAComponentChangedType": "Still relevant? A component changed type.",
     "needsARationale": "Needs a rationale."
   },
+  "exposedBecause": {
+    "failing_one": "{{controls}} is failing.",
+    "failing_other": "{{controls}} are failing.",
+    "noControl": "It has no controls yet.",
+    "onlyProposed": "{{controls}} is only proposed.",
+    "onlyRecommended": "{{controls}} is only recommended.",
+    "noneAgreed": "Its controls are only proposed or recommended.",
+    "noneApplies": "Its controls don't apply to this item any more."
+  },
   "openThreat": {
     "where": "Where",
+    "on": "On: {{places}}",
+    "fromAbuseCases": "From: {{names}}",
+    "rationaleIs": "Rationale: {{rationale}}",
     "likelihoodImpact": "likelihood {{likelihood}} × impact {{impact}}",
     "triage": "Triage",
     "rationale": "Rationale",
     "requirement": "Requirement",
     "from": "From",
     "relatedCvEs": "Related CVEs",
-    "none": "none",
     "reported": "reported {{severity}}",
     "aComponentOfThisThreatChanged": "A component of this threat changed type. Is it still relevant?",
     "triageIt": "Triage it",
     "needsARationaleBeforeAVersion": "Needs a rationale before a version can be attested.",
     "addRationale": "Add rationale"
-  },
-  "moreDetails": {
-    "moreDetails": "More details"
   },
   "detailFacts": {
     "attacker": "Attacker",
@@ -222,13 +231,8 @@
   "controlCard": {
     "from": "from {{itemName}}",
     "onlyOn": "only on {{map}}",
-    "deleted": "{{displayNumber}} deleted",
     "removedFrom": "{{control}} removed from {{threat}}. {{staysBecause}}",
-    "implementationStatus": "Implementation status",
-    "verification": "Verification",
-    "whereItApplies": "Where it applies",
-    "delete": "Delete {{displayNumber}}?",
-    "nothingElseUsesSoItsStatus": "Nothing else uses \"{{name}}\", so its status, owner and notes are deleted too."
+    "whereItApplies": "Where it applies"
   },
   "controlPlaceDialog": {
     "on": "{{control}} on {{threat}}"
@@ -243,6 +247,17 @@
     "noThreatsHereYet": "No threats here yet.",
     "for": "For {{displayNumber}}",
     "selectAThreatToSeeIts": "Select a threat to see its controls."
+  },
+  "targetDetails": {
+    "component": "Component",
+    "zone": "Zone",
+    "flow": "Flow",
+    "technology": "Technology",
+    "zoneType": "Type",
+    "trustLevel": "Trust level",
+    "between": "Between",
+    "aNewNameShowsOnTheDiagram": "A new name shows on the diagram too.",
+    "leaveBlankToUse": "Leave it blank to use \"{{ends}}\"."
   },
   "threatTable": {
     "wholeSystem": "Whole system",
@@ -344,7 +359,6 @@
   "abuseCaseForm": {
     "abuseCaseSaved": "Abuse case saved",
     "abuseCaseAdded": "Abuse case added",
-    "couldNotSaveTheAbuseCase": "Could not save the abuse case",
     "threatActor": "Threat actor",
     "useCases": "Use cases",
     "addAUseCase": "Add a use case",
@@ -384,7 +398,6 @@
   "useCaseForm": {
     "useCaseSaved": "Use case saved",
     "useCaseAdded": "Use case added",
-    "couldNotSaveTheUseCase": "Could not save the use case",
     "businessObjectives": "Business objectives",
     "addAnObjective": "Add an objective",
     "searchObjectives": "Search objectives",

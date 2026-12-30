@@ -8,9 +8,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { BADGE_SELECT_CLASS } from '@/components/shared/badge-select'
 import { FormDialog } from '@/features/organization/components/FormDialog'
 import { errorMessage } from '@/lib/error-message'
-import { RATIONALE_REQUIRED_STATUSES, TRIAGE_STATUSES, type TriageStatus } from '@/types/triage'
+import { cn } from '@/lib/utils'
+import {
+  RATIONALE_REQUIRED_STATUSES,
+  TRIAGE_STATUSES,
+  type TriageStatus,
+} from '@/types/triage'
 import { useUpdateThreat } from '../../api/threats'
 import type { Threat } from '../../types/threat'
 import { TriageFields } from './ThreatFields'
@@ -34,7 +40,7 @@ export function TriageSelect({ threat }: { threat: Threat }) {
       <Select value={threat.triageStatus} onValueChange={(value) => pick(value as TriageStatus)}>
         <SelectTrigger
           size="sm"
-          className="h-7 w-auto gap-1 px-2 text-xs"
+          className={cn(BADGE_SELECT_CLASS, 'bg-secondary text-secondary-foreground')}
           aria-label={t('triageSelect.triageOf', { displayNumber: threat.displayNumber })}
         >
           <SelectValue />
@@ -69,6 +75,7 @@ export function TriageDialog({
   const updateThreat = useUpdateThreat()
   return (
     <FormDialog
+      values={values}
       title={t('triageDialog.triage', { displayNumber: threat.displayNumber })}
       description={threat.name}
       submitLabel={t('common:save')}

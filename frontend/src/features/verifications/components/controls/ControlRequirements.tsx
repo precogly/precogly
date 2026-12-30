@@ -146,6 +146,7 @@ function AddRequirementsDialog({
 
   return (
     <FormDialog
+      values={selected}
       title={t('addRequirementsDialog.addRequirementsTo', { displayNumber: control.displayNumber })}
       description={
         requirements.data && available.length === 0

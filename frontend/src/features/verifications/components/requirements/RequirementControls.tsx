@@ -250,6 +250,7 @@ function LinkControlsDialog({
 
   return (
     <FormDialog
+      values={selected}
       title={t('linkControlsDialog.addControlsTo', { code: requirement.code })}
       submitLabel={t('common:add')}
       isPending={link.isPending}

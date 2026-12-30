@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n'
 import { ArrowDown, ArrowUp } from 'lucide-react'
@@ -22,15 +22,22 @@ const COLUMNS: Array<{ key: ThreatSort['by']; label: string }> = [
 
 export function ThreatTable({
   threats,
+  openId,
   onOpen,
 }: {
   threats: Threat[]
+  /** The threat that is open in the other views: its row is marked. */
+  openId: number | null
   onOpen: (threat: Threat) => void
 }) {
   const { t } = useTranslation(['threat-models', 'common'])
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<ThreatSort>({ by: 'number', descending: false })
   const rows = sortThreats(visibleThreats(threats, search), sort)
+  const openRow = useRef<HTMLTableRowElement>(null)
+  useEffect(() => {
+    openRow.current?.scrollIntoView({ block: 'nearest' })
+  }, [])
   const Arrow = sort.descending ? ArrowDown : ArrowUp
 
   return (
@@ -73,7 +80,13 @@ export function ThreatTable({
           </TableHeader>
           <TableBody>
             {rows.map((threat) => (
-              <TableRow key={threat.id} data-threat-number={threat.displayNumber}>
+              <TableRow
+                key={threat.id}
+                ref={threat.id === openId ? openRow : undefined}
+                data-threat-number={threat.displayNumber}
+                data-state={threat.id === openId ? 'selected' : undefined}
+                aria-current={threat.id === openId || undefined}
+              >
                 <TableCell className="whitespace-normal">
                   <button
                     type="button"

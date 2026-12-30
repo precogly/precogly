@@ -13,7 +13,7 @@ export interface ThreatSort {
 }
 
 export function placesOf(threat: Threat): string {
-  if (threat.wholeSystem) return i18n.t('threat-models:threatTable.wholeSystem')
+  if (threat.wholeSystem || threat.targets.length === 0) return i18n.t('threat-models:threatTable.wholeSystem')
   return threat.targets.map(({ name, type }) => name ?? type).join(', ')
 }
 

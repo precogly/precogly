@@ -22,6 +22,7 @@ export function NoteDialog({ threatModelId, onClose }: { threatModelId: string; 
 
   return (
     <FormDialog
+      values={note}
       title={t('noteDialog.addANote')}
       description={t('noteDialog.aLabelInTheChangeLog')}
       submitLabel={t('noteDialog.addNote')}

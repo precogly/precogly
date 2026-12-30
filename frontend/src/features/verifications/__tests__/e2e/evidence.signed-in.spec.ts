@@ -69,7 +69,10 @@ test('evidence is added by one person and accepted by another, which verifies th
     await expect(evidence).toContainText('Accepted')
     await expect(drawer).toContainText('Verified')
     await expect(drawer).toContainText('evidence from')
+    // A comment that was not sent is asked about before it is lost.
+    await drawer.getByRole('textbox', { name: 'Comment' }).fill('Looks good')
     await admin.keyboard.press('Escape')
+    await admin.getByRole('alertdialog').getByRole('button', { name: 'Discard' }).click()
     await expect(admin.getByRole('row').filter({ hasText: controlName })).toContainText('Verified')
   })
   await admin.context().close()

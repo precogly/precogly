@@ -14,9 +14,12 @@ import { personName } from './format'
 export function ActivityList({
   subject,
   canComment = true,
+  onDraftChange,
 }: {
   subject: ActivitySubject
   canComment?: boolean
+  /** Whether a comment is written and not sent. */
+  onDraftChange?: (hasDraft: boolean) => void
 }) {
   const { t } = useTranslation('verifications')
   const { data: entries, error } = useActivity(subject)
@@ -24,7 +27,7 @@ export function ActivityList({
   return (
     <section className="space-y-3" aria-label={t('activityList.activity')}>
       <h3 className="font-semibold">{t('activityList.activity')}</h3>
-      {canComment && <CommentBox subject={subject} />}
+      {canComment && <CommentBox subject={subject} onDraftChange={onDraftChange} />}
       {!entries ? (
         <ListState error={error} />
       ) : entries.length === 0 ? (
@@ -50,17 +53,27 @@ export function ActivityList({
   )
 }
 
-function CommentBox({ subject }: { subject: ActivitySubject }) {
+function CommentBox({
+  subject,
+  onDraftChange,
+}: {
+  subject: ActivitySubject
+  onDraftChange?: (hasDraft: boolean) => void
+}) {
   const { t } = useTranslation('verifications')
   const [text, setText] = useState('')
   const addComment = useAddComment()
+  const change = (changed: string) => {
+    setText(changed)
+    onDraftChange?.(changed.trim() !== '')
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     addComment.mutate(
       { ...subject, text: text.trim() },
       {
-        onSuccess: () => setText(''),
+        onSuccess: () => change(''),
         onError: (error) => toast.error(errorMessage(error)),
       }
     )
@@ -72,7 +85,7 @@ function CommentBox({ subject }: { subject: ActivitySubject }) {
         aria-label={t('commentBox.comment')}
         placeholder={t('commentBox.addAComment')}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => change(event.target.value)}
       />
       <Button type="submit" size="sm" disabled={!text.trim() || addComment.isPending}>
         {t('commentBox.comment')}

@@ -100,13 +100,14 @@ export function NewPlanDialog({
 
   return (
     <FormDialog
+      values={{ plan: form.values, ...picked, ticked: [...picked.ticked] }}
       title={t('newPlanDialog.newPlan')}
       description={t('newPlanDialog.coversAndTheItemsBelowIt', { name: item.name })}
       submitLabel={t('newPlanDialog.createPlanWith', { count: picker.tests.length })}
       isPending={create.isPending}
       canSubmit={form.name.trim() !== ''}
       error={create.error}
-      className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"
+      className="sm:max-w-3xl"
       onSubmit={() =>
         create.mutate(
           { portfolioItem: item.id, ...form.values, newTests: picker.tests },
@@ -133,6 +134,7 @@ export function EditPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
 
   return (
     <FormDialog
+      values={form.values}
       title={t('editPlanDialog.editPlan')}
       submitLabel={t('common:save')}
       isPending={update.isPending}
@@ -162,13 +164,14 @@ export function AddTestDialog({ plan, onClose }: { plan: Plan; onClose: () => vo
 
   return (
     <FormDialog
+      values={{ ...picked, ticked: [...picked.ticked] }}
       title={t('addTestDialog.addTests')}
       description={t('addTestDialog.eachTickBecomesOneTestTo')}
       submitLabel={t('addTestDialog.add', { count: picker.tests.length })}
       isPending={addTests.isPending}
       canSubmit={picker.tests.length > 0}
       error={addTests.error}
-      className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"
+      className="sm:max-w-3xl"
       onSubmit={() =>
         addTests.mutate(
           { planId: plan.id, tests: picker.tests },

@@ -1,21 +1,19 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { MapPin, Pencil, X } from 'lucide-react'
+import { MapPin, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { CardIconButton, DetailsButton } from '@/components/shared/CardButtons'
 import { ControlStatusBadge } from '@/components/shared/StatusBadges'
 import { NumberBadge } from '@/features/dfd-editor/components/threat-analysis/NumberBadge'
-import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
 import { FormDialog } from '@/features/organization/components/FormDialog'
 import { useControl } from '@/features/verifications/api/controls'
 import { ControlDrawer } from '@/features/verifications/components/controls/ControlDrawer'
 import { ControlEvidenceStep } from '@/features/verifications/components/controls/ControlEvidenceStep'
 import { ControlStatusSelect } from '@/features/verifications/components/controls/ControlStatusSelect'
 import { showsVerification } from '@/features/verifications/components/controls/evidence-step'
-import { EditControlDialog } from '@/features/verifications/components/controls/EditControlDialog'
 import { errorMessage } from '@/lib/error-message'
 import { useThreatModel } from '../../api/threat-models'
-import { useControlRemoval, useRemoveControl, useUpdateControlLink } from '../../api/threats'
+import { useRemoveControl, useUpdateControlLink } from '../../api/threats'
 import type { TargetRef, Threat, ThreatControlLink } from '../../types/threat'
 import { ControlVerification } from './ControlLists'
 import { TargetChecklist } from './TargetChecklist'
@@ -82,10 +80,7 @@ function ControlCard({
   onOpen: () => void
 }) {
   const { t } = useTranslation(['threat-models', 'common'])
-  const [editing, setEditing] = useState(false)
   const [placing, setPlacing] = useState(false)
-  const [confirming, setConfirming] = useState(false)
-  const removal = useControlRemoval()
   const remove = useRemoveControl()
   const { control } = link
   // Nothing for a person without access to the control's details.
@@ -100,111 +95,54 @@ function ControlCard({
     .filter(Boolean)
     .join(' · ')
 
-  const removeNow = (deleteControl: boolean) =>
-    remove.mutateAsync({ id: link.id, deleteControl }).then(({ controlDeleted, staysBecause }) =>
-      toast.success(
-        controlDeleted
-          ? t('controlCard.deleted', { displayNumber: control.displayNumber })
-          : t('controlCard.removedFrom', { control: control.displayNumber, threat: threat.displayNumber, staysBecause })
-      )
-    )
-
-  /** A control nothing else needs goes away for good, so that is asked first. */
-  const startRemoving = async () => {
+  /** Only off this threat. Deleting the control is in its details. */
+  const removeNow = async () => {
     try {
-      const { staysBecause } = await removal.mutateAsync(link.id)
-      if (staysBecause) await removeNow(false)
-      else setConfirming(true)
+      // Not `mutate` with callbacks: the card is gone before those would run.
+      const { staysBecause } = await remove.mutateAsync(link.id)
+      toast.success(
+        t('controlCard.removedFrom', { control: control.displayNumber, threat: threat.displayNumber, staysBecause })
+      )
     } catch (error) {
       toast.error(errorMessage(error))
     }
   }
 
   return (
-    <article className="space-y-2 rounded-md border p-2 text-sm" data-control-number={control.displayNumber}>
-      <button type="button" className="flex w-full items-start gap-2 text-left" onClick={onOpen}>
+    <article className="space-y-1.5 rounded-md border p-2 text-sm" data-control-number={control.displayNumber}>
+      <div className="flex items-start gap-2">
         <NumberBadge number={control.displayNumber} />
-        <span className="min-w-0 flex-1 font-medium hover:underline">{control.name}</span>
-      </button>
-      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
-        <dt className="text-xs text-muted-foreground">{t('controlCard.implementationStatus')}</dt>
-        <dd>
-          {canChange && !details.waitingChange ? (
-            <ControlStatusSelect control={control} />
-          ) : (
-            <ControlStatusBadge status={control.status} />
-          )}
-        </dd>
+        <span className="min-w-0 flex-1 font-medium">{control.name}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {canChange && !details.waitingChange ? (
+          <ControlStatusSelect control={control} />
+        ) : (
+          <ControlStatusBadge status={control.status} />
+        )}
         {showsVerification(control, details?.awaitingReview ?? 0) && (
           <>
-            <dt className="text-xs text-muted-foreground">{t('controlCard.verification')}</dt>
-            <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <ControlVerification control={control} />
-              {details && (
-                <ControlEvidenceStep
-                  control={details}
-                  viewedFromItemId={itemId}
-                  onReview={onOpen}
-                />
-              )}
-            </dd>
+            <ControlVerification control={control} />
+            {details && (
+              <ControlEvidenceStep control={details} viewedFromItemId={itemId} onReview={onOpen} />
+            )}
           </>
         )}
-      </dl>
+        <span className="ml-auto flex items-center">
+          <DetailsButton onClick={onOpen} />
+          {canEdit && threat.targets.length > 1 && (
+            <CardIconButton label={t('controlCard.whereItApplies')} onClick={() => setPlacing(true)}>
+              <MapPin />
+            </CardIconButton>
+          )}
+          {canEdit && (
+            <CardIconButton label={t('common:remove')} disabled={remove.isPending} onClick={removeNow}>
+              <X />
+            </CardIconButton>
+          )}
+        </span>
+      </div>
       {scope && <p className="text-xs text-muted-foreground">{scope}</p>}
-      {canEdit && (
-        <div className="flex flex-wrap">
-          {canChange && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-xs"
-              onClick={() => setEditing(true)}
-            >
-              <Pencil className="mr-1 h-3.5 w-3.5" />
-              {t('common:edit')}
-            </Button>
-          )}
-          {threat.targets.length > 1 && (
-            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setPlacing(true)}>
-              <MapPin className="mr-1 h-3.5 w-3.5" />
-              {t('controlCard.whereItApplies')}
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 px-2 text-xs"
-            disabled={removal.isPending || remove.isPending}
-            onClick={startRemoving}
-          >
-            <X className="mr-1 h-3.5 w-3.5" />
-            {t('common:remove')}
-          </Button>
-        </div>
-      )}
-      {editing && details && (
-        <EditControlDialog
-          control={details}
-          openedFromThreat={threat.id}
-          onClose={() => setEditing(false)}
-        />
-      )}
-      {confirming && (
-        <ConfirmDialog
-          title={t('controlCard.delete', { displayNumber: control.displayNumber })}
-          description={t('controlCard.nothingElseUsesSoItsStatus', { name: control.name })}
-          confirmLabel={t('common:delete')}
-          isPending={remove.isPending}
-          error={remove.error}
-          // The dialog shows an error.
-          onConfirm={() => removeNow(true).catch(() => {})}
-          onClose={() => {
-            remove.reset()
-            setConfirming(false)
-          }}
-        />
-      )}
       {placing && <ControlPlaceDialog link={link} threat={threat} onClose={() => setPlacing(false)} />}
     </article>
   )
@@ -228,6 +166,7 @@ function ControlPlaceDialog({
 
   return (
     <FormDialog
+      values={targets}
       title={t('controlPlaceDialog.on', { control: link.control.displayNumber, threat: threat.displayNumber })}
       submitLabel={t('common:save')}
       isPending={updateLink.isPending}

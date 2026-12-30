@@ -82,12 +82,13 @@ export function ResponseFormDialog({
 
   return (
     <FormDialog
+      values={form}
       title={response ? t('responseFormDialog.editResponse') : t('responseFormDialog.addAResponse')}
       submitLabel={response ? t('common:save') : t('responseFormDialog.addResponse')}
       isPending={save.isPending}
       canSubmit={!reasonMissing}
       error={save.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+      className="sm:max-w-xl"
       onSubmit={submit}
       onClose={onClose}
     >

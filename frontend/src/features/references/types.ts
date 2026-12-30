@@ -11,6 +11,7 @@ export type ReferenceSubject =
   | { control: number }
   | { risk: number }
   | { component: number }
+  | { threat: number }
 
 export interface ExternalReferenceInput {
   relation: ReferenceRelation

@@ -70,6 +70,7 @@ export function EditTypesDialog({
 
   return (
     <FormDialog
+      values={drafts}
       title={title}
       description={
         types.length === 0 ? t('editTypesDialog.suggestionInOrder') : t('editTypesDialog.inOrder')

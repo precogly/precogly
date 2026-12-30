@@ -101,8 +101,8 @@ function ColumnRow({
         }
       }}
       className={cn(
-        'group w-full cursor-pointer rounded-md border p-1.5 text-left transition-colors',
-        isSelected ? 'border-slate-300 dark:border-border bg-slate-100 dark:bg-muted' : 'border-transparent hover:bg-slate-50 dark:hover:bg-accent'
+        'group w-full cursor-pointer rounded-md p-1.5 text-left transition-colors',
+        isSelected ? 'bg-muted' : 'hover:bg-muted/50'
       )}
     >
       {children}
@@ -114,18 +114,20 @@ export function UseCaseAnalysis({
   threatModelId,
   threats,
   canEdit,
+  selection,
+  openId,
+  onSelect,
 }: {
   threatModelId: string
   threats: Threat[]
   canEdit: boolean
+  selection: UseCaseViewSelection | null
+  openId: number | null
+  onSelect: (selection: UseCaseViewSelection | null, openId: number | null) => void
 }) {
   const { t } = useTranslation(['threat-models', 'common'])
-  const [selection, setSelection] = useState<UseCaseViewSelection | null>(null)
-  const [openId, setOpenId] = useState<number | null>(null)
-  const onSelectionChange = (next: UseCaseViewSelection | null) => {
-    setSelection(next)
-    setOpenId(null)
-  }
+  const onSelectionChange = (next: UseCaseViewSelection | null) => onSelect(next, null)
+  const setOpenId = (threatId: number | null) => onSelect(selection, threatId)
   const { data: useCases = [] } = useUseCases(threatModelId)
   const { data: abuseCases = [] } = useAbuseCases(threatModelId)
   const unlinkThreat = useUnlinkAbuseCaseThreat(threatModelId)

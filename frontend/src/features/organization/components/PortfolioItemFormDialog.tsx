@@ -100,6 +100,7 @@ export function PortfolioItemFormDialog({
 
   return (
     <FormDialog
+      values={form}
       title={item ? t('portfolioItemFormDialog.edit', { name: item.name }) : t('portfolioItemFormDialog.addPortfolioItem')}
       submitLabel={item ? t('common:save') : t('portfolioItemFormDialog.addItem')}
       isPending={saving.isPending}

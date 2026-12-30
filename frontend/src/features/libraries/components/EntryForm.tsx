@@ -53,13 +53,14 @@ export function EntryForm({
 
   return (
     <FormDialog
+      values={data}
       title={title}
       description={t('entryForm.everyItemCanUseItLike')}
       submitLabel={entryId ? t('common:save') : t('common:add')}
       isPending={save.isPending}
       canSubmit={canSubmit && !isDone}
       error={save.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-xl"
+      className="sm:max-w-xl"
       onSubmit={() =>
         save.mutate(
           { id: entryId, data },

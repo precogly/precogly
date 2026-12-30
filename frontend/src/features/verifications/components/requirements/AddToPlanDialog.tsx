@@ -25,6 +25,7 @@ export function AddToPlanDialog({
 
   return (
     <FormDialog
+      values={planId}
       title={t('addToPlanDialog.addToPlan')}
       submitLabel={t('addToPlanDialog.addTests', { count: tests.length })}
       isPending={addTests.isPending}

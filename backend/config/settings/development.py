@@ -15,6 +15,8 @@ LIBRARIES_PATH = LIBRARIES_PATH or str(BASE_DIR.parent / "libraries")  # noqa: F
 # this settings module is never loaded in production, which uses production.py.
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "backend"]  # noqa: S104
 
+DJANGO_ADMIN_ENABLED = env.bool("DJANGO_ADMIN_ENABLED", default=True)  # noqa: F405
+
 # Development-only apps
 INSTALLED_APPS += ["django_extensions"]  # noqa: F405
 

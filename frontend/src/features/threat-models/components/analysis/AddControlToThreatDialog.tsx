@@ -130,6 +130,7 @@ function AddControlForm({
 
   return (
     <FormDialog
+      values={{ pickedControls, countermeasure, libraryValues, customValues, targets }}
       title={t('addControlForm.addControlTo', { displayNumber: threat.displayNumber })}
       description={threat.name}
       submitLabel={submitLabel}

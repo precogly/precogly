@@ -518,5 +518,11 @@
   "switchPreview": {
     "noRequirementChanges": "No requirement is added, changed or removed.",
     "noEntryChanges": "No entry is added, changed or removed."
+  },
+  "discardPrompt": {
+    "discardChanges": "Discard changes?",
+    "notSavedYet": "What you entered here isn't saved yet.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard"
   }
 }

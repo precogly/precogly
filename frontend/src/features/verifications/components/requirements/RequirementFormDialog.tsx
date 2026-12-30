@@ -95,6 +95,7 @@ export function RequirementFormDialog({
 
   return (
     <FormDialog
+      values={{ name, rationale, criteria, priority, threatIds, owner }}
       title={requirement ? t('requirementFormDialog.edit', { code: requirement.code }) : t('requirementFormDialog.newRequirement')}
       description={fromTest ? t('requirementFormDialog.fromTest', { name: fromTest.name, planName: fromTest.planName }) : undefined}
       submitLabel={requirement ? t('common:save') : t('requirementFormDialog.addRequirement')}

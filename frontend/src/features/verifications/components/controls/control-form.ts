@@ -53,12 +53,10 @@ export function countControlDetails(values: ControlFormValues): number {
   ].filter(Boolean).length
 }
 
-/** 'T2 in "Checkout"; T1, T4 in "Refunds"': where a change shows as well.
- *  Without `openedFromThreat`, everywhere the control is used. */
-export function usedByText(mitigates: MitigatedThreat[], openedFromThreat?: number): string {
+/** 'T2 in "Checkout"; T1, T4 in "Refunds"': everywhere a change shows. */
+export function usedByText(mitigates: MitigatedThreat[]): string {
   const numbersByModel = new Map<string, string[]>()
-  for (const { threat, threatModelName, displayNumber } of mitigates) {
-    if (threat === openedFromThreat) continue
+  for (const { threatModelName, displayNumber } of mitigates) {
     numbersByModel.set(threatModelName, [
       ...(numbersByModel.get(threatModelName) ?? []),
       displayNumber,

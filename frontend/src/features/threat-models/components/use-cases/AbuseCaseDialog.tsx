@@ -2,14 +2,12 @@
 
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { MultiSelectCombobox } from '@/components/ui/multi-select-combobox'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { FormDialog } from '@/features/organization/components/FormDialog'
 import { ActorPicker } from '@/features/dfd-editor/components/threat-analysis/ActorPicker'
 import {
   useCreateAbuseCase,
@@ -22,7 +20,7 @@ import { ComponentFlowPicker } from './ComponentFlowPicker'
 import { FlowStepsEditor } from './FlowStepsEditor'
 import { ABUSE_CASE_EXAMPLES, abuseCaseHelp } from './use-case-examples'
 import { StringListEditor } from './StringListEditor'
-import { initialAbuseCaseForm, buildAbuseCaseInput, errorMessages, type AbuseCaseFormState } from './use-case-utils'
+import { initialAbuseCaseForm, buildAbuseCaseInput, type AbuseCaseFormState } from './use-case-utils'
 
 
 interface AbuseCaseDialogProps {
@@ -44,24 +42,17 @@ export function AbuseCaseDialog({
   defaultUseCaseId,
   onSaved,
 }: AbuseCaseDialogProps) {
-  const { t } = useTranslation('threat-models')
+  if (!open) return null
+  // Mounted only while open, so the form starts fresh every time.
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{abuseCase ? t('abuseCaseDialog.editAbuseCase') : t('abuseCaseDialog.addAbuseCase')}</DialogTitle>
-          <DialogDescription>{t('abuseCaseDialog.onlyTheNameIsRequired', { whatItIs: abuseCaseHelp() })}</DialogDescription>
-        </DialogHeader>
-        <AbuseCaseForm
-          key={abuseCase?.id ?? 'new'}
-          threatModelId={threatModelId}
-          abuseCase={abuseCase}
-          defaultUseCaseId={defaultUseCaseId}
-          onClose={() => onOpenChange(false)}
-          onSaved={onSaved}
-        />
-      </DialogContent>
-    </Dialog>
+    <AbuseCaseForm
+      key={abuseCase?.id ?? 'new'}
+      threatModelId={threatModelId}
+      abuseCase={abuseCase}
+      defaultUseCaseId={defaultUseCaseId}
+      onClose={() => onOpenChange(false)}
+      onSaved={onSaved}
+    />
   )
 }
 
@@ -82,14 +73,11 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
   const isSaving = createMutation.isPending || updateMutation.isPending
 
   const [form, setForm] = useState<AbuseCaseFormState>(() => initialAbuseCaseForm(abuseCase, defaultUseCaseId))
-  const [errors, setErrors] = useState<string[]>([])
 
   const patch = (changes: Partial<AbuseCaseFormState>) => setForm((current) => ({ ...current, ...changes }))
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault()
+  const handleSubmit = () => {
     if (!form.name.trim()) return
-    setErrors([])
     const data = buildAbuseCaseInput(form)
     const options = {
       onSuccess: (saved: AbuseCase) => {
@@ -97,7 +85,6 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
         onSaved?.(saved)
         onClose()
       },
-      onError: (error: Error) => setErrors(errorMessages(error, t('abuseCaseForm.couldNotSaveTheAbuseCase'))),
     }
     if (abuseCase) {
       updateMutation.mutate({ abuseCaseId: abuseCase.id, data }, options)
@@ -109,7 +96,18 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
   const mitigations = abuseCase?.mitigations ?? []
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <FormDialog
+      title={abuseCase ? t('abuseCaseDialog.editAbuseCase') : t('abuseCaseDialog.addAbuseCase')}
+      description={t('abuseCaseDialog.onlyTheNameIsRequired', { whatItIs: abuseCaseHelp() })}
+      values={form}
+      submitLabel={abuseCase ? t('common:save') : t('abuseCaseForm.addAbuseCase')}
+      isPending={isSaving}
+      canSubmit={form.name.trim() !== ''}
+      error={createMutation.error ?? updateMutation.error}
+      className="sm:max-w-2xl"
+      onSubmit={handleSubmit}
+      onClose={onClose}
+    >
       <div className="space-y-1.5">
         <Label htmlFor="abuse-case-name">{t('common:name')}</Label>
         <Input
@@ -194,24 +192,6 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
           </p>
         </div>
       )}
-
-      {errors.length > 0 && (
-        <ul className="space-y-0.5 text-sm text-destructive" role="alert" data-testid="abuse-case-errors">
-          {errors.map((message, index) => (
-            <li key={index}>{message}</li>
-          ))}
-        </ul>
-      )}
-
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
-          {t('common:cancel')}
-        </Button>
-        <Button type="submit" disabled={!form.name.trim() || isSaving}>
-          {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {abuseCase ? t('common:save') : t('abuseCaseForm.addAbuseCase')}
-        </Button>
-      </DialogFooter>
-    </form>
+    </FormDialog>
   )
 }

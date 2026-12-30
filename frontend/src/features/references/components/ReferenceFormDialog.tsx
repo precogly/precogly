@@ -41,6 +41,7 @@ export function ReferenceFormDialog({
 
   return (
     <FormDialog
+      values={values}
       title={reference ? t('referenceFormDialog.editExternalReference') : t('referenceFormDialog.addExternalReference')}
       description={t('referenceFormDialog.aRecordInAnotherToolSuch')}
       submitLabel={reference ? t('common:save') : t('common:add')}

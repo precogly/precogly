@@ -45,12 +45,13 @@ export function SignDialog({
 
   return (
     <FormDialog
+      values={{ note, confirmed }}
       title={needsApproval ? t('signDialog.submitForReview') : t('signDialog.attestAsV', { nextNumber })}
       submitLabel={needsApproval ? t('signDialog.submitForReview') : t('signDialog.attest')}
       isPending={sign.isPending}
       canSubmit={!!data && !blocked && confirmed}
       error={sign.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
+      className="sm:max-w-3xl"
       onSubmit={submit}
       onClose={onClose}
     >

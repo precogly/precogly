@@ -28,6 +28,10 @@ DEBUG = env("DEBUG")
 
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
+# The Django admin site at /admin/ reads and writes nearly everything, past the
+# access levels and approvals. Off unless an operator asks for it.
+DJANGO_ADMIN_ENABLED = env.bool("DJANGO_ADMIN_ENABLED", default=False)
+
 
 # Application definition
 

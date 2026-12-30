@@ -83,7 +83,6 @@
   "editControlDialog": {
     "edit": "Edit {{displayNumber}}",
     "controlSaved": "Control saved",
-    "alsoUsedBy": "Also used by {{usedBy}}. Changes show there too.",
     "usedBy": "Used by {{usedBy}}. Changes show there too."
   },
   "controlActions": {
@@ -573,6 +572,7 @@
     "addEvidence": "Add evidence"
   },
   "controlStatusSelect": {
+    "implementationStatus": "Implementation status",
     "isNow": "{{displayNumber}} is now {{controlStatus}}",
     "implementationStatusOf": "Implementation status of {{displayNumber}}",
     "changeTo": "Change {{displayNumber}} to {{controlStatus}}?",

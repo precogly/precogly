@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +13,7 @@ import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
 import { NotFoundNotice } from '@/components/shared/NotFoundNotice'
 import { VerificationBadge } from '@/components/shared/StatusBadges'
 import { ListState } from '@/features/organization/components/ListState'
+import { useDiscardPrompt } from '@/features/organization/components/use-discard-prompt'
 import { usePortfolioItem } from '@/features/portfolio/api/portfolio'
 import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { ApiError } from '@/lib/api'
@@ -36,12 +38,19 @@ export function ControlDrawer({
 }) {
   const { t } = useTranslation(['verifications', 'common'])
   const { data: control, error } = useControl(controlId, viewedFromItemId)
+  const [hasDraft, setHasDraft] = useState(false)
+  const { requestClose, prompt } = useDiscardPrompt(hasDraft, onClose)
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="top-0 right-0 left-auto block h-dvh max-h-dvh w-full max-w-full translate-x-0 translate-y-0 space-y-5 rounded-none sm:max-w-2xl">
+    <Dialog open onOpenChange={(open) => !open && requestClose()}>
+      <DialogContent className="block space-y-5 sm:max-w-3xl">
         {control ? (
-          <DrawerBody control={control} viewedFromItemId={viewedFromItemId} onClose={onClose} />
+          <DrawerBody
+            control={control}
+            viewedFromItemId={viewedFromItemId}
+            onDraftChange={setHasDraft}
+            onClose={onClose}
+          />
         ) : (
           <>
             <DialogHeader>
@@ -55,6 +64,7 @@ export function ControlDrawer({
             )}
           </>
         )}
+        {prompt}
       </DialogContent>
     </Dialog>
   )
@@ -63,10 +73,12 @@ export function ControlDrawer({
 function DrawerBody({
   control,
   viewedFromItemId,
+  onDraftChange,
   onClose,
 }: {
   control: Control
   viewedFromItemId?: number
+  onDraftChange: (hasDraft: boolean) => void
   onClose: () => void
 }) {
   const { t } = useTranslation('verifications')
@@ -132,6 +144,7 @@ function DrawerBody({
         canWrite={requirementsLevel === 'write' || requirementsLevel === 'approve'}
       />
       <ControlProof
+        onDraftChange={onDraftChange}
         control={control}
         canWrite={canWrite}
         canApprove={!readOnly && level === 'approve'}

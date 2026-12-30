@@ -108,6 +108,7 @@ function LeaveOutDialog({
   const leaveOut = useLeaveOut(assessment.id)
   return (
     <FormDialog
+      values={reason}
       title={t('leaveOutDialog.leaveOut', { name: risk.name })}
       submitLabel={t('leaveOutDialog.leaveOutButton')}
       isPending={leaveOut.isPending}

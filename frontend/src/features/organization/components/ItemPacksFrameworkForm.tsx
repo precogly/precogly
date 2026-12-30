@@ -53,12 +53,13 @@ export function ItemPacksFrameworkForm({
 
   return (
     <FormDialog
+      values={{ frameworkId, onlySome, picked }}
       title={row ? t('itemPacksFrameworkForm.on', { name: row.name, item: item.name }) : t('itemPacksFrameworkForm.addARequirementSetTo', { name: item.name })}
       submitLabel={row ? t('common:save') : t('common:add')}
       isPending={setFramework.isPending}
       canSubmit={framework !== undefined && (!onlySome || picked.length > 0)}
       error={setFramework.error ?? requirements.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
+      className="sm:max-w-2xl"
       onSubmit={() =>
         framework &&
         setFramework.mutate(

@@ -116,6 +116,7 @@ function EvidenceForm({
 
   return (
     <FormDialog
+      values={{ text, links, controlIds, requirementIds, testId }}
       title={title}
       description={record?.plan ? `${record.planName} · ${record.name}` : undefined}
       submitLabel={record ? t('common:save') : t('evidenceForm.addEvidence')}

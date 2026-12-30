@@ -55,6 +55,7 @@ export function DeleteControlsDialog({
 
   return (
     <FormDialog
+      values={reason}
       title={
         t('deleteControlsDialog.deleteControls', { count: remaining.length, displayNumber: remaining[0].displayNumber })
       }

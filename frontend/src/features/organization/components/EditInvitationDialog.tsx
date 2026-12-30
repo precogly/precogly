@@ -25,6 +25,7 @@ export function EditInvitationDialog({
 
   return (
     <FormDialog
+      values={{ levels, isOrgUnitAdmin }}
       title={t('editInvitationDialog.editInvitationFor', { email: invitation.email })}
       description={invitation.orgUnitName ?? invitation.portfolioItemName ?? undefined}
       submitLabel={t('common:save')}

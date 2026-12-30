@@ -64,6 +64,7 @@ export function OrgUnitFormDialog({
 
   return (
     <FormDialog
+      values={{ name, code, parentId, typeId }}
       title={unit ? t('orgUnitFormDialog.edit', { name: unit.name }) : t('orgUnitFormDialog.addOu')}
       submitLabel={unit ? t('common:save') : t('orgUnitFormDialog.addOu')}
       isPending={saving.isPending}

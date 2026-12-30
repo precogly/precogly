@@ -47,6 +47,7 @@ export function MoveDialog({
 
   return (
     <FormDialog
+      values={parentId}
       title={t('moveDialog.move', { name: node.name })}
       description={t('moveDialog.whatIsBelowItMovesWith')}
       submitLabel={t('moveDialog.moveButton')}

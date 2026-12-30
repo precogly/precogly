@@ -10,27 +10,21 @@ import { controlInput, formValues, usedByText } from './control-form'
 
 export function EditControlDialog({
   control,
-  openedFromThreat,
   onClose,
 }: {
   control: Control
-  openedFromThreat?: number
   onClose: () => void
 }) {
   const { t } = useTranslation(['verifications', 'common'])
   const [values, setValues] = useState(() => formValues(control))
   const editControl = useEditControl()
-  const usedBy = usedByText(control.mitigates, openedFromThreat)
+  const usedBy = usedByText(control.mitigates)
 
   return (
     <FormDialog
+      values={values}
       title={t('editControlDialog.edit', { displayNumber: control.displayNumber })}
-      description={
-        usedBy &&
-        (openedFromThreat
-          ? t('editControlDialog.alsoUsedBy', { usedBy })
-          : t('editControlDialog.usedBy', { usedBy }))
-      }
+      description={usedBy && t('editControlDialog.usedBy', { usedBy })}
       submitLabel={t('common:save')}
       isPending={editControl.isPending}
       canSubmit={values.name.trim() !== ''}
