@@ -11,6 +11,11 @@ from apps.diagrams.models import DFD
 from apps.organizations.models import MagicLink, Organization
 from apps.systems.models import ComponentLibrary
 from apps.threat_models.models import ThreatModel
+from apps.threats.models import (
+    CountermeasureThreatLink,
+    InstanceCountermeasure,
+    InstanceThreat,
+)
 
 User = get_user_model()
 
@@ -108,3 +113,29 @@ class MagicLinkAccessTests(TestCase):
 
         self.assertEqual(payload["technologies"], [])
         self.assertTrue(payload["read_only"])
+
+    def test_a_control_on_several_threats_is_counted_once(self):
+        threat_model = ThreatModel.objects.create(
+            name="Shared controls", organization=self.organization
+        )
+        threats = [
+            InstanceThreat.objects.create(threat_model=threat_model, threat_name=name)
+            for name in ("Spoofing", "Tampering", "Disclosure")
+        ]
+        for name, status in (("MFA", "verified"), ("TLS", "gap")):
+            control = InstanceCountermeasure.objects.create(
+                threat_model=threat_model,
+                countermeasure_name=name,
+                status=status,
+            )
+            for threat in threats:
+                CountermeasureThreatLink.objects.create(
+                    countermeasure=control, threat=threat
+                )
+
+        payload = self._share(threat_model)
+
+        self.assertEqual(
+            payload["stats"]["countermeasures"],
+            {"total": 2, "verified": 1, "gaps": 1},
+        )
