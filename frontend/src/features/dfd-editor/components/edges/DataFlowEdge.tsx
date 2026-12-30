@@ -21,11 +21,14 @@ import {
 } from '../../lib/flow-visibility'
 import { getTrustLevel } from '../../lib/zone-trust-level'
 import { useDFDNotation } from '../../context/DFDNotationContext'
+import { useRoutedFlowPath } from './useRoutedFlowPath'
 
 type DataFlowEdgeType = Edge<DataFlowEdgeData, 'dataFlow'>
 
 export const DataFlowEdge = memo(function DataFlowEdge({
   id,
+  source,
+  target,
   sourceX,
   sourceY,
   targetX,
@@ -96,7 +99,20 @@ export const DataFlowEdge = memo(function DataFlowEdge({
     }))
   }, [id, setEdges])
 
-  const [edgePath, labelX, labelY] = getBezierPath({
+  // An imported flow whose ends have something between them is drawn as a
+  // route around it; every other flow keeps the usual curve.
+  const routed = useRoutedFlowPath({
+    source,
+    target,
+    sourceX,
+    sourceY,
+    targetX,
+    targetY,
+    sourcePosition,
+    targetPosition,
+    enabled: data?.routed === true,
+  })
+  const [edgePath, labelX, labelY] = routed ?? getBezierPath({
     sourceX,
     sourceY,
     sourcePosition,
