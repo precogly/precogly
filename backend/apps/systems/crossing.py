@@ -248,7 +248,9 @@ def session_management_from_canvas(existing: dict | None, edge_data: dict) -> di
             continue
         expected = SESSION_MANAGEMENT_KEYS[spec_key]
         if expected is bool:
-            result[spec_key] = bool(raw)
+            if isinstance(raw, bool):
+                result[spec_key] = raw
+            continue
         else:
             try:
                 number = int(raw)

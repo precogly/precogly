@@ -164,6 +164,37 @@ class SyncTests(TestCase):
         self.assertEqual(boundary.session_management, {"idleTimeout": 600})
         self.assertEqual(boundary.rate_limit, "")
 
+    def test_string_false_is_not_treated_as_true_in_session_management(self):
+        self._sync(
+            _canvas(
+                boundary_data={
+                    "access_token_expires": "false",
+                }
+            )
+        )
+
+        boundary = self.blueprint.boundaries.get()
+        self.assertNotIn("accessTokenExpires", boundary.session_management)
+
+    def test_valid_boolean_values_are_preserved_in_session_management(self):
+        self._sync(
+            _canvas(
+                boundary_data={
+                    "access_token_expires": True,
+                    "can_user_logout": False,
+                }
+            )
+        )
+
+        boundary = self.blueprint.boundaries.get()
+        self.assertEqual(
+            boundary.session_management,
+            {
+                "accessTokenExpires": True,
+                "userLogout": False,
+            },
+        )
+
     def test_two_boundaries_on_one_zone_pair(self):
         canvas = _canvas(boundary_data={"boundary_type": "trust"})
         canvas["edges"].append(
