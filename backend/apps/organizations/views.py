@@ -706,10 +706,15 @@ class MagicLinkAccessView(APIView):
             # All countermeasures are verified/platform
             mitigated_count += 1
 
-        # Count countermeasures by status
-        all_countermeasures = []
-        for threat in active_threats:
-            all_countermeasures.extend(threat.get("countermeasures", []))
+        # Count countermeasures by status. A control linked to several threats
+        # is listed under each of them but counted once, as in the report.
+        all_countermeasures = list(
+            {
+                cm["id"]: cm
+                for threat in active_threats
+                for cm in threat.get("countermeasures", [])
+            }.values()
+        )
         total_countermeasures = len(all_countermeasures)
         verified_count = sum(
             1
