@@ -2,20 +2,26 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useCreateOrgUnit, useUpdateOrgUnit } from '@/features/organization/api/organizations'
-import { parentChoices, typesUnderParent } from '@/features/organization/lib/tree-choices'
+import {
+  firstTypeUnder,
+  parentChoices,
+  typesUnderParent,
+} from '@/features/organization/lib/tree-choices'
 import type { NodeType, OrgUnit } from '@/features/organization/types/organization'
 import { ChoiceField, NONE } from './ChoiceField'
 import { FormDialog } from './FormDialog'
 import { TextField } from './TextField'
 
-/** Adds an OU, or edits `unit`. The root OU has only a name and a code. */
+/** Adds an OU, under `parent` if given, or edits `unit`. The root OU has only a name and a code. */
 export function OrgUnitFormDialog({
   unit,
+  parent,
   units,
   types,
   onClose,
 }: {
   unit?: OrgUnit
+  parent?: OrgUnit
   units: OrgUnit[]
   types: NodeType[]
   onClose: () => void
@@ -29,8 +35,12 @@ export function OrgUnitFormDialog({
 
   const [name, setName] = useState(unit?.name ?? '')
   const [code, setCode] = useState(unit?.code ?? '')
-  const [parentId, setParentId] = useState<number | null>(unit ? unit.parent : (rootId ?? null))
-  const [typeId, setTypeId] = useState<number | null>(unit?.type ?? null)
+  const [parentId, setParentId] = useState<number | null>(
+    unit ? unit.parent : (parent?.id ?? rootId ?? null)
+  )
+  const [typeId, setTypeId] = useState<number | null>(
+    parent ? firstTypeUnder(types, units, parent.id) : (unit?.type ?? null)
+  )
 
   const allowedTypes = typesUnderParent(types, units, parentId)
   const typeChoices = [

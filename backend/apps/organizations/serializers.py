@@ -1,5 +1,6 @@
 """Serializers for the organization, its OUs and its people."""
 
+from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from apps.core.address import address_open_in
@@ -169,6 +170,17 @@ class OrgUnitSerializer(serializers.ModelSerializer):
         }
         # Names among siblings are checked by the view, with a plain message.
         validators = []
+
+    def validate_code(self, code):
+        others = OrgUnit.objects.filter(code=code)
+        if self.instance is not None:
+            others = others.exclude(pk=self.instance.pk)
+        if code and (other := others.first()):
+            raise serializers.ValidationError(
+                _("%(name)s already has the code %(code)s.")
+                % {"name": other.name, "code": code}
+            )
+        return code
 
     def get_items(self, unit) -> list[dict]:
         if not self.context.get("with_items"):

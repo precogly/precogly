@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowRightLeft, Pencil, Trash2 } from 'lucide-react'
+import { ArrowRightLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -23,6 +23,9 @@ export function TreeTable<Node extends TreeNode>({
   nameHeader,
   nodes,
   columns,
+  addUnderLabel,
+  canAddUnder,
+  onAddUnder,
   onEdit,
   onMove,
   onDelete,
@@ -30,6 +33,9 @@ export function TreeTable<Node extends TreeNode>({
   nameHeader: string
   nodes: Node[]
   columns: TreeColumn<Node>[]
+  addUnderLabel: (node: Node) => string
+  canAddUnder: (node: Node) => boolean
+  onAddUnder: (node: Node) => void
   onEdit: (node: Node) => void
   onMove: (node: Node) => void
   onDelete: (node: Node) => void
@@ -61,7 +67,18 @@ export function TreeTable<Node extends TreeNode>({
                   {column.cell(node)}
                 </TableCell>
               ))}
-              <TableCell>
+              <TableCell className="whitespace-nowrap">
+                {/* The space stays without it, so the other icons line up. */}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className={canAddUnder(node) ? undefined : 'invisible'}
+                  aria-label={addUnderLabel(node)}
+                  title={addUnderLabel(node)}
+                  onClick={() => onAddUnder(node)}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon"

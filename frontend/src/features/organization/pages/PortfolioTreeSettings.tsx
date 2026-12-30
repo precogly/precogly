@@ -25,9 +25,10 @@ import {
 } from '@/features/portfolio/api/portfolio'
 import { CRITICALITY_LABELS, type PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { itemDeleteLines } from '@/features/organization/lib/what-goes'
+import { firstTypeUnder } from '@/features/organization/lib/tree-choices'
 
 type OpenDialog =
-  | { kind: 'add' }
+  | { kind: 'add'; parent?: PortfolioItem }
   | { kind: 'types' }
   | { kind: 'edit' | 'details' | 'move' | 'delete'; item: PortfolioItem }
   | null
@@ -64,6 +65,7 @@ export function PortfolioTreeSettings() {
   return (
     <div className="space-y-4">
       <TreePageHeader
+        tree="portfolio-items"
         title={t('portfolioTreeSettings.portfolioTree')}
         types={types.data}
         hasNodes={items.data.some((node) => node.parent !== null)}
@@ -98,6 +100,9 @@ export function PortfolioTreeSettings() {
             cell: (item) => (item.criticality ? CRITICALITY_LABELS[item.criticality] : '-'),
           },
         ]}
+        addUnderLabel={(item) => t('portfolioTreeSettings.addUnder', { name: item.name })}
+        canAddUnder={(item) => firstTypeUnder(types.data, items.data, item.id) !== null}
+        onAddUnder={(item) => setDialog({ kind: 'add', parent: item })}
         onEdit={(item) => setDialog({ kind: 'edit', item })}
         onMove={(item) => setDialog({ kind: 'move', item })}
         onDelete={(item) => setDialog({ kind: 'delete', item })}
@@ -113,6 +118,7 @@ export function PortfolioTreeSettings() {
       {(dialog?.kind === 'add' || dialog?.kind === 'details') && (
         <PortfolioItemFormDialog
           item={dialog.kind === 'details' ? dialog.item : undefined}
+          parent={dialog.kind === 'add' ? dialog.parent : undefined}
           items={items.data}
           types={types.data}
           units={units.data}

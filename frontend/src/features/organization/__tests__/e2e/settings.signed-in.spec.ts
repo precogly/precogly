@@ -57,6 +57,15 @@ test('an Admin adds an OU, an item and a member, and gives access', async ({ pag
     await expect(row(page, unitName)).toBeVisible()
   })
 
+  await test.step('an OU added from a row starts under it', async () => {
+    await page.getByRole('button', { name: `Add an OU under ${unitName}` }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add OU' })
+    await expect(dialog.getByRole('combobox', { name: 'Parent' })).toHaveText(unitName)
+    await expect(dialog.getByRole('combobox', { name: 'Type' })).not.toHaveText('No type')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+  })
+
   await test.step('add a portfolio item', async () => {
     await page.goto('/settings/portfolio')
     await page.getByRole('button', { name: 'Add item' }).click()

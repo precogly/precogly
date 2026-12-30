@@ -22,6 +22,7 @@ This release is built around one organization per installation. Threat models, r
 ### Organization and access
 
 - One organization, with an OU tree and a portfolio tree of products and systems. You name the types of both before you add anything.
+- Import and export the OU tree and the portfolio tree as CSV. Add an OU or item right under a row.
 - Three areas: Threat Models, Risk Assessments, Verifications. Levels are Invisible, Read, Write and Approve, set per person on an OU. Presets: Engineer, Security, GRC, Auditor.
 - The first screen of a new installation creates the organization and its first Admin. Others need an invitation: nobody can sign up without one.
 - A setup guide lists the first steps. You tick them yourself and can hide the list.

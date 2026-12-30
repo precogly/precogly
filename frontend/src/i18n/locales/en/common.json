@@ -355,6 +355,7 @@
   "save": "Save",
   "description": "Description",
   "owner": "Owner",
+  "copy": "Copy",
   "delete": "Delete",
   "add": "Add",
   "remove": "Remove",

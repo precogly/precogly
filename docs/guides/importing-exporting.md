@@ -1,6 +1,6 @@
 # Importing & Exporting
 
-Precogly reads and writes [CycloneDX 2.0 Threat Modeling BOM (TM-BOM)](https://cyclonedx.org/) JSON. It is the only file format. See [Threat Model as Code](../concepts/threat-model-as-code.md) for keeping these files in git.
+Precogly reads and writes [CycloneDX 2.0 Threat Modeling BOM (TM-BOM)](https://cyclonedx.org/) JSON. It is the only file format for threat models. See [Threat Model as Code](../concepts/threat-model-as-code.md) for keeping these files in git.
 
 CycloneDX 2.0 is still a draft. Precogly checks files against a copy of the schema kept in `backend/apps/threat_models/tmbom/schema/`.
 
@@ -105,7 +105,35 @@ The old TM-Library format cannot be opened.
 | Reports | [Report Generation](report-generation.md) | CSV, Word |
 | Whole portfolio (Admin only) | `GET /api/portfolio-items/export/cyclonedx/` | CycloneDX 2.0 |
 
-There is no import for risk or portfolio files.
+There is no import for these files.
+
+## OU tree and portfolio tree as CSV
+
+Admins can add many OUs or portfolio items at once, for example when you start with Precogly.
+
+1. Open **Settings > OU tree** or **Settings > Portfolio tree** and click **Import**.
+2. The window shows what a file looks like, with a level for each of your types. **Copy** pastes it into a spreadsheet. Put in your own rows and save it as CSV.
+3. Choose your file. You see what is new, what changes and what is wrong, with row numbers.
+4. Click **Import**. If a row is wrong, nothing is saved.
+
+Import the OU tree first: portfolio items name the OU that owns them.
+
+| Column | Tree | Meaning |
+| --- | --- | --- |
+| `path` | both | Where it sits, without the organization: `Engineering/Payments`. Every parent has its own row, or exists already. Write `\/` for a slash inside a name |
+| `type` | both | A type that doesn't exist yet is added. Optional for an OU |
+| `code` | OU tree | Optional |
+| `owning_ou` | Portfolio tree | The path of an OU, or `/` for the organization. Empty for a new item: the OU of the item above |
+| `criticality` | Portfolio tree | Critical, High, Medium or Low. Optional |
+| `description` | Portfolio tree | Optional |
+
+Good to know:
+
+- Importing never deletes, moves or renames. A row with a new name or path is a new OU or item.
+- When the path exists already, the filled-in cells change it. Empty cells change nothing.
+- Changing `owning_ou` changes who has access to the item.
+- A file has at most 500 rows. It is separated by commas, semicolons or tabs, in UTF-8. In Excel: **CSV UTF-8**.
+- **Export** makes the same kind of file from the whole tree. It has no people, access, packs, or other details of an item.
 
 ## Other tools
 

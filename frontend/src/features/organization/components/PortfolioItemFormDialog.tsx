@@ -16,7 +16,11 @@ import {
   showsSupportDates,
   type ItemForm,
 } from '@/features/organization/lib/item-form'
-import { parentChoices, typesUnderParent } from '@/features/organization/lib/tree-choices'
+import {
+  firstTypeUnder,
+  parentChoices,
+  typesUnderParent,
+} from '@/features/organization/lib/tree-choices'
 import type { NodeType, OrgUnit } from '@/features/organization/types/organization'
 import { treeRows } from '@/lib/tree'
 import { ChoiceField, NONE, type Choice } from './ChoiceField'
@@ -31,9 +35,10 @@ function labelledChoices(labels: Record<string, string>): Choice[] {
   ]
 }
 
-/** Adds an item, or edits `item`. The root item has no parent and no type. */
+/** Adds an item, under `parent` if given, or edits `item`. The root item has no parent and no type. */
 export function PortfolioItemFormDialog({
   item,
+  parent: givenParent,
   items,
   types,
   units,
@@ -41,6 +46,7 @@ export function PortfolioItemFormDialog({
   onClose,
 }: {
   item?: PortfolioItem
+  parent?: PortfolioItem
   items: PortfolioItem[]
   types: NodeType[]
   units: OrgUnit[]
@@ -57,8 +63,14 @@ export function PortfolioItemFormDialog({
     items.find((other) => other.id === itemId)?.owningOrgUnit ?? null
 
   const [form, setForm] = useState<ItemForm>(() => {
-    const initial = itemFormFrom(item, rootId)
-    return item ? initial : { ...initial, owningOrgUnit: ownerOf(rootId) }
+    const parentId = givenParent?.id ?? rootId
+    const initial = itemFormFrom(item, parentId)
+    if (item) return initial
+    return {
+      ...initial,
+      owningOrgUnit: ownerOf(parentId),
+      ...(givenParent && { type: firstTypeUnder(types, items, parentId) }),
+    }
   })
   // A new item follows its parent's owner until someone picks another.
   const [ownerPicked, setOwnerPicked] = useState(false)

@@ -6451,6 +6451,70 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/org-units/example-csv/:
+    get:
+      operationId: org_units_example_csv_retrieve
+      description: |-
+        The cells of a small file, to show what one looks like, with the organization's own types if it has
+        named any.
+      tags:
+      - org-units
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/org-units/export-csv/:
+    get:
+      operationId: org_units_export_csv_retrieve
+      description: The whole tree as a CSV file that can be imported again.
+      tags:
+      - org-units
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/org-units/import-csv/:
+    post:
+      operationId: org_units_import_csv_create
+      description: |-
+        What the file would do. With ``confirm`` it is also saved, unless a row
+        has an error.
+      tags:
+      - org-units
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                confirm:
+                  type: boolean
+              required:
+              - file
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/organizations/:
     get:
       operationId: organizations_list
@@ -7573,6 +7637,51 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/portfolio-items/example-csv/:
+    get:
+      operationId: portfolio_items_example_csv_retrieve
+      description: |-
+        The cells of a small file, to show what one looks like, with the organization's own types if it has
+        named any.
+      parameters:
+      - in: query
+        name: manage
+        schema:
+          type: boolean
+        description: 'For Admins: every item, also those they can''t open'
+      tags:
+      - portfolio-items
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/portfolio-items/export-csv/:
+    get:
+      operationId: portfolio_items_export_csv_retrieve
+      description: The whole tree as a CSV file that can be imported again.
+      parameters:
+      - in: query
+        name: manage
+        schema:
+          type: boolean
+        description: 'For Admins: every item, also those they can''t open'
+      tags:
+      - portfolio-items
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
   /api/portfolio-items/export/cyclonedx/:
     get:
       operationId: portfolio_items_export_cyclonedx_retrieve
@@ -7611,6 +7720,43 @@ paths:
         description: 'For Admins: every item, also those they can''t open'
       tags:
       - portfolio-items
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/portfolio-items/import-csv/:
+    post:
+      operationId: portfolio_items_import_csv_create
+      description: |-
+        What the file would do. With ``confirm`` it is also saved, unless a row
+        has an error.
+      parameters:
+      - in: query
+        name: manage
+        schema:
+          type: boolean
+        description: 'For Admins: every item, also those they can''t open'
+      tags:
+      - portfolio-items
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                confirm:
+                  type: boolean
+              required:
+              - file
       security:
       - jwtAuth: []
       responses:
