@@ -20,6 +20,7 @@
  * for the UI, never a silent drop (decision D17: no run-time schema check).
  */
 
+import { routeFlow, sidePoint as routeSidePoint } from '@/features/dfd-editor/lib/flow-routing'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
 import {
@@ -1308,6 +1309,123 @@ function handlesFor(
     : { sourceHandle: 'top-source', targetHandle: 'bottom-target' }
 }
 
+/** A node's box on the canvas, in absolute coordinates. */
+interface LayoutBox {
+  id: string
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+type HandleSide = 'right' | 'left' | 'top' | 'bottom'
+
+/**
+ * Side pairs to try when the main axis is blocked, best first. Only the pairs
+ * that face each other: a pair on the same side or on a corner bows the curve
+ * away from both boxes, and past the edge of a diagram that starts at 0.
+ */
+const HANDLE_PAIRS: readonly (readonly [HandleSide, HandleSide])[] = [
+  ['right', 'left'], ['left', 'right'], ['bottom', 'top'], ['top', 'bottom'],
+]
+
+function sidePoint(box: LayoutBox, side: HandleSide): { x: number; y: number } {
+  if (side === 'right') return { x: box.x + box.width, y: box.y + box.height / 2 }
+  if (side === 'left') return { x: box.x, y: box.y + box.height / 2 }
+  if (side === 'bottom') return { x: box.x + box.width / 2, y: box.y + box.height }
+  return { x: box.x + box.width / 2, y: box.y }
+}
+
+/** True when the segment from ``a`` to ``b`` passes through ``box`` (Liang-Barsky). */
+function crossesBox(a: { x: number; y: number }, b: { x: number; y: number }, box: LayoutBox): boolean {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  let enter = 0
+  let exit = 1
+  for (const [p, q] of [[-dx, a.x - box.x], [dx, box.x + box.width - a.x], [-dy, a.y - box.y], [dy, box.y + box.height - a.y]]) {
+    if (p === 0) {
+      if (q < 0) return false
+      continue
+    }
+    const t = q / p
+    if (p < 0) {
+      if (t > exit) return false
+      if (t > enter) enter = t
+    } else {
+      if (t < enter) return false
+      if (t < exit) exit = t
+    }
+  }
+  return exit - enter > 0.001
+}
+
+/**
+ * Pick the handles a flow should leave and enter by. ``handlesFor`` gives the
+ * preferred pair from the main axis; when that line would run through another
+ * element or an unrelated zone, the first pair whose line touches nothing wins
+ * instead, so an imported diagram does not draw flows over boxes it has
+ * nothing to do with. ``crossings`` is what the winning pair still runs
+ * through: when it is not zero, no pair is clear and the flow needs a route.
+ */
+function chooseHandles(
+  source: LayoutBox,
+  target: LayoutBox,
+  blockers: LayoutBox[],
+  pairAlreadyJoined: boolean,
+): { sourceHandle: string; targetHandle: string; crossings: number } {
+  const centre = (box: LayoutBox) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+  const preferred = handlesFor(centre(source), centre(target), pairAlreadyJoined)
+  const preferredPair: readonly [HandleSide, HandleSide] = [
+    preferred.sourceHandle.split('-')[0] as HandleSide,
+    preferred.targetHandle.split('-')[0] as HandleSide,
+  ]
+  const pairs = [preferredPair, ...HANDLE_PAIRS.filter((pair) => pair[0] !== preferredPair[0] || pair[1] !== preferredPair[1])]
+  let best = { crossings: Infinity, rank: Infinity, length: Infinity, pair: preferredPair }
+  pairs.forEach((pair, rank) => {
+    const start = sidePoint(source, pair[0])
+    const end = sidePoint(target, pair[1])
+    const crossings = blockers.reduce((count, box) => count + (crossesBox(start, end, box) ? 1 : 0), 0)
+    const length = Math.round(Math.hypot(end.x - start.x, end.y - start.y))
+    const better = crossings !== best.crossings ? crossings < best.crossings
+      : rank !== best.rank ? rank < best.rank
+        : length < best.length
+    if (better) best = { crossings, rank, length, pair }
+  })
+  return { sourceHandle: `${best.pair[0]}-source`, targetHandle: `${best.pair[1]}-target`, crossings: best.crossings }
+}
+
+/**
+ * When no pair of sides is clear, pick the pair whose route around the boxes
+ * in the way is shortest, so the flow takes the way round that reads best
+ * instead of the first pair that leaves the main axis.
+ */
+function routeHandles(
+  source: LayoutBox,
+  target: LayoutBox,
+  blockers: LayoutBox[],
+): { sourceHandle: string; targetHandle: string } | undefined {
+  let best: { length: number; sourceHandle: string; targetHandle: string } | undefined
+  for (const [sourceSide, targetSide] of HANDLE_PAIRS) {
+    const points = routeFlow(
+      routeSidePoint(source, sourceSide),
+      sourceSide,
+      routeSidePoint(target, targetSide),
+      targetSide,
+      blockers,
+      { keepClear: [source, target] },
+    )
+    if (!points) continue
+    const length = points.reduce(
+      (total, point, index) => (index === 0 ? 0 : total + Math.abs(point.x - points[index - 1].x) + Math.abs(point.y - points[index - 1].y)),
+      0,
+    )
+    if (!best || length < best.length) {
+      best = { length, sourceHandle: `${sourceSide}-source`, targetHandle: `${targetSide}-target` }
+    }
+  }
+  return best ? { sourceHandle: best.sourceHandle, targetHandle: best.targetHandle } : undefined
+}
+
 class Importer {
   readonly document: JsonObject
   readonly warnings: string[] = []
@@ -1839,28 +1957,50 @@ class Importer {
       node.position = gridPosition(index, 0, zones.length > 0 ? tallest + LAYOUT.gap : 0)
     })
 
-    // Handles from absolute node centres, so flows leave on the side that faces the other node.
-    const centreOf = (nodeId: string): { x: number; y: number } | undefined => {
+    // Absolute boxes, so a flow leaves on a side that faces the other node and
+    // does not run through an element or an unrelated zone between them.
+    const boxOf = (nodeId: string): LayoutBox | undefined => {
       let current = this.nodes.find((node) => node.id === nodeId)
       if (!current) return undefined
-      let x = current.position.x + LAYOUT.nodeWidth / 2
-      let y = current.position.y + LAYOUT.nodeHeight / 2
+      let x = current.position.x
+      let y = current.position.y
+      const width = typeof current.style?.width === 'number' ? current.style.width : LAYOUT.nodeWidth
+      const height = typeof current.style?.height === 'number' ? current.style.height : LAYOUT.nodeHeight
       while (current?.parentId) {
         current = this.nodes.find((node) => node.id === current!.parentId)
         if (!current) break
         x += current.position.x
         y += current.position.y
       }
-      return { x, y }
+      return { id: nodeId, x, y, width, height }
+    }
+    const boxes = this.nodes.map((node) => boxOf(node.id)).filter((box): box is LayoutBox => box !== undefined)
+    const ancestorsOf = (nodeId: string): string[] => {
+      const ids: string[] = []
+      let current = this.nodes.find((node) => node.id === nodeId)
+      while (current?.parentId) {
+        ids.push(current.parentId)
+        current = this.nodes.find((node) => node.id === current!.parentId)
+      }
+      return ids
     }
     const joined = new Set<string>()
     for (const edge of this.edges) {
       if (edge.type !== 'dataFlow') continue
-      const source = centreOf(edge.source)
-      const target = centreOf(edge.target)
+      const source = boxes.find((box) => box.id === edge.source)
+      const target = boxes.find((box) => box.id === edge.target)
       if (!source || !target) continue
+      // A flow may cross the zones its own ends sit in; nothing else is in the way.
+      const skip = new Set([edge.source, edge.target, ...ancestorsOf(edge.source), ...ancestorsOf(edge.target)])
+      const blockers = boxes.filter((box) => !skip.has(box.id))
       const pairKey = [edge.source, edge.target].sort().join('|')
-      Object.assign(edge, handlesFor(source, target, joined.has(pairKey)))
+      const chosen = chooseHandles(source, target, blockers, joined.has(pairKey))
+      // No pair of sides is clear: take the pair whose route round the boxes
+      // in the way is shortest, and have the canvas draw that route
+      // (lib/flow-routing) instead of a curve through them.
+      const routed = chosen.crossings > 0 ? routeHandles(source, target, blockers) : undefined
+      Object.assign(edge, routed ?? { sourceHandle: chosen.sourceHandle, targetHandle: chosen.targetHandle })
+      if (routed) edge.data = { ...(edge.data ?? {}), routed: true }
       joined.add(pairKey)
     }
   }

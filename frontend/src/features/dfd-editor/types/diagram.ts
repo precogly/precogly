@@ -716,6 +716,9 @@ export interface DataFlowEdgeData {
   isNewlyInserted?: boolean
   // Backend data flow ID (written back by diagram sync)
   dataflowId?: number
+  // An imported flow with no clear pair of sides is drawn as an orthogonal
+  // route around the boxes in its way (lib/flow-routing) instead of a curve.
+  routed?: boolean
   // Trust zone crossing
   crossesZoneId?: string           // ID of the zone this flow crosses
   crossesZoneLabel?: string        // Label of the zone (for display)

@@ -14,6 +14,7 @@ import { canonical, canonicalLines } from './tmbom-canonical'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { LEGACY_FILE_WARNING } from '../lib/legacy-guest-file'
+import { routeFlow, sidePoint, type RoutePoint, type RouteRect, type RouteSide } from '@/features/dfd-editor/lib/flow-routing'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -819,5 +820,241 @@ describeWithBackend('files from the earlier guest editor', () => {
     expect(reopened.systemContext.session.facilitator).toBe('Alice')
     expect(reopened.systemContext.dataAssets[0].confidentiality).toBe('high')
     expect(reopened.nodes.find((node) => node.id === 'process-web')?.position).toEqual({ x: 80, y: 100 })
+  })
+})
+
+describeWithBackend('import layout', () => {
+  // Four elements in one zone: three across the top row, one under the first,
+  // so the element order decides which boxes a flow has to pass.
+  function rowModel(flows: { name: string; source: string; destination: string }[]) {
+    return JSON.stringify({
+      specFormat: 'CycloneDX',
+      specVersion: '2.0',
+      serialNumber: 'urn:uuid:22222222-3333-4444-8555-666666666666',
+      version: 1,
+      blueprints: [{
+        name: 'Row',
+        modelTypes: ['data-flow'],
+        zones: [{ 'bom-ref': 'z1', name: 'Inside', type: 'trust' }],
+        assets: [
+          { 'bom-ref': 'a1', name: 'One', type: 'process', zone: 'z1' },
+          { 'bom-ref': 'a2', name: 'Two', type: 'process', zone: 'z1' },
+          { 'bom-ref': 'a3', name: 'Three', type: 'process', zone: 'z1' },
+          { 'bom-ref': 'a4', name: 'Four', type: 'process', zone: 'z1' },
+        ],
+        dataStores: [],
+        flows: flows.map((flow, index) => ({ 'bom-ref': `f${index}`, type: 'data', encrypted: true, ...flow })),
+      }],
+      threats: { threats: [], scenarios: [], trustBoundaries: [] },
+      controls: [],
+      properties: [],
+    })
+  }
+
+  it('does not draw a flow through the element between its ends', () => {
+    // Three and Four sit either side of Two on the grid. The main axis between
+    // their centres is horizontal, so the old rule left Three to the left and
+    // entered Four from the right, straight through Two. Leaving to the right
+    // and entering Four from the left goes around it.
+    const loaded = deserializeCycloneDxToGuest(rowModel([{ name: 'Skips two', source: 'a3', destination: 'a4' }]))
+    const flow = loaded.edges.find((edge) => edge.data?.label === 'Skips two')!
+    expect(flow.sourceHandle).toBe('right-source')
+    expect(flow.targetHandle).toBe('left-target')
+  })
+
+  it('keeps the main-axis handles when nothing is in the way', () => {
+    const loaded = deserializeCycloneDxToGuest(rowModel([{ name: 'Next door', source: 'a1', destination: 'a2' }]))
+    const flow = loaded.edges.find((edge) => edge.data?.label === 'Next door')!
+    expect(flow.sourceHandle).toBe('right-source')
+    expect(flow.targetHandle).toBe('left-target')
+  })
+})
+
+describe('import routing', () => {
+  // The bundled demo-aws serverless template
+  // (libraries/packs/demo-threat-libraries/demo-aws/dfd-templates/
+  // aws-serverless-web-app.yaml) with no canvas: same zones, elements and
+  // flows, so the importer lays it out and picks every flow's sides itself.
+  function awsServerlessModel(): string {
+    const flows: [string, string, string][] = [
+      ['User to CloudFront', 'actor-user', 'process-cloudfront'],
+      ['CloudFront to WAF', 'process-cloudfront', 'process-waf'],
+      ['WAF to API Gateway', 'process-waf', 'process-apigw'],
+      ['API Gateway to Cognito', 'process-apigw', 'process-cognito'],
+      ['Cognito to API Gateway', 'process-cognito', 'process-apigw'],
+      ['User to Cognito', 'actor-user', 'process-cognito'],
+      ['API Gateway to Lambda', 'process-apigw', 'process-lambda'],
+      ['Lambda to API Gateway', 'process-lambda', 'process-apigw'],
+      ['Lambda to DynamoDB', 'process-lambda', 'datastore-dynamodb'],
+      ['Lambda to S3', 'process-lambda', 'datastore-s3'],
+      ['S3 to CloudFront', 'datastore-s3', 'process-cloudfront'],
+      ['CloudFront to User', 'process-cloudfront', 'actor-user'],
+    ]
+    return JSON.stringify({
+      specFormat: 'CycloneDX',
+      specVersion: '2.0',
+      serialNumber: 'urn:uuid:11111111-2222-4333-8444-555555555555',
+      version: 1,
+      blueprints: [{
+        name: 'Serverless Web Application',
+        modelTypes: ['data-flow'],
+        zones: [
+          { 'bom-ref': 'tz-public-edge', name: 'Public Edge', type: 'trust' },
+          { 'bom-ref': 'tz-app', name: 'Application Tier', type: 'trust' },
+          { 'bom-ref': 'tz-data', name: 'Data Tier', type: 'trust' },
+        ],
+        assets: [
+          { 'bom-ref': 'actor-user', name: 'User', type: 'humanActor' },
+          { 'bom-ref': 'process-cloudfront', name: 'CloudFront', type: 'process', zone: 'tz-public-edge' },
+          { 'bom-ref': 'process-waf', name: 'AWS WAF', type: 'process', zone: 'tz-public-edge' },
+          { 'bom-ref': 'process-apigw', name: 'API Gateway', type: 'process', zone: 'tz-public-edge' },
+          { 'bom-ref': 'process-cognito', name: 'Cognito', type: 'process', zone: 'tz-public-edge' },
+          { 'bom-ref': 'process-lambda', name: 'Lambda', type: 'process', zone: 'tz-app' },
+        ],
+        dataStores: [
+          { 'bom-ref': 'datastore-dynamodb', name: 'DynamoDB', type: 'dataStore', zone: 'tz-data' },
+          { 'bom-ref': 'datastore-s3', name: 'S3 Bucket', type: 'dataStore', zone: 'tz-data' },
+        ],
+        flows: flows.map(([name, source, destination], index) => ({
+          'bom-ref': `flow-${index}`, name, type: 'data', encrypted: true, source, destination,
+        })),
+      }],
+      threats: { threats: [], scenarios: [], trustBoundaries: [] },
+      controls: [],
+      properties: [],
+    })
+  }
+
+  type Box = RouteRect & { id: string }
+
+  function absoluteBoxes(nodes: DiagramNode[]): Map<string, Box> {
+    const boxes = new Map<string, Box>()
+    const resolve = (node: DiagramNode): Box => {
+      const known = boxes.get(node.id)
+      if (known) return known
+      const parent = node.parentId ? nodes.find((candidate) => candidate.id === node.parentId) : undefined
+      const origin = parent ? resolve(parent) : { x: 0, y: 0 }
+      const box: Box = {
+        id: node.id,
+        x: origin.x + node.position.x,
+        y: origin.y + node.position.y,
+        width: typeof node.style?.width === 'number' ? node.style.width : 180,
+        height: typeof node.style?.height === 'number' ? node.style.height : 80,
+      }
+      boxes.set(node.id, box)
+      return box
+    }
+    for (const node of nodes) resolve(node)
+    return boxes
+  }
+
+  function ancestorsOf(nodes: DiagramNode[], nodeId: string): string[] {
+    const ids: string[] = []
+    let current = nodes.find((node) => node.id === nodeId)
+    while (current?.parentId) {
+      ids.push(current.parentId)
+      current = nodes.find((node) => node.id === current!.parentId)
+    }
+    return ids
+  }
+
+  /** True when the straight segment from ``a`` to ``b`` runs through ``box``. */
+  function crosses(a: RoutePoint, b: RoutePoint, box: Box): boolean {
+    const dx = b.x - a.x
+    const dy = b.y - a.y
+    let enter = 0
+    let exit = 1
+    for (const [p, q] of [[-dx, a.x - box.x], [dx, box.x + box.width - a.x], [-dy, a.y - box.y], [dy, box.y + box.height - a.y]]) {
+      if (p === 0) {
+        if (q < 0) return false
+        continue
+      }
+      const t = q / p
+      if (p < 0) {
+        if (t > exit) return false
+        if (t > enter) enter = t
+      } else {
+        if (t < enter) return false
+        if (t < exit) exit = t
+      }
+    }
+    return exit - enter > 0.001
+  }
+
+  /** What each flow's drawn line runs through, on the imported layout. */
+  function flowGeometry() {
+    const loaded = deserializeCycloneDxToGuest(awsServerlessModel())
+    const nodes = loaded.nodes as DiagramNode[]
+    const boxes = absoluteBoxes(nodes)
+    const labelOf = (id: string) => String((nodes.find((node) => node.id === id)?.data as { label?: string })?.label ?? id)
+    return loaded.edges
+      .filter((edge) => edge.type === 'dataFlow')
+      .map((edge) => {
+        const source = boxes.get(edge.source)!
+        const target = boxes.get(edge.target)!
+        const skip = new Set([edge.source, edge.target, ...ancestorsOf(nodes, edge.source), ...ancestorsOf(nodes, edge.target)])
+        const blockers = [...boxes.values()].filter((box) => !skip.has(box.id))
+        const sourceSide = edge.sourceHandle!.split('-')[0] as RouteSide
+        const targetSide = edge.targetHandle!.split('-')[0] as RouteSide
+        const start = sidePoint(source, sourceSide)
+        const end = sidePoint(target, targetSide)
+        const routed = (edge.data as { routed?: boolean })?.routed === true
+        // A routed flow is drawn as its route; every other flow is a curve
+        // between its two handles, measured by the line between them.
+        const hits = (path: RoutePoint[]) =>
+          blockers
+            .filter((box) => path.some((point, index) => index > 0 && crosses(path[index - 1], point, box)))
+            .map((box) => labelOf(box.id))
+        const route = routeFlow(start, sourceSide, end, targetSide, blockers, { keepClear: [source, target] })
+        const drawn = routed ? route : [start, end]
+        return {
+          flow: `${labelOf(edge.source)} to ${labelOf(edge.target)}`,
+          routed,
+          route,
+          // What the line between the two handles runs through, which is what
+          // the importer could see when it picked them.
+          chordThrough: hits([start, end]),
+          // What the flow actually draws.
+          through: drawn ? hits(drawn) : [],
+        }
+      })
+  }
+
+  it('gives every flow a line that runs through nothing', () => {
+    const geometry = flowGeometry()
+    const before = geometry.filter((flow) => flow.chordThrough.length > 0)
+    const after = geometry.filter((flow) => flow.routed && flow.through.length > 0)
+    // Four flows have no pair of sides that clears what sits between their ends.
+    expect(before.map((flow) => flow.flow).sort()).toEqual([
+      'CloudFront to User',
+      'Lambda to S3 Bucket',
+      'S3 Bucket to CloudFront',
+      'User to CloudFront',
+    ])
+    expect(after).toHaveLength(0)
+    for (const flow of geometry.filter((candidate) => candidate.routed)) {
+      expect(flow.route).not.toBeNull()
+      expect(flow.through).toEqual([])
+    }
+  })
+
+  it('routes exactly the flows that have no clear pair of sides', () => {
+    const routed = flowGeometry().filter((flow) => flow.routed).map((flow) => flow.flow)
+    expect(routed.sort()).toEqual([
+      'CloudFront to User',
+      'Lambda to S3 Bucket',
+      'S3 Bucket to CloudFront',
+      'User to CloudFront',
+    ])
+  })
+
+  it('leaves a flow that already clears its neighbours on its handles', () => {
+    const loaded = deserializeCycloneDxToGuest(awsServerlessModel())
+    const nodes = loaded.nodes as DiagramNode[]
+    const labelOf = (id: string) => String((nodes.find((node) => node.id === id)?.data as { label?: string })?.label ?? id)
+    const nextDoor = loaded.edges.find((edge) => labelOf(edge.source) === 'CloudFront' && labelOf(edge.target) === 'AWS WAF')!
+    expect(nextDoor.sourceHandle).toBe('right-source')
+    expect(nextDoor.targetHandle).toBe('left-target')
+    expect((nextDoor.data as { routed?: boolean })?.routed).toBeUndefined()
   })
 })
