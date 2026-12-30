@@ -54,7 +54,7 @@ import {
   type RiskResponseStatus,
   type RiskResponseStrategy,
 } from '@/types/risk'
-import { apiErrorMessage, formatTargetDate } from './risk-utils'
+import { apiErrorMessage, formatTargetDate, targetDateInputValue } from './risk-utils'
 
 const NO_OWNER = '_none'
 const NO_VALUE = '_none'
@@ -125,7 +125,7 @@ function responseFormFromResponse(response: RiskResponse): ResponseFormState {
     description: response.description,
     status: response.status,
     owner: response.owner,
-    targetDate: response.targetDate ?? '',
+    targetDate: targetDateInputValue(response.targetDate),
     cost: response.cost,
     priority: response.priority,
     countermeasureIds: response.countermeasureIds ?? response.countermeasures.map((entry) => entry.id),
