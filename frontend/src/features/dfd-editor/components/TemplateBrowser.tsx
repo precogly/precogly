@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Search, LayoutTemplate, Loader2, Package } from 'lucide-react'
 import {
   Dialog,
@@ -37,6 +38,7 @@ export function TemplateBrowser({
   onInsert,
   threatModelId,
 }: TemplateBrowserProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('newest')
   const [filterBy, setFilterBy] = useState<string>('all')
@@ -125,10 +127,10 @@ export function TemplateBrowser({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <LayoutTemplate className="h-5 w-5" />
-            Choose a Template
+            {t('templateBrowser.chooseATemplate')}
           </DialogTitle>
           <DialogDescription>
-            Browse and insert pre-built diagram templates to accelerate your threat modeling
+            {t('templateBrowser.browseAndInsertPreBuiltDiagram')}
           </DialogDescription>
         </DialogHeader>
 
@@ -137,7 +139,7 @@ export function TemplateBrowser({
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search templates..."
+              placeholder={t('templateBrowser.searchTemplates')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10"
@@ -145,11 +147,11 @@ export function TemplateBrowser({
           </div>
           <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortOption)}>
             <SelectTrigger className="w-[160px]">
-              <SelectValue placeholder="Sort by" />
+              <SelectValue placeholder={t('templateBrowser.sortBy')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="newest">Newest</SelectItem>
-              <SelectItem value="name">Name A-Z</SelectItem>
+              <SelectItem value="newest">{t('templateBrowser.newest')}</SelectItem>
+              <SelectItem value="name">{t('templateBrowser.nameAZ')}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -162,7 +164,7 @@ export function TemplateBrowser({
             onClick={() => setFilterBy('all')}
             className="h-8"
           >
-            All Templates
+            {t('templateBrowser.allTemplates')}
           </Button>
           {availableCategories.map((category) => (
             <Button
@@ -187,14 +189,14 @@ export function TemplateBrowser({
 
           {isError && (
             <div className="flex items-center justify-center h-64 text-muted-foreground">
-              Failed to load templates
+              {t('templateBrowser.failedToLoadTemplates')}
             </div>
           )}
 
           {!isLoading && !isError && filteredTemplates.length === 0 && (
             <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
               <LayoutTemplate className="h-12 w-12 mb-2 opacity-50" />
-              <p>No templates found</p>
+              <p>{t('templateBrowser.noTemplatesFound')}</p>
             </div>
           )}
 
@@ -225,7 +227,7 @@ export function TemplateBrowser({
 
                     {/* Description */}
                     <p className="text-sm text-muted-foreground line-clamp-2 mb-3 flex-1">
-                      {template.description || 'No description'}
+                      {template.description || t('templateBrowser.noDescription')}
                     </p>
 
                     {/* Footer: Source Pack + Diagram Type */}
@@ -250,7 +252,7 @@ export function TemplateBrowser({
         {/* Footer */}
         <div className="flex justify-end pt-2 border-t">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common:cancel')}
           </Button>
         </div>
       </DialogContent>

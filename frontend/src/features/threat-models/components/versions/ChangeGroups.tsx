@@ -1,6 +1,8 @@
 /** What two copies of a threat model differ in: a line per kind, then the fields. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Button } from '@/components/ui/button'
 import type { ChangeGroup, ComparedObject } from '@/features/threat-models/types/core'
 
@@ -12,8 +14,8 @@ function fieldLabel(field: string): string {
 }
 
 function valueText(value: unknown): string {
-  if (value === null || value === undefined || value === '') return 'nothing'
-  if (Array.isArray(value)) return value.length ? value.map(valueText).join(', ') : 'nothing'
+  if (value === null || value === undefined || value === '') return i18n.t('threat-models:changeGroups.nothing')
+  if (Array.isArray(value)) return value.length ? value.map(valueText).join(', ') : i18n.t('threat-models:changeGroups.nothing')
   if (typeof value === 'object') {
     return Object.entries(value)
       .map(([key, entry]) => `${fieldLabel(key)}: ${valueText(entry)}`)
@@ -23,16 +25,17 @@ function valueText(value: unknown): string {
 }
 
 const KINDS_OF_CHANGE = [
-  { key: 'added', label: 'Added', sign: '+', className: 'text-green-700 dark:text-green-300' },
-  { key: 'changed', label: 'Changed', sign: '~', className: 'text-amber-700 dark:text-amber-300' },
-  { key: 'removed', label: 'Removed', sign: '−', className: 'text-red-700 dark:text-red-300' },
+  { key: 'added', get label() { return i18n.t('threat-models:kindsOfChange.added') }, sign: '+', className: 'text-green-700 dark:text-green-300' },
+  { key: 'changed', get label() { return i18n.t('threat-models:kindsOfChange.changed') }, sign: '~', className: 'text-amber-700 dark:text-amber-300' },
+  { key: 'removed', get label() { return i18n.t('threat-models:kindsOfChange.removed') }, sign: '−', className: 'text-red-700 dark:text-red-300' },
 ] as const
 
 export function ChangeGroups({ groups }: { groups: ChangeGroup[] }) {
+  const { t } = useTranslation('threat-models')
   const [showFields, setShowFields] = useState(false)
 
   if (groups.length === 0) {
-    return <p className="text-sm text-muted-foreground">No differences.</p>
+    return <p className="text-sm text-muted-foreground">{t('changeGroups.noDifferences')}</p>
   }
   const hasFields = groups.some((group) => group.changed.length > 0)
 
@@ -68,7 +71,7 @@ export function ChangeGroups({ groups }: { groups: ChangeGroup[] }) {
       ))}
       {hasFields && (
         <Button type="button" variant="outline" size="sm" onClick={() => setShowFields(!showFields)}>
-          {showFields ? 'Hide changed fields' : 'Show changed fields'}
+          {showFields ? t('changeGroups.hideChangedFields') : t('changeGroups.showChangedFields')}
         </Button>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Package } from 'lucide-react'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { useFrameworks } from '@/features/compliance/api/compliance'
@@ -13,6 +14,7 @@ import { ImportedPackRow } from './ImportedPackRow'
 import { RemoveVersionDialog } from './RemoveVersionDialog'
 
 export function ImportedView() {
+  const { t } = useTranslation('libraries')
   const { isAdmin } = useWorkspace()
   const packs = usePacks()
   const itemPacks = useItemPacks()
@@ -29,9 +31,9 @@ export function ImportedView() {
     return (
       <div className="rounded-lg border py-12 text-center">
         <Package className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-        <h3 className="mb-2 text-lg font-medium">No packs imported</h3>
+        <h3 className="mb-2 text-lg font-medium">{t('importedView.noPacksImported')}</h3>
         <p className="text-muted-foreground">
-          Import a pack from the Catalog to get components, requirements and taxonomies.
+          {t('importedView.importAPackFromTheCatalog')}
         </p>
       </div>
     )

@@ -1,5 +1,6 @@
 /** Only status and actions. Everything descriptive sits behind Details. */
 
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ListState } from '@/features/organization/components/ListState'
 import { useModelOverview } from '@/features/threat-models/api/threat-models'
@@ -21,6 +22,7 @@ export function OverviewTab({
   canEdit: boolean
   onOpenDetails: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const { data: overview, error } = useModelOverview(threatModel.id)
 
   return (
@@ -33,8 +35,8 @@ export function OverviewTab({
         />
         <Card>
           <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Completion Status</CardTitle>
-            <p className="text-xs text-muted-foreground">Did We Do a Good Job?</p>
+            <CardTitle className="text-sm font-medium">{t('overviewTab.completionStatus')}</CardTitle>
+            <p className="text-xs text-muted-foreground">{t('overviewTab.didWeDoAGoodJob')}</p>
           </CardHeader>
           <CardContent>
             {overview ? (

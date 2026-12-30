@@ -1,6 +1,7 @@
 /** Settings, OU tree. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   useDeleteOrgUnit,
@@ -20,8 +21,6 @@ import { TreeTable } from '@/features/organization/components/TreeTable'
 import type { OrgUnit } from '@/features/organization/types/organization'
 import { orgUnitDeleteLines } from '@/features/organization/lib/what-goes'
 
-const SUGGESTED_TYPES = ['Department', 'Team']
-
 type OpenDialog =
   | { kind: 'add' }
   | { kind: 'types' }
@@ -29,6 +28,7 @@ type OpenDialog =
   | null
 
 export function OrgUnitTreeSettings() {
+  const { t } = useTranslation(['organization', 'common'])
   const units = useOrgUnits()
   const types = useOrgUnitTypes()
   const saveTypes = useSaveOrgUnitTypes()
@@ -51,10 +51,10 @@ export function OrgUnitTreeSettings() {
   return (
     <div className="space-y-4">
       <TreePageHeader
-        title="OU tree"
+        title={t('orgUnitTreeSettings.ouTree')}
         types={types.data}
         hasNodes={units.data.some((node) => node.parent !== null)}
-        addLabel="Add OU"
+        addLabel={t('orgUnitTreeSettings.addOu')}
         onAdd={() => setDialog({ kind: 'add' })}
         onEditTypes={() => setDialog({ kind: 'types' })}
       />
@@ -64,12 +64,12 @@ export function OrgUnitTreeSettings() {
         nodes={units.data}
         columns={[
           {
-            header: 'Type',
-            cell: (unit) => (unit.parent === null ? 'Root' : (unit.typeName ?? '-')),
+            header: t('common:type'),
+            cell: (unit) => (unit.parent === null ? t('orgUnitTreeSettings.root') : (unit.typeName ?? '-')),
           },
-          { header: 'Members', cell: (unit) => unit.memberCount },
+          { header: t('orgUnitTreeSettings.members'), cell: (unit) => unit.memberCount },
           {
-            header: 'Has access to',
+            header: t('orgUnitTreeSettings.hasAccessTo'),
             cell: (unit) => unit.items?.map((item) => item.name).join(', ') || '-',
           },
         ]}
@@ -88,9 +88,9 @@ export function OrgUnitTreeSettings() {
       )}
       {dialog?.kind === 'types' && (
         <EditTypesDialog
-          title="OU types"
+          title={t('orgUnitTreeSettings.ouTypes')}
           types={types.data}
-          suggestedNames={SUGGESTED_TYPES}
+          suggestedNames={[t('orgUnitTreeSettings.department'), t('orgUnitTreeSettings.team')]}
           save={saveTypes}
           onClose={close}
         />
@@ -114,7 +114,7 @@ export function OrgUnitTreeSettings() {
           onConfirm={() =>
             deleteUnit.mutate(dialog.unit.id, {
               onSuccess: () => {
-                toast.success(`Deleted ${dialog.unit.name}`)
+                toast.success(t('orgUnitTreeSettings.deleted', { name: dialog.unit.name }))
                 close()
               },
             })

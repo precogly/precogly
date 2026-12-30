@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -29,6 +30,7 @@ import { AssessmentFormDialog } from './AssessmentFormDialog'
 import { ChangedSinceList } from './ChangedSinceList'
 
 export function AssessmentList({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation(['risks', 'common'])
   const [starting, setStarting] = useState(false)
   const { data: assessments, error } = useAssessments(item.id)
   const navigate = useNavigate()
@@ -43,24 +45,24 @@ export function AssessmentList({ item }: { item: PortfolioItem }) {
         <div className="flex justify-end">
           <Button onClick={() => setStarting(true)}>
             <Plus className="mr-1 h-4 w-4" />
-            Assessment
+            {t('assessmentList.assessment')}
           </Button>
         </div>
       )}
       {assessments.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{item.name} has no risk assessment yet.</p>
+        <p className="text-sm text-muted-foreground">{t('assessmentList.hasNoRiskAssessmentYet', { name: item.name })}</p>
       ) : (
         <Card>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Assessment</TableHead>
-                  <TableHead>Cadence</TableHead>
-                  <TableHead>Risks</TableHead>
-                  <TableHead>Overall</TableHead>
-                  <TableHead>Conclusion</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t('assessmentList.assessment')}</TableHead>
+                  <TableHead>{t('assessmentList.cadence')}</TableHead>
+                  <TableHead>{t('assessmentList.risks')}</TableHead>
+                  <TableHead>{t('assessmentList.overall')}</TableHead>
+                  <TableHead>{t('assessmentList.conclusion')}</TableHead>
+                  <TableHead>{t('common:status')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -86,6 +88,7 @@ export function AssessmentList({ item }: { item: PortfolioItem }) {
 }
 
 function AssessmentRow({ assessment }: { assessment: Assessment }) {
+  const { t } = useTranslation('risks')
   const submitted = assessment.status === 'approved' || assessment.status === 'completed'
   const { data: changes = [] } = useChangedSince(submitted ? assessment.id : undefined)
   return (
@@ -100,9 +103,9 @@ function AssessmentRow({ assessment }: { assessment: Assessment }) {
         <span className="block text-xs text-muted-foreground">
           {assessment.status === 'approved' || assessment.status === 'superseded'
             ? [
-                `approved ${formatDate(assessment.decidedAt)}`,
+                t('assessmentRow.approved', { date: formatDate(assessment.decidedAt) }),
                 assessment.decidedBy?.name || assessment.decidedBy?.email,
-                assessment.nextReview && `next review ${formatDate(assessment.nextReview)}`,
+                assessment.nextReview && t('assessmentRow.nextReview', { date: formatDate(assessment.nextReview) }),
               ]
                 .filter(Boolean)
                 .join(' · ')
@@ -130,19 +133,20 @@ function AssessmentRow({ assessment }: { assessment: Assessment }) {
 }
 
 function ChangesSinceApproval({ assessment }: { assessment: Assessment }) {
+  const { t } = useTranslation('risks')
   const { data: changes = [] } = useChangedSince(assessment.id)
   if (changes.length === 0) return null
   return (
     <Card>
       <CardHeader>
         <CardTitle className="text-base">
-          Changed since {formatDate(assessment.decidedAt)}
+          {t('changesSinceApproval.changedSince', { date: formatDate(assessment.decidedAt) })}
         </CardTitle>
       </CardHeader>
       <CardContent>
         <ChangedSinceList itemId={assessment.portfolioItem} changes={changes} />
         <p className="text-sm text-muted-foreground">
-          The next assessment starts from the current risks.
+          {t('changesSinceApproval.theNextAssessmentStartsFromThe')}
         </p>
       </CardContent>
     </Card>

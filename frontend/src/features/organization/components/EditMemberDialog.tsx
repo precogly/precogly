@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -33,6 +34,7 @@ export function EditMemberDialog({
   limit: AccessLevels
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const updateMembership = useUpdateMembership()
   const updatePerson = useUpdatePerson()
   const deleteMembership = useDeleteMembership()
@@ -75,22 +77,22 @@ export function EditMemberDialog({
       // The dialog shows the server's words.
       return
     }
-    toast.success(`Saved ${name}`)
+    toast.success(t('editMemberDialog.saved', { name }))
     onClose()
   }
 
   if (membership && isRemoving) {
     return (
       <ConfirmDialog
-        title={`Remove ${name} from ${membership.orgUnitName}?`}
-        description="They lose what this membership gave them. The account stays."
-        confirmLabel="Remove"
+        title={t('editMemberDialog.removeFrom', { name, orgUnitName: membership.orgUnitName })}
+        description={t('editMemberDialog.theyLoseWhatThisMembershipGave')}
+        confirmLabel={t('common:remove')}
         isPending={deleteMembership.isPending}
         error={deleteMembership.error}
         onConfirm={() =>
           deleteMembership.mutate(membership.id, {
             onSuccess: () => {
-              toast.success(`Removed ${name} from ${membership.orgUnitName}`)
+              toast.success(t('editMemberDialog.removedFrom', { name, orgUnitName: membership.orgUnitName }))
               onClose()
             },
           })
@@ -102,9 +104,9 @@ export function EditMemberDialog({
 
   return (
     <FormDialog
-      title={`Edit ${name}`}
+      title={t('editMemberDialog.edit', { name })}
       description={membership ? `${account.email} · ${membership.orgUnitName}` : account.email}
-      submitLabel="Save"
+      submitLabel={t('common:save')}
       isPending={updateMembership.isPending || updatePerson.isPending}
       error={
         updateMembership.error ?? updatePerson.error ?? sendReset.error ?? copyResetLink.error
@@ -129,7 +131,7 @@ export function EditMemberDialog({
       )}
       {membership && (
         <Button type="button" variant="outline" size="sm" onClick={() => setIsRemoving(true)}>
-          Remove from {membership.orgUnitName}
+          {t('editMemberDialog.removeFromOrgUnit', { orgUnitName: membership.orgUnitName })}
         </Button>
       )}
 
@@ -138,42 +140,42 @@ export function EditMemberDialog({
       <div className="space-y-1">
         <label className="flex items-start gap-3 text-sm">
           <Checkbox
-            aria-label="Admin"
+            aria-label={t('editMemberDialog.admin')}
             checked={isAdmin}
             disabled={cannotBeAdmin}
             onCheckedChange={(checked) => setIsAdmin(checked === true)}
             className="mt-0.5"
           />
           <span>
-            <span className="font-medium">Admin</span>
+            <span className="font-medium">{t('editMemberDialog.admin')}</span>
             <span className="text-muted-foreground">
               {' '}
-              · Manages the OU tree, portfolio tree, people, library packs and settings
+              {t('editMemberDialog.managesTheOuTreePortfolioTree')}
             </span>
           </span>
         </label>
         {cannotBeAdmin && (
           <p className="text-xs text-muted-foreground pl-7">
-            Only someone who has signed in can be made Admin.
+            {t('editMemberDialog.onlySomeoneWhoHasSignedIn')}
           </p>
         )}
       </div>
       <label className="flex items-start gap-3 text-sm">
         <Checkbox
-          aria-label="Active"
+          aria-label={t('editMemberDialog.active')}
           checked={isActive}
           onCheckedChange={(checked) => setIsActive(checked === true)}
           className="mt-0.5"
         />
         <span>
-          <span className="font-medium">Active</span>
-          <span className="text-muted-foreground"> · Can sign in</span>
+          <span className="font-medium">{t('editMemberDialog.active')}</span>
+          <span className="text-muted-foreground">{' '}{t('editMemberDialog.canSignIn')}</span>
         </span>
       </label>
 
       {account.isActive && (
         <div className="space-y-2">
-          <p className="text-sm font-medium">Password</p>
+          <p className="text-sm font-medium">{t('editMemberDialog.password')}</p>
           <div className="flex gap-2">
             {signInOptions?.emailIsSetUp && (
               <Button
@@ -183,11 +185,11 @@ export function EditMemberDialog({
                 disabled={sendReset.isPending}
                 onClick={() =>
                   sendReset.mutate(account.id, {
-                    onSuccess: ({ sentTo }) => toast.success(`Reset email sent to ${sentTo}`),
+                    onSuccess: ({ sentTo }) => toast.success(t('editMemberDialog.resetEmailSentTo', { sentTo })),
                   })
                 }
               >
-                Send reset email
+                {t('editMemberDialog.sendResetEmail')}
               </Button>
             )}
             <Button
@@ -199,11 +201,11 @@ export function EditMemberDialog({
                 copyResetLink.mutate(account.id, { onSuccess: ({ link }) => copyText(link) })
               }
             >
-              Copy reset link
+              {t('editMemberDialog.copyResetLink')}
             </Button>
           </div>
           {copyResetLink.data && (
-            <LinkField label="Reset link" link={copyResetLink.data.link} />
+            <LinkField label={t('editMemberDialog.resetLink')} link={copyResetLink.data.link} />
           )}
         </div>
       )}

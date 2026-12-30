@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
   Table,
@@ -16,19 +17,20 @@ import type { Risk } from '../types/risk'
 import { ResponseSummary } from './ResponseSummary'
 
 export function RegisterTable({ risks }: { risks: Risk[] }) {
+  const { t } = useTranslation(['risks', 'common'])
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Risk</TableHead>
-          <TableHead>Item</TableHead>
-          <TableHead>Threatens</TableHead>
-          <TableHead>Inherent</TableHead>
-          <TableHead>Residual</TableHead>
-          <TableHead>Target</TableHead>
-          <TableHead>Response</TableHead>
-          <TableHead>Owner</TableHead>
-          <TableHead>Last assessed</TableHead>
+          <TableHead>{t('registerTable.risk')}</TableHead>
+          <TableHead>{t('registerTable.item')}</TableHead>
+          <TableHead>{t('registerTable.threatens')}</TableHead>
+          <TableHead>{t('registerTable.inherent')}</TableHead>
+          <TableHead>{t('registerTable.residual')}</TableHead>
+          <TableHead>{t('registerTable.target')}</TableHead>
+          <TableHead>{t('registerTable.response')}</TableHead>
+          <TableHead>{t('common:owner')}</TableHead>
+          <TableHead>{t('registerTable.lastAssessed')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -52,7 +54,7 @@ export function RegisterTable({ risks }: { risks: Risk[] }) {
                 <SeverityBadge severity={risk.residual.level} />
                 {assessed?.residualLevel && assessed.residualLevel !== risk.residual.level && (
                   <span className="block text-xs text-muted-foreground">
-                    was {SEVERITY_LABELS[assessed.residualLevel]}
+                    {t('registerTable.was', { severity: SEVERITY_LABELS[assessed.residualLevel] })}
                   </span>
                 )}
               </TableCell>
@@ -69,12 +71,12 @@ export function RegisterTable({ risks }: { risks: Risk[] }) {
                     {formatDate(assessed.approvedAt)}
                     {assessed.nextReview && (
                       <span className="block text-xs text-muted-foreground">
-                        next {formatDate(assessed.nextReview)}
+                        {t('registerTable.next', { date: formatDate(assessed.nextReview) })}
                       </span>
                     )}
                   </>
                 ) : (
-                  <span className="text-muted-foreground">Never</span>
+                  <span className="text-muted-foreground">{t('registerTable.never')}</span>
                 )}
               </TableCell>
             </TableRow>

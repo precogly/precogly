@@ -1,6 +1,7 @@
 /** Name, description and methodologies. */
 
 import { useId, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -13,6 +14,7 @@ import { DEFAULT_METHODOLOGIES, METHODOLOGIES } from '@/types/domain'
 import type { ThreatModel } from '@/features/threat-models/types/core'
 
 export function ModelBasicsForm({ threatModel, canEdit }: { threatModel: ThreatModel; canEdit: boolean }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [name, setName] = useState(threatModel.name)
   const [description, setDescription] = useState(threatModel.description ?? '')
   const [methodologies, setMethodologies] = useState(threatModel.methodologies ?? DEFAULT_METHODOLOGIES)
@@ -30,9 +32,9 @@ export function ModelBasicsForm({ threatModel, canEdit }: { threatModel: ThreatM
   if (!canEdit) {
     return (
       <div className="space-y-2 text-sm">
-        <p className="whitespace-pre-line">{threatModel.description || 'No description.'}</p>
+        <p className="whitespace-pre-line">{threatModel.description || t('modelBasicsForm.noDescription')}</p>
         <p className="text-muted-foreground">
-          Methodologies: {(threatModel.methodologies ?? DEFAULT_METHODOLOGIES).join(', ')}
+          {t('modelBasicsForm.methodologies', { methodologies: (threatModel.methodologies ?? DEFAULT_METHODOLOGIES).join(', ') })}
         </p>
       </div>
     )
@@ -45,16 +47,16 @@ export function ModelBasicsForm({ threatModel, canEdit }: { threatModel: ThreatM
         event.preventDefault()
         update.mutate(
           { id: threatModel.id, data: { name: name.trim(), description, methodologies } },
-          { onSuccess: () => toast.success('Saved') }
+          { onSuccess: () => toast.success(t('modelBasicsForm.saved')) }
         )
       }}
     >
       <div className="space-y-1">
-        <Label htmlFor={`${id}-name`}>Name</Label>
+        <Label htmlFor={`${id}-name`}>{t('common:name')}</Label>
         <Input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} />
       </div>
       <div className="space-y-1">
-        <Label htmlFor={`${id}-description`}>What the system is</Label>
+        <Label htmlFor={`${id}-description`}>{t('modelBasicsForm.whatTheSystemIs')}</Label>
         <Textarea
           id={`${id}-description`}
           value={description}
@@ -63,19 +65,19 @@ export function ModelBasicsForm({ threatModel, canEdit }: { threatModel: ThreatM
         />
       </div>
       <div className="space-y-1">
-        <Label>Methodologies</Label>
+        <Label>{t('modelBasicsForm.methodologiesLabel')}</Label>
         <MultiSelectCombobox
           options={options}
           selected={methodologies}
           onChange={setMethodologies}
-          placeholder="Choose methodologies"
-          searchPlaceholder="Search or type a custom name"
+          placeholder={t('modelBasicsForm.chooseMethodologies')}
+          searchPlaceholder={t('modelBasicsForm.searchOrTypeACustomName')}
           allowCustom
         />
       </div>
       <FormError error={update.error} />
       <Button type="submit" size="sm" disabled={!name.trim() || update.isPending}>
-        Save
+        {t('common:save')}
       </Button>
     </form>
   )

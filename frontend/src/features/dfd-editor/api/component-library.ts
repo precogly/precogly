@@ -3,6 +3,8 @@
  */
 
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { useQuery } from '@tanstack/react-query'
 import { api, getAccessToken } from '@/lib/api'
 import type { Technology, TechnologyCategory } from '../lib/technology-registry'
@@ -80,7 +82,7 @@ function transformToTechnology(item: ComponentLibraryItem): Technology {
     name: item.name,
     category: mapComponentTypeToCategory(item.componentType),
     vendor: mapProviderToVendor(item.provider),
-    description: item.sourcePackName ? `From ${item.sourcePackName}` : undefined,
+    description: item.sourcePackName ? i18n.t('dfd-editor:componentLibrary.from', { sourcePackName: item.sourcePackName }) : undefined,
     icon: item.iconSvg || undefined,
   }
 }
@@ -207,6 +209,7 @@ export interface ComponentPanelGroup {
 }
 
 export function useGroupedComponentLibrary(threatModelId?: string) {
+  const { t } = useTranslation('dfd-editor')
   const { data: items, isLoading } = useQuery({
     queryKey: ['component-library-grouped', threatModelId],
     queryFn: async () => {
@@ -225,7 +228,7 @@ export function useGroupedComponentLibrary(threatModelId?: string) {
       const key = item.sourcePackSlug || '__no_pack__'
       if (!groupMap.has(key)) {
         groupMap.set(key, {
-          packName: item.sourcePackName || 'Custom',
+          packName: item.sourcePackName || t('useGroupedComponentLibrary.custom'),
           packSlug: key,
           components: [],
         })
@@ -234,7 +237,7 @@ export function useGroupedComponentLibrary(threatModelId?: string) {
     }
 
     return Array.from(groupMap.values())
-  }, [items])
+  }, [items, t])
 
   return { groups, isLoading }
 }

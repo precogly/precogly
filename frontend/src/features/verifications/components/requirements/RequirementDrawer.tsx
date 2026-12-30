@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
@@ -47,8 +49,12 @@ import { RequirementStatusBadge } from './RequirementStatusBadge'
  * hint: its own failed test is answered here, a failed control over there.
  */
 const EVIDENCE_HINTS: Partial<Record<RequirementStatus, string>> = {
-  'no-control': 'To meet this requirement, add a control and give it evidence.',
-  'not-checked': 'To meet this requirement, add evidence to its controls.',
+  get 'no-control'() {
+    return i18n.t('verifications:evidenceHints.noControl')
+  },
+  get 'not-checked'() {
+    return i18n.t('verifications:evidenceHints.notChecked')
+  },
 }
 
 export function RequirementDrawer({
@@ -65,6 +71,7 @@ export function RequirementDrawer({
   onOpenControl: (controlId: number) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('verifications')
   const { data: requirement, error } = useRequirement(requirementId, item.id)
 
   return (
@@ -81,8 +88,8 @@ export function RequirementDrawer({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Requirement</DialogTitle>
-              <DialogDescription className="sr-only">One requirement</DialogDescription>
+              <DialogTitle>{t('requirementDrawer.requirement')}</DialogTitle>
+              <DialogDescription className="sr-only">{t('requirementDrawer.oneRequirement')}</DialogDescription>
             </DialogHeader>
             {error instanceof ApiError && error.status === 404 ? (
               <NotFoundNotice />
@@ -109,6 +116,7 @@ function DrawerBody({
   onOpenControl: (controlId: number) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const level = item.myLevels?.verifications
   const canWrite = level === 'write' || level === 'approve'
   // Only its own item's level is known here: elsewhere it is changed over there.
@@ -128,32 +136,33 @@ function DrawerBody({
         <DialogTitle>
           {label} {requirement.name}
         </DialogTitle>
-        <DialogDescription className="sr-only">Requirement on {item.name}</DialogDescription>
+        <DialogDescription className="sr-only">{t('drawerBody.requirementOn', { name: item.name })}</DialogDescription>
         <div className="flex flex-wrap items-center gap-2">
           {requirement.status && <RequirementStatusBadge status={requirement.status} />}
-          {requirement.closedAt && <span className="text-sm text-muted-foreground">Closed</span>}
+          {requirement.closedAt && <span className="text-sm text-muted-foreground">{t('drawerBody.closed')}</span>}
           {isOwn && canWrite && <RequirementActions requirement={requirement} onDeleted={onClose} />}
           <CopyLinkButton path={`/items/${item.id}/requirements/${requirement.id}`} />
         </div>
       </DialogHeader>
       <RequirementWaiting requirement={requirement} item={item} />
       <dl className="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-sm">
-        <Fact term="Source">
+        <Fact term={t('drawerBody.source')}>
           {requirement.source === 'framework' && requirement.frameworkName}
-          {requirement.source === 'written' && 'Written'}
-          {requirement.source === 'threat' && `Threat ${requirement.sourceLabel}`}
-          {requirement.source === 'test' && `Test ${requirement.sourceLabel}`}
-          {requirement.sourceDeletedAt && ` (deleted ${formatDate(requirement.sourceDeletedAt)})`}
-          {owningItem && ` · inherited from ${owningItem.name}`}
-          {frameworkItem && ` · inherited from ${frameworkItem.name}`}
+          {requirement.source === 'written' && t('drawerBody.written')}
+          {requirement.source === 'threat' && t('drawerBody.threat', { sourceLabel: requirement.sourceLabel })}
+          {requirement.source === 'test' && t('drawerBody.test', { sourceLabel: requirement.sourceLabel })}
+          {requirement.sourceDeletedAt &&
+            ` ${t('drawerBody.sourceDeleted', { date: formatDate(requirement.sourceDeletedAt) })}`}
+          {owningItem && ` · ${t('drawerBody.inheritedFrom', { name: owningItem.name })}`}
+          {frameworkItem && ` · ${t('drawerBody.inheritedFrom', { name: frameworkItem.name })}`}
         </Fact>
-        <Fact term="Item">{item.name}</Fact>
-        {requirement.priority && <Fact term="Priority">{PRIORITY_LABELS[requirement.priority]}</Fact>}
-        {ownerLabel(requirement) && <Fact term="Owner">{ownerLabel(requirement)}</Fact>}
-        {requirement.description && <Fact term="Description">{requirement.description}</Fact>}
-        {requirement.rationale && <Fact term="Rationale">{requirement.rationale}</Fact>}
+        <Fact term={t('drawerBody.item')}>{item.name}</Fact>
+        {requirement.priority && <Fact term={t('common:priority')}>{PRIORITY_LABELS[requirement.priority]}</Fact>}
+        {ownerLabel(requirement) && <Fact term={t('common:owner')}>{ownerLabel(requirement)}</Fact>}
+        {requirement.description && <Fact term={t('common:description')}>{requirement.description}</Fact>}
+        {requirement.rationale && <Fact term={t('drawerBody.rationale')}>{requirement.rationale}</Fact>}
         {requirement.acceptanceCriteria.length > 0 && (
-          <Fact term="Acceptance criteria">
+          <Fact term={t('drawerBody.acceptanceCriteria')}>
             <ul className="list-disc pl-4">
               {requirement.acceptanceCriteria.map((criterion, position) => (
                 <li key={position}>{criterion.description}</li>
@@ -162,7 +171,7 @@ function DrawerBody({
           </Fact>
         )}
         {requirement.threats.length > 0 && (
-          <Fact term="Addresses">
+          <Fact term={t('drawerBody.addresses')}>
             {requirement.threats.map((threat) => (
               <Link
                 key={threat.id}
@@ -175,7 +184,7 @@ function DrawerBody({
           </Fact>
         )}
         {requirement.closedAt && (
-          <Fact term="Closed">
+          <Fact term={t('drawerBody.closed')}>
             {formatDate(requirement.closedAt)}: {requirement.closedReason}
           </Fact>
         )}
@@ -185,12 +194,12 @@ function DrawerBody({
           className="block text-sm text-primary underline-offset-4 hover:underline"
           to={`/portfolio/${owningItem.id}/verifications/requirements/${requirement.id}`}
         >
-          Open on {owningItem.name}
+          {t('drawerBody.openOnItem', { name: owningItem.name })}
         </Link>
       )}
       {elsewhere.length > 0 && (
-        <section className="space-y-1" aria-label="Items">
-          <h3 className="font-semibold">Across items</h3>
+        <section className="space-y-1" aria-label={t('drawerBody.items')}>
+          <h3 className="font-semibold">{t('drawerBody.acrossItems')}</h3>
           {elsewhere.map((entry) => (
             <div key={entry.portfolioItem} className="flex items-center gap-2 text-sm">
               <Link
@@ -265,6 +274,7 @@ function RequirementActions({
   requirement: Requirement
   onDeleted: () => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const [action, setAction] = useState<OpenAction>(null)
   const close = useCloseRequirement(requirement.id)
   const reopen = useReopenRequirement(requirement.id)
@@ -274,7 +284,7 @@ function RequirementActions({
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setAction('edit')}>
-        Edit
+        {t('common:edit')}
       </Button>
       {requirement.closedAt ? (
         <Button
@@ -283,21 +293,21 @@ function RequirementActions({
           disabled={reopen.isPending}
           onClick={() =>
             reopen.mutate(undefined, {
-              onSuccess: () => toast.success(`${requirement.code} reopened`),
+              onSuccess: () => toast.success(t('requirementActions.reopened', { code: requirement.code })),
               onError: (error) => toast.error(errorMessage(error)),
             })
           }
         >
-          Reopen
+          {t('requirementActions.reopen')}
         </Button>
       ) : (
         <Button size="sm" variant="outline" onClick={() => setAction('close')}>
-          Close requirement
+          {t('requirementActions.closeRequirement')}
         </Button>
       )}
       {requirement.source === 'written' && (
         <Button size="sm" variant="ghost" onClick={() => setAction('delete')}>
-          Delete
+          {t('common:delete')}
         </Button>
       )}
       {action === 'edit' && (
@@ -309,15 +319,15 @@ function RequirementActions({
       )}
       {action === 'close' && (
         <ReasonDialog
-          title={`Close ${requirement.code}`}
-          description="A closed requirement leaves the counts. Closing a Failing one needs approval."
-          submitLabel="Close requirement"
+          title={t('requirementActions.close', { code: requirement.code })}
+          description={t('requirementActions.aClosedRequirementLeavesTheCounts')}
+          submitLabel={t('requirementActions.closeRequirement')}
           isPending={close.isPending}
           error={close.error}
           onSubmit={(reason) =>
             close.mutate(reason, {
               onSuccess: (response) => {
-                announceChange(response, `${requirement.code} closed`)
+                announceChange(response, t('requirementActions.closed', { code: requirement.code }))
                 done()
               },
             })
@@ -327,15 +337,15 @@ function RequirementActions({
       )}
       {action === 'delete' && (
         <ConfirmDialog
-          title={`Delete ${requirement.code}`}
-          description="This removes the requirement and its links to controls."
-          confirmLabel="Delete"
+          title={t('requirementActions.delete', { code: requirement.code })}
+          description={t('requirementActions.thisRemovesTheRequirementAndIts')}
+          confirmLabel={t('common:delete')}
           isPending={remove.isPending}
           error={remove.error}
           onConfirm={() =>
             remove.mutate(requirement.id, {
               onSuccess: () => {
-                toast.success(`${requirement.code} deleted`)
+                toast.success(t('requirementActions.deleted', { code: requirement.code }))
                 onDeleted()
               },
             })
@@ -357,6 +367,7 @@ function RequirementOptOuts({
   item: PortfolioItem
   canWrite: boolean
 }) {
+  const { t } = useTranslation('verifications')
   const [asking, setAsking] = useState(false)
   const request = useRequestOptOut()
   const end = useEndOptOut()
@@ -373,14 +384,20 @@ function RequirementOptOuts({
         <div key={optOut.id} className="space-y-1 rounded-md border p-3 text-sm">
           <p className="font-medium">
             {optOut.state === 'approved'
-              ? `Not applicable: ${optOut.itemName} opted out`
-              : `Opting ${optOut.itemName} out waits for approval`}
+              ? t('requirementOptOuts.notApplicableOptedOut', { itemName: optOut.itemName })
+              : t('requirementOptOuts.optingOutWaitsForApproval', { itemName: optOut.itemName })}
           </p>
           <p>{optOut.reason}</p>
           <p className="text-muted-foreground">
-            Asked by {personName(optOut.submittedBy)}, {formatDate(optOut.submittedAt)}
+            {t('requirementOptOuts.askedBy', {
+              person: personName(optOut.submittedBy),
+              date: formatDate(optOut.submittedAt),
+            })}
             {optOut.state === 'approved' &&
-              ` · approved by ${personName(optOut.decidedBy)}, ${formatDate(optOut.decidedAt)}`}
+              ` · ${t('requirementOptOuts.approvedBy', {
+                person: personName(optOut.decidedBy),
+                date: formatDate(optOut.decidedAt),
+              })}`}
           </p>
           {canWrite && optOut.state === 'approved' && optOut.portfolioItem === item.id && (
             <Button
@@ -389,26 +406,26 @@ function RequirementOptOuts({
               disabled={end.isPending}
               onClick={() =>
                 end.mutate(optOut.id, {
-                  onSuccess: () => toast.success('Opted back in'),
+                  onSuccess: () => toast.success(t('requirementOptOuts.optedBackIn')),
                   onError: (error) => toast.error(errorMessage(error)),
                 })
               }
             >
-              Opt back in
+              {t('requirementOptOuts.optBackIn')}
             </Button>
           )}
         </div>
       ))}
       {canAsk && (
         <Button size="sm" variant="outline" onClick={() => setAsking(true)}>
-          Not applicable on {item.name}
+          {t('requirementOptOuts.notApplicableOn', { name: item.name })}
         </Button>
       )}
       {asking && (
         <ReasonDialog
-          title={`Opt out of ${requirement.code}`}
-          description={`Marks it Not applicable for ${item.name} and the items below. A second person approves this.`}
-          submitLabel="Ask for approval"
+          title={t('requirementOptOuts.optOutOf', { code: requirement.code })}
+          description={t('requirementOptOuts.marksItNotApplicableForAnd', { name: item.name })}
+          submitLabel={t('requirementOptOuts.askForApproval')}
           isPending={request.isPending}
           error={request.error}
           onSubmit={(reason) =>
@@ -416,7 +433,7 @@ function RequirementOptOuts({
               { portfolioItem: item.id, requirement: requirement.id, reason },
               {
                 onSuccess: () => {
-                  toast.info('Waiting for approval. Nothing changes until someone approves it.')
+                  toast.info(t('requirementOptOuts.waitingForApprovalNothingChanges'))
                   setAsking(false)
                 },
               }

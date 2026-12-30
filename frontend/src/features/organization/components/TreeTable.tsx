@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowRightLeft, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -33,6 +34,7 @@ export function TreeTable<Node extends TreeNode>({
   onMove: (node: Node) => void
   onDelete: (node: Node) => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   return (
     <Card className="py-0">
       <Table>
@@ -42,7 +44,7 @@ export function TreeTable<Node extends TreeNode>({
             {columns.map((column) => (
               <TableHead key={column.header}>{column.header}</TableHead>
             ))}
-            <TableHead>Actions</TableHead>
+            <TableHead>{t('common:actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -63,8 +65,8 @@ export function TreeTable<Node extends TreeNode>({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Edit ${node.name}`}
-                  title="Edit"
+                  aria-label={t('treeTable.edit', { name: node.name })}
+                  title={t('common:edit')}
                   onClick={() => onEdit(node)}
                 >
                   <Pencil className="h-4 w-4" />
@@ -74,8 +76,8 @@ export function TreeTable<Node extends TreeNode>({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Move ${node.name}`}
-                      title="Move"
+                      aria-label={t('treeTable.move', { name: node.name })}
+                      title={t('treeTable.moveButton')}
                       onClick={() => onMove(node)}
                     >
                       <ArrowRightLeft className="h-4 w-4" />
@@ -83,8 +85,8 @@ export function TreeTable<Node extends TreeNode>({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Delete ${node.name}`}
-                      title="Delete"
+                      aria-label={t('treeTable.delete', { name: node.name })}
+                      title={t('common:delete')}
                       onClick={() => onDelete(node)}
                     >
                       <Trash2 className="h-4 w-4" />

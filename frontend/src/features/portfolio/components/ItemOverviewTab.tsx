@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,28 +23,29 @@ import type { ItemOverview, NeedsAttention } from '@/features/portfolio/types/fi
 import { LIFECYCLE_LABELS, type PortfolioItem } from '@/features/portfolio/types/portfolio'
 
 export function ItemOverviewTab({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const { data: overview, isLoading, error } = useItemOverview(item.id)
   const owner = ownerLabel(item)
 
   const facts = [
-    { label: 'Type', value: itemTypeLabel(item) },
-    { label: 'Criticality', value: criticalityLabel(item) },
+    { label: t('common:type'), value: itemTypeLabel(item) },
+    { label: t('itemOverviewTab.criticality'), value: criticalityLabel(item) },
     {
-      label: 'Lifecycle',
+      label: t('itemOverviewTab.lifecycle'),
       value: item.lifecycleState ? LIFECYCLE_LABELS[item.lifecycleState] : '-',
     },
-    ...(item.version ? [{ label: 'Version', value: item.version }] : []),
+    ...(item.version ? [{ label: t('itemOverviewTab.version'), value: item.version }] : []),
     ...(item.placedOnMarketOn
-      ? [{ label: 'Date of placing on the market', value: item.placedOnMarketOn }]
+      ? [{ label: t('itemOverviewTab.dateOfPlacingOnTheMarket'), value: item.placedOnMarketOn }]
       : []),
     ...(item.supportEndsOn
-      ? [{ label: 'End of support date', value: item.supportEndsOn }]
+      ? [{ label: t('itemOverviewTab.endOfSupportDate'), value: item.supportEndsOn }]
       : []),
     {
-      label: 'Owner',
+      label: t('common:owner'),
       value: owner === '-' ? owner : `${owner} (${item.owningOrgUnitName})`,
     },
-    { label: 'Data handled', value: dataHandledLabel(item) },
+    { label: t('itemOverviewTab.dataHandled'), value: dataHandledLabel(item) },
   ]
 
   return (
@@ -68,6 +71,7 @@ export function ItemOverviewTab({ item }: { item: PortfolioItem }) {
 }
 
 function OverviewContent({ item, overview }: { item: PortfolioItem; overview: ItemOverview }) {
+  const { t } = useTranslation('portfolio')
   const { total } = overview.figures
   const seesNothing = !total.threats && !total.controls && !total.requirements
   const withWork = overview.children.filter(
@@ -76,17 +80,14 @@ function OverviewContent({ item, overview }: { item: PortfolioItem; overview: It
   const includes =
     withWork.length === 0
       ? undefined
-      : withWork.length === 1
-        ? `incl. ${withWork[0].name}`
-        : `incl. ${withWork.length} child items`
+      : t('overviewContent.inclChildItems', { count: withWork.length, name: withWork[0].name })
   const children = overview.children.map((child) => ({ ...child, parent: item.id }))
 
   return (
     <>
       {seesNothing ? (
         <p className="text-sm text-muted-foreground">
-          You can open this item, but its threats, controls and requirements are not shared
-          with you.
+          {t('overviewContent.youCanOpenThisItemBut')}
         </p>
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
@@ -106,7 +107,7 @@ function OverviewContent({ item, overview }: { item: PortfolioItem; overview: It
       {children.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Child items ({children.length})</CardTitle>
+            <CardTitle>{t('overviewContent.childItems', { count: children.length })}</CardTitle>
           </CardHeader>
           <CardContent>
             <ItemTable items={children} columns={CHILD_ITEM_COLUMNS} />
@@ -118,28 +119,37 @@ function OverviewContent({ item, overview }: { item: PortfolioItem; overview: It
 }
 
 const KIND_LABELS: Record<NeedsAttention['kind'], string> = {
-  failing: 'Failing',
-  review: 'Review',
-  'no-longer-inherited': 'Not inherited',
-  'not-checked': 'Not checked',
+  get failing() {
+    return i18n.t('portfolio:kindLabels.failing')
+  },
+  get review() {
+    return i18n.t('portfolio:kindLabels.review')
+  },
+  get 'no-longer-inherited'() {
+    return i18n.t('portfolio:kindLabels.noLongerInherited')
+  },
+  get 'not-checked'() {
+    return i18n.t('portfolio:kindLabels.notChecked')
+  },
 }
 
 function actionLabel({ kind, link }: NeedsAttention) {
-  if (kind === 'review') return 'Review'
-  if (link.startsWith('/controls/')) return 'Open control'
-  if (link.includes('/requirements/')) return 'Open requirement'
-  return 'Open'
+  if (kind === 'review') return i18n.t('portfolio:itemOverviewTab.review')
+  if (link.startsWith('/controls/')) return i18n.t('portfolio:itemOverviewTab.openControl')
+  if (link.includes('/requirements/')) return i18n.t('portfolio:itemOverviewTab.openRequirement')
+  return i18n.t('portfolio:itemOverviewTab.open')
 }
 
 function NeedsAttentionCard({ itemId, rows }: { itemId: number; rows: NeedsAttention[] }) {
+  const { t } = useTranslation('portfolio')
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Needs attention ({rows.length})</CardTitle>
+        <CardTitle>{t('needsAttentionCard.needsAttention', { count: rows.length })}</CardTitle>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nothing needs attention.</p>
+          <p className="text-sm text-muted-foreground">{t('needsAttentionCard.nothingNeedsAttention')}</p>
         ) : (
           <ul className="divide-y">
             {rows.map((row, index) => (

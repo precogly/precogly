@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { Control } from '@/features/verifications/types/control'
 import type { LibraryCountermeasure, SuggestedControl } from '../../types/threat'
 
@@ -40,6 +41,12 @@ export function isStopped(status: Control['status']): boolean {
 export function satisfiesText(countermeasure: LibraryCountermeasure): string {
   const [first, ...rest] = countermeasure.satisfies
   if (!first) return ''
-  const more = rest.length > 0 ? ` and ${rest.length} more` : ''
-  return `satisfies ${first.framework} ${first.sectionCode}${more}`
+  const { framework, sectionCode } = first
+  return rest.length > 0
+    ? i18n.t('threat-models:controlsForThreat.satisfiesAndMore', {
+        framework,
+        sectionCode,
+        count: rest.length,
+      })
+    : i18n.t('threat-models:controlsForThreat.satisfies', { framework, sectionCode })
 }

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { AlertCircle, CheckCircle2, FileJson } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ interface ImportTmBomDialogProps {
 }
 
 export function ImportTmBomDialog({ portfolioItemId, onClose }: ImportTmBomDialogProps) {
+  const { t } = useTranslation('portfolio')
   const importMutation = useImportCycloneDx()
   const [fileProblem, setFileProblem] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
@@ -30,7 +32,7 @@ export function ImportTmBomDialog({ portfolioItemId, onClose }: ImportTmBomDialo
   const importFile = (file: File | undefined) => {
     if (!file) return
     if (!file.name.endsWith('.json')) {
-      setFileProblem('Only .json or .cdx.json files are accepted.')
+      setFileProblem(t('importTmBomDialog.onlyJsonOrCdxJsonFiles'))
       return
     }
     setFileProblem(null)
@@ -39,14 +41,14 @@ export function ImportTmBomDialog({ portfolioItemId, onClose }: ImportTmBomDialo
 
   const problem =
     fileProblem ??
-    (importMutation.isError ? errorMessage(importMutation.error, 'Import failed') : null)
+    (importMutation.isError ? errorMessage(importMutation.error, t('importTmBomDialog.importFailed')) : null)
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Import TM-BOM</DialogTitle>
-          <DialogDescription>CycloneDX 2.0 TM-BOM (.cdx.json)</DialogDescription>
+          <DialogTitle>{t('importTmBomDialog.importTmBom')}</DialogTitle>
+          <DialogDescription>{t('importTmBomDialog.cycloneDx20TmBomCdx')}</DialogDescription>
         </DialogHeader>
 
         {importMutation.data ? (
@@ -75,7 +77,7 @@ export function ImportTmBomDialog({ portfolioItemId, onClose }: ImportTmBomDialo
             >
               <FileJson className="mx-auto mb-2 h-10 w-10 text-muted-foreground" />
               <span className="text-sm text-muted-foreground">
-                Drop a .json or .cdx.json file here or click to browse
+                {t('importTmBomDialog.dropAJsonOrCdxJson')}
               </span>
             </button>
             <input
@@ -90,7 +92,7 @@ export function ImportTmBomDialog({ portfolioItemId, onClose }: ImportTmBomDialo
               }}
             />
             {importMutation.isPending && (
-              <p className="text-center text-sm text-muted-foreground">Importing...</p>
+              <p className="text-center text-sm text-muted-foreground">{t('importTmBomDialog.importing')}</p>
             )}
             {problem && (
               <div className="flex items-start gap-2 rounded-md bg-destructive/10 p-3 text-sm text-destructive">
@@ -106,6 +108,7 @@ export function ImportTmBomDialog({ portfolioItemId, onClose }: ImportTmBomDialo
 }
 
 function ImportResult({ result }: { result: ImportCycloneDxResponse }) {
+  const { t } = useTranslation('portfolio')
   const navigate = useNavigate()
   const counts = Object.entries(result.summary).filter(
     ([, value]) => typeof value === 'number' && value > 0
@@ -117,8 +120,8 @@ function ImportResult({ result }: { result: ImportCycloneDxResponse }) {
       <div className="flex items-start gap-2 rounded-md bg-green-50 p-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
-          <p className="font-medium">Import successful</p>
-          <p className="mt-1">Created "{result.threatModel.name}"</p>
+          <p className="font-medium">{t('importResult.importSuccessful')}</p>
+          <p className="mt-1">{t('importResult.created', { name: result.threatModel.name })}</p>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 text-xs">
@@ -131,14 +134,14 @@ function ImportResult({ result }: { result: ImportCycloneDxResponse }) {
       </div>
       {warnings.length > 0 && (
         <div className="max-h-40 space-y-1 overflow-y-auto rounded-md bg-yellow-50 p-3 text-xs text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300">
-          <p className="font-medium">Warnings:</p>
+          <p className="font-medium">{t('importResult.warnings')}</p>
           {warnings.map((warning, index) => (
             <p key={index}>{warning}</p>
           ))}
         </div>
       )}
       <Button className="w-full" onClick={() => navigate(`/threat-models/${result.threatModel.id}`)}>
-        Open Threat Model
+        {t('importResult.openThreatModel')}
       </Button>
     </div>
   )

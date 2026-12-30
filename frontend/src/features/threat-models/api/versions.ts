@@ -1,5 +1,6 @@
 /** Versions of a threat model: signing, reviewing, comparing, notes and export. */
 
+import i18n from '@/i18n'
 import { currentLanguage } from '@/i18n'
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, getAccessToken, getPage } from '@/lib/api'
@@ -141,7 +142,7 @@ export async function exportCycloneDx(
   })
 
   if (!response.ok) {
-    throw new Error(`Export failed: ${response.status}`)
+    throw new Error(i18n.t('threat-models:versions.exportFailed', { status: response.status }))
   }
 
   const blob = await response.blob()

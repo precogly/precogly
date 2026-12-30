@@ -3,6 +3,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/contexts/AuthContext'
 import { useChangePassword } from '@/api/auth'
 import { ApiError } from '@/lib/api'
@@ -14,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Loader2, Check, AlertCircle } from 'lucide-react'
 
 export function ProfileSettings() {
+  const { t } = useTranslation(['organization', 'common'])
   const { user } = useAuth()
   const changePasswordMutation = useChangePassword()
 
@@ -38,12 +40,12 @@ export function ProfileSettings() {
           setPasswordSuccess(true)
         },
         onError: (error) => {
-          let message = 'Failed to change password. Please try again.'
+          let message = t('profileSettings.failedToChangePasswordPleaseTry')
           if (error instanceof ApiError && error.data && typeof error.data === 'object') {
             const data = error.data as Record<string, unknown>
             if (data.old_password) {
               const msgs = Array.isArray(data.old_password) ? data.old_password : [data.old_password]
-              message = `Current password is incorrect: ${msgs.join(', ')}`
+              message = t('profileSettings.currentPasswordIsIncorrect', { msgs: msgs.join(', ') })
             } else {
               const allMessages = Object.values(data).flat()
               if (allMessages.length > 0) {
@@ -61,14 +63,14 @@ export function ProfileSettings() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Profile Information</CardTitle>
+          <CardTitle>{t('profileSettings.profileInformation')}</CardTitle>
           <CardDescription>
-            Your personal account information.
+            {t('profileSettings.yourPersonalAccountInformation')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t('common:email')}</Label>
             <Input
               id="email"
               type="email"
@@ -77,7 +79,7 @@ export function ProfileSettings() {
               className="max-w-md"
             />
             <p className="text-xs text-muted-foreground">
-              Contact support to change your email address.
+              {t('profileSettings.contactSupportToChangeYourEmail')}
             </p>
           </div>
         </CardContent>
@@ -85,15 +87,15 @@ export function ProfileSettings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Change Password</CardTitle>
+          <CardTitle>{t('profileSettings.changePassword')}</CardTitle>
           <CardDescription>
-            Update your account password.
+            {t('profileSettings.updateYourAccountPassword')}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleChangePassword} className="space-y-4 max-w-md">
             <div className="space-y-2">
-              <Label htmlFor="old-password">Current Password</Label>
+              <Label htmlFor="old-password">{t('profileSettings.currentPassword')}</Label>
               <Input
                 id="old-password"
                 type="password"
@@ -104,7 +106,7 @@ export function ProfileSettings() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="new-password1">New Password</Label>
+              <Label htmlFor="new-password1">{t('profileSettings.newPassword')}</Label>
               <Input
                 id="new-password1"
                 type="password"
@@ -116,7 +118,7 @@ export function ProfileSettings() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="new-password2">Confirm New Password</Label>
+              <Label htmlFor="new-password2">{t('profileSettings.confirmNewPassword')}</Label>
               <Input
                 id="new-password2"
                 type="password"
@@ -141,12 +143,12 @@ export function ProfileSettings() {
                 {changePasswordMutation.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Change Password
+                {t('profileSettings.changePassword')}
               </Button>
               {passwordSuccess && (
                 <span className="text-sm text-green-600 flex items-center gap-1 dark:text-green-400">
                   <Check className="h-4 w-4" />
-                  Password changed successfully
+                  {t('profileSettings.passwordChangedSuccessfully')}
                 </span>
               )}
             </div>

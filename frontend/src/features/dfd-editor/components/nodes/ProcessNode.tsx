@@ -36,6 +36,17 @@ function ProcessHandles() {
   )
 }
 
+/** True for half a second each time the key changes. */
+function useBriefAnimation(animationKey: number | undefined): boolean {
+  const [finishedKey, setFinishedKey] = useState<number | undefined>(undefined)
+  useEffect(() => {
+    if (!animationKey) return
+    const timer = setTimeout(() => setFinishedKey(animationKey), 500)
+    return () => clearTimeout(timer)
+  }, [animationKey])
+  return Boolean(animationKey) && finishedKey !== animationKey
+}
+
 export const ProcessNode = memo(function ProcessNode({
   id,
   data,
@@ -44,8 +55,8 @@ export const ProcessNode = memo(function ProcessNode({
   const isNewlyInserted = data.isNewlyInserted
   const technologySlug = data.technology || (data as Record<string, unknown>).componentRef as string | undefined
   const { displayName: technologyDisplayName, iconSvg: technologyIcon } = useTechnologyInfo(technologySlug)
-  const [showLockAnimation, setShowLockAnimation] = useState(false)
-  const [showReceiveAnimation, setShowReceiveAnimation] = useState(false)
+  const showLockAnimation = useBriefAnimation(data.lockAnimationKey)
+  const showReceiveAnimation = useBriefAnimation(data.receiveChildAnimationKey)
   const { notationStyle } = useDFDNotation()
 
   // Check if this process has children (makes it a container)
@@ -55,24 +66,6 @@ export const ProcessNode = memo(function ProcessNode({
       [id]
     )
   )
-
-  // Trigger lock animation when lockAnimationKey changes
-  useEffect(() => {
-    if (data.lockAnimationKey) {
-      setShowLockAnimation(true)
-      const timer = setTimeout(() => setShowLockAnimation(false), 500)
-      return () => clearTimeout(timer)
-    }
-  }, [data.lockAnimationKey])
-
-  // Trigger receive-child animation when receiveChildAnimationKey changes
-  useEffect(() => {
-    if (data.receiveChildAnimationKey) {
-      setShowReceiveAnimation(true)
-      const timer = setTimeout(() => setShowReceiveAnimation(false), 500)
-      return () => clearTimeout(timer)
-    }
-  }, [data.receiveChildAnimationKey])
 
   const isYourdon = notationStyle === 'yourdon' && !isContainer
 

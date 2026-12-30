@@ -1,5 +1,6 @@
 /** Threats of a threat model. backend/apps/threats/serializers.py */
 
+import i18n from '@/i18n'
 import type { TaxonomyEntry, ThreatAccessLevel, ThreatIntent } from '@/types/domain'
 import type { Severity } from '@/types/severity'
 import type { TriageStatus } from '@/types/triage'
@@ -27,9 +28,15 @@ export interface ThreatTarget extends TargetRef {
 export type ThreatStatus = 'exposed' | 'being-addressed' | 'mitigated'
 
 export const THREAT_STATUS_LABELS: Record<ThreatStatus, string> = {
-  exposed: 'Exposed',
-  'being-addressed': 'Being addressed',
-  mitigated: 'Mitigated',
+  get exposed() {
+    return i18n.t('threat-models:threatStatusLabels.exposed')
+  },
+  get 'being-addressed'() {
+    return i18n.t('threat-models:threatStatusLabels.beingAddressed')
+  },
+  get mitigated() {
+    return i18n.t('threat-models:threatStatusLabels.mitigated')
+  },
 }
 
 /** A control on a threat. No targets: everywhere the threat applies. */

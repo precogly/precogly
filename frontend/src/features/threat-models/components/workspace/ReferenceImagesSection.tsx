@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   useDeleteReferenceImage,
   useReferenceImages,
@@ -9,6 +10,7 @@ import { ReferenceImageUploader } from './ReferenceImageUploader'
 import { ReferenceImageViewer } from './ReferenceImageViewer'
 
 export function ReferenceImagesSection({ threatModelId, canEdit }: { threatModelId: string; canEdit: boolean }) {
+  const { t } = useTranslation('threat-models')
   const { data: images = [] } = useReferenceImages(threatModelId)
   const upload = useUploadReferenceImage()
   const remove = useDeleteReferenceImage()
@@ -25,7 +27,7 @@ export function ReferenceImagesSection({ threatModelId, canEdit }: { threatModel
         />
       )}
       {images.length === 0 && !canEdit ? (
-        <p className="text-sm">No reference images.</p>
+        <p className="text-sm">{t('referenceImagesSection.noReferenceImages')}</p>
       ) : (
         images.length > 0 && (
           <ReferenceImageGallery

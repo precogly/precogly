@@ -7,7 +7,9 @@
  * dependency tree small. Loaded lazily (see lazy.ts) so three.js is only
  * downloaded when someone opens the view.
  */
+import i18n from '@/i18n'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { Line2 } from 'three/examples/jsm/lines/Line2.js'
@@ -143,7 +145,7 @@ function ZoneMesh({
         position={[zone.x - zone.width / 2 + 0.2, zone.base + zone.height, zone.z + zone.depth / 2]}
         tone="zone"
         text={zone.label}
-        detail={zone.trustLevel !== null ? `trust ${zone.trustLevel}` : undefined}
+        detail={zone.trustLevel !== null ? i18n.t('dfd-editor:terrainView.trust', { level: zone.trustLevel }) : undefined}
         threat={zone.threat}
       />
     </group>
@@ -310,6 +312,7 @@ function FlowArc({
   showLabel: boolean
   onSelect: (event: ThreeEvent<MouseEvent>) => void
 }) {
+  const { t } = useTranslation('dfd-editor')
   const [hovered, setHovered] = useState(false)
   const color = flowColor(flow)
   const curve = useMemo(
@@ -354,7 +357,7 @@ function FlowArc({
       <Label
         position={flow.apex}
         tone={flow.threat || emphasized ? 'default' : 'muted'}
-        text={flow.label || 'Data flow'}
+        text={flow.label || t('flowArc.dataFlow')}
         threat={flow.threat}
         hidden={!(flow.threat || emphasized || (showLabel && flow.label))}
       />

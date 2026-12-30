@@ -9,6 +9,7 @@
  *   cascade); one that loses its last target applies wherever its threats do.
  */
 
+import i18n from '@/i18n'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { GuestCountermeasure, GuestTargetRef, GuestTargetType, GuestThreat } from '../types'
 import type { ControlStatus } from '@/types/verification'
@@ -127,5 +128,5 @@ export function targetLabel(target: GuestTargetRef, nodes: readonly DiagramNode[
     const node = nodes.find((candidate) => candidate.id === nodeId)
     return node ? String(node.data?.label || node.type || nodeId) : nodeId
   }
-  return `${labelOf(edge.source)} to ${labelOf(edge.target)}`
+  return i18n.t('guest-editor:guestModel.to', { source: labelOf(edge.source), target: labelOf(edge.target) })
 }

@@ -1,15 +1,27 @@
 /** One scale for threats and risks. backend/apps/threats/severity.py */
 
+import i18n from '@/i18n'
+
 export const SEVERITIES = ['critical', 'high', 'medium', 'low', 'negligible'] as const
 
 export type Severity = (typeof SEVERITIES)[number]
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
-  critical: 'Critical',
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low',
-  negligible: 'Negligible',
+  get critical() {
+    return i18n.t('common:severityLabels.critical')
+  },
+  get high() {
+    return i18n.t('common:severityLabels.high')
+  },
+  get medium() {
+    return i18n.t('common:severityLabels.medium')
+  },
+  get low() {
+    return i18n.t('common:severityLabels.low')
+  },
+  get negligible() {
+    return i18n.t('common:severityLabels.negligible')
+  },
 }
 
 export const SEVERITY_CLASSES: Record<Severity, string> = {

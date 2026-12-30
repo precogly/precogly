@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { Document, HeadingLevel, ImageRun, Paragraph, Table, TextRun } from 'docx'
 import {
   CONTENT_WIDTH,
@@ -21,7 +22,7 @@ function wordBlocks(
 ): Array<Paragraph | Table> {
   if (block.kind === 'text') return [para(block.text), spacer()]
   if (block.kind === 'facts') {
-    return [buildTable([3000, CONTENT_WIDTH - 3000], ['Field', 'Value'], block.facts), spacer()]
+    return [buildTable([3000, CONTENT_WIDTH - 3000], [i18n.t('reports:word.field'), i18n.t('reports:word.value')], block.facts), spacer()]
   }
   if (block.kind === 'diagram') {
     const image = images.get(block.key)
@@ -37,7 +38,7 @@ function wordBlocks(
               }),
             ],
           })
-        : placeholder(`Diagram unavailable: ${block.name}`),
+        : placeholder(i18n.t('reports:word.diagramUnavailable', { name: block.name })),
       spacer(),
     ]
   }

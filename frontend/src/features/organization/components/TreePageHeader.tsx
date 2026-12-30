@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { NodeType } from '@/features/organization/types/organization'
@@ -22,12 +23,13 @@ export function TreePageHeader({
   onAdd: () => void
   onEditTypes: () => void
 }) {
+  const { t } = useTranslation('organization')
   if (types.length === 0 && !hasNodes) {
     return (
       <SettingsPageHeader
         title={title}
-        description="First name the types your organization uses. You can change them later."
-        actions={<Button onClick={onEditTypes}>Define your types</Button>}
+        description={t('treePageHeader.firstNameTheTypesYourOrganization')}
+        actions={<Button onClick={onEditTypes}>{t('treePageHeader.defineYourTypes')}</Button>}
       />
     )
   }

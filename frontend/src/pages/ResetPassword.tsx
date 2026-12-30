@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,6 +11,7 @@ import { PasswordRules } from '@/components/PasswordRules'
 import { errorMessage } from '@/lib/error-message'
 
 export function ResetPassword() {
+  const { t } = useTranslation('auth')
   const { uid, token } = useParams<{ uid: string; token: string }>()
   const navigate = useNavigate()
   const [password1, setPassword1] = useState('')
@@ -22,19 +24,19 @@ export function ResetPassword() {
     setError('')
 
     if (password1 !== password2) {
-      setError('Passwords do not match')
+      setError(t('resetPassword.passwordsDoNotMatch'))
       return
     }
 
     if (!uid || !token) {
-      setError('Invalid reset link')
+      setError(t('resetPassword.invalidResetLink'))
       return
     }
 
     confirmReset.mutate(
       { uid, token, newPassword1: password1, newPassword2: password2 },
       {
-        onError: (err) => setError(errorMessage(err, 'Failed to reset password')),
+        onError: (err) => setError(errorMessage(err, t('resetPassword.failedToResetPassword'))),
       }
     )
   }
@@ -47,15 +49,15 @@ export function ResetPassword() {
           <CardContent className="pt-6">
             <div className="text-center">
               <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
-              <h2 className="mt-4 text-xl font-semibold">Invalid Reset Link</h2>
+              <h2 className="mt-4 text-xl font-semibold">{t('resetPassword.invalidResetLinkTitle')}</h2>
               <p className="mt-2 text-muted-foreground">
-                This password reset link is invalid or malformed.
+                {t('resetPassword.thisPasswordResetLinkIsInvalid')}
               </p>
               <Link
                 to="/forgot-password"
                 className="mt-4 inline-block text-primary hover:underline"
               >
-                Request a new reset link
+                {t('resetPassword.requestANewResetLink')}
               </Link>
             </div>
           </CardContent>
@@ -75,14 +77,14 @@ export function ResetPassword() {
                 <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
               </div>
             </div>
-            <CardTitle>Password reset successful</CardTitle>
+            <CardTitle>{t('resetPassword.passwordResetSuccessful')}</CardTitle>
             <CardDescription>
-              Your password has been changed. You can now sign in with your new password.
+              {t('resetPassword.yourPasswordHasBeenChangedYou')}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button onClick={() => navigate('/login')} className="w-full">
-              Sign in
+              {t('resetPassword.signIn')}
             </Button>
           </CardContent>
         </Card>
@@ -97,26 +99,26 @@ export function ResetPassword() {
           <div className="flex justify-center mb-4">
             <div className="flex items-center gap-2 text-primary">
               <Shield className="h-8 w-8" />
-              <span className="text-2xl font-bold">Precogly</span>
+              <span className="text-2xl font-bold">{t('resetPassword.precogly')}</span>
             </div>
           </div>
-          <CardTitle>Reset your password</CardTitle>
-          <CardDescription>Enter your new password below.</CardDescription>
+          <CardTitle>{t('resetPassword.resetYourPassword')}</CardTitle>
+          <CardDescription>{t('resetPassword.enterYourNewPasswordBelow')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             {(error || confirmReset.isError) && (
               <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
-                {error || 'This reset link is invalid or has expired. Please request a new one.'}
+                {error || t('resetPassword.thisResetLinkIsInvalidOr')}
               </div>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="password1">New Password</Label>
+              <Label htmlFor="password1">{t('resetPassword.newPassword')}</Label>
               <Input
                 id="password1"
                 type="password"
-                placeholder="Enter new password"
+                placeholder={t('resetPassword.enterNewPassword')}
                 value={password1}
                 onChange={(e) => setPassword1(e.target.value)}
                 required
@@ -127,11 +129,11 @@ export function ResetPassword() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password2">Confirm New Password</Label>
+              <Label htmlFor="password2">{t('resetPassword.confirmNewPassword')}</Label>
               <Input
                 id="password2"
                 type="password"
-                placeholder="Confirm new password"
+                placeholder={t('resetPassword.confirmNewPasswordPlaceholder')}
                 value={password2}
                 onChange={(e) => setPassword2(e.target.value)}
                 required
@@ -141,7 +143,7 @@ export function ResetPassword() {
 
             <Button type="submit" className="w-full" disabled={confirmReset.isPending}>
               {confirmReset.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Reset password
+              {t('resetPassword.resetPassword')}
             </Button>
           </form>
 
@@ -151,7 +153,7 @@ export function ResetPassword() {
                 to="/forgot-password"
                 className="text-sm text-primary hover:underline"
               >
-                Request a new reset link
+                {t('resetPassword.requestANewResetLink')}
               </Link>
             </div>
           )}

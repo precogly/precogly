@@ -6,6 +6,7 @@
  */
 
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight, Loader2, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -62,6 +63,7 @@ interface AssumptionsEditorProps {
 }
 
 export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId, canEdit }: AssumptionsEditorProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { data: assumptions = [], isLoading } = useAssumptions(threatModelId, blueprintId ?? undefined)
   const { data: components = [] } = useAnalysisComponents(threatModelId)
   const createMutation = useCreateAssumption(threatModelId)
@@ -83,7 +85,7 @@ export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId,
           setNewValidity('unverified')
           setIsAdding(false)
         },
-        onError: (error) => toast.error(error.message || 'Could not add the assumption'),
+        onError: (error) => toast.error(error.message || t('assumptionsEditor.couldNotAddTheAssumption')),
       }
     )
   }
@@ -91,13 +93,13 @@ export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId,
   const handleUpdate = (assumptionId: number, data: UpdateAssumptionInput) => {
     updateMutation.mutate(
       { assumptionId, data },
-      { onError: (error) => toast.error(error.message || 'Could not save the assumption') }
+      { onError: (error) => toast.error(error.message || t('assumptionsEditor.couldNotSaveTheAssumption')) }
     )
   }
 
   const handleDelete = (assumptionId: number) => {
     deleteMutation.mutate(assumptionId, {
-      onError: (error) => toast.error(error.message || 'Could not delete the assumption'),
+      onError: (error) => toast.error(error.message || t('assumptionsEditor.couldNotDeleteTheAssumption')),
     })
   }
 
@@ -106,11 +108,11 @@ export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId,
       {isLoading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading assumptions
+          {t('assumptionsEditor.loadingAssumptions')}
         </div>
       ) : assumptions.length === 0 ? (
         <div className="border rounded-md p-4 bg-muted/30 text-sm text-muted-foreground">
-          No assumptions yet. An assumption is something the model takes as true until it is checked.
+          {t('assumptionsEditor.noAssumptionsYetAnAssumptionIs')}
         </div>
       ) : !canEdit ? (
         <ul className="space-y-2">
@@ -145,19 +147,19 @@ export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId,
       {!canEdit ? null : isAdding ? (
         <div className="border rounded-md p-3 space-y-2 bg-muted/50">
           <Label htmlFor="new-assumption" className="text-xs">
-            New assumption
+            {t('assumptionsEditor.newAssumption')}
           </Label>
           <Textarea
             id="new-assumption"
             value={newDescription}
             onChange={(event) => setNewDescription(event.target.value)}
-            placeholder="e.g. The control network has no direct internet route."
+            placeholder={t('assumptionsEditor.eGTheControlNetworkHas')}
             rows={2}
             autoFocus
           />
           <div className="flex items-center justify-between gap-2">
             <Select value={newValidity} onValueChange={(value) => setNewValidity(value as AssumptionValidity)}>
-              <SelectTrigger className="h-8 w-[150px] text-xs" aria-label="Validity">
+              <SelectTrigger className="h-8 w-[150px] text-xs" aria-label={t('assumptionsEditor.validity')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -170,7 +172,7 @@ export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId,
             </Select>
             <div className="flex gap-2">
               <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setIsAdding(false)}>
-                Cancel
+                {t('common:cancel')}
               </Button>
               <Button
                 size="sm"
@@ -179,7 +181,7 @@ export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId,
                 disabled={!newDescription.trim() || createMutation.isPending}
               >
                 {createMutation.isPending && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
-                Add
+                {t('common:add')}
               </Button>
             </div>
           </div>
@@ -187,7 +189,7 @@ export function AssumptionsEditor({ threatModelId, blueprintId, portfolioItemId,
       ) : (
         <Button variant="outline" className="w-full gap-2" onClick={() => setIsAdding(true)}>
           <Plus className="h-4 w-4" />
-          Add assumption
+          {t('assumptionsEditor.addAssumption')}
         </Button>
       )}
     </div>
@@ -206,6 +208,7 @@ interface AssumptionRowProps {
 type AssumptionTextField = 'description' | 'impact' | 'validationMethod'
 
 function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDelete, isDeleting }: AssumptionRowProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [moreOpen, setMoreOpen] = useState(false)
   // A field's draft exists only while it is being edited; the row shows the
   // saved value otherwise, so a save elsewhere never overwrites typing here.
@@ -250,7 +253,7 @@ function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDe
           onBlur={() => saveText('description', description)}
           rows={2}
           className="flex-1 text-sm min-h-0"
-          aria-label="Assumption"
+          aria-label={t('assumptionRow.assumption')}
         />
         <Select
           value={assumption.validity}
@@ -258,7 +261,7 @@ function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDe
         >
           <SelectTrigger
             className={cn('h-8 w-[130px] text-xs shrink-0', validityBadgeClass(assumption.validity))}
-            aria-label="Validity"
+            aria-label={t('assumptionRow.validity')}
           >
             <SelectValue />
           </SelectTrigger>
@@ -279,7 +282,7 @@ function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDe
           aria-expanded={moreOpen}
         >
           {moreOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-          More
+          {t('assumptionRow.more')}
         </button>
         <Button
           variant="ghost"
@@ -289,22 +292,22 @@ function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDe
           disabled={isDeleting}
         >
           <Trash2 className="h-3 w-3" />
-          Delete
+          {t('common:delete')}
         </Button>
       </div>
       {moreOpen && (
         <div className="grid grid-cols-2 gap-3 pt-1">
           <div className="space-y-1">
-            <Label className="text-xs">Topic</Label>
+            <Label className="text-xs">{t('assumptionRow.topic')}</Label>
             <Select
               value={assumption.topic || TOPIC_NONE}
               onValueChange={(value) => onUpdate({ topic: value === TOPIC_NONE ? '' : (value as AssumptionTopic) })}
             >
-              <SelectTrigger className="h-8 text-xs" aria-label="Topic">
+              <SelectTrigger className="h-8 text-xs" aria-label={t('assumptionRow.topic')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={TOPIC_NONE}>Not set</SelectItem>
+                <SelectItem value={TOPIC_NONE}>{t('assumptionRow.notSet')}</SelectItem>
                 {ASSUMPTION_TOPICS.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -314,7 +317,7 @@ function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDe
             </Select>
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Owner</Label>
+            <Label className="text-xs">{t('common:owner')}</Label>
             <OwnerField
               portfolioItemId={portfolioItemId}
               value={assumption}
@@ -322,7 +325,7 @@ function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDe
             />
           </div>
           <div className="space-y-1 col-span-2">
-            <Label className="text-xs">If this turns out false</Label>
+            <Label className="text-xs">{t('assumptionRow.ifThisTurnsOutFalse')}</Label>
             <Textarea
               value={impact}
               onChange={(event) => setImpact(event.target.value)}
@@ -332,17 +335,17 @@ function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDe
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">How it is checked</Label>
+            <Label className="text-xs">{t('assumptionRow.howItIsChecked')}</Label>
             <Input
               className="h-8 text-xs"
               value={validationMethod}
               onChange={(event) => setValidationMethod(event.target.value)}
               onBlur={() => saveText('validationMethod', validationMethod)}
-              placeholder="e.g. Gate log audit"
+              placeholder={t('assumptionRow.eGGateLogAudit')}
             />
           </div>
           <div className="space-y-1">
-            <Label className="text-xs">Last checked</Label>
+            <Label className="text-xs">{t('assumptionRow.lastChecked')}</Label>
             <Input
               type="date"
               className="h-8 text-xs"
@@ -351,13 +354,13 @@ function AssumptionRow({ assumption, portfolioItemId, components, onUpdate, onDe
             />
           </div>
           <div className="space-y-1 col-span-2">
-            <Label className="text-xs">Related components</Label>
+            <Label className="text-xs">{t('assumptionRow.relatedComponents')}</Label>
             <MultiSelectCombobox
               options={componentOptions}
               selected={assumption.componentIds.map(String)}
               onChange={(selected) => onUpdate({ componentIds: selected.map(Number) })}
-              placeholder="Components of this blueprint"
-              emptyMessage="No components in this blueprint"
+              placeholder={t('assumptionRow.componentsOfThisBlueprint')}
+              emptyMessage={t('assumptionRow.noComponentsInThisBlueprint')}
             />
           </div>
         </div>

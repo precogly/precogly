@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronRight, Plus, ShieldAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -27,6 +28,7 @@ export function CanvasThreatSection({
   targetName: string
   canEdit: boolean
 }) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [isOpen, setIsOpen] = useState(true)
   const [showSetAside, setShowSetAside] = useState(false)
   const [openId, setOpenId] = useState<number | null>(null)
@@ -50,7 +52,7 @@ export function CanvasThreatSection({
       {threat.id === openId && (
         <div className="mt-2 border-l pl-3">
           <div className="mb-2 flex min-h-8 items-center justify-between gap-2">
-            <h4 className="text-sm font-medium">Controls</h4>
+            <h4 className="text-sm font-medium">{t('common:controls')}</h4>
             {canEdit && <AddControlButton threat={threat} />}
           </div>
           <ThreatControls threat={threat} canEdit={canEdit} />
@@ -64,12 +66,12 @@ export function CanvasThreatSection({
       <CollapsibleTrigger className="flex w-full items-center gap-2 text-sm font-medium">
         <ChevronRight className={cn('h-4 w-4 transition-transform', isOpen && 'rotate-90')} />
         <ShieldAlert className="h-4 w-4" />
-        Threats
+        {t('common:threats')}
         {active.length > 0 && <span className="text-muted-foreground">{active.length}</span>}
       </CollapsibleTrigger>
       <CollapsibleContent className="space-y-2">
         {!target ? (
-          <p className="text-sm text-muted-foreground">Save the diagram to add threats here.</p>
+          <p className="text-sm text-muted-foreground">{t('canvasThreatSection.saveTheDiagramToAddThreats')}</p>
         ) : (
           <>
             {active.map(card)}
@@ -79,19 +81,21 @@ export function CanvasThreatSection({
                 className="text-xs text-muted-foreground hover:underline"
                 onClick={() => setShowSetAside(!showSetAside)}
               >
-                {showSetAside ? 'Hide' : 'Show'} {setAside.length} set aside
+                {showSetAside
+                  ? t('canvasThreatSection.hideSetAside', { count: setAside.length })
+                  : t('canvasThreatSection.showSetAside', { count: setAside.length })}
               </button>
             )}
             {showSetAside && setAside.map(card)}
             {threats.length === 0 && !canEdit && (
-              <p className="text-sm text-muted-foreground">No threats here.</p>
+              <p className="text-sm text-muted-foreground">{t('canvasThreatSection.noThreatsHere')}</p>
             )}
             {canEdit && (
               <Button variant="outline" size="sm" className="w-full" onClick={() => setAdding(true)}>
                 <Plus className="mr-1 h-4 w-4" />
-                Threat
+                {t('common:threat')}
                 {suggestedCount > 0 && (
-                  <span className="ml-2 text-muted-foreground">{suggestedCount} suggested</span>
+                  <span className="ml-2 text-muted-foreground">{t('canvasThreatSection.suggested', { suggestedCount })}</span>
                 )}
               </Button>
             )}

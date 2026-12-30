@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
@@ -27,9 +29,9 @@ import { NewPlanDialog } from './PlanDialogs'
 function resultsText({ passed, failed, exploratory }: PlanCounts) {
   return (
     [
-      passed && `${passed} passed`,
-      failed && `${failed} failed`,
-      exploratory && `${exploratory} exploratory`,
+      passed && i18n.t('verifications:plansView.passed', { passed }),
+      failed && i18n.t('verifications:plansView.failed', { failed }),
+      exploratory && i18n.t('verifications:plansView.exploratory', { exploratory }),
     ]
       .filter(Boolean)
       .join(' · ') || '-'
@@ -57,6 +59,7 @@ export function PlansView({ item, rowId }: { item: PortfolioItem; rowId?: string
 }
 
 function PlanList({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const [creating, setCreating] = useState(false)
@@ -90,7 +93,7 @@ function PlanList({ item }: { item: PortfolioItem }) {
                 setParameter('children', checked === true ? null : '0')
               }
             />
-            Include child items
+            {t('planList.includeChildItems')}
           </Label>
         )}
         <Label className="flex items-center gap-2 font-normal">
@@ -98,14 +101,14 @@ function PlanList({ item }: { item: PortfolioItem }) {
             checked={showClosed}
             onCheckedChange={(checked) => setParameter('closed', checked === true ? '1' : null)}
           />
-          Show closed
+          {t('planList.showClosed')}
         </Label>
         <div className="ml-auto flex items-center gap-2">
           <CopyLinkButton path={itemScope.linkTo(base)} />
           {canWrite && (
             <Button onClick={() => setCreating(true)}>
               <Plus className="mr-1 h-4 w-4" />
-              Plan
+              {t('planList.plan')}
             </Button>
           )}
         </div>
@@ -114,19 +117,19 @@ function PlanList({ item }: { item: PortfolioItem }) {
         <ListState error={error} />
       ) : plans.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
-          {showClosed ? 'No plans yet.' : 'No open plans.'}
+          {showClosed ? t('planList.noPlansYet') : t('planList.noOpenPlans')}
         </p>
       ) : (
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Plan</TableHead>
-              <TableHead>Type</TableHead>
-              {includeChildren && <TableHead>Item</TableHead>}
-              <TableHead>Progress</TableHead>
-              <TableHead>Results</TableHead>
-              <TableHead>Owner</TableHead>
-              <TableHead>Due</TableHead>
+              <TableHead>{t('planList.plan')}</TableHead>
+              <TableHead>{t('common:type')}</TableHead>
+              {includeChildren && <TableHead>{t('planList.item')}</TableHead>}
+              <TableHead>{t('planList.progress')}</TableHead>
+              <TableHead>{t('planList.results')}</TableHead>
+              <TableHead>{t('common:owner')}</TableHead>
+              <TableHead>{t('planList.due')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -144,11 +147,11 @@ function PlanList({ item }: { item: PortfolioItem }) {
                 {includeChildren && <TableCell>{plan.itemName}</TableCell>}
                 <TableCell>
                   {plan.counts.tests === 0
-                    ? 'no tests yet'
-                    : `${plan.counts.reviewed} of ${plan.counts.tests} reviewed`}
+                    ? t('planList.noTestsYet')
+                    : t('planList.ofReviewed', { reviewed: plan.counts.reviewed, tests: plan.counts.tests })}
                   {plan.counts.awaitingReview > 0 && (
                     <span className="block text-xs text-muted-foreground">
-                      {plan.counts.awaitingReview} waiting for review
+                      {t('planList.waitingForReview', { awaitingReview: plan.counts.awaitingReview })}
                     </span>
                   )}
                 </TableCell>
@@ -156,7 +159,7 @@ function PlanList({ item }: { item: PortfolioItem }) {
                 <TableCell>{personName(plan.ownerPerson) || '-'}</TableCell>
                 <TableCell>
                   {plan.closedAt
-                    ? `closed ${formatDate(plan.closedAt)}`
+                    ? t('planList.closed', { date: formatDate(plan.closedAt) })
                     : formatDate(plan.dueDate) || '-'}
                 </TableCell>
               </TableRow>

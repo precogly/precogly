@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { AlertTriangle, Loader2, Trash2, Box, Info } from 'lucide-react'
 import {
   AlertDialog,
@@ -35,6 +36,7 @@ export function DeleteDFDDialog({
   onConfirm,
   isDeleting = false,
 }: DeleteDFDDialogProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [deleteOrphanedComponents, setDeleteOrphanedComponents] = useState(false)
 
   const { data: preview, isLoading: isLoadingPreview } = useDFDDeletePreview(
@@ -63,16 +65,16 @@ export function DeleteDFDDialog({
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-950">
               <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
             </div>
-            <AlertDialogTitle>Delete diagram</AlertDialogTitle>
+            <AlertDialogTitle>{t('deleteDfdDialog.deleteDiagram')}</AlertDialogTitle>
           </div>
           <AlertDialogDescription className="pt-2">
-            Are you sure you want to delete <strong>"{dfdName}"</strong>? This action cannot be undone.
+            <Trans t={t} i18nKey="deleteDfdDialog.areYouSureYouWantTo" values={{ dfdName }} components={{ strong: <strong /> }} />
           </AlertDialogDescription>
 
           {isLoadingPreview ? (
             <div className="flex items-center justify-center py-4">
               <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-sm text-muted-foreground">Loading preview...</span>
+              <span className="ml-2 text-sm text-muted-foreground">{t('deleteDfdDialog.loadingPreview')}</span>
             </div>
           ) : preview ? (
             <div className="mt-3 space-y-3">
@@ -80,11 +82,11 @@ export function DeleteDFDDialog({
               <div className="rounded-md bg-gray-50 border border-gray-200 p-3 dark:bg-gray-950 dark:border-gray-800">
                 <div className="text-sm text-gray-700 dark:text-gray-300">
                   <div className="flex justify-between">
-                    <span>Nodes:</span>
+                    <span>{t('deleteDfdDialog.nodes')}</span>
                     <span className="font-medium">{preview.dfd.nodeCount}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Components:</span>
+                    <span>{t('deleteDfdDialog.components')}</span>
                     <span className="font-medium">{preview.dfd.componentCount}</span>
                   </div>
                 </div>
@@ -95,7 +97,7 @@ export function DeleteDFDDialog({
                 <div className="rounded-md bg-blue-50 border border-blue-200 p-3 dark:bg-blue-950 dark:border-blue-800">
                   <div className="flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
                     <Info className="h-4 w-4 flex-shrink-0" />
-                    This is the primary diagram. Another diagram will be automatically promoted to primary.
+                    {t('deleteDfdDialog.thisIsThePrimaryDiagramAnother')}
                   </div>
                 </div>
               )}
@@ -104,7 +106,7 @@ export function DeleteDFDDialog({
               {affectedThreatModels.length > 0 && (
                 <div className="rounded-md bg-blue-50 border border-blue-200 p-3 dark:bg-blue-950 dark:border-blue-800">
                   <p className="text-sm text-blue-700 dark:text-blue-300">
-                    This diagram will be removed from: <strong>{affectedThreatModels[0].name}</strong>
+                    <Trans t={t} i18nKey="deleteDfdDialog.thisDiagramWillBeRemovedFrom" values={{ name: affectedThreatModels[0].name }} components={{ strong: <strong /> }} />
                   </p>
                 </div>
               )}
@@ -114,10 +116,10 @@ export function DeleteDFDDialog({
                 <div className="rounded-md bg-orange-50 border border-orange-200 p-3 dark:bg-orange-950 dark:border-orange-800">
                   <div className="flex items-center gap-2 text-sm font-medium text-orange-800 mb-2 dark:text-orange-300">
                     <Box className="h-4 w-4" />
-                    Orphaned Components ({orphanedComponents.length})
+                    {t('deleteDfdDialog.orphanedComponents', { count: orphanedComponents.length })}
                   </div>
                   <p className="text-sm text-orange-700 mb-2 dark:text-orange-300">
-                    These components are only used in this diagram and will become orphaned:
+                    {t('deleteDfdDialog.theseComponentsAreOnlyUsedIn')}
                   </p>
                   <ul className="space-y-1 mb-3">
                     {orphanedComponents.slice(0, 5).map((comp) => (
@@ -131,7 +133,7 @@ export function DeleteDFDDialog({
                     ))}
                     {orphanedComponents.length > 5 && (
                       <li className="text-sm text-orange-600 italic dark:text-orange-400">
-                        ... and {orphanedComponents.length - 5} more
+                        {t('deleteDfdDialog.andMore', { count: orphanedComponents.length - 5 })}
                       </li>
                     )}
                   </ul>
@@ -147,7 +149,7 @@ export function DeleteDFDDialog({
                       htmlFor="delete-orphaned"
                       className="text-sm text-orange-800 cursor-pointer dark:text-orange-300"
                     >
-                      Also delete orphaned components and their threats
+                      {t('deleteDfdDialog.alsoDeleteOrphanedComponentsAndTheir')}
                     </Label>
                   </div>
                 </div>
@@ -157,14 +159,14 @@ export function DeleteDFDDialog({
               <div className="rounded-md bg-red-50 border border-red-200 p-3 text-sm text-red-800 dark:bg-red-950 dark:border-red-800 dark:text-red-300">
                 <div className="flex items-center gap-2 font-medium mb-1">
                   <Trash2 className="h-4 w-4" />
-                  Will be deleted:
+                  {t('deleteDfdDialog.willBeDeleted')}
                 </div>
                 <ul className="list-disc list-inside space-y-0.5 text-red-700 text-xs dark:text-red-300">
-                  <li>The diagram and all its nodes/edges</li>
-                  <li>Association with the threat model</li>
+                  <li>{t('deleteDfdDialog.theDiagramAndAllItsNodes')}</li>
+                  <li>{t('deleteDfdDialog.associationWithTheThreatModel')}</li>
                   {deleteOrphanedComponents && hasOrphanedComponents && (
                     <li className="font-medium">
-                      {orphanedComponents.length} orphaned component(s) and their threats
+                      {t('deleteDfdDialog.orphanedComponentSAndTheirThreats', { count: orphanedComponents.length })}
                     </li>
                   )}
                 </ul>
@@ -173,7 +175,7 @@ export function DeleteDFDDialog({
           ) : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isDeleting}>{t('common:cancel')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault()
@@ -185,10 +187,10 @@ export function DeleteDFDDialog({
             {isDeleting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Deleting...
+                {t('common:deleting')}
               </>
             ) : (
-              'Delete diagram'
+              t('deleteDfdDialog.deleteDiagram')
             )}
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ownerLabel } from '@/lib/owner-label'
 import { CONTROL_STATUS_LABELS } from '@/types/verification'
@@ -14,22 +15,25 @@ function threatsByModel(threats: MitigatedThreat[]): MitigatedThreat[][] {
 
 /** What the drawer says about a control, all of it visible without its proof. */
 export function ControlFacts({ control }: { control: Control }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const owner = ownerLabel(control)
   const facts: Array<[string, ReactNode]> = [
-    ['Item', control.itemName],
+    [t('controlFacts.item'), control.itemName],
     [
-      'Implementation status',
-      `${CONTROL_STATUS_LABELS[control.status]}${owner ? ` · owner ${owner}` : ''}`,
+      t('controlFacts.implementationStatus'),
+      owner
+        ? t('controlFacts.statusAndOwner', { status: CONTROL_STATUS_LABELS[control.status], owner })
+        : CONTROL_STATUS_LABELS[control.status],
     ],
-    ['Category', control.category && CATEGORY_LABELS[control.category]],
-    ['Implemented by', control.implementedByParties?.join(', ')],
+    [t('common:category'), control.category && CATEGORY_LABELS[control.category]],
+    [t('controlFacts.implementedBy'), control.implementedByParties?.join(', ')],
     [
-      'Effectiveness',
+      t('controlFacts.effectiveness'),
       control.effectiveness == null ? '' : `${Math.round(control.effectiveness * 100)}%`,
     ],
-    ['Library entry', control.countermeasureName],
+    [t('controlFacts.libraryEntry'), control.countermeasureName],
     [
-      'Mitigates',
+      t('controlFacts.mitigates'),
       control.mitigates?.length > 0 &&
         threatsByModel(control.mitigates).map((threats) => (
           <p key={threats[0].threatModel}>
@@ -45,7 +49,7 @@ export function ControlFacts({ control }: { control: Control }) {
                 </Link>
               </Fragment>
             ))}{' '}
-            in {threats[0].threatModelName}
+            {t('controlFacts.in', { threatModelName: threats[0].threatModelName })}
           </p>
         )),
     ],

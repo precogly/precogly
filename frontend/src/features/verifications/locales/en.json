@@ -1,0 +1,588 @@
+{
+  "changeLabels": {
+    "reject": "Delete the control",
+    "decommission": "Delete the control",
+    "unlinkRequirement": "Remove from the requirement",
+    "closeRequirement": "Close the requirement"
+  },
+  "categoryLabels": {
+    "preventive": "Preventive",
+    "detective": "Detective",
+    "corrective": "Corrective",
+    "compensating": "Compensating",
+    "deterrent": "Deterrent",
+    "recovery": "Recovery"
+  },
+  "statusNotes": {
+    "proposed": "Someone suggests it",
+    "approved": "Agreed: the right control",
+    "inProgress": "Being built",
+    "implemented": "In place"
+  },
+  "activityWords": {
+    "notSet": "not set",
+    "optOut": "opt-out",
+    "change": "change",
+    "changeOn": "{{change}} on {{item}}",
+    "fieldChanged": "{{field}} from {{before}} to {{after}}",
+    "created": "created",
+    "createdOn": "created on {{item}}",
+    "changed": "changed {{fields}}",
+    "madeAChange": "made a change",
+    "setTo": "set to {{status}}",
+    "setToAnotherStatus": "set to another status",
+    "addedTo": "added to {{text}}",
+    "removedFrom": "removed from {{text}}",
+    "evidenceTakenBack": "evidence taken back",
+    "evidenceAdded": "evidence added",
+    "failureRecorded": "failure recorded",
+    "evidenceAccepted": "evidence accepted",
+    "testReviewed": "test reviewed",
+    "askedForApproval": "asked for approval: {{change}}",
+    "requestTakenBack": "request taken back",
+    "approved": "approved: {{change}}",
+    "didNotApprove": "did not approve: {{change}}",
+    "closed": "closed",
+    "reopened": "reopened",
+    "optedBackIn": "opted back in",
+    "optedBackInOn": "opted back in on {{item}}",
+    "commented": "commented"
+  },
+  "activityList": {
+    "activity": "Activity",
+    "nothingYet": "Nothing yet.",
+    "precogly": "Precogly",
+    "via": "via {{client}}"
+  },
+  "commentBox": {
+    "comment": "Comment",
+    "addAComment": "Add a comment"
+  },
+  "deleteControlsDialog": {
+    "deleted": "{{numbersOf}} deleted",
+    "deletedTheRecordIsKept": "{{numbersOf}} deleted. The record is kept.",
+    "waitingForApprovalNothingChanges": "{{numbersOf}}: waiting for approval. Nothing changes until someone approves it.",
+    "deleteControls_one": "Delete {{displayNumber}}?",
+    "deleteControls_other": "Delete {{count}} controls?",
+    "deletedForGoodAndTakenOff": "<b>{{numbersOf}}</b>: deleted for good, and taken off every threat and requirement.",
+    "hasReviewedEvidenceSoItGoes": "<b>{{numbersOf}}</b>: has reviewed evidence, so it goes out of use and its record is kept. Someone may have to approve this first.",
+    "reason": "Reason"
+  },
+  "approvals": {
+    "waitingForApprovalNothingChanges": "Waiting for approval. Nothing changes until someone approves it."
+  },
+  "controlForm": {
+    "in": "{{numbers}} in \"{{modelName}}\""
+  },
+  "controlFields": {
+    "implementationStatus": "Implementation status",
+    "implementedBy": "Implemented by",
+    "teamsOrVendorsSeparatedByCommas": "Teams or vendors, separated by commas",
+    "effectiveness": "Effectiveness (%)"
+  },
+  "editControlDialog": {
+    "edit": "Edit {{displayNumber}}",
+    "controlSaved": "Control saved",
+    "alsoUsedBy": "Also used by {{usedBy}}. Changes show there too.",
+    "usedBy": "Used by {{usedBy}}. Changes show there too."
+  },
+  "controlActions": {
+    "broughtBack": "Brought back",
+    "isBackAsProposed": "{{displayNumber}} is back as Proposed",
+    "bringBack": "Bring back"
+  },
+  "controlFacts": {
+    "item": "Item",
+    "implementationStatus": "Implementation status",
+    "implementedBy": "Implemented by",
+    "effectiveness": "Effectiveness",
+    "libraryEntry": "Library entry",
+    "mitigates": "Mitigates",
+    "in": "in {{threatModelName}}",
+    "statusAndOwner": "{{status}} · owner {{owner}}"
+  },
+  "reasonDialog": {
+    "reason": "Reason"
+  },
+  "controlOptOut": {
+    "notApplicableTo": "Not applicable to {{name}}: {{reason}}",
+    "optingOutWaitsForApproval": "Opting {{name}} out waits for approval: {{reason}}",
+    "notApplicableHereAnItemAbove": "Not applicable here: an item above {{name}} opted out of it.",
+    "inheritsThisControlItIsChanged": "{{name}} inherits this control. It is changed and verified on {{itemName}}.",
+    "optedBackIn": "Opted back in",
+    "optBackIn": "Opt back in",
+    "requestTakenBack": "Request taken back",
+    "takeBack": "Take back",
+    "notApplicableHere": "Not applicable here",
+    "optOutOf": "Opt out of {{displayNumber}}",
+    "marksItNotApplicableForAnd": "Marks it Not applicable for {{name}} and the items below. A second person approves this.",
+    "askForApproval": "Ask for approval",
+    "waitingForApprovalNothingChanges": "Waiting for approval. Nothing changes until someone approves it."
+  },
+  "checkList": {
+    "search": "Search {{legend}}",
+    "nothingToPick": "Nothing to pick."
+  },
+  "addEvidenceDialog": {
+    "evidence": "Evidence",
+    "loading": "Loading",
+    "coversControls_one": "Covers {{count}} control. Change",
+    "coversControls_other": "Covers {{count}} controls. Change",
+    "coversControlsAndRequirements": "Covers {{controls}} and {{requirements}}. Change",
+    "controls_one": "{{count}} control",
+    "controls_other": "{{count}} controls",
+    "requirements_one": "{{count}} requirement",
+    "requirements_other": "{{count}} requirements"
+  },
+  "evidenceForm": {
+    "evidenceSaved": "Evidence saved",
+    "evidenceAdded": "Evidence added",
+    "addEvidence": "Add evidence",
+    "recordResult": "Record result",
+    "editEvidence": "Edit evidence",
+    "for": "For {{map}}",
+    "exploratoryTest": "Exploratory test",
+    "mustShow": "Must show",
+    "planOptional": "Plan (optional)",
+    "whatThisShows": "What this shows",
+    "requirements": "Requirements",
+    "writeSomethingAddALinkOr": "Write something, add a link, or both. Link to where the proof already lives."
+  },
+  "reviewEvidenceDialog": {
+    "reviewEvidence": "Review evidence",
+    "saveReview": "Save review",
+    "loading": "Loading"
+  },
+  "reviewForm": {
+    "reviewSaved": "Review saved",
+    "commentAddedTheEvidenceStillWaits": "Comment added. The evidence still waits for review.",
+    "evidenceFrom": "Evidence from {{personName}} · {{date}}",
+    "saveReview": "Save review",
+    "youAddedThisSoSomeoneElse": "You added this, so someone else has to review it.",
+    "anExploratoryTestChangesNoStatus": "An exploratory test changes no status. Saving marks it reviewed.",
+    "accept": "Accept",
+    "recordFailure": "Record failure",
+    "commentOn": "Comment on {{label}}",
+    "whatDoesNotWork": "What does not work",
+    "commentOptional": "Comment (optional)",
+    "youAddedThisAsAnAdmin": "You added this. As an Admin you can approve it with a reason.",
+    "commentWithoutDeciding": "Comment without deciding"
+  },
+  "evidenceSection": {
+    "evidence": "Evidence",
+    "addEvidence": "Add evidence",
+    "noEvidenceYet": "No evidence yet."
+  },
+  "evidenceRow": {
+    "addedBy": "Added by {{personName}}, {{date}}",
+    "noResultYet": "No result yet",
+    "awaitingReview": "Awaiting review",
+    "failed": "Failed",
+    "accepted": "Accepted",
+    "review": "Review",
+    "recordResult": "Record result",
+    "evidenceTakenBack": "Evidence taken back",
+    "takeBack": "Take back",
+    "selfApproved": "self-approved",
+    "adminOverride": "Admin override: {{reason}}"
+  },
+  "controlProof": {
+    "itsEvidenceAndActivityAreVisible": "Its evidence and activity are visible to people with access to Verifications on {{itemName}}."
+  },
+  "requirementStatusLabels": {
+    "met": "Met",
+    "failing": "Failing",
+    "notChecked": "Not checked",
+    "noControl": "No control",
+    "notApplicable": "Not applicable"
+  },
+  "priorityLabels": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "controlRequirements": {
+    "requirements": "Requirements",
+    "requirementsItSatisfies": "Requirements it satisfies",
+    "addRequirements": "Add requirements",
+    "noRequirementYet": "No requirement yet."
+  },
+  "removeRequirement": {
+    "removed": "{{code}} removed",
+    "remove": "Remove {{code}}",
+    "thisControlIsFailingSoA": "This control is Failing, so a second person approves taking it off.",
+    "askForApproval": "Ask for approval"
+  },
+  "addRequirementsDialog": {
+    "addRequirementsTo": "Add requirements to {{displayNumber}}",
+    "thisItemHasNoOtherRequirements": "This item has no other requirements. Write one under Requirements, or add a requirement set to the item under Details.",
+    "requirementsAdded_one": "Requirement added",
+    "requirementsAdded_other": "Requirements added",
+    "requirements": "Requirements"
+  },
+  "controlDrawer": {
+    "oneControl": "One control"
+  },
+  "drawerBody": {
+    "controlOn": "Control on {{itemName}}",
+    "evidenceFrom": "evidence from {{date}}",
+    "evidenceAwaitingReview": "Evidence awaiting review",
+    "waitingForApproval": "{{change}}: waiting for approval.",
+    "openOn": "Open on {{itemName}}",
+    "requirementOn": "Requirement on {{name}}",
+    "closed": "Closed",
+    "source": "Source",
+    "written": "Written",
+    "threat": "Threat {{sourceLabel}}",
+    "test": "Test {{sourceLabel}}",
+    "item": "Item",
+    "rationale": "Rationale",
+    "acceptanceCriteria": "Acceptance criteria",
+    "addresses": "Addresses",
+    "openOnItem": "Open on {{name}}",
+    "items": "Items",
+    "acrossItems": "Across items",
+    "sourceDeleted": "(deleted {{date}})",
+    "inheritedFrom": "inherited from {{name}}"
+  },
+  "planTypeLabels": {
+    "pentest": "Pentest",
+    "securityAssessment": "Security assessment",
+    "controlCheck": "Control check",
+    "complianceAssessment": "Compliance assessment",
+    "threatModelDriven": "Threat model driven",
+    "other": "Other"
+  },
+  "addToPlanDialog": {
+    "addToPlan": "Add to plan",
+    "addTests_one": "Add {{count}} test",
+    "addTests_other": "Add {{count}} tests",
+    "addedToThePlan": "Added to the plan",
+    "thereIsNoOpenPlanHere": "There is no open plan here. Create one under Plans first.",
+    "plan": "Plan",
+    "chooseAPlan": "Choose a plan"
+  },
+  "waitingApprovals": {
+    "optOutOf": "Opt {{itemName}} out of {{controlLabel}}",
+    "waitingForApproval": "Waiting for approval"
+  },
+  "waitingRowItem": {
+    "approve": "Approve",
+    "rejectRequest": "Reject request",
+    "requestTakenBack": "Request taken back",
+    "takeBack": "Take back"
+  },
+  "decisionDialog": {
+    "approve": "Approve",
+    "rejectRequest": "Reject request",
+    "approved": "Approved",
+    "requestRejected": "Request rejected",
+    "youAskedForThisAsAn": "You asked for this. As an Admin you can approve it with a reason.",
+    "commentOptional": "Comment (optional)"
+  },
+  "addControlDialog": {
+    "added": "{{displayNumber}} added",
+    "reopened": "{{displayNumber}} reopened",
+    "sameControlOrASeparateOne": "Same control or a separate one?",
+    "onComesFromTheSameCountermeasure": "{{displayNumber}} {{name}} on {{itemName}} comes from the same countermeasure.",
+    "aControlFromTheSameCountermeasure": "A control from the same countermeasure is already there, but it was stopped.",
+    "makeASeparateControl": "Make a separate control",
+    "using": "Using {{displayNumber}}",
+    "use": "Use {{displayNumber}}",
+    "reopenIt": "Reopen it",
+    "addControl": "Add control",
+    "fromLibrary": "From library",
+    "custom": "Custom"
+  },
+  "countermeasurePicker": {
+    "searchTheLibrary": "Search the library",
+    "nothingFound": "Nothing found."
+  },
+  "verificationFilterLabels": {
+    "awaitingReview": "awaiting review",
+    "all": "all"
+  },
+  "sortLabels": {
+    "oldest": "oldest evidence first",
+    "item": "item",
+    "number": "number"
+  },
+  "controlFilterBar": {
+    "includeChildItems": "include child items",
+    "showDeleted": "show deleted ({{deletedCount}})",
+    "verification": "Verification",
+    "sort": "Sort",
+    "searchControls": "Search controls",
+    "anyone": "anyone",
+    "me": "me"
+  },
+  "controlTable": {
+    "item": "Item",
+    "implementationStatus": "Implementation status",
+    "verification": "Verification",
+    "evidenceAwaitingReview": "Evidence awaiting review",
+    "addedBy": "Added by",
+    "satisfies": "Satisfies",
+    "select": "Select {{displayNumber}}",
+    "inherited": "inherited",
+    "hereOptedOut": "here: opted out",
+    "evidenceFrom": "evidence from {{date}}",
+    "plan": "plan: {{name}}"
+  },
+  "controlsView": {
+    "addToPlan_one": "Add to plan ({{count}})",
+    "addToPlan_other": "Add to plan ({{count}})",
+    "delete_one": "Delete ({{count}})",
+    "delete_other": "Delete ({{count}})",
+    "noControlsMatchTheseFilters": "No controls match these filters.",
+    "noControlsYet": "No controls yet."
+  },
+  "requirementFormDialog": {
+    "requirementSaved": "Requirement saved",
+    "requirementAdded": "Requirement added",
+    "edit": "Edit {{code}}",
+    "newRequirement": "New requirement",
+    "fromTest": "From test {{name}} · {{planName}}",
+    "addRequirement": "Add requirement",
+    "rationale": "Rationale",
+    "acceptanceCriteriaOnePerLine": "Acceptance criteria, one per line",
+    "addressesOptional": "Addresses (optional)"
+  },
+  "testPicker": {
+    "anotherItem": "another item",
+    "testedOn": "tested on {{itemName}}",
+    "whatToTest": "What to test",
+    "findARequirementOrControl": "Find a requirement or control",
+    "notVerifiedOnly": "Not verified only",
+    "controlsWithNoRequirement_one": "Controls with no requirement ({{count}})",
+    "controlsWithNoRequirement_other": "Controls with no requirement ({{count}})",
+    "exploratoryTestOptional": "Exploratory test (optional)",
+    "sayWhatToExplore": "Say what to explore",
+    "hideControlsOf": "Hide the controls of {{label}}",
+    "showControlsOf": "Show the controls of {{label}}"
+  },
+  "usePlanFields": {
+    "chooseAPerson": "Choose a person",
+    "due": "Due"
+  },
+  "newPlanDialog": {
+    "newPlan": "New plan",
+    "coversAndTheItemsBelowIt": "Covers {{name}} and the items below it.",
+    "planCreated": "Plan created",
+    "createPlanWith_one": "Create plan with {{count}} test",
+    "createPlanWith_other": "Create plan with {{count}} tests"
+  },
+  "editPlanDialog": {
+    "editPlan": "Edit plan",
+    "planSaved": "Plan saved"
+  },
+  "addTestDialog": {
+    "addTests": "Add tests",
+    "eachTickBecomesOneTestTo": "Each tick becomes one test. To retest something, tick it again.",
+    "testsAdded_one": "Test added",
+    "testsAdded_other": "Tests added",
+    "add_one": "Add {{count}} test",
+    "add_other": "Add {{count}} tests"
+  },
+  "planTests": {
+    "retest": "{{name}} retest"
+  },
+  "stateLabels": {
+    "open": "No result yet",
+    "awaitingReview": "Awaiting review",
+    "reviewed": "Reviewed"
+  },
+  "actionLabels": {
+    "record": "Record result",
+    "edit": "Edit",
+    "review": "Review",
+    "retest": "Retest",
+    "remove": "Remove",
+    "requirement": "+ Requirement"
+  },
+  "planTestTable": {
+    "test": "Test",
+    "item": "Item",
+    "requirements": "Requirements",
+    "recordedBy": "Recorded by",
+    "result": "Result",
+    "exploratory": "exploratory"
+  },
+  "result": {
+    "failed": "Failed",
+    "passed": "Passed",
+    "reviewedNoRequirement": "Reviewed, no requirement",
+    "ledToRequirement": "Led to requirement {{code}}"
+  },
+  "planDetail": {
+    "allPlans": "‹ All plans"
+  },
+  "planBody": {
+    "retestAdded": "Retest added",
+    "closed": "Closed {{date}}",
+    "reviewOrRemoveEveryTestFirst": "Review or remove every test first",
+    "closePlan": "Close plan",
+    "test": "Test",
+    "owner": "Owner {{personName}}",
+    "due": "due {{date}}",
+    "ofReviewed": "{{reviewed}} of {{tests}} reviewed",
+    "waitingForReview": "{{awaitingReview}} waiting for review",
+    "noTestsYet": "No tests yet.",
+    "removeTheTest": "Remove the test",
+    "andAnythingRecordedOnItIs": "\"{{name}}\" and anything recorded on it is removed from the plan.",
+    "close": "Close {{name}}",
+    "ofTestsReviewedPassedFailed": "{{reviewed}} of {{tests}} tests reviewed · {{passed}} passed · {{failed}} failed · {{exploratory}} exploratory. A closed plan stays as a record.",
+    "planClosed": "Plan closed",
+    "delete": "Delete {{name}}",
+    "thePlanAndItsTestsAre": "The plan and its tests are removed.",
+    "planDeleted": "Plan deleted"
+  },
+  "plansView": {
+    "passed": "{{passed}} passed",
+    "failed": "{{failed}} failed",
+    "exploratory": "{{exploratory}} exploratory"
+  },
+  "planList": {
+    "includeChildItems": "Include child items",
+    "showClosed": "Show closed",
+    "plan": "Plan",
+    "noPlansYet": "No plans yet.",
+    "noOpenPlans": "No open plans.",
+    "item": "Item",
+    "progress": "Progress",
+    "results": "Results",
+    "due": "Due",
+    "noTestsYet": "no tests yet",
+    "ofReviewed": "{{reviewed}} of {{tests}} reviewed",
+    "waitingForReview": "{{awaitingReview}} waiting for review",
+    "closed": "closed {{date}}"
+  },
+  "requirementControls": {
+    "removed": "{{displayNumber}} removed",
+    "controlsThatSatisfyIt": "Controls that satisfy it",
+    "addControls": "Add controls",
+    "noControlYet": "No control yet.",
+    "followsTheThreat": "follows the threat",
+    "doesntCountHere": "doesn't count here",
+    "addedBack": "{{displayNumber}} added back",
+    "addBack": "Add back",
+    "remove": "Remove {{displayNumber}}",
+    "thisControlIsFailingSoA": "This control is Failing, so a second person approves taking it off.",
+    "askForApproval": "Ask for approval",
+    "removedHere": "The threat also has {{number}} {{name}}, removed here.",
+    "removedHereBy": "The threat also has {{number}} {{name}}, removed here by {{person}}.",
+    "inherited": "inherited"
+  },
+  "suggestedControls": {
+    "suggestedByTheLibrary": "Suggested by the library",
+    "added": "{{displayNumber}} added",
+    "createControl": "Create control",
+    "controlCreated": "{{number}} created",
+    "controlAdded": "{{number}} added"
+  },
+  "linkControlsDialog": {
+    "addControlsTo": "Add controls to {{code}}",
+    "controlsAdded_one": "Control added",
+    "controlsAdded_other": "Controls added"
+  },
+  "evidenceHints": {
+    "noControl": "To meet this requirement, add a control and give it evidence.",
+    "notChecked": "To meet this requirement, add evidence to its controls."
+  },
+  "requirementDrawer": {
+    "requirement": "Requirement",
+    "oneRequirement": "One requirement"
+  },
+  "requirementActions": {
+    "reopened": "{{code}} reopened",
+    "reopen": "Reopen",
+    "closeRequirement": "Close requirement",
+    "close": "Close {{code}}",
+    "aClosedRequirementLeavesTheCounts": "A closed requirement leaves the counts. Closing a Failing one needs approval.",
+    "closed": "{{code}} closed",
+    "delete": "Delete {{code}}",
+    "thisRemovesTheRequirementAndIts": "This removes the requirement and its links to controls.",
+    "deleted": "{{code}} deleted"
+  },
+  "requirementOptOuts": {
+    "notApplicableOptedOut": "Not applicable: {{itemName}} opted out",
+    "optingOutWaitsForApproval": "Opting {{itemName}} out waits for approval",
+    "optedBackIn": "Opted back in",
+    "optBackIn": "Opt back in",
+    "notApplicableOn": "Not applicable on {{name}}",
+    "optOutOf": "Opt out of {{code}}",
+    "marksItNotApplicableForAnd": "Marks it Not applicable for {{name}} and the items below. A second person approves this.",
+    "askForApproval": "Ask for approval",
+    "waitingForApprovalNothingChanges": "Waiting for approval. Nothing changes until someone approves it.",
+    "askedBy": "Asked by {{person}}, {{date}}",
+    "approvedBy": "approved by {{person}}, {{date}}"
+  },
+  "sourceLabels": {
+    "threat": "Threats",
+    "test": "Tests",
+    "written": "Written"
+  },
+  "requirementList": {
+    "all": "All"
+  },
+  "requirementTable": {
+    "requirement": "Requirement",
+    "source": "Source",
+    "statusAcrossItems": "Status across items",
+    "items": "Items",
+    "select": "Select {{code}}",
+    "closed": "Closed",
+    "inheritedControl": "{{number}} (inherited)"
+  },
+  "sourceText": {
+    "requirementSet": "Requirement set",
+    "written": "Written",
+    "test": "Test",
+    "addresses": "addresses {{addresses}}",
+    "inheritedFrom": "inherited from {{name}}",
+    "optedOutOn": "opted out on {{optedOutOn}}"
+  },
+  "requirementsView": {
+    "includeChildItems": "Include child items",
+    "gapsOnly": "Gaps only",
+    "showClosed": "Show closed",
+    "addToPlan_one": "Add to plan ({{count}})",
+    "addToPlan_other": "Add to plan ({{count}})",
+    "requirement": "Requirement",
+    "noRequirementsMatchTheseFilters": "No requirements match these filters.",
+    "noRequirementsYet": "No requirements yet."
+  },
+  "threatsWithoutRequirementLine": {
+    "delegate": "Delegate",
+    "eliminate": "Eliminate",
+    "noRequirement": "No requirement:",
+    "triaged": "<link>{{displayNumber}}</link> (triaged {{triageWords}}) ·",
+    "threatsNotTriagedYet_one": "{{count}} threat not triaged yet",
+    "threatsNotTriagedYet_other": "{{count}} threats not triaged yet",
+    "accept": "Accept"
+  },
+  "views": {
+    "requirements": "Requirements",
+    "controls": "Controls",
+    "plans": "Plans"
+  },
+  "controlEvidenceStep": {
+    "reviewEvidence": "Review evidence",
+    "awaitingReview": "Awaiting review",
+    "addEvidence": "Add evidence"
+  },
+  "controlStatusSelect": {
+    "isNow": "{{displayNumber}} is now {{controlStatus}}",
+    "implementationStatusOf": "Implementation status of {{displayNumber}}",
+    "changeTo": "Change {{displayNumber}} to {{controlStatus}}?",
+    "change": "Change"
+  },
+  "controlLinkPage": {
+    "evidenceFrom": "evidence from {{date}}",
+    "readOnly": "Read only."
+  },
+  "controlStatus": {
+    "losesProof": "It stops being Verified. When it is implemented again, it needs new evidence."
+  }
+}

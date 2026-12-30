@@ -1,4 +1,5 @@
 import { useDeferredValue, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -48,6 +49,7 @@ export function LibraryThreatPicker({
   single: boolean
   onPick: (picked: PickedThreat[]) => void
 }) {
+  const { t } = useTranslation('threat-models')
   const [typed, setTyped] = useState('')
   const search = useDeferredValue(typed.trim())
   const [ranked, setRanked] = useState(false)
@@ -92,8 +94,8 @@ export function LibraryThreatPicker({
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          aria-label="Search the item's packs"
-          placeholder="Search all the item's packs"
+          aria-label={t('libraryThreatPicker.searchTheItemsPacks')}
+          placeholder={t('libraryThreatPicker.searchAllTheItemsPacks')}
           className="pl-9"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
@@ -104,13 +106,13 @@ export function LibraryThreatPicker({
       <div className="flex min-h-8 items-center justify-between text-xs text-muted-foreground">
         <span>
           {search
-            ? 'Everything that matches'
-            : `Suggested for ${placeName ?? 'this threat model'}, most severe first`}
+            ? t('libraryThreatPicker.everythingThatMatches')
+            : t('libraryThreatPicker.suggestedForMostSevereFirst', { placeName: placeName ?? t('libraryThreatPicker.thisThreatModel') })}
         </span>
         {component !== null && !search && (
           <OwlToggle
-            label="Rank"
-            tooltip={ranked ? 'Show them by severity' : 'Ask the AI which matter most here'}
+            label={t('libraryThreatPicker.rank')}
+            tooltip={ranked ? t('libraryThreatPicker.showThemBySeverity') : t('libraryThreatPicker.askTheAiWhichMatterMost')}
             active={ranked}
             pending={askAi.isPending}
             unavailable={!ai?.available}
@@ -128,14 +130,14 @@ export function LibraryThreatPicker({
         ) : showRanking && askAi.error ? (
           <AiErrorState
             error={askAi.error}
-            fallbackMessage="Something went wrong ranking these threats."
+            fallbackMessage={t('libraryThreatPicker.somethingWentWrongRankingThese')}
             onRetry={() => component !== null && askAi.mutate(component)}
           />
         ) : rows.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">
             {search
-              ? "Nothing in the item's packs matches."
-              : 'Nothing left to suggest here. Search, or write your own under Custom.'}
+              ? t('libraryThreatPicker.nothingInTheItemsPacksMatches')
+              : t('libraryThreatPicker.nothingLeftToSuggestHereSearch')}
           </p>
         ) : (
           <ul className="divide-y">
@@ -177,6 +179,7 @@ function LibraryThreatRow({
   onToggle: () => void
   onNotRelevant?: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const { threat, severity, rationale } = row
   // Another copy is possible, but nobody should add one without noticing.
   const needsAddAgain = there.length > 0 && !isPicked
@@ -209,18 +212,18 @@ function LibraryThreatRow({
           {there.length > 0 && (
             <>
               <span>
-                · already {there.map(({ displayNumber }) => displayNumber).join(', ')}
+                {t('libraryThreatRow.already', { map: there.map(({ displayNumber }) => displayNumber).join(', ') })}
               </span>
               {needsAddAgain && (
                 <button type="button" className="text-primary hover:underline" onClick={onToggle}>
-                  Add again
+                  {t('libraryThreatRow.addAgain')}
                 </button>
               )}
             </>
           )}
           {onNotRelevant && (
             <button type="button" className="hover:underline" onClick={onNotRelevant}>
-              · Not relevant
+              {t('libraryThreatRow.notRelevant')}
             </button>
           )}
         </p>
@@ -238,6 +241,7 @@ function NotRelevantList({
   threatModelId: string
   targets: TargetRef[]
 }) {
+  const { t } = useTranslation('threat-models')
   const [open, setOpen] = useState(false)
   const { data: dismissed = [] } = useDismissedSuggestions(threatModelId)
   const bringBack = useBringBackSuggestion()
@@ -255,7 +259,7 @@ function NotRelevantList({
   return (
     <div className="text-xs text-muted-foreground">
       <button type="button" className="hover:underline" onClick={() => setOpen(!open)}>
-        {here.length} marked not relevant
+        {t('notRelevantList.markedNotRelevant', { count: here.length })}
       </button>
       {open && (
         <ul className="mt-1 max-h-32 space-y-0.5 overflow-y-auto">
@@ -270,7 +274,7 @@ function NotRelevantList({
                 disabled={bringBack.isPending}
                 onClick={() => bringBack.mutate(row.id)}
               >
-                Bring back
+                {t('notRelevantList.bringBack')}
               </Button>
             </li>
           ))}

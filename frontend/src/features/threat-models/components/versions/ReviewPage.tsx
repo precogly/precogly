@@ -1,6 +1,7 @@
 /** The copy that waits for approval: what changed, the checks, approve or send back. */
 
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -32,10 +33,11 @@ export function ReviewPage({
   threatModel: ThreatModel
   canApprove: boolean
 }) {
+  const { t } = useTranslation('threat-models')
   const { data: version, isLoading } = useVersion(threatModel.id, 'review')
 
   if (isLoading) return <ListState />
-  if (!version) return <p className="py-10 text-center text-muted-foreground">Nothing is in review.</p>
+  if (!version) return <p className="py-10 text-center text-muted-foreground">{t('reviewPage.nothingIsInReview')}</p>
 
   return (
     <div className="space-y-4">
@@ -48,6 +50,7 @@ export function ReviewPage({
 }
 
 function SubmittedChanges({ threatModel }: { threatModel: ThreatModel }) {
+  const { t } = useTranslation('threat-models')
   const lastNumber = threatModel.signOff?.lastVersion?.number ?? null
   // The server compares onwards from the submitted copy, so the answer is turned round.
   const { data: groups, error } = useCompare(
@@ -60,7 +63,7 @@ function SubmittedChanges({ threatModel }: { threatModel: ThreatModel }) {
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
           <CardTitle>
-            {lastNumber ? `Changes since v${lastNumber}` : 'This is the first version'}
+            {lastNumber ? t('submittedChanges.changesSinceV', { lastNumber }) : t('submittedChanges.thisIsTheFirstVersion')}
           </CardTitle>
           <ExportButton threatModelId={threatModel.id} version="review" />
         </div>
@@ -75,14 +78,14 @@ function SubmittedChanges({ threatModel }: { threatModel: ThreatModel }) {
 }
 
 function CurrentChecks({ threatModelId }: { threatModelId: string }) {
+  const { t } = useTranslation('threat-models')
   const { data, error } = useBeforeSigning(threatModelId)
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Checks</CardTitle>
+        <CardTitle>{t('currentChecks.checks')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Read from the working copy as it is now. Edits made after submitting are not part of the
-          submitted copy.
+          {t('currentChecks.readFromTheWorkingCopyAs')}
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -108,6 +111,7 @@ function Decision({
   version: ThreatModelVersion
   canApprove: boolean
 }) {
+  const { t } = useTranslation('threat-models')
   const navigate = useNavigate()
   const commentId = useId()
   const reasonId = useId()
@@ -124,16 +128,16 @@ function Decision({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Review</CardTitle>
+        <CardTitle>{t('decision.review')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Submitted by {personName(version.submittedBy)}, {formatDate(version.submittedAt)}
+          {t('decision.submittedBy', { personName: personName(version.submittedBy), date: formatDate(version.submittedAt) })}
         </p>
         {version.note && <p className="whitespace-pre-line text-sm">{version.note}</p>}
       </CardHeader>
       {canApprove && (
         <CardContent className="space-y-3">
           <div className="space-y-2">
-            <Label htmlFor={commentId}>Comment</Label>
+            <Label htmlFor={commentId}>{t('decision.comment')}</Label>
             <Textarea
               id={commentId}
               value={comment}
@@ -143,7 +147,7 @@ function Decision({
           </div>
           {asksForReason && (
             <div className="space-y-2">
-              <Label htmlFor={reasonId}>Reason for approving your own submission</Label>
+              <Label htmlFor={reasonId}>{t('decision.reasonForApprovingYourOwnSubmission')}</Label>
               <Textarea
                 id={reasonId}
                 value={overrideReason}
@@ -157,17 +161,17 @@ function Decision({
             <Button
               variant="outline"
               disabled={!comment.trim() || requestChanges.isPending}
-              title={comment.trim() ? undefined : 'Write what has to change first'}
+              title={comment.trim() ? undefined : t('decision.writeWhatHasToChangeFirst')}
               onClick={() =>
                 requestChanges.mutate(comment.trim(), {
                   onSuccess: () => {
-                    toast.success('Changes requested')
+                    toast.success(t('decision.changesRequested'))
                     navigate(`/threat-models/${threatModelId}/overview`)
                   },
                 })
               }
             >
-              Request changes
+              {t('decision.requestChanges')}
             </Button>
             <Button
               disabled={approve.isPending}
@@ -176,14 +180,14 @@ function Decision({
                   { comment: comment.trim(), overrideReason: overrideReason.trim() },
                   {
                     onSuccess: (approved) => {
-                      toast.success(`Approved as v${approved.number}`)
+                      toast.success(t('decision.approvedAsV', { number: approved.number }))
                       navigate(`/threat-models/${threatModelId}/versions/${approved.number}`)
                     },
                   }
                 )
               }
             >
-              Approve and freeze
+              {t('decision.approveAndFreeze')}
             </Button>
           </div>
         </CardContent>

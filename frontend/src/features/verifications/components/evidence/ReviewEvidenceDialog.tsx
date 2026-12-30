@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -24,18 +25,19 @@ export function ReviewEvidenceDialog({
   evidenceId: number
   onClose: () => void
 }) {
+  const { t } = useTranslation('verifications')
   const { data: record, error } = useEvidence(evidenceId)
   if (!record) {
     return (
       <FormDialog
-        title="Review evidence"
-        submitLabel="Save review"
+        title={t('reviewEvidenceDialog.reviewEvidence')}
+        submitLabel={t('reviewEvidenceDialog.saveReview')}
         isPending
         error={error}
         onSubmit={() => {}}
         onClose={onClose}
       >
-        {!error && <p className="text-sm text-muted-foreground">Loading</p>}
+        {!error && <p className="text-sm text-muted-foreground">{t('reviewEvidenceDialog.loading')}</p>}
       </FormDialog>
     )
   }
@@ -43,6 +45,7 @@ export function ReviewEvidenceDialog({
 }
 
 function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void }) {
+  const { t } = useTranslation('verifications')
   const { user } = useAuth()
   const { organization, isAdmin } = useWorkspace()
   const [answers, setAnswers] = useState<ReviewAnswers>({})
@@ -64,7 +67,7 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
       },
       {
         onSuccess: () => {
-          toast.success('Review saved')
+          toast.success(t('reviewForm.reviewSaved'))
           onClose()
         },
       }
@@ -78,7 +81,7 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
           : { requirement: target.requirement as number }
         await addComment.mutateAsync({ ...subject, text: answers[target.id].comment!.trim() })
       }
-      toast.success('Comment added. The evidence still waits for review.')
+      toast.success(t('reviewForm.commentAddedTheEvidenceStillWaits'))
       onClose()
     } catch (error) {
       toast.error(errorMessage(error))
@@ -87,9 +90,9 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
 
   return (
     <FormDialog
-      title={`Evidence from ${personName(record.addedBy)} · ${formatDate(record.addedAt)}`}
+      title={t('reviewForm.evidenceFrom', { personName: personName(record.addedBy), date: formatDate(record.addedAt) })}
       description={record.plan ? `${record.planName} · ${record.name}` : undefined}
-      submitLabel="Save review"
+      submitLabel={t('reviewForm.saveReview')}
       isPending={review.isPending}
       canSubmit={
         right !== 'none' &&
@@ -105,12 +108,12 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
       <EvidenceLinks links={record.links} />
       {right === 'none' && (
         <p className="rounded-md bg-muted p-3 text-sm">
-          You added this, so someone else has to review it.
+          {t('reviewForm.youAddedThisSoSomeoneElse')}
         </p>
       )}
       {record.targets.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          An exploratory test changes no status. Saving marks it reviewed.
+          {t('reviewForm.anExploratoryTestChangesNoStatus')}
         </p>
       )}
       {right !== 'none' &&
@@ -126,19 +129,19 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
             >
               <Label className="flex items-center gap-2 font-normal">
                 <RadioGroupItem value="pass" />
-                Accept
+                {t('reviewForm.accept')}
               </Label>
               <Label className="flex items-center gap-2 font-normal">
                 <RadioGroupItem value="fail" />
-                Record failure
+                {t('reviewForm.recordFailure')}
               </Label>
             </RadioGroup>
             <Textarea
-              aria-label={`Comment on ${target.label}`}
+              aria-label={t('reviewForm.commentOn', { label: target.label })}
               placeholder={
                 answers[target.id]?.outcome === 'fail'
-                  ? 'What does not work'
-                  : 'Comment (optional)'
+                  ? t('reviewForm.whatDoesNotWork')
+                  : t('reviewForm.commentOptional')
               }
               required={answers[target.id]?.outcome === 'fail'}
               value={answers[target.id]?.comment ?? ''}
@@ -149,7 +152,7 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
       {right === 'override' && (
         <div className="space-y-2">
           <Label htmlFor="override-reason">
-            You added this. As an Admin you can approve it with a reason.
+            {t('reviewForm.youAddedThisAsAnAdmin')}
           </Label>
           <Textarea
             id="override-reason"
@@ -160,7 +163,7 @@ function ReviewForm({ record, onClose }: { record: Evidence; onClose: () => void
       )}
       {right !== 'none' && comments.length > 0 && (
         <Button type="button" variant="ghost" size="sm" onClick={commentOnly}>
-          Comment without deciding
+          {t('reviewForm.commentWithoutDeciding')}
         </Button>
       )}
     </FormDialog>

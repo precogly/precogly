@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight, Plus, ShieldAlert, Trash2, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -8,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { useGuestEditor } from '../context/GuestEditorContext'
 import { GuestThreatDialog } from './GuestAddThreatDialog'
 import type { GuestTargetRef, GuestThreat } from '../types'
-import { STATUS_COLORS, getThreatWarning, threatDisplayNumber } from '../types'
+import { STATUS_COLORS, getThreatWarning, threatDisplayNumber, threatStatusLabel } from '../types'
 import { STRIDE_CONFIG } from '@/types/domain'
 import { targetLabel } from '../lib/guest-model'
 import { hiddenTargetsNote } from '../lib/guest-targets'
@@ -20,6 +21,7 @@ interface GuestThreatSectionProps {
 
 /** The threat list in a side panel: every threat that names this element among its targets. */
 export function GuestThreatSection({ target, targetName }: GuestThreatSectionProps) {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const guestEditor = useGuestEditor()
   const [isOpen, setIsOpen] = useState(true)
   const [showDialog, setShowDialog] = useState(false)
@@ -53,7 +55,7 @@ export function GuestThreatSection({ target, targetName }: GuestThreatSectionPro
             <ChevronRight className="h-4 w-4" />
           )}
           <ShieldAlert className="h-4 w-4" />
-          <span>Threats</span>
+          <span>{t('common:threats')}</span>
           {threatCount > 0 && (
             <Badge variant="secondary" className="h-5 px-1.5 text-xs">
               {threatCount}
@@ -65,7 +67,7 @@ export function GuestThreatSection({ target, targetName }: GuestThreatSectionPro
       {isOpen && (
         <div className="space-y-2 pl-6">
           {threats.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No threats added yet.</p>
+            <p className="text-xs text-muted-foreground">{t('guestThreatSection.noThreatsAddedYet')}</p>
           ) : (
             <div className="space-y-1.5">
               {threats.map((threat) => {
@@ -114,7 +116,7 @@ export function GuestThreatSection({ target, targetName }: GuestThreatSectionPro
                     {(otherTargets.length > 0 || hiddenNote) && (
                       <p className="text-xs text-muted-foreground leading-snug">
                         {otherTargets.length > 0 && (
-                          <>Also on: {otherTargets.map((candidate) => targetLabel(candidate, guestEditor.nodes, guestEditor.edges)).join(', ')}</>
+                          <>{t('guestThreatSection.alsoOn', { map: otherTargets.map((candidate) => targetLabel(candidate, guestEditor.nodes, guestEditor.edges)).join(', ') })}</>
                         )}
                         {otherTargets.length > 0 && hiddenNote ? '; ' : ''}
                         {hiddenNote}
@@ -125,7 +127,7 @@ export function GuestThreatSection({ target, targetName }: GuestThreatSectionPro
                         variant="secondary"
                         className={cn('shrink-0 text-xs capitalize', STATUS_COLORS[threat.status])}
                       >
-                        {threat.status}
+                        {threatStatusLabel(threat.status)}
                       </Badge>
                       <SeverityBadge severity={threat.level} className="shrink-0" />
                       {threat.category && STRIDE_CONFIG[threat.category] && (
@@ -154,7 +156,7 @@ export function GuestThreatSection({ target, targetName }: GuestThreatSectionPro
             onClick={handleAddNew}
           >
             <Plus className="h-3 w-3" />
-            Add Threat
+            {t('guestThreatSection.addThreat')}
           </Button>
         </div>
       )}

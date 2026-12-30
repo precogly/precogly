@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -17,16 +18,17 @@ export function ActivityList({
   subject: ActivitySubject
   canComment?: boolean
 }) {
+  const { t } = useTranslation('verifications')
   const { data: entries, error } = useActivity(subject)
 
   return (
-    <section className="space-y-3" aria-label="Activity">
-      <h3 className="font-semibold">Activity</h3>
+    <section className="space-y-3" aria-label={t('activityList.activity')}>
+      <h3 className="font-semibold">{t('activityList.activity')}</h3>
       {canComment && <CommentBox subject={subject} />}
       {!entries ? (
         <ListState error={error} />
       ) : entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nothing yet.</p>
+        <p className="text-sm text-muted-foreground">{t('activityList.nothingYet')}</p>
       ) : (
         <ul className="space-y-2 text-sm">
           {entries.map((entry) => {
@@ -34,9 +36,9 @@ export function ActivityList({
             return (
               <li key={entry.id}>
                 <span className="text-muted-foreground">{formatDate(entry.createdAt)}: </span>
-                {personName(entry.actor) || 'Precogly'} {action}
+                {personName(entry.actor) || t('activityList.precogly')} {action}
                 {entry.client !== 'web' && (
-                  <span className="text-muted-foreground"> via {entry.client}</span>
+                  <span className="text-muted-foreground">{' '}{t('activityList.via', { client: entry.client })}</span>
                 )}
                 {note && <p className="whitespace-pre-wrap text-muted-foreground">{note}</p>}
               </li>
@@ -49,6 +51,7 @@ export function ActivityList({
 }
 
 function CommentBox({ subject }: { subject: ActivitySubject }) {
+  const { t } = useTranslation('verifications')
   const [text, setText] = useState('')
   const addComment = useAddComment()
 
@@ -66,13 +69,13 @@ function CommentBox({ subject }: { subject: ActivitySubject }) {
   return (
     <form onSubmit={submit} className="space-y-2">
       <Textarea
-        aria-label="Comment"
-        placeholder="Add a comment"
+        aria-label={t('commentBox.comment')}
+        placeholder={t('commentBox.addAComment')}
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
       <Button type="submit" size="sm" disabled={!text.trim() || addComment.isPending}>
-        Comment
+        {t('commentBox.comment')}
       </Button>
     </form>
   )

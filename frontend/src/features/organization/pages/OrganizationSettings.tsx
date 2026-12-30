@@ -1,5 +1,6 @@
 /** Settings, Organization. Everyone reads it; Admins change it. */
 
+import { useTranslation } from 'react-i18next'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { EmailCard } from '@/features/organization/components/EmailCard'
 import { ListState } from '@/features/organization/components/ListState'
@@ -7,6 +8,7 @@ import { OrganizationForm } from '@/features/organization/components/Organizatio
 import { SettingsPageHeader } from '@/features/organization/components/SettingsPageHeader'
 
 export function OrganizationSettings() {
+  const { t } = useTranslation('organization')
   const { organization, isAdmin, isLoading } = useWorkspace()
 
   if (isLoading) return <ListState />
@@ -14,7 +16,7 @@ export function OrganizationSettings() {
   if (!organization) {
     return (
       <p className="text-sm text-muted-foreground">
-        Nobody has added you to an OU yet. Ask an Admin.
+        {t('organizationSettings.nobodyHasAddedYouToAn')}
       </p>
     )
   }
@@ -22,8 +24,8 @@ export function OrganizationSettings() {
   return (
     <div className="space-y-6">
       <SettingsPageHeader
-        title="Organization"
-        description={`${organization.name} · one organization per installation`}
+        title={t('organizationSettings.organization')}
+        description={t('organizationSettings.oneOrganizationPerInstallation', { name: organization.name })}
       />
       <OrganizationForm
         // Remounts with the saved values when they change.

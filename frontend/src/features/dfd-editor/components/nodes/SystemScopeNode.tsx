@@ -1,4 +1,5 @@
 import { memo, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Handle, Position, NodeResizer, useReactFlow, type Node, type NodeProps } from '@xyflow/react'
 import { Box, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -23,6 +24,7 @@ export const SystemScopeNode = memo(function SystemScopeNode({
   data,
   selected,
 }: NodeProps<SystemScopeNodeType>) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const isNewlyInserted = data.isNewlyInserted
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [showLockAnimation, setShowLockAnimation] = useState(false)
@@ -124,8 +126,8 @@ export const SystemScopeNode = memo(function SystemScopeNode({
         {/* Owner/Classification info */}
         {(data.owner || data.classification) && (
           <div className="absolute bottom-2 left-2 text-xs text-slate-500 diagram-dark:text-muted-foreground">
-            {data.owner && <div>Owner: {data.owner}</div>}
-            {data.classification && <div>Class: {data.classification}</div>}
+            {data.owner && <div>{t('systemScopeNode.owner', { owner: data.owner })}</div>}
+            {data.classification && <div>{t('systemScopeNode.class', { classification: data.classification })}</div>}
           </div>
         )}
       </div>
@@ -134,15 +136,14 @@ export const SystemScopeNode = memo(function SystemScopeNode({
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete System Scope</AlertDialogTitle>
+            <AlertDialogTitle>{t('systemScopeNode.deleteSystemScope')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this system scope? Child nodes
-              will be converted to root nodes and preserved on the canvas.
+              {t('systemScopeNode.areYouSureYouWantTo')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete}>{t('common:delete')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

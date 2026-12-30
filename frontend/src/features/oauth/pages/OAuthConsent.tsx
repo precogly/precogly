@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router-dom'
 import { AlertCircle, AlertTriangle, Loader2, Shield } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
@@ -16,6 +17,7 @@ import { useAuthorizationRequest, useDecision } from '../api/consent'
  * within the last hour, not that the person at the keyboard knows the password.
  */
 export function OAuthConsent() {
+  const { t } = useTranslation('oauth')
   const location = useLocation()
   // The authorization request, as `/o/authorize/` redirected here with it.
   const query = location.search.replace(/^\?/, '')
@@ -40,10 +42,9 @@ export function OAuthConsent() {
         <Card className="w-full max-w-md">
           <CardContent className="pt-6 text-center">
             <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
-            <h2 className="mt-4 text-xl font-semibold">This request can't be used</h2>
+            <h2 className="mt-4 text-xl font-semibold">{t('oAuthConsent.thisRequestCantBeUsed')}</h2>
             <p className="mt-2 text-muted-foreground">
-              The link is incomplete or was changed, or the MCP client is no longer
-              registered. Start again from your MCP client.
+              {t('oAuthConsent.theLinkIsIncompleteOrWas')}
             </p>
           </CardContent>
         </Card>
@@ -61,7 +62,7 @@ export function OAuthConsent() {
 
   const passwordError =
     decision.error instanceof ApiError && decision.error.status === 400
-      ? 'That password is incorrect.'
+      ? t('oAuthConsent.thatPasswordIsIncorrect')
       : null
   const requestGone = decision.error instanceof ApiError && decision.error.status === 404
 
@@ -72,12 +73,12 @@ export function OAuthConsent() {
           <div className="flex justify-center mb-4">
             <div className="flex items-center gap-2 text-primary">
               <Shield className="h-8 w-8" />
-              <span className="text-2xl font-bold">Precogly</span>
+              <span className="text-2xl font-bold">{t('oAuthConsent.precogly')}</span>
             </div>
           </div>
           {/* The registering client chose this name; React renders it as text. */}
-          <CardTitle>Allow {clientName} to access your account?</CardTitle>
-          <CardDescription>It can do only what your role allows:</CardDescription>
+          <CardTitle>{t('oAuthConsent.allowToAccessYourAccount', { clientName })}</CardTitle>
+          <CardDescription>{t('oAuthConsent.itCanDoOnlyWhatYour')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <ul className="space-y-1 text-sm">
@@ -87,21 +88,21 @@ export function OAuthConsent() {
           </ul>
 
           <p className="text-xs text-muted-foreground break-all">
-            You will be sent back to <span className="font-mono">{redirectUri}</span>
+            <Trans t={t} i18nKey="oAuthConsent.youWillBeSentBackTo" values={{ redirectUri }} components={{ span: <span className="font-mono" /> }} />
           </p>
 
           {loopbackRedirect && (
             <div className="flex gap-2 p-3 text-sm bg-amber-500/10 rounded-md">
               <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" />
               <span>
-                This client runs on your computer. Allow it only if you started it just now.
+                {t('oAuthConsent.thisClientRunsOnYourComputer')}
               </span>
             </div>
           )}
 
           {requestGone && (
             <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
-              This request can't be used. Start again from your MCP client.
+              {t('oAuthConsent.thisRequestCantBeUsedStart')}
             </div>
           )}
 
@@ -113,7 +114,7 @@ export function OAuthConsent() {
             }}
           >
             <div className="space-y-2">
-              <Label htmlFor="password">Confirm your password to allow</Label>
+              <Label htmlFor="password">{t('oAuthConsent.confirmYourPasswordToAllow')}</Label>
               <Input
                 id="password"
                 type="password"
@@ -132,11 +133,11 @@ export function OAuthConsent() {
                 disabled={decision.isPending}
                 onClick={() => decide(false)}
               >
-                Deny
+                {t('oAuthConsent.deny')}
               </Button>
               <Button type="submit" className="flex-1" disabled={decision.isPending}>
                 {decision.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Allow
+                {t('oAuthConsent.allow')}
               </Button>
             </div>
           </form>

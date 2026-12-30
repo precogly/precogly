@@ -6,13 +6,42 @@
  */
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import ai from '@/features/ai/locales/en.json'
+import compliance from '@/features/compliance/locales/en.json'
+import dfdEditor from '@/features/dfd-editor/locales/en.json'
+import guestEditor from '@/features/guest-editor/locales/en.json'
+import libraries from '@/features/libraries/locales/en.json'
 import oauth from '@/features/oauth/locales/en.json'
+import organization from '@/features/organization/locales/en.json'
+import portfolio from '@/features/portfolio/locales/en.json'
+import references from '@/features/references/locales/en.json'
+import reports from '@/features/reports/locales/en.json'
+import risks from '@/features/risks/locales/en.json'
+import threatModels from '@/features/threat-models/locales/en.json'
+import verifications from '@/features/verifications/locales/en.json'
+import auth from './locales/en/auth.json'
 import common from './locales/en/common.json'
 
 export const defaultNS = 'common'
 
 export const resources = {
-  en: { common, oauth },
+  en: {
+    common,
+    auth,
+    ai,
+    compliance,
+    'dfd-editor': dfdEditor,
+    'guest-editor': guestEditor,
+    libraries,
+    oauth,
+    organization,
+    portfolio,
+    references,
+    reports,
+    risks,
+    'threat-models': threatModels,
+    verifications,
+  },
 }
 
 export const LANGUAGES = Object.keys(resources)

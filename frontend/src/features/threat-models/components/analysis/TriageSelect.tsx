@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   Select,
@@ -16,6 +17,7 @@ import { TriageFields } from './ThreatFields'
 
 /** Triage from the card. Setting a threat aside first asks why. */
 export function TriageSelect({ threat }: { threat: Threat }) {
+  const { t } = useTranslation('threat-models')
   const [asking, setAsking] = useState<TriageStatus | null>(null)
   const updateThreat = useUpdateThreat()
 
@@ -33,7 +35,7 @@ export function TriageSelect({ threat }: { threat: Threat }) {
         <SelectTrigger
           size="sm"
           className="h-7 w-auto gap-1 px-2 text-xs"
-          aria-label={`Triage of ${threat.displayNumber}`}
+          aria-label={t('triageSelect.triageOf', { displayNumber: threat.displayNumber })}
         >
           <SelectValue />
         </SelectTrigger>
@@ -59,6 +61,7 @@ export function TriageDialog({
   status: TriageStatus
   onClose: () => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [values, setValues] = useState({
     triageStatus: status,
     decisionRationale: threat.decisionRationale,
@@ -66,9 +69,9 @@ export function TriageDialog({
   const updateThreat = useUpdateThreat()
   return (
     <FormDialog
-      title={`Triage ${threat.displayNumber}`}
+      title={t('triageDialog.triage', { displayNumber: threat.displayNumber })}
       description={threat.name}
-      submitLabel="Save"
+      submitLabel={t('common:save')}
       isPending={updateThreat.isPending}
       error={updateThreat.error}
       onSubmit={() =>

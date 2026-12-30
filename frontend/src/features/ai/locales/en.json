@@ -1,0 +1,129 @@
+{
+  "aiErrorState": {
+    "aiIsntConfiguredForThisOrganization": "AI isn't configured for this organization.",
+    "setUpAProvider": "Set up a provider"
+  },
+  "owlToggle": {
+    "setUpAnAiProviderTo": "Set up an AI provider to use this"
+  },
+  "generateDfdDialog": {
+    "onlyJpegPngAndWebPImages": "Only JPEG, PNG, and WebP images are accepted",
+    "imageMustBeSmallerThanMb": "Image must be smaller than {{maxSizeMb}} MB",
+    "generateADiagramWithAi": "Generate a diagram with AI",
+    "uploadAnArchitectureDiagramAndLet": "Upload an architecture diagram and let AI turn it into an editable diagram.",
+    "stepUpload": "1. Upload",
+    "stepReview": "2. Review",
+    "stepGenerate": "3. Generate",
+    "applicationName": "Application Name *",
+    "eGCustomerPortal": "e.g. Customer Portal",
+    "descriptionOptional": "Description (optional)",
+    "briefContextAboutTheApplicationIts": "Brief context about the application, its purpose, and key integrations...",
+    "architectureDiagram": "Architecture Diagram *",
+    "dragAndDropAnArchitectureDiagram": "Drag and drop an architecture diagram, or click to select",
+    "selectImage": "Select Image",
+    "jpegPngOrWebPMaxMb": "JPEG, PNG, or WebP · Max {{maxSizeMb}} MB",
+    "architectureDiagramPreview": "Architecture diagram preview",
+    "somethingWentWrongAnalyzingThe": "Something went wrong analyzing the diagram.",
+    "analyzing": "Analyzing...",
+    "analyzeDiagram": "Analyze Diagram",
+    "extractedComponents_one": "Extracted Components ({{count}})",
+    "extractedComponents_other": "Extracted Components ({{count}})",
+    "flows_one": "{{count}} flows",
+    "flows_other": "{{count}} flows",
+    "zones_one": "{{count}} zones",
+    "zones_other": "{{count}} zones",
+    "boundaries_one": "{{count}} boundaries",
+    "boundaries_other": "{{count}} boundaries",
+    "scope": "Scope: {{name}}",
+    "clarifyingQuestionsOptional": "Clarifying Questions (optional)",
+    "skipOrProvideDetails": "Skip or provide details...",
+    "generateDiagram": "Generate diagram",
+    "somethingWentWrongGeneratingThe": "Something went wrong generating the diagram.",
+    "generatingYourDiagram": "Generating your diagram...",
+    "thisMayTakeAMomentWhile": "This may take a moment while the AI builds the layout."
+  },
+  "windowOptions": {
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "last30Days": "Last 30 days",
+    "allTime": "All time"
+  },
+  "aiUsageReport": {
+    "aiUsage": "AI Usage",
+    "tokenUsageAndCostAcrossThis": "Token usage and cost across this organization's AI features.",
+    "couldNotLoadAiUsagePlease": "Could not load AI usage. Please try again."
+  },
+  "usageContent": {
+    "noAiUsageYetThisPeriod": "No AI usage yet this period."
+  },
+  "kpiCards": {
+    "totalCost": "Total cost",
+    "managedProvidersOnly": "managed providers only",
+    "totalTokens": "Total tokens",
+    "avgTokensCall": "Avg tokens / call",
+    "calls": "{{calls}} calls"
+  },
+  "trendChart": {
+    "usageOverTime": "Usage over time",
+    "tokens": "Tokens",
+    "cost": "Cost",
+    "tokenCount": "{{tokens}} tokens"
+  },
+  "featureBreakdown": {
+    "byFeature": "By feature",
+    "feature": "Feature",
+    "tokens": "Tokens",
+    "cost": "Cost"
+  },
+  "userBreakdown": {
+    "byUser": "By user",
+    "user": "User",
+    "tokens": "Tokens",
+    "cost": "Cost",
+    "deletedUser": "Deleted user"
+  },
+  "modelBreakdown": {
+    "byModelProvider": "By model / provider",
+    "model": "Model",
+    "tokens": "Tokens",
+    "cost": "Cost",
+    "managed": "managed",
+    "selfHosted": "self-hosted"
+  },
+  "aiProviderSettings": {
+    "youAreNotPartOfAn": "You are not part of an organization yet.",
+    "onlyAdminsCanManageAiProviders": "Only Admins can manage AI providers.",
+    "providerUpdated": "Provider updated",
+    "couldNotUpdateProvider": "Could not update provider",
+    "providerAdded": "Provider added",
+    "couldNotAddProvider": "Could not add provider",
+    "deleteTheProvider": "Delete the provider \"{{name}}\"?",
+    "providerDeleted": "Provider deleted",
+    "couldNotDeleteProvider": "Could not delete provider",
+    "connectionTestFailed": "{{name}}: connection test failed",
+    "providers": "Providers",
+    "usage": "Usage",
+    "aiProviders": "AI Providers",
+    "connectToYourOwnAiModel": "Connect {{name}} to your own AI model endpoint. The provider marked <span>Default</span> is used by AI features; if none is set, the deployment-wide default applies.",
+    "addProvider": "Add Provider",
+    "noAiProvidersConfiguredAddOne": "No AI providers configured. Add one to point this organization at your own model.",
+    "model": "Model",
+    "baseUrl": "Base URL",
+    "apiKey": "API Key",
+    "default": "Default",
+    "set": "Set",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "testConnection": "Test connection",
+    "editProvider": "Edit Provider",
+    "pointAnOpenAiCompatibleEndpointLm": "Point an OpenAI-compatible endpoint (LM Studio, Ollama, a hosted API) at this organization.",
+    "eGLocalLmStudio": "e.g., Local LM Studio",
+    "eGGptOss20b": "e.g., gpt-oss-20b",
+    "leaveBlankToKeepTheExisting": "Leave blank to keep the existing key",
+    "optionalLocalServersUsuallyNeedNone": "Optional — local servers usually need none",
+    "requestTimeoutSeconds": "Request timeout (seconds)",
+    "defaultProvider": "Default provider",
+    "useThisEndpointForAiFeatures": "Use this endpoint for AI features in this organization.",
+    "disabledProvidersAreKeptButNever": "Disabled providers are kept but never used."
+  }
+}

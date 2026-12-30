@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -37,6 +38,7 @@ export function FormDialog({
   onClose: () => void
   children: ReactNode
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     onSubmit()
@@ -57,7 +59,7 @@ export function FormDialog({
           <FormError error={error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('common:cancel')}
             </Button>
             <Button
               type="submit"

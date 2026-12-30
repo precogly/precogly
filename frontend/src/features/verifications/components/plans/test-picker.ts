@@ -1,5 +1,6 @@
 /** "What to test": each requirement of each item with its controls. Each tick becomes one test. */
 
+import i18n from '@/i18n'
 import { requirementText } from '@/features/compliance/lib/requirement-text'
 import type { Control } from '../../types/control'
 import type { PlanTestInput } from '../../types/plan'
@@ -60,7 +61,7 @@ export function pickerRows(
               label: `${control.displayNumber} ${control.name}`,
               verification: control.verification,
               itemId: control.ownedByItem,
-              itemName: itemNames.get(control.ownedByItem) ?? 'another item',
+              itemName: itemNames.get(control.ownedByItem) ?? i18n.t('verifications:testPicker.anotherItem'),
               testable: control.ownedByItem === entry.portfolioItem,
             })),
         }))

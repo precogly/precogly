@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { ItemFramework, ItemPack, PackToApply } from '@/features/libraries/types/packs'
 
 export type ApplyChoice = 'organization' | 'some' | 'later'
@@ -36,7 +37,7 @@ export function thingsToApply(
         {
           key: `pack-${pack.id}`,
           name: pack.name,
-          hint: pack.packType === 'taxonomy' ? 'Taxonomy' : 'Components',
+          hint: pack.packType === 'taxonomy' ? i18n.t('libraries:whereToApply.taxonomy') : i18n.t('common:components'),
           kind: 'pack',
           id: pack.id,
           tickedAtTheStart: true,
@@ -49,7 +50,7 @@ export function thingsToApply(
     return pack.frameworks.map((framework) => ({
       key: `framework-${framework.id}`,
       name: `${framework.name} ${framework.version}`.trim(),
-      hint: `${framework.requirementCount} requirements`,
+      hint: i18n.t('libraries:whereToApply.requirements', { requirementCount: framework.requirementCount }),
       kind: 'framework',
       id: framework.id,
       tickedAtTheStart: pack.frameworks.length === 1,

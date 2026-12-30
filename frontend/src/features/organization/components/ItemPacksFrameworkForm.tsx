@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -40,6 +41,7 @@ export function ItemPacksFrameworkForm({
   frameworks: Framework[]
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const setFramework = useSetItemFramework()
   const [frameworkId, setFrameworkId] = useState<number | null>(row?.framework ?? null)
   const [onlySome, setOnlySome] = useState(row ? !row.includesAll : false)
@@ -51,8 +53,8 @@ export function ItemPacksFrameworkForm({
 
   return (
     <FormDialog
-      title={row ? `${row.name} on ${item.name}` : `Add a requirement set to ${item.name}`}
-      submitLabel={row ? 'Save' : 'Add'}
+      title={row ? t('itemPacksFrameworkForm.on', { name: row.name, item: item.name }) : t('itemPacksFrameworkForm.addARequirementSetTo', { name: item.name })}
+      submitLabel={row ? t('common:save') : t('common:add')}
       isPending={setFramework.isPending}
       canSubmit={framework !== undefined && (!onlySome || picked.length > 0)}
       error={setFramework.error ?? requirements.error}
@@ -67,7 +69,7 @@ export function ItemPacksFrameworkForm({
           },
           {
             onSuccess: () => {
-              toast.success(`Saved ${framework.name}`)
+              toast.success(t('itemPacksFrameworkForm.saved', { name: framework.name }))
               onClose()
             },
           }
@@ -93,11 +95,11 @@ export function ItemPacksFrameworkForm({
           >
             <label className="flex items-center gap-2 text-sm">
               <RadioGroupItem value="all" />
-              All requirements ({framework.requirementCount})
+              {t('itemPacksFrameworkForm.allRequirements', { requirementCount: framework.requirementCount })}
             </label>
             <label className="flex items-center gap-2 text-sm">
               <RadioGroupItem value="some" />
-              Only some: tick whole sections or single requirements
+              {t('itemPacksFrameworkForm.onlySomeTickWholeSectionsOr')}
             </label>
           </RadioGroup>
           {onlySome &&
@@ -112,8 +114,7 @@ export function ItemPacksFrameworkForm({
             ))}
           {size.data && count > 0 && (
             <p className="text-sm text-muted-foreground">
-              {size.data.requirements} requirements × {size.data.items} items = {size.data.toMeet} to
-              meet
+              {t('itemPacksFrameworkForm.requirementsItemsToMeet', { requirements: size.data.requirements, items: size.data.items, toMeet: size.data.toMeet })}
             </p>
           )}
         </>
@@ -132,12 +133,13 @@ function FrameworkSelect({
   value: number | null
   onChange: (frameworkId: number) => void
 }) {
+  const { t } = useTranslation('organization')
   return (
     <div className="space-y-2">
-      <Label htmlFor="framework">Requirement set</Label>
+      <Label htmlFor="framework">{t('frameworkSelect.requirementSet')}</Label>
       <Select value={value ? String(value) : ''} onValueChange={(chosen) => onChange(Number(chosen))}>
         <SelectTrigger id="framework" className="w-full">
-          <SelectValue placeholder="Choose one" />
+          <SelectValue placeholder={t('frameworkSelect.chooseOne')} />
         </SelectTrigger>
         <SelectContent>
           {(Object.keys(FRAMEWORK_KIND_LABELS) as FrameworkKind[])
@@ -149,9 +151,18 @@ function FrameworkSelect({
                   .filter((framework) => framework.kind === kind)
                   .map((framework) => (
                     <SelectItem key={framework.id} value={String(framework.id)}>
-                      {framework.name} {framework.version}
-                      {framework.packVersion && ` (pack ${framework.packVersion})`},{' '}
-                      {framework.requirementCount} requirements
+                      {framework.packVersion
+                        ? t('frameworkSelect.optionWithPack', {
+                            name: framework.name,
+                            version: framework.version,
+                            packVersion: framework.packVersion,
+                            count: framework.requirementCount,
+                          })
+                        : t('frameworkSelect.option', {
+                            name: framework.name,
+                            version: framework.version,
+                            count: framework.requirementCount,
+                          })}
                     </SelectItem>
                   ))}
               </SelectGroup>
@@ -160,7 +171,7 @@ function FrameworkSelect({
       </Select>
       {frameworks.length === 0 && (
         <p className="text-xs text-muted-foreground">
-          No other requirement set is imported. Import one on the Libraries page.
+          {t('frameworkSelect.noOtherRequirementSetIsImported')}
         </p>
       )}
     </div>
@@ -176,6 +187,7 @@ function RequirementChoices({
   picked: number[]
   onChange: (picked: number[]) => void
 }) {
+  const { t } = useTranslation('organization')
   const [search, setSearch] = useState('')
   const wanted = search.trim().toLowerCase()
   const sections = sectionsOf(
@@ -193,8 +205,8 @@ function RequirementChoices({
   return (
     <div className="space-y-2">
       <Input
-        aria-label="Search requirements"
-        placeholder="Search requirements"
+        aria-label={t('requirementChoices.searchRequirements')}
+        placeholder={t('requirementChoices.searchRequirements')}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
@@ -208,16 +220,12 @@ function RequirementChoices({
               <summary className="cursor-pointer text-sm">
                 <Checkbox
                   className="mr-2 align-middle"
-                  aria-label={`Section ${section.name}`}
+                  aria-label={t('requirementChoices.section', { name: section.name })}
                   checked={chosen === ids.length ? true : chosen > 0 ? 'indeterminate' : false}
                   onClick={(event) => event.stopPropagation()}
                   onCheckedChange={(checked) => tick(ids, checked === true)}
                 />
-                Section {section.name}
-                <span className="text-muted-foreground">
-                  {' '}
-                  · {chosen} of {ids.length}
-                </span>
+                <Trans t={t} i18nKey="requirementChoices.sectionOf" count={ids.length} values={{ name: section.name, chosen }} components={{ span: <span className="text-muted-foreground" /> }} />
               </summary>
               <div className="space-y-1 py-1 pl-6">
                 {section.requirements.map((requirement) => (

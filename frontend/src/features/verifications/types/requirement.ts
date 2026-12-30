@@ -1,5 +1,6 @@
 /** backend/apps/controls/serializers.py RequirementSerializer and views.py requirement_rows */
 
+import i18n from '@/i18n'
 import type { Person } from '@/features/organization/types/organization'
 import type { Owned, Verification } from '@/types/verification'
 import type { OptOut } from './control'
@@ -118,16 +119,34 @@ export interface CountermeasureMapping {
 }
 
 export const REQUIREMENT_STATUS_LABELS: Record<RequirementStatus, string> = {
-  met: 'Met',
-  failing: 'Failing',
-  'not-checked': 'Not checked',
-  'no-control': 'No control',
-  'not-applicable': 'Not applicable',
+  get met() {
+    return i18n.t('verifications:requirementStatusLabels.met')
+  },
+  get failing() {
+    return i18n.t('verifications:requirementStatusLabels.failing')
+  },
+  get 'not-checked'() {
+    return i18n.t('verifications:requirementStatusLabels.notChecked')
+  },
+  get 'no-control'() {
+    return i18n.t('verifications:requirementStatusLabels.noControl')
+  },
+  get 'not-applicable'() {
+    return i18n.t('verifications:requirementStatusLabels.notApplicable')
+  },
 }
 
 export const PRIORITY_LABELS: Record<RequirementPriority, string> = {
-  critical: 'Critical',
-  high: 'High',
-  medium: 'Medium',
-  low: 'Low',
+  get critical() {
+    return i18n.t('verifications:priorityLabels.critical')
+  },
+  get high() {
+    return i18n.t('verifications:priorityLabels.high')
+  },
+  get medium() {
+    return i18n.t('verifications:priorityLabels.medium')
+  },
+  get low() {
+    return i18n.t('verifications:priorityLabels.low')
+  },
 }

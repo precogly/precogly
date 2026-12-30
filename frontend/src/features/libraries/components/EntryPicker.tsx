@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -23,6 +24,7 @@ export function EntryPicker({
   selected: number[]
   onChange: (selected: number[]) => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const [search, setSearch] = useState('')
   const id = useId()
   const wanted = search.trim().toLowerCase()
@@ -40,7 +42,7 @@ export function EntryPicker({
         id={id}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        placeholder="Search"
+        placeholder={t('common:search')}
       />
       <div className="max-h-36 space-y-1.5 overflow-y-auto rounded-md border p-2">
         {[...ticked, ...matches.slice(0, SHOWN)].map((option) => (
@@ -64,11 +66,11 @@ export function EntryPicker({
         ))}
         {matches.length > SHOWN && (
           <p className="text-xs text-muted-foreground">
-            {matches.length - SHOWN} more. Search to narrow the list.
+            {t('entryPicker.moreSearchToNarrowTheList', { count: matches.length - SHOWN })}
           </p>
         )}
         {ticked.length + matches.length === 0 && (
-          <p className="text-xs text-muted-foreground">Nothing found.</p>
+          <p className="text-xs text-muted-foreground">{t('entryPicker.nothingFound')}</p>
         )}
       </div>
     </div>

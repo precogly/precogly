@@ -24,6 +24,7 @@
  * goes with them. Blocked states stay clickable and simply do nothing.
  */
 
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -60,6 +61,7 @@ export function OwlToggle({
   unavailable = false,
   blockedReason = null,
 }: OwlToggleProps) {
+  const { t } = useTranslation('ai')
   const navigate = useNavigate()
   const inert = unavailable || blockedReason !== null
 
@@ -90,7 +92,7 @@ export function OwlToggle({
       </TooltipTrigger>
       <TooltipContent>
         {unavailable
-          ? 'Set up an AI provider to use this'
+          ? t('owlToggle.setUpAnAiProviderTo')
           : blockedReason ?? tooltip}
       </TooltipContent>
     </Tooltip>

@@ -1,4 +1,6 @@
 import { useState, type ReactNode, type RefCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { ChevronRight, GripVertical, Pencil, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
@@ -20,15 +22,15 @@ import { DeleteThreatDialog } from './DeleteThreatDialog'
 import { EditThreatDialog } from './ThreatDialog'
 import { TriageDialog, TriageSelect } from './TriageSelect'
 import {
-  IMPACT_LABELS,
-  LIKELIHOOD_LABELS,
+  impactLabels,
+  likelihoodLabels,
   countDetails,
   lacksRationale,
   valuesOf,
 } from './threat-form'
 
 function placesText(threat: Threat): string {
-  if (threat.wholeSystem || threat.targets.length === 0) return 'The whole system'
+  if (threat.wholeSystem || threat.targets.length === 0) return i18n.t('threat-models:threatCard.theWholeSystem')
   return threat.targets.map((target) => target.name ?? target.type).join(', ')
 }
 
@@ -51,6 +53,7 @@ export function ThreatCard({
   dragHandleRef?: RefCallback<HTMLElement>
   action?: ReactNode
 }) {
+  const { t } = useTranslation('threat-models')
   const setAside = !isActiveThreat(threat.triageStatus)
   return (
     <article
@@ -59,7 +62,7 @@ export function ThreatCard({
     >
       <div className="flex items-start gap-2">
         {dragHandleRef && (
-          <span ref={dragHandleRef} className="cursor-grab text-muted-foreground" title="Drag to reorder">
+          <span ref={dragHandleRef} className="cursor-grab text-muted-foreground" title={t('threatCard.dragToReorder')}>
             <GripVertical className="h-4 w-4" />
           </span>
         )}
@@ -86,7 +89,7 @@ export function ThreatCard({
       </div>
       {(threat.flaggedAt || lacksRationale(threat)) && !isOpen && (
         <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
-          {threat.flaggedAt ? 'Still relevant? A component changed type.' : 'Needs a rationale.'}
+          {threat.flaggedAt ? t('threatCard.stillRelevantAComponentChangedType') : t('threatCard.needsARationale')}
         </p>
       )}
       {isOpen && <OpenThreat threat={threat} canEdit={canEdit} />}
@@ -106,6 +109,7 @@ function TriageBadge({ threat }: { threat: Threat }) {
 }
 
 function OpenThreat({ threat, canEdit }: { threat: Threat; canEdit: boolean }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [dialog, setDialog] = useState<'edit' | 'delete' | 'triage' | null>(null)
   const threatModelId = String(threat.threatModel)
   const scored = threat.likelihood !== null && threat.impact !== null
@@ -116,31 +120,30 @@ function OpenThreat({ threat, canEdit }: { threat: Threat; canEdit: boolean }) {
       {threat.description && <p className="whitespace-pre-wrap">{threat.description}</p>}
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-        <Fact label="Where">{placesText(threat)}</Fact>
-        <Fact label="Severity">
+        <Fact label={t('openThreat.where')}>{placesText(threat)}</Fact>
+        <Fact label={t('common:severity')}>
           <SeverityBadge severity={threat.shownSeverity} />
           {scored && (
             <span className="ml-1 text-muted-foreground">
-              likelihood {LIKELIHOOD_LABELS[threat.likelihood! - 1].toLowerCase()} × impact{' '}
-              {IMPACT_LABELS[threat.impact! - 1].toLowerCase()}
+              {t('openThreat.likelihoodImpact', { likelihood: likelihoodLabels()[threat.likelihood! - 1].toLowerCase(), impact: impactLabels()[threat.impact! - 1].toLowerCase() })}
             </span>
           )}
         </Fact>
-        <Fact label="Triage">
+        <Fact label={t('openThreat.triage')}>
           {canEdit ? <TriageSelect threat={threat} /> : <TriageBadge threat={threat} />}
         </Fact>
-        {threat.decisionRationale && <Fact label="Rationale">{threat.decisionRationale}</Fact>}
+        {threat.decisionRationale && <Fact label={t('openThreat.rationale')}>{threat.decisionRationale}</Fact>}
         {threat.requirement && (
-          <Fact label="Requirement">
+          <Fact label={t('openThreat.requirement')}>
             <RequirementLink threat={threat} />
           </Fact>
         )}
         {threat.abuseCases.length > 0 && (
-          <Fact label="From">{threat.abuseCases.map(({ name }) => name).join(', ')}</Fact>
+          <Fact label={t('openThreat.from')}>{threat.abuseCases.map(({ name }) => name).join(', ')}</Fact>
         )}
-        <Fact label="Related CVEs">
+        <Fact label={t('openThreat.relatedCvEs')}>
           {threat.vulnerabilities.length === 0 ? (
-            <span className="text-muted-foreground">none</span>
+            <span className="text-muted-foreground">{t('openThreat.none')}</span>
           ) : (
             <ul>
               {threat.vulnerabilities.map((entry) => (
@@ -153,7 +156,7 @@ function OpenThreat({ threat, canEdit }: { threat: Threat; canEdit: boolean }) {
                     entry.vulnerabilityId
                   )}{' '}
                   <span className="text-muted-foreground">
-                    {[entry.severity && `reported ${entry.severity}`, entry.description]
+                    {[entry.severity && t('openThreat.reported', { severity: entry.severity }), entry.description]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
@@ -168,24 +171,24 @@ function OpenThreat({ threat, canEdit }: { threat: Threat; canEdit: boolean }) {
 
       {threat.flaggedAt && (
         <p className="flex flex-wrap items-center gap-2 text-amber-600 dark:text-amber-400">
-          A component of this threat changed type. Is it still relevant?
+          {t('openThreat.aComponentOfThisThreatChanged')}
           {canEdit && (
             <Button
               variant="outline"
               size="sm"
               onClick={() => setDialog('triage')}
             >
-              Triage it
+              {t('openThreat.triageIt')}
             </Button>
           )}
         </p>
       )}
       {lacksRationale(threat) && (
         <p className="flex flex-wrap items-center gap-2 text-amber-600 dark:text-amber-400">
-          Needs a rationale before a version can be attested.
+          {t('openThreat.needsARationaleBeforeAVersion')}
           {canEdit && (
             <Button variant="outline" size="sm" onClick={() => setDialog('triage')}>
-              Add rationale
+              {t('openThreat.addRationale')}
             </Button>
           )}
         </p>
@@ -196,11 +199,11 @@ function OpenThreat({ threat, canEdit }: { threat: Threat; canEdit: boolean }) {
           <>
             <Button variant="ghost" size="sm" onClick={() => setDialog('edit')}>
               <Pencil className="mr-1 h-4 w-4" />
-              Edit
+              {t('common:edit')}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setDialog('delete')}>
               <Trash2 className="mr-1 h-4 w-4" />
-              Delete
+              {t('common:delete')}
             </Button>
           </>
         )}
@@ -224,9 +227,12 @@ function OpenThreat({ threat, canEdit }: { threat: Threat; canEdit: boolean }) {
 
 function RequirementLink({ threat }: { threat: Threat }) {
   const { data: threatModel } = useThreatModel(String(threat.threatModel))
+  const { t } = useTranslation('threat-models')
   const { requirement } = threat
   if (!requirement) return null
-  const text = `${requirement.code}${requirement.isClosed ? ' (closed)' : ''}`
+  const text = requirement.isClosed
+    ? t('requirementLink.closed', { code: requirement.code })
+    : requirement.code
   if (!threatModel) return <>{text}</>
   return (
     <Link
@@ -249,6 +255,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 /** Shown only when there is something in it. */
 function MoreDetails({ threat }: { threat: Threat }) {
+  const { t } = useTranslation('threat-models')
   const [open, setOpen] = useState(false)
   // The CVEs and the severity are shown above.
   const hidden = countDetails({ ...valuesOf(threat), likelihood: null, impact: null, vulnerabilities: [] })
@@ -257,7 +264,7 @@ function MoreDetails({ threat }: { threat: Threat }) {
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="flex items-center gap-1 font-medium">
         <ChevronRight className={cn('h-4 w-4 transition-transform', open && 'rotate-90')} />
-        More details
+        {t('moreDetails.moreDetails')}
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2">
         <DetailFacts threat={threat} />
@@ -267,6 +274,7 @@ function MoreDetails({ threat }: { threat: Threat }) {
 }
 
 function DetailFacts({ threat }: { threat: Threat }) {
+  const { t } = useTranslation('threat-models')
   const { data: threatModel } = useThreatModel(String(threat.threatModel))
   const { data: dataAssets = [] } = useDataAssets(String(threat.threatModel))
   const nameOf = (options: Array<{ value: string; label: string }>, value: string) =>
@@ -274,14 +282,14 @@ function DetailFacts({ threat }: { threat: Threat }) {
   const attacker = threat.actorPersonaName || threat.threatActorText
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-      {attacker && <Fact label="Attacker">{attacker}</Fact>}
-      {threat.intent && <Fact label="Intent">{nameOf(THREAT_INTENTS, threat.intent)}</Fact>}
+      {attacker && <Fact label={t('detailFacts.attacker')}>{attacker}</Fact>}
+      {threat.intent && <Fact label={t('detailFacts.intent')}>{nameOf(THREAT_INTENTS, threat.intent)}</Fact>}
       {threat.accessLevel && (
-        <Fact label="Access needed">{nameOf(THREAT_ACCESS_LEVELS, threat.accessLevel)}</Fact>
+        <Fact label={t('detailFacts.accessNeeded')}>{nameOf(THREAT_ACCESS_LEVELS, threat.accessLevel)}</Fact>
       )}
-      {threat.impactDescription && <Fact label="Impact">{threat.impactDescription}</Fact>}
+      {threat.impactDescription && <Fact label={t('detailFacts.impact')}>{threat.impactDescription}</Fact>}
       {threat.dataAtStake.length > 0 && (
-        <Fact label="Data at stake">
+        <Fact label={t('detailFacts.dataAtStake')}>
           {dataAssets
             .filter(({ id }) => threat.dataAtStake.includes(id))
             .map(({ name }) => name)
@@ -289,12 +297,12 @@ function DetailFacts({ threat }: { threat: Threat }) {
         </Fact>
       )}
       {threat.businessObjectiveIds.length > 0 && threatModel && (
-        <Fact label="Business objectives">
+        <Fact label={t('detailFacts.businessObjectives')}>
           <ObjectiveNames itemId={threatModel.portfolioItem} ids={threat.businessObjectiveIds} />
         </Fact>
       )}
       {threat.threatSources.length > 0 && (
-        <Fact label="Threat sources">
+        <Fact label={t('detailFacts.threatSources')}>
           {threat.threatSources.map(({ name }) => name).join(', ')}
         </Fact>
       )}

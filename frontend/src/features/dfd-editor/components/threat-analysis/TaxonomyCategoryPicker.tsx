@@ -5,6 +5,7 @@
  * open the entry's reference (cwe.mitre.org, attack.mitre.org).
  */
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, Plus, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -66,6 +67,7 @@ export function TaxonomyCategoryPicker({
   disabled = false,
   className,
 }: TaxonomyCategoryPickerProps) {
+  const { t } = useTranslation('dfd-editor')
   const [searchOpen, setSearchOpen] = useState(false)
   const { data: allEntries = [], isSuccess: hasLoaded } = useThreatTaxonomies(threatModelId)
   const { data: threatModel } = useThreatModel(threatModelId)
@@ -145,7 +147,7 @@ export function TaxonomyCategoryPicker({
                 <button
                   type="button"
                   className="rounded-sm hover:text-destructive disabled:opacity-50"
-                  aria-label={`Remove ${taxonomyEntryLabel(entry)}`}
+                  aria-label={t('taxonomyCategoryPicker.remove', { taxonomyEntryLabel: taxonomyEntryLabel(entry) })}
                   disabled={disabled}
                   onClick={() => toggle(entry)}
                 >
@@ -158,20 +160,20 @@ export function TaxonomyCategoryPicker({
       )}
 
       {hasLoaded && allEntries.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No taxonomies are set on this item.</p>
+        <p className="text-xs text-muted-foreground">{t('taxonomyCategoryPicker.noTaxonomiesAreSetOnThis')}</p>
       ) : (
       <Popover open={searchOpen} onOpenChange={setSearchOpen} modal>
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" size="sm" className="h-7 gap-1 text-xs" disabled={disabled}>
             <Plus className="h-3 w-3" />
-            {chips.length > 0 ? 'More categories' : 'Add category'}
+            {chips.length > 0 ? t('taxonomyCategoryPicker.moreCategories') : t('taxonomyCategoryPicker.addCategory')}
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-[420px] p-0" align="start">
           <Command>
-            <CommandInput placeholder="Search by id or name, such as T1005 or phishing" />
+            <CommandInput placeholder={t('taxonomyCategoryPicker.searchByIdOrNameSuch')} />
             <CommandList className="max-h-72">
-              <CommandEmpty>No category matches.</CommandEmpty>
+              <CommandEmpty>{t('taxonomyCategoryPicker.noCategoryMatches')}</CommandEmpty>
               {searchGroups.map((group) => (
                 <CommandGroup key={group.slug} heading={group.name}>
                   {group.entries.map((entry) => {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   Select,
@@ -12,10 +13,11 @@ import { errorMessage } from '@/lib/error-message'
 import { CONTROL_STATUS_LABELS, type ControlStatus, type ControlSummary } from '@/types/verification'
 import { announceChange } from '../../api/approvals'
 import { useChangeStatus } from '../../api/controls'
-import { LOSES_PROOF_TEXT, losesProof, statusChoices } from './control-status'
+import { losesProofText, losesProof, statusChoices } from './control-status'
 
 /** The implementation status, set where the control is listed. */
 export function ControlStatusSelect({ control }: { control: ControlSummary }) {
+  const { t } = useTranslation('verifications')
   const [asking, setAsking] = useState<ControlStatus | null>(null)
   const changeStatus = useChangeStatus()
 
@@ -26,7 +28,7 @@ export function ControlStatusSelect({ control }: { control: ControlSummary }) {
         onSuccess: (response) => {
           announceChange(
             response,
-            `${control.displayNumber} is now ${CONTROL_STATUS_LABELS[status]}`
+            t('controlStatusSelect.isNow', { displayNumber: control.displayNumber, controlStatus: CONTROL_STATUS_LABELS[status] })
           )
           setAsking(null)
         },
@@ -48,7 +50,7 @@ export function ControlStatusSelect({ control }: { control: ControlSummary }) {
         <SelectTrigger
           size="sm"
           className="h-7 w-auto gap-1 px-2 text-xs"
-          aria-label={`Implementation status of ${control.displayNumber}`}
+          aria-label={t('controlStatusSelect.implementationStatusOf', { displayNumber: control.displayNumber })}
         >
           <SelectValue>{CONTROL_STATUS_LABELS[control.status]}</SelectValue>
         </SelectTrigger>
@@ -63,9 +65,9 @@ export function ControlStatusSelect({ control }: { control: ControlSummary }) {
       </Select>
       {asking && (
         <ConfirmDialog
-          title={`Change ${control.displayNumber} to ${CONTROL_STATUS_LABELS[asking]}?`}
-          description={LOSES_PROOF_TEXT}
-          confirmLabel="Change"
+          title={t('controlStatusSelect.changeTo', { displayNumber: control.displayNumber, controlStatus: CONTROL_STATUS_LABELS[asking] })}
+          description={losesProofText()}
+          confirmLabel={t('controlStatusSelect.change')}
           isPending={changeStatus.isPending}
           error={null}
           onConfirm={() => save(asking)}

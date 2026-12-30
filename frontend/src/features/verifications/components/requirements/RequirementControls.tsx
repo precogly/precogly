@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { VerificationBadge } from '@/components/shared/StatusBadges'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,7 @@ export function RequirementControls({
   canWrite: boolean
   onOpenControl: (controlId: number) => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const [linking, setLinking] = useState(false)
   const [unlinking, setUnlinking] = useState<RequirementControl | null>(null)
   const unlink = useUnlinkControl(requirement.id, item.id)
@@ -41,7 +43,7 @@ export function RequirementControls({
       { control: control.id, reason },
       {
         onSuccess: (response) => {
-          announceChange(response, `${control.displayNumber} removed`)
+          announceChange(response, t('requirementControls.removed', { displayNumber: control.displayNumber }))
           setUnlinking(null)
         },
         onError: (error) => {
@@ -51,17 +53,17 @@ export function RequirementControls({
     )
 
   return (
-    <section className="space-y-2" aria-label="Controls">
+    <section className="space-y-2" aria-label={t('common:controls')}>
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Controls that satisfy it</h3>
+        <h3 className="font-semibold">{t('requirementControls.controlsThatSatisfyIt')}</h3>
         {canWrite && (
           <Button size="sm" variant="outline" onClick={() => setLinking(true)}>
-            Add controls
+            {t('requirementControls.addControls')}
           </Button>
         )}
       </div>
       {requirement.controls.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No control yet.</p>
+        <p className="text-sm text-muted-foreground">{t('requirementControls.noControlYet')}</p>
       ) : (
         <ul className="divide-y rounded-md border">
           {requirement.controls.map((control) => (
@@ -76,9 +78,9 @@ export function RequirementControls({
               <VerificationBadge verification={control.verification} />
               <span className="text-muted-foreground">
                 {[
-                  control.ownedByItem !== item.id && 'inherited',
-                  control.fromThreat && 'follows the threat',
-                  !control.counts && "doesn't count here",
+                  control.ownedByItem !== item.id && t('requirementControls.inherited'),
+                  control.fromThreat && t('requirementControls.followsTheThreat'),
+                  !control.counts && t('requirementControls.doesntCountHere'),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -93,7 +95,7 @@ export function RequirementControls({
                     control.verification === 'failing' ? setUnlinking(control) : unlinkNow(control)
                   }
                 >
-                  Remove
+                  {t('common:remove')}
                 </Button>
               )}
             </li>
@@ -103,8 +105,16 @@ export function RequirementControls({
       {requirement.removedControls.map((removed) => (
         <p key={removed.id} className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-muted-foreground">
-            The threat also has {removed.displayNumber} {removed.name}, removed here
-            {removed.removedBy && ` by ${personName(removed.removedBy)}`}.
+            {removed.removedBy
+              ? t('requirementControls.removedHereBy', {
+                  number: removed.displayNumber,
+                  name: removed.name,
+                  person: personName(removed.removedBy),
+                })
+              : t('requirementControls.removedHere', {
+                  number: removed.displayNumber,
+                  name: removed.name,
+                })}
           </span>
           {canWrite && requirement.portfolioItem === item.id && (
             <Button
@@ -113,12 +123,12 @@ export function RequirementControls({
               disabled={link.isPending}
               onClick={() =>
                 link.mutate([removed.id], {
-                  onSuccess: () => toast.success(`${removed.displayNumber} added back`),
+                  onSuccess: () => toast.success(t('requirementControls.addedBack', { displayNumber: removed.displayNumber })),
                   onError: (error) => toast.error(errorMessage(error)),
                 })
               }
             >
-              Add back
+              {t('requirementControls.addBack')}
             </Button>
           )}
         </p>
@@ -133,9 +143,9 @@ export function RequirementControls({
       )}
       {unlinking && (
         <ReasonDialog
-          title={`Remove ${unlinking.displayNumber}`}
-          description="This control is Failing, so a second person approves taking it off."
-          submitLabel="Ask for approval"
+          title={t('requirementControls.remove', { displayNumber: unlinking.displayNumber })}
+          description={t('requirementControls.thisControlIsFailingSoA')}
+          submitLabel={t('requirementControls.askForApproval')}
           isPending={unlink.isPending}
           error={unlink.error}
           onSubmit={(reason) => unlinkNow(unlinking, reason)}
@@ -154,6 +164,7 @@ function SuggestedControls({
   requirement: Requirement
   item: PortfolioItem
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const { data: mappings = [] } = useCountermeasureMappings(requirement.id)
   const { data: controls } = useControls(item.id, false)
   const link = useLinkControls(requirement.id, item.id)
@@ -165,7 +176,7 @@ function SuggestedControls({
 
   return (
     <div className="space-y-1 rounded-md bg-muted p-2 text-sm">
-      <p className="font-medium">Suggested by the library</p>
+      <p className="font-medium">{t('suggestedControls.suggestedByTheLibrary')}</p>
       {existing.map((control) => (
         <div key={control.id} className="flex items-center justify-between gap-2">
           <span>
@@ -177,12 +188,12 @@ function SuggestedControls({
             disabled={link.isPending}
             onClick={() =>
               link.mutate([control.id], {
-                onSuccess: () => toast.success(`${control.displayNumber} added`),
+                onSuccess: () => toast.success(t('suggestedControls.added', { displayNumber: control.displayNumber })),
                 onError: showError,
               })
             }
           >
-            Add
+            {t('common:add')}
           </Button>
         </div>
       ))}
@@ -203,14 +214,16 @@ function SuggestedControls({
                 {
                   onSuccess: (control) =>
                     toast.success(
-                      `${control.displayNumber} ${control.created ? 'created' : 'added'}`
+                      control.created
+                        ? t('suggestedControls.controlCreated', { number: control.displayNumber })
+                        : t('suggestedControls.controlAdded', { number: control.displayNumber })
                     ),
                   onError: showError,
                 }
               )
             }
           >
-            Create control
+            {t('suggestedControls.createControl')}
           </Button>
         </div>
       ))}
@@ -227,6 +240,7 @@ function LinkControlsDialog({
   item: PortfolioItem
   onClose: () => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const [selected, setSelected] = useState<number[]>([])
   const { data: controls = [] } = useControls(item.id, false)
   const { data: mappings = [] } = useCountermeasureMappings(requirement.id)
@@ -236,8 +250,8 @@ function LinkControlsDialog({
 
   return (
     <FormDialog
-      title={`Add controls to ${requirement.code}`}
-      submitLabel="Add"
+      title={t('linkControlsDialog.addControlsTo', { code: requirement.code })}
+      submitLabel={t('common:add')}
       isPending={link.isPending}
       canSubmit={selected.length > 0}
       error={link.error}
@@ -245,7 +259,7 @@ function LinkControlsDialog({
       onSubmit={() =>
         link.mutate(selected, {
           onSuccess: () => {
-            toast.success(selected.length === 1 ? 'Control added' : 'Controls added')
+            toast.success(t('linkControlsDialog.controlsAdded', { count: selected.length }))
             onClose()
           },
         })
@@ -253,7 +267,7 @@ function LinkControlsDialog({
       onClose={onClose}
     >
       <CheckList
-        legend="Controls"
+        legend={t('common:controls')}
         choices={available.map((control) => ({
           id: control.id,
           label: [

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Table,
@@ -32,6 +33,7 @@ export function FrozenAssessment({
   assessment: Assessment
   covered: Extract<AssessmentRisks, { frozen: true }>
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   const { data: changes = [] } = useChangedSince(assessment.id)
   const namesOf = (refs: string[]) =>
     refs.map((ref) => covered.names[ref] ?? '').filter(Boolean).join(', ')
@@ -42,9 +44,9 @@ export function FrozenAssessment({
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-            Overall: <SeverityBadge severity={assessment.overallLevel} />
+            {t('frozenAssessment.overall')}{' '}<SeverityBadge severity={assessment.overallLevel} />
             {assessment.conclusion && (
-              <span>· Conclusion: {CONCLUSION_LABELS[assessment.conclusion]}</span>
+              <span>{t('frozenAssessment.conclusion', { conclusion: CONCLUSION_LABELS[assessment.conclusion] })}</span>
             )}
           </CardTitle>
         </CardHeader>
@@ -59,26 +61,26 @@ export function FrozenAssessment({
           {assessment.status === 'completed' && (
             <WithoutThreatModel itemNames={covered.withoutThreatModel} />
           )}
-          <TextList label="Recommendations" entries={assessment.recommendations} />
-          <TextList label="Assumptions" entries={assessment.assumptions} />
-          {assessment.nextReview && <p>Next review {formatDate(assessment.nextReview)}</p>}
+          <TextList label={t('frozenAssessment.recommendations')} entries={assessment.recommendations} />
+          <TextList label={t('frozenAssessment.assumptions')} entries={assessment.assumptions} />
+          {assessment.nextReview && <p>{t('frozenAssessment.nextReview', { date: formatDate(assessment.nextReview) })}</p>}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Risks, as submitted</CardTitle>
+          <CardTitle className="text-base">{t('frozenAssessment.risksAsSubmitted')}</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Risk</TableHead>
-                <TableHead>Inherent</TableHead>
-                <TableHead>Residual</TableHead>
-                <TableHead>Target</TableHead>
-                <TableHead>Response</TableHead>
-                <TableHead>Owner</TableHead>
+                <TableHead>{t('frozenAssessment.risk')}</TableHead>
+                <TableHead>{t('frozenAssessment.inherent')}</TableHead>
+                <TableHead>{t('frozenAssessment.residual')}</TableHead>
+                <TableHead>{t('frozenAssessment.target')}</TableHead>
+                <TableHead>{t('frozenAssessment.response')}</TableHead>
+                <TableHead>{t('common:owner')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -89,7 +91,7 @@ export function FrozenAssessment({
                     <span className="block text-muted-foreground">{risk.statement}</span>
                     {risk.relatedThreats && (
                       <span className="block text-muted-foreground">
-                        Threats: {namesOf(risk.relatedThreats)}
+                        {t('frozenAssessment.threats', { namesOf: namesOf(risk.relatedThreats) })}
                       </span>
                     )}
                   </TableCell>
@@ -112,7 +114,7 @@ export function FrozenAssessment({
           </Table>
           {covered.leftOut.length > 0 && (
             <div className="mt-3 text-sm">
-              <p className="font-medium">Left out</p>
+              <p className="font-medium">{t('frozenAssessment.leftOut')}</p>
               {covered.leftOut.map((row) => (
                 <p key={row.id}>
                   {row.name}: <span className="text-muted-foreground">{row.reason}</span>
@@ -136,30 +138,30 @@ export function FrozenAssessment({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Sign-off</CardTitle>
+          <CardTitle className="text-base">{t('frozenAssessment.signOff')}</CardTitle>
         </CardHeader>
         <CardContent>
           <dl className="space-y-2 text-sm">
-            <Row label="Submitted by">
+            <Row label={t('frozenAssessment.submittedBy')}>
               {personName(assessment.submittedBy)}
               {assessment.submittedAt && `, ${formatDate(assessment.submittedAt)}`}
             </Row>
             {assessment.status === 'completed' ? (
-              <Row label="Approver">Someone with Approve on Risk Assessments</Row>
+              <Row label={t('frozenAssessment.approver')}>{t('frozenAssessment.someoneWithApproveOnRiskAssessments')}</Row>
             ) : (
               <>
-                <Row label="Approved by">
+                <Row label={t('frozenAssessment.approvedBy')}>
                   {personName(assessment.decidedBy)}
                   {assessment.decidedAt && `, ${formatDate(assessment.decidedAt)}`}
                 </Row>
                 {assessment.approvalMethod && (
-                  <Row label="How">
+                  <Row label={t('frozenAssessment.how')}>
                     {APPROVAL_METHOD_LABELS[assessment.approvalMethod]}
                     {assessment.overrideReason && `: ${assessment.overrideReason}`}
                   </Row>
                 )}
                 {assessment.decisionComment && (
-                  <Row label="Comment">{assessment.decisionComment}</Row>
+                  <Row label={t('frozenAssessment.comment')}>{assessment.decisionComment}</Row>
                 )}
               </>
             )}

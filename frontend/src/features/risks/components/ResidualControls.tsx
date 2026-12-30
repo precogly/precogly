@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ControlStatusBadge, VerificationBadge } from '@/components/shared/StatusBadges'
@@ -14,17 +15,18 @@ export function ResidualControls({
   risk: RiskDetail
   onOpenControl: (controlId: number) => void
 }) {
+  const { t } = useTranslation('risks')
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Residual: worked out, not typed</CardTitle>
+        <CardTitle className="text-base">{t('residualControls.residualWorkedOutNotTyped')}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-2 text-sm">
         {risk.methodology === 'manual' ? (
-          <p>Rated by hand, so it is never recomputed: {risk.rationale}</p>
+          <p>{t('residualControls.ratedByHandSoItIs', { rationale: risk.rationale })}</p>
         ) : risk.countedControls.length === 0 ? (
           <p className="text-muted-foreground">
-            No control counts yet, so the residual is the same as the inherent risk.
+            {t('residualControls.noControlCountsYetSoThe')}
           </p>
         ) : (
           <>
@@ -42,17 +44,16 @@ export function ResidualControls({
                   <VerificationBadge verification={control.verification} />
                   {control.verification === 'verified' && control.evidenceFrom && (
                     <span className="text-muted-foreground">
-                      evidence from {formatDate(control.evidenceFrom)}
+                      {t('residualControls.evidenceFrom', { date: formatDate(control.evidenceFrom) })}
                     </span>
                   )}
                   <span className="ml-auto font-medium">{percent(control.share)}</span>
                 </li>
               ))}
             </ul>
-            <p className="font-medium">The weakest counts: {percent(risk.share)}</p>
+            <p className="font-medium">{t('residualControls.theWeakestCounts', { percent: percent(risk.share) })}</p>
             <p className="text-muted-foreground">
-              It lowers the likelihood; the impact does not change. A control that is not
-              implemented yet, or is failing, counts as 0%.
+              {t('residualControls.itLowersTheLikelihoodTheImpact')}
             </p>
           </>
         )}

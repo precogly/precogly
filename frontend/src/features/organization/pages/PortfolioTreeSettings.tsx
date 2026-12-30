@@ -1,6 +1,7 @@
 /** Settings, Portfolio tree. The only place items are created. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useOrgUnits } from '@/features/organization/api/organizations'
 import { DeleteNodeDialog } from '@/features/organization/components/DeleteNodeDialog'
@@ -25,8 +26,6 @@ import {
 import { CRITICALITY_LABELS, type PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { itemDeleteLines } from '@/features/organization/lib/what-goes'
 
-const SUGGESTED_TYPES = ['Product line', 'Product', 'System']
-
 type OpenDialog =
   | { kind: 'add' }
   | { kind: 'types' }
@@ -34,6 +33,7 @@ type OpenDialog =
   | null
 
 export function PortfolioTreeSettings() {
+  const { t } = useTranslation(['organization', 'common'])
   const items = useManagedPortfolioItems()
   const types = usePortfolioItemTypes()
   const units = useOrgUnits()
@@ -64,37 +64,37 @@ export function PortfolioTreeSettings() {
   return (
     <div className="space-y-4">
       <TreePageHeader
-        title="Portfolio tree"
+        title={t('portfolioTreeSettings.portfolioTree')}
         types={types.data}
         hasNodes={items.data.some((node) => node.parent !== null)}
-        addLabel="Add item"
+        addLabel={t('portfolioTreeSettings.addItem')}
         onAdd={() => setDialog({ kind: 'add' })}
         onEditTypes={() => setDialog({ kind: 'types' })}
       />
 
       <TreeTable
-        nameHeader="Item"
+        nameHeader={t('portfolioTreeSettings.item')}
         nodes={items.data}
         columns={[
           {
-            header: 'Type',
-            cell: (item) => (item.parent === null ? 'Organization' : (item.typeName ?? '-')),
+            header: t('common:type'),
+            cell: (item) => (item.parent === null ? t('portfolioTreeSettings.organization') : (item.typeName ?? '-')),
           },
-          { header: 'Owning OU', cell: (item) => item.owningOrgUnitName },
+          { header: t('portfolioTreeSettings.owningOu'), cell: (item) => item.owningOrgUnitName },
           {
-            header: 'Components',
+            header: t('common:components'),
             cell: (item) => <ItemPacksCell item={item} rows={packsOfType('components')} />,
           },
           {
-            header: 'Requirements',
+            header: t('portfolioTreeSettings.requirements'),
             cell: (item) => <ItemPacksCell item={item} rows={itemFrameworks.data ?? []} />,
           },
           {
-            header: 'Taxonomies',
+            header: t('portfolioTreeSettings.taxonomies'),
             cell: (item) => <ItemPacksCell item={item} rows={packsOfType('taxonomy')} />,
           },
           {
-            header: 'Criticality',
+            header: t('portfolioTreeSettings.criticality'),
             cell: (item) => (item.criticality ? CRITICALITY_LABELS[item.criticality] : '-'),
           },
         ]}
@@ -122,9 +122,9 @@ export function PortfolioTreeSettings() {
       )}
       {dialog?.kind === 'types' && (
         <EditTypesDialog
-          title="Portfolio types"
+          title={t('portfolioTreeSettings.portfolioTypes')}
           types={types.data}
-          suggestedNames={SUGGESTED_TYPES}
+          suggestedNames={[t('portfolioTreeSettings.productLine'), t('portfolioTreeSettings.product'), t('portfolioTreeSettings.system')]}
           save={saveTypes}
           onClose={close}
         />
@@ -148,7 +148,7 @@ export function PortfolioTreeSettings() {
           onConfirm={() =>
             deleteItem.mutate(dialog.item.id, {
               onSuccess: () => {
-                toast.success(`Deleted ${dialog.item.name}`)
+                toast.success(t('portfolioTreeSettings.deleted', { name: dialog.item.name }))
                 close()
               },
             })

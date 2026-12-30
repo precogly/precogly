@@ -4,6 +4,7 @@
  * Handles JWT token management and provides typed fetch wrapper.
  */
 
+import i18n from '@/i18n'
 import { currentLanguage } from '@/i18n'
 
 export const API_BASE = '/api'
@@ -79,7 +80,7 @@ async function requestNewAccessToken(): Promise<string | null> {
       body: JSON.stringify({ refresh: refreshToken }),
     })
   } catch {
-    throw new ApiError('Could not refresh the session', 0)
+    throw new ApiError(i18n.t('common:api.couldNotRefreshTheSession'), 0)
   }
 
   if (response.ok) {
@@ -91,7 +92,7 @@ async function requestNewAccessToken(): Promise<string | null> {
   }
 
   if (response.status !== 400 && response.status !== 401) {
-    throw new ApiError('Could not refresh the session', response.status)
+    throw new ApiError(i18n.t('common:api.couldNotRefreshTheSession'), response.status)
   }
 
   // Rejected. If another tab refreshed meanwhile, this tab sent the refresh token
@@ -174,7 +175,7 @@ async function readJsonResponse<T>(response: Response): Promise<T> {
       errorData = await response.text()
     }
     throw new ApiError(
-      `API Error: ${response.status} ${response.statusText}`,
+      i18n.t('common:api.apiError', { status: response.status, statusText: response.statusText }),
       response.status,
       errorData
     )
@@ -343,7 +344,7 @@ export async function login(credentials: LoginCredentials): Promise<LoginRespons
 
   if (!response.ok) {
     const error = await response.json()
-    throw new ApiError('Login failed', response.status, error)
+    throw new ApiError(i18n.t('common:api.loginFailed'), response.status, error)
   }
 
   const data = await response.json()
@@ -371,7 +372,7 @@ export async function register(input: RegisterInput): Promise<LoginResponse> {
 
   if (!response.ok) {
     const error = await response.json()
-    throw new ApiError('Registration failed', response.status, error)
+    throw new ApiError(i18n.t('common:api.registrationFailed'), response.status, error)
   }
 
   const data = await response.json()

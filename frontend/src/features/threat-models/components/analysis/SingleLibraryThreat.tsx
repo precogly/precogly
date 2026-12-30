@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Label } from '@/components/ui/label'
 import type { TargetRef } from '../../types/threat'
 import { SeveritySelect } from './SeveritySelect'
@@ -19,6 +20,7 @@ export function SingleLibraryThreat({
   suggestedTargets?: TargetRef[]
   onChange: (changes: Partial<ThreatFormValues>) => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   return (
     <>
       <PlaceField
@@ -28,14 +30,14 @@ export function SingleLibraryThreat({
         onChange={onChange}
       />
       <div className="space-y-2">
-        <Label htmlFor="library-threat-severity">Severity</Label>
+        <Label htmlFor="library-threat-severity">{t('common:severity')}</Label>
         <SeveritySelect
           id="library-threat-severity"
           value={values.severity}
           onChange={(severity) => onChange({ severity })}
         />
         {packName && values.severity && (
-          <p className="text-xs text-muted-foreground">From {packName}</p>
+          <p className="text-xs text-muted-foreground">{t('singleLibraryThreat.from', { packName })}</p>
         )}
       </div>
     </>

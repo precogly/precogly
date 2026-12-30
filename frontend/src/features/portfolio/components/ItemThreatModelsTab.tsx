@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { MoreHorizontal, Plus, Upload } from 'lucide-react'
 import { toast } from 'sonner'
@@ -42,6 +43,7 @@ import { REVIEW_KIND_LABELS } from '@/features/portfolio/types/sign-off'
 import { CreateThreatModelDialog } from '@/features/threat-models/components/CreateThreatModelDialog'
 
 export function ItemThreatModelsTab({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const { organization } = useWorkspace()
   const { data: models = [], isLoading, isError, error } = useItemThreatModels(item.id)
   const [isCreating, setIsCreating] = useState(false)
@@ -70,7 +72,7 @@ export function ItemThreatModelsTab({ item }: { item: PortfolioItem }) {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>Threat models ({models.length - retiredCount})</CardTitle>
+            <CardTitle>{t('itemThreatModelsTab.threatModels', { count: models.length - retiredCount })}</CardTitle>
             <div className="flex flex-wrap items-center gap-3">
               {retiredCount > 0 && (
                 <div className="flex items-center gap-2">
@@ -80,7 +82,7 @@ export function ItemThreatModelsTab({ item }: { item: PortfolioItem }) {
                     onCheckedChange={(checked) => setShowRetired(checked === true)}
                   />
                   <Label htmlFor="show-retired-models" className="font-normal">
-                    show retired ({retiredCount})
+                    {t('itemThreatModelsTab.showRetired', { retiredCount })}
                   </Label>
                 </div>
               )}
@@ -88,11 +90,11 @@ export function ItemThreatModelsTab({ item }: { item: PortfolioItem }) {
                 <>
                   <Button onClick={() => setIsCreating(true)}>
                     <Plus className="mr-2 h-4 w-4" />
-                    New threat model
+                    {t('itemThreatModelsTab.newThreatModel')}
                   </Button>
                   <Button variant="outline" onClick={() => setIsImporting(true)}>
                     <Upload className="mr-2 h-4 w-4" />
-                    Import TM-BOM
+                    {t('itemThreatModelsTab.importTmBom')}
                   </Button>
                 </>
               )}
@@ -105,14 +107,14 @@ export function ItemThreatModelsTab({ item }: { item: PortfolioItem }) {
           ) : isError ? (
             <p className="text-sm text-destructive">{errorMessage(error)}</p>
           ) : shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No threat models yet.</p>
+            <p className="text-sm text-muted-foreground">{t('itemThreatModelsTab.noThreatModelsYet')}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Threat model</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>{approves ? 'Last approved' : 'Last attested'}</TableHead>
+                  <TableHead>{t('itemThreatModelsTab.threatModel')}</TableHead>
+                  <TableHead>{t('common:status')}</TableHead>
+                  <TableHead>{approves ? t('itemThreatModelsTab.lastApproved') : t('itemThreatModelsTab.lastAttested')}</TableHead>
                   <TableHead />
                 </TableRow>
               </TableHeader>
@@ -165,6 +167,7 @@ function ThreatModelRow({
   onHistory: () => void
   onRemove: (action: RemoveAction) => void
 }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const makeMain = useMakeMainThreatModel()
   const bringBack = useBringBackThreatModel()
   const showError = (failure: unknown) => toast.error(errorMessage(failure))
@@ -178,12 +181,12 @@ function ThreatModelRow({
         </Link>
         {model.isMain && (
           <Badge variant="secondary" className="ml-2">
-            Main
+            {t('threatModelRow.main')}
           </Badge>
         )}
         {model.retiredAt && (
           <Badge variant="outline" className="ml-2">
-            Retired
+            {t('threatModelRow.retired')}
           </Badge>
         )}
       </TableCell>
@@ -198,14 +201,14 @@ function ThreatModelRow({
       <TableCell className="text-muted-foreground">{lastVersionLabel(lastVersion)}</TableCell>
       <TableCell className="text-right">
         <Button variant="ghost" size="sm" onClick={onHistory}>
-          History
+          {t('threatModelRow.history')}
         </Button>
         {canEdit && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="h-8 w-8">
                 <MoreHorizontal className="h-4 w-4" />
-                <span className="sr-only">Actions for {model.name}</span>
+                <span className="sr-only">{t('threatModelRow.actionsFor', { name: model.name })}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -213,7 +216,7 @@ function ThreatModelRow({
                 <DropdownMenuItem
                   onSelect={() => bringBack.mutate(model.id, { onError: showError })}
                 >
-                  Bring back
+                  {t('threatModelRow.bringBack')}
                 </DropdownMenuItem>
               ) : (
                 <>
@@ -221,10 +224,10 @@ function ThreatModelRow({
                     <DropdownMenuItem
                       onSelect={() => makeMain.mutate(model.id, { onError: showError })}
                     >
-                      Make main
+                      {t('threatModelRow.makeMain')}
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onSelect={() => onRemove('retire')}>Retire</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => onRemove('retire')}>{t('threatModelRow.retire')}</DropdownMenuItem>
                 </>
               )}
               {!lastVersion && (
@@ -232,7 +235,7 @@ function ThreatModelRow({
                   onSelect={() => onRemove('delete')}
                   className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
                 >
-                  Delete
+                  {t('common:delete')}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -36,6 +37,7 @@ export function ValidationWarningsDialog({
   /** For the requested pack's own warnings: the dependencies imported before it. */
   progressLine?: string | null
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   if (!validationResult) return null
 
   const hasErrors = validationResult.errorCount > 0
@@ -50,8 +52,8 @@ export function ValidationWarningsDialog({
         <DialogHeader>
           <DialogTitle>
             {failedImport
-              ? `${failedImport.dependencyName} could not be imported`
-              : 'Validation Issues Found'}
+              ? t('validationWarningsDialog.couldNotBeImported', { dependencyName: failedImport.dependencyName })
+              : t('validationWarningsDialog.validationIssuesFound')}
           </DialogTitle>
           <DialogDescription>
             {validationResult.packName}
@@ -75,8 +77,7 @@ export function ValidationWarningsDialog({
 
           {pendingDependencyCount > 0 && (
             <p className="text-sm text-muted-foreground" data-testid="pending-dependencies">
-              {pendingDependencyCount} {pendingDependencyCount === 1 ? 'needed pack is' : 'needed packs are'} not
-              imported yet. Import brings them in first, and warnings about them go away then.
+              {t('validationWarningsDialog.neededPacksAreNotImportedYet', { count: pendingDependencyCount })}
             </p>
           )}
 
@@ -84,7 +85,7 @@ export function ValidationWarningsDialog({
           {hasErrors && (
             <div className="space-y-2">
               <h4 className="text-sm font-medium text-red-800 dark:text-red-300">
-                Errors ({validationResult.errorCount})
+                {t('validationWarningsDialog.errors', { errorCount: validationResult.errorCount })}
               </h4>
               {validationResult.errors.map((error, index) => (
                 <div
@@ -96,8 +97,8 @@ export function ValidationWarningsDialog({
                     <div className="text-sm">
                       <p className="text-red-800 font-medium dark:text-red-300">{error.message}</p>
                       <p className="text-red-600 mt-1 dark:text-red-400">
-                        File: {error.file}
-                        {error.reference && <> | Reference: {error.reference}</>}
+                        {t('validationWarningsDialog.file', { file: error.file })}
+                        {error.reference && <>{' '}{t('validationWarningsDialog.reference', { reference: error.reference })}</>}
                       </p>
                     </div>
                   </div>
@@ -110,7 +111,7 @@ export function ValidationWarningsDialog({
           {hasWarnings && (
             <div className="space-y-2">
               <h4 className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                Warnings ({validationResult.warningCount})
+                {t('validationWarningsDialog.warnings', { warningCount: validationResult.warningCount })}
               </h4>
               {validationResult.warnings.map((warning, index) => (
                 <div
@@ -122,10 +123,10 @@ export function ValidationWarningsDialog({
                     <div className="text-sm">
                       <p className="text-amber-800 dark:text-amber-300">{warning.message}</p>
                       <p className="text-amber-600 mt-1 dark:text-amber-400">
-                        File: {warning.file} | Field: {warning.field}
+                        {t('validationWarningsDialog.fileField', { file: warning.file, field: warning.field })}
                       </p>
                       <p className="text-amber-700 mt-1 font-medium dark:text-amber-300">
-                        Fix: {warning.suggestion}
+                        {t('validationWarningsDialog.fix', { suggestion: warning.suggestion })}
                       </p>
                     </div>
                   </div>
@@ -137,12 +138,12 @@ export function ValidationWarningsDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isImporting}>
-            Close
+            {t('common:close')}
           </Button>
           {canImportAnyway && (
             <Button onClick={onImportAnyway} disabled={isImporting}>
               {isImporting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              Import Anyway
+              {t('validationWarningsDialog.importAnyway')}
             </Button>
           )}
         </DialogFooter>

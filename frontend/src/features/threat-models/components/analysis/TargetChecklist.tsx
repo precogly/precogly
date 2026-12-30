@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { TargetRef, Threat } from '../../types/threat'
 
@@ -11,9 +12,10 @@ export function TargetChecklist({
   picked: TargetRef[]
   onChange: (picked: TargetRef[]) => void
 }) {
+  const { t } = useTranslation('threat-models')
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-medium">Applies to</legend>
+      <legend className="mb-2 text-sm font-medium">{t('targetChecklist.appliesTo')}</legend>
       {places.map((place) => {
         const isPicked = picked.some(({ type, id }) => type === place.type && id === place.id)
         return (

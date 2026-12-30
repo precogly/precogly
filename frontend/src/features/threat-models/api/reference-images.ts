@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { currentLanguage } from '@/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, getAccessToken } from '@/lib/api'
@@ -27,6 +28,7 @@ function readAsDataUrl(blob: Blob): Promise<string> {
 
 /** The picture itself, as a data URL: an img tag can't send the sign-in. */
 export function useReferenceImageSource(image: ReferenceImage) {
+  const { t } = useTranslation('threat-models')
   return useQuery({
     queryKey: ['reference-image-file', image.id],
     queryFn: async () => {
@@ -37,7 +39,7 @@ export function useReferenceImageSource(image: ReferenceImage) {
           ...(token && { Authorization: `Bearer ${token}` }),
         },
       })
-      if (!response.ok) throw new Error(`Could not load the picture: ${response.status}`)
+      if (!response.ok) throw new Error(t('useReferenceImageSource.couldNotLoadThePicture', { status: response.status }))
       return readAsDataUrl(await response.blob())
     },
   })

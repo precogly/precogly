@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ export function OrganizationForm({
   organization: Organization
   canEdit: boolean
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const updateOrganization = useUpdateOrganization()
   const [name, setName] = useState(organization.name)
   const [signoff, setSignoff] = useState(organization.threatModelSignoff)
@@ -47,7 +49,7 @@ export function OrganizationForm({
           riskAssessmentsEnabled: risksOn,
         },
       })
-      .then(() => toast.success('Organization saved'))
+      .then(() => toast.success(t('organizationForm.organizationSaved')))
       .catch(() => {})
   }
 
@@ -56,7 +58,7 @@ export function OrganizationForm({
       <CardContent>
         <form onSubmit={save} className="space-y-6">
           <TextField
-            label="Organization name"
+            label={t('organizationForm.organizationName')}
             value={name}
             onChange={(event) => setName(event.target.value)}
             className="max-w-md"
@@ -65,37 +67,35 @@ export function OrganizationForm({
             disabled={!canEdit}
           />
           <SettingChoice
-            title="Threat model sign-off"
+            title={t('organizationForm.threatModelSignOff')}
             options={SIGNOFF_OPTIONS}
             value={signoff}
             onChange={setSignoff}
             disabled={!canEdit}
           />
           <SettingChoice
-            title="Second approver"
-            description="Covers evidence, risk assessments, opt-outs and control changes, and threat model versions with &quot;Security approves&quot;. Every approval still records how it was given."
+            title={t('organizationForm.secondApprover')}
+            description={t('organizationForm.coversEvidenceRiskAssessmentsOptOuts')}
             options={SECOND_APPROVER_OPTIONS}
             value={secondApprover}
             onChange={setSecondApprover}
             disabled={!canEdit}
           />
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Risk Assessments</h3>
+            <h3 className="text-sm font-semibold">{t('organizationForm.riskAssessments')}</h3>
             <label className="flex items-start gap-3 text-sm">
               <Checkbox
-                aria-label="Risk Assessments"
+                aria-label={t('organizationForm.riskAssessments')}
                 checked={risksOn}
                 onCheckedChange={(checked) => setRisksOn(checked === true)}
                 disabled={!canEdit}
                 className="mt-0.5"
               />
               <span>
-                <span className="font-medium">On</span>
+                <span className="font-medium">{t('organizationForm.on')}</span>
                 <span className="text-muted-foreground">
                   {' '}
-                  · Risk assessments, risks and the Risk Register. Turn off if your organization
-                  assesses risk elsewhere: the Risk Assessments tab and the Risk Register menu
-                  disappear, and nothing is deleted.
+                  {t('organizationForm.riskAssessmentsRisksAndTheRisk')}
                 </span>
               </span>
             </label>
@@ -110,7 +110,7 @@ export function OrganizationForm({
                 {updateOrganization.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                Save
+                {t('common:save')}
               </Button>
             )}
             {organization.lastChange && (

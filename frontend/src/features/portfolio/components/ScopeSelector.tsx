@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -24,6 +25,7 @@ export function ScopeSelector({
   scope: Scope
   onChange?: () => void
 }) {
+  const { t } = useTranslation('portfolio')
   const saveScope = useSaveScope()
 
   const save = (change: Partial<Scope>) => {
@@ -36,7 +38,7 @@ export function ScopeSelector({
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Label htmlFor="scope-org-unit">Scope</Label>
+      <Label htmlFor="scope-org-unit">{t('scopeSelector.scope')}</Label>
       <Select
         value={scope.orgUnit === null ? EVERYTHING : String(scope.orgUnit)}
         onValueChange={(value) => save({ orgUnit: value === EVERYTHING ? null : Number(value) })}
@@ -45,7 +47,7 @@ export function ScopeSelector({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={EVERYTHING}>Everything I can see</SelectItem>
+          <SelectItem value={EVERYTHING}>{t('scopeSelector.everythingICanSee')}</SelectItem>
           {treeRows(orgUnits).map(({ node: unit, depth }) => (
             <SelectItem key={unit.id} value={String(unit.id)}>
               <span style={{ paddingLeft: depth * 12 }}>{unit.name}</span>
@@ -61,7 +63,7 @@ export function ScopeSelector({
             onCheckedChange={(checked) => save({ includesChildren: checked === true })}
           />
           <Label htmlFor="scope-includes-children" className="font-normal">
-            include sub-OUs
+            {t('scopeSelector.includeSubOUs')}
           </Label>
         </div>
       )}

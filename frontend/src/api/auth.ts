@@ -2,6 +2,7 @@
  * Auth API hooks for password reset, change, and other auth operations.
  */
 
+import { useTranslation } from 'react-i18next'
 import { currentLanguage } from '@/i18n'
 import { useMutation } from '@tanstack/react-query'
 import { apiFetch, ApiError, API_BASE, login } from '@/lib/api'
@@ -37,6 +38,7 @@ export function useChangePassword() {
  * Request a password reset email.
  */
 export function useRequestPasswordReset() {
+  const { t } = useTranslation()
   return useMutation({
     mutationFn: async (email: string) => {
       const response = await fetch(`${API_BASE}/auth/password/reset/`, {
@@ -47,7 +49,7 @@ export function useRequestPasswordReset() {
 
       if (!response.ok) {
         const error = await response.json()
-        throw new ApiError('Failed to send reset email', response.status, error)
+        throw new ApiError(t('useRequestPasswordReset.failedToSendResetEmail'), response.status, error)
       }
 
       return response.json()
@@ -66,6 +68,7 @@ interface ConfirmPasswordResetInput {
  * Confirm password reset with the token from email.
  */
 export function useConfirmPasswordReset() {
+  const { t } = useTranslation()
   return useMutation({
     mutationFn: async ({ uid, token, newPassword1, newPassword2 }: ConfirmPasswordResetInput) => {
       const response = await fetch(`${API_BASE}/auth/password/reset/confirm/`, {
@@ -81,7 +84,7 @@ export function useConfirmPasswordReset() {
 
       if (!response.ok) {
         const error = await response.json()
-        throw new ApiError('Failed to reset password', response.status, error)
+        throw new ApiError(t('useConfirmPasswordReset.failedToResetPassword'), response.status, error)
       }
 
       return response.json()

@@ -139,9 +139,36 @@ const { t } = useTranslation('oauth')
 
 - English text lives in `frontend/src/features/<feature>/locales/en.json`. A new file is registered in `frontend/src/i18n/index.ts`.
 - Words used across features (Save, Cancel, Delete) live in `frontend/src/i18n/locales/en/common.json`. To use both: `useTranslation(['oauth', 'common'])` and `t('common:cancel')`.
+- The sign-in pages use `auth`: `frontend/src/i18n/locales/en/auth.json`.
 - Keys are `camelCase` and describe the meaning, not the wording: `deleteConfirmTitle`, not `areYouSure`. A mistyped key is a type error.
-- ESLint warns on hardcoded text. Use `t()` for the text you add or change. Most screens still have theirs inline, and move over bit by bit.
+- Hardcoded text in a component is an ESLint error, and GitHub checks it.
+- Names that are part of a saved file stay in code, in English: the guest editor compares with them when it opens the file.
 - A complete example: `frontend/src/features/oauth/pages/AuthorizedApplicationsSettings.tsx`.
+
+### Text outside a component is read when it's needed
+
+A constant is filled once, before the language is known. Use a getter for a list of labels, or a function.
+
+```ts
+// Good
+export const SEVERITY_LABELS: Record<Severity, string> = {
+  get high() {
+    return i18n.t('common:severityLabels.high')
+  },
+}
+
+// Bad
+export const SEVERITY_LABELS = { high: i18n.t('common:severityLabels.high') }
+```
+
+The same goes for copying one list into another with `...` or `.map()` at the top of a file: it reads the labels too early.
+
+### Links and bold text inside a sentence use `Trans`
+
+```tsx
+// en.json: "loadingFrom": "Loading library packs from <source>{{name}}</source>"
+<Trans t={t} i18nKey="loadingFrom" values={{ name }} components={{ source: <a href={url} /> }} />
+```
 
 ### Never build sentences by joining strings
 

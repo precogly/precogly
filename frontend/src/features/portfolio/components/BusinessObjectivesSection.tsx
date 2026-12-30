@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -24,6 +26,7 @@ export function BusinessObjectivesSection({
   item: PortfolioItem
   canEdit: boolean
 }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const [editing, setEditing] = useState<BusinessObjective | 'new' | null>(null)
   const [deleting, setDeleting] = useState<BusinessObjective | null>(null)
   const { data: objectives, error } = useBusinessObjectives(item.id)
@@ -43,17 +46,17 @@ export function BusinessObjectivesSection({
   return (
     <section className="space-y-2 text-sm">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Business objectives ({objectives.length})</h3>
+        <h3 className="font-semibold">{t('businessObjectivesSection.businessObjectives', { count: objectives.length })}</h3>
         {canEdit && (
           <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
             <Plus className="mr-1 h-4 w-4" />
-            Objective
+            {t('businessObjectivesSection.objective')}
           </Button>
         )}
       </div>
       {objectives.length === 0 && (
         <p className="text-muted-foreground">
-          None yet. Threats and risks are measured against them.
+          {t('businessObjectivesSection.noneYetThreatsAndRisksAre')}
         </p>
       )}
       <ul className="divide-y">
@@ -62,24 +65,24 @@ export function BusinessObjectivesSection({
             {canEdit && objective.canEdit && (
               <div className="flex shrink-0">
                 <IconButton
-                  label={`Move ${objective.name} up`}
+                  label={t('businessObjectivesSection.moveUp', { name: objective.name })}
                   disabled={index === 0 || reorder.isPending}
                   onClick={() => move(index, index - 1)}
                 >
                   <ArrowUp className="h-4 w-4" />
                 </IconButton>
                 <IconButton
-                  label={`Move ${objective.name} down`}
+                  label={t('businessObjectivesSection.moveDown', { name: objective.name })}
                   disabled={index === own.length - 1 || reorder.isPending}
                   onClick={() => move(index, index + 1)}
                 >
                   <ArrowDown className="h-4 w-4" />
                 </IconButton>
-                <IconButton label={`Edit ${objective.name}`} onClick={() => setEditing(objective)}>
+                <IconButton label={t('businessObjectivesSection.edit', { name: objective.name })} onClick={() => setEditing(objective)}>
                   <Pencil className="h-4 w-4" />
                 </IconButton>
                 <IconButton
-                  label={`Delete ${objective.name}`}
+                  label={t('businessObjectivesSection.delete', { name: objective.name })}
                   onClick={() => setDeleting(objective)}
                 >
                   <Trash2 className="h-4 w-4" />
@@ -90,7 +93,7 @@ export function BusinessObjectivesSection({
         ))}
         {inherited.map((objective) => (
           <ObjectiveRow key={objective.id} objective={objective}>
-            <span className="shrink-0 text-muted-foreground">from {objective.itemName}</span>
+            <span className="shrink-0 text-muted-foreground">{t('businessObjectivesSection.from', { itemName: objective.itemName })}</span>
           </ObjectiveRow>
         ))}
       </ul>
@@ -104,9 +107,9 @@ export function BusinessObjectivesSection({
       )}
       {deleting && (
         <ConfirmDialog
-          title="Delete this objective?"
-          description={`Threats and risks that point to "${deleting.name}" no longer will.`}
-          confirmLabel="Delete"
+          title={t('businessObjectivesSection.deleteThisObjective')}
+          description={t('businessObjectivesSection.threatsAndRisksThatPointTo', { name: deleting.name })}
+          confirmLabel={t('common:delete')}
           isPending={remove.isPending}
           error={remove.error}
           onConfirm={() => remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
@@ -122,12 +125,12 @@ export function BusinessObjectivesSection({
 
 /** "2 risks · 4 threats in Wallet API" */
 function tracedFrom({ tracedFrom: { risks, threats } }: BusinessObjective): string {
-  const parts = threats.map(({ itemName, count }) => `${plural(count, 'threat')} in ${itemName}`)
-  if (risks > 0) parts.unshift(plural(risks, 'risk'))
-  return parts.join(' · ') || 'nothing yet'
+  const parts = threats.map(({ itemName, count }) =>
+    i18n.t('portfolio:businessObjectivesSection.threatsIn', { count, itemName })
+  )
+  if (risks > 0) parts.unshift(i18n.t('portfolio:businessObjectivesSection.risks', { count: risks }))
+  return parts.join(' · ') || i18n.t('portfolio:businessObjectivesSection.nothingYet')
 }
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 function ObjectiveRow({
   objective,
@@ -136,6 +139,7 @@ function ObjectiveRow({
   objective: BusinessObjective
   children: ReactNode
 }) {
+  const { t } = useTranslation('portfolio')
   return (
     <li className="flex items-start justify-between gap-2 py-2">
       <div className="min-w-0 space-y-1">
@@ -150,9 +154,9 @@ function ObjectiveRow({
         {objective.description && (
           <p className="whitespace-pre-wrap text-muted-foreground">{objective.description}</p>
         )}
-        <p className="text-muted-foreground">Traced from: {tracedFrom(objective)}</p>
+        <p className="text-muted-foreground">{t('objectiveRow.tracedFrom', { tracedFrom: tracedFrom(objective) })}</p>
         {ownerLabel(objective) && (
-          <p className="text-muted-foreground">Owner: {ownerLabel(objective)}</p>
+          <p className="text-muted-foreground">{t('objectiveRow.owner', { ownerLabel: ownerLabel(objective) })}</p>
         )}
       </div>
       {children}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { FormDialog } from '@/features/organization/components/FormDialog'
@@ -39,6 +40,7 @@ export function AddThreatDialog({
   onAdded?: (threats: Threat[]) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const { data: threatModel } = useThreatModel(threatModelId)
   const [tab, setTab] = useState<'library' | 'custom'>('library')
   const [picked, setPicked] = useState<PickedThreat[]>([])
@@ -66,7 +68,7 @@ export function AddThreatDialog({
   }
 
   const finish = (threats: Threat[]) => {
-    toast.success(`${threats.map((threat) => threat.displayNumber).join(', ')} added`)
+    toast.success(t('addThreatDialog.added', { map: threats.map((threat) => threat.displayNumber).join(', ') }))
     onAdded?.(threats)
     onClose()
   }
@@ -109,10 +111,10 @@ export function AddThreatDialog({
 
   return (
     <FormDialog
-      title="Add threat"
-      description={place.name ? `On ${place.name}` : undefined}
+      title={t('addThreatDialog.addThreat')}
+      description={place.name ? t('addThreatDialog.on', { name: place.name }) : undefined}
       submitLabel={
-        tab === 'library' && picked.length > 1 ? `Add ${picked.length} threats` : 'Add threat'
+        tab === 'library' && picked.length > 1 ? t('addThreatDialog.addThreats', { count: picked.length }) : t('addThreatDialog.addThreat')
       }
       isPending={createThreat.isPending || addFromLibrary.isPending}
       canSubmit={canSubmit}
@@ -123,8 +125,8 @@ export function AddThreatDialog({
     >
       <Tabs value={tab} onValueChange={(value) => setTab(value as typeof tab)}>
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="library">From library</TabsTrigger>
-          <TabsTrigger value="custom">Custom</TabsTrigger>
+          <TabsTrigger value="library">{t('addThreatDialog.fromLibrary')}</TabsTrigger>
+          <TabsTrigger value="custom">{t('addThreatDialog.custom')}</TabsTrigger>
         </TabsList>
       </Tabs>
       {tab === 'library' ? (
@@ -152,7 +154,7 @@ export function AddThreatDialog({
           )}
           {picked.length > 1 && (
             <p className="text-sm text-muted-foreground">
-              Each one is added where it is suggested, with its pack&apos;s severity.
+              {t('addThreatDialog.eachOneIsAddedWhereIt')}
             </p>
           )}
         </>
@@ -178,6 +180,7 @@ export function EditThreatDialog({
   threat: Threat
   onClose: () => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { data: threatModel } = useThreatModel(threatModelId)
   const [before] = useState(() => valuesOf(threat))
   const [values, setValues] = useState(before)
@@ -191,8 +194,8 @@ export function EditThreatDialog({
 
   return (
     <FormDialog
-      title={`Edit ${threat.displayNumber}`}
-      submitLabel="Save"
+      title={t('editThreatDialog.edit', { displayNumber: threat.displayNumber })}
+      submitLabel={t('common:save')}
       isPending={updateThreat.isPending}
       canSubmit={values.name.trim() !== '' && hasPlace(values)}
       error={updateThreat.error}

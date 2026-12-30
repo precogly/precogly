@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { ExternalReference, ExternalReferenceInput, ReferenceSubject } from '../types'
 
 /** `portfolio_item=3`: query strings are not converted to snake_case. */
@@ -17,8 +18,8 @@ export function syncText(
   formatDate: (value: string) => string
 ): string {
   return [
-    reference.externalVersion && `version ${reference.externalVersion}`,
-    reference.lastSyncedAt && `synced ${formatDate(reference.lastSyncedAt)}`,
+    reference.externalVersion && i18n.t('references:referenceText.version', { externalVersion: reference.externalVersion }),
+    reference.lastSyncedAt && i18n.t('references:referenceText.synced', { date: formatDate(reference.lastSyncedAt) }),
   ]
     .filter(Boolean)
     .join(' · ')

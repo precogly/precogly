@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Panel } from '@xyflow/react'
 import type { XYPosition } from '@xyflow/react'
 
@@ -32,6 +33,7 @@ export function CanvasOverlays({
   boundarySourceId,
   boundarySourceZoneInfo,
 }: CanvasOverlaysProps) {
+  const { t } = useTranslation('dfd-editor')
   return (
     <>
       {/* SVG Definitions for edge markers */}
@@ -69,8 +71,8 @@ export function CanvasOverlays({
         <Panel position="bottom-center">
           <div className="bg-primary text-primary-foreground px-4 py-2 rounded-full text-sm font-medium shadow-lg">
             {connectionSourceId
-              ? 'Click another node to connect, or click empty space to cancel'
-              : 'Click a node to start connecting'}
+              ? t('canvasOverlays.clickAnotherNodeToConnectOr')
+              : t('canvasOverlays.clickANodeToStartConnecting')}
           </div>
         </Panel>
       )}
@@ -116,8 +118,8 @@ export function CanvasOverlays({
         <Panel position="bottom-center">
           <div className="bg-orange-500 text-white px-4 py-2 rounded-full text-sm font-medium shadow-lg">
             {boundarySourceId
-              ? 'Click another trust zone to create boundary'
-              : 'Click a trust zone to start'}
+              ? t('canvasOverlays.clickAnotherTrustZoneToCreate')
+              : t('canvasOverlays.clickATrustZoneToStart')}
           </div>
         </Panel>
       )}

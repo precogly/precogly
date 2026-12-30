@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,7 @@ export function ReferenceImageViewer({
   open,
   onOpenChange,
 }: ReferenceImageViewerProps) {
+  const { t } = useTranslation('threat-models')
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
 
   const currentImage = images[currentIndex]
@@ -93,7 +95,7 @@ export function ReferenceImageViewer({
         {/* Metadata */}
         <div className="text-xs text-muted-foreground">
           {currentImage.uploadedByEmail && (
-            <span>Uploaded by {currentImage.uploadedByEmail}</span>
+            <span>{t('referenceImageViewer.uploadedBy', { uploadedByEmail: currentImage.uploadedByEmail })}</span>
           )}
           {currentImage.createdAt && (
             <span className="ml-2">

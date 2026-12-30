@@ -3,6 +3,7 @@
  * form state, gap badge rules, flow labels and backend error messages.
  */
 
+import i18n from '@/i18n'
 import type {
   AbuseCase,
   AbuseCaseFlowData,
@@ -17,7 +18,7 @@ import type {
 
 /** "Source to Destination (name)"; the parentheses are left out when the name is empty. */
 export function formatFlowLabel(flow: { name: string; sourceName: string; destinationName: string }): string {
-  const route = `${flow.sourceName} to ${flow.destinationName}`
+  const route = i18n.t('threat-models:useCaseUtils.to', { sourceName: flow.sourceName, destinationName: flow.destinationName })
   const name = flow.name.trim()
   return name ? `${route} (${name})` : route
 }
@@ -200,8 +201,12 @@ export function buildAbuseCaseInput(state: AbuseCaseFormState): AbuseCaseInput {
 export type UseCaseGap = 'not-analyzed' | 'not-linked'
 
 export const USE_CASE_GAP_LABELS: Record<UseCaseGap, string> = {
-  'not-analyzed': 'Not analyzed',
-  'not-linked': 'Not linked to the diagram',
+  get 'not-analyzed'() {
+    return i18n.t('threat-models:useCaseGapLabels.notAnalyzed')
+  },
+  get 'not-linked'() {
+    return i18n.t('threat-models:useCaseGapLabels.notLinked')
+  },
 }
 
 export function getUseCaseGaps(useCase: Pick<UseCase, 'abuseCaseCount' | 'components' | 'flows'>): UseCaseGap[] {

@@ -5,6 +5,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft, ArrowRight, Loader2, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -50,6 +51,7 @@ export function ManageThreatModelsModal({
   onRemove,
   isAdding = false,
 }: ManageThreatModelsModalProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [relationType, setModelRelationType] = useState<ModelRelationType>('related-to')
   const [targetModelId, setTargetModelId] = useState<string>('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -63,7 +65,7 @@ export function ManageThreatModelsModal({
       await onAdd(Number(targetModelId), relationType)
       setTargetModelId('')
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Could not link the model')
+      setErrorMessage(error instanceof Error ? error.message : t('manageThreatModelsModal.couldNotLinkTheModel'))
     }
   }
 
@@ -71,13 +73,13 @@ export function ManageThreatModelsModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Related models</DialogTitle>
-          <DialogDescription>Link this model to others and say how they relate.</DialogDescription>
+          <DialogTitle>{t('manageThreatModelsModal.relatedModels')}</DialogTitle>
+          <DialogDescription>{t('manageThreatModelsModal.linkThisModelToOthersAnd')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
           <div>
-            <h4 className="text-sm font-medium mb-2">Relationships</h4>
+            <h4 className="text-sm font-medium mb-2">{t('manageThreatModelsModal.relationships')}</h4>
             <ScrollArea className="h-[160px] border rounded-md">
               <div className="p-2 space-y-1">
                 {relatedModels.length > 0 ? (
@@ -101,28 +103,28 @@ export function ManageThreatModelsModal({
                           size="icon"
                           className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
                           onClick={() => onRemove(relationship.model.id, relationship.relationType)}
-                          aria-label={`Remove link to ${relationship.model.name}`}
+                          aria-label={t('manageThreatModelsModal.removeLinkTo', { name: relationship.model.name })}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       ) : (
-                        <span className="text-xs text-muted-foreground shrink-0">Set on the other model</span>
+                        <span className="text-xs text-muted-foreground shrink-0">{t('manageThreatModelsModal.setOnTheOtherModel')}</span>
                       )}
                     </div>
                   ))
                 ) : (
-                  <div className="p-4 text-center text-sm text-muted-foreground">No related models</div>
+                  <div className="p-4 text-center text-sm text-muted-foreground">{t('manageThreatModelsModal.noRelatedModels')}</div>
                 )}
               </div>
             </ScrollArea>
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-medium">Add a relationship</h4>
+            <h4 className="text-sm font-medium">{t('manageThreatModelsModal.addARelationship')}</h4>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label className="text-xs" htmlFor="relation-type">
-                  Relationship
+                  {t('manageThreatModelsModal.relationship')}
                 </Label>
                 <Select value={relationType} onValueChange={(value) => setModelRelationType(value as ModelRelationType)}>
                   <SelectTrigger id="relation-type" className="h-8 text-sm">
@@ -131,7 +133,7 @@ export function ManageThreatModelsModal({
                   <SelectContent>
                     {MODEL_RELATION_TYPES.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        This model {option.label}
+                        {t('manageThreatModelsModal.thisModel', { label: option.label })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -139,15 +141,15 @@ export function ManageThreatModelsModal({
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs" htmlFor="relation-target">
-                  Model
+                  {t('manageThreatModelsModal.model')}
                 </Label>
                 <Select value={targetModelId} onValueChange={setTargetModelId}>
                   <SelectTrigger id="relation-target" className="h-8 text-sm">
-                    <SelectValue placeholder="Choose a model" />
+                    <SelectValue placeholder={t('manageThreatModelsModal.chooseAModel')} />
                   </SelectTrigger>
                   <SelectContent>
                     {choosableModels.length === 0 ? (
-                      <div className="px-2 py-1.5 text-xs text-muted-foreground">No other models</div>
+                      <div className="px-2 py-1.5 text-xs text-muted-foreground">{t('manageThreatModelsModal.noOtherModels')}</div>
                     ) : (
                       choosableModels.map((model) => (
                         <SelectItem key={model.id} value={String(model.id)}>
@@ -167,7 +169,7 @@ export function ManageThreatModelsModal({
             <div className="flex justify-end">
               <Button size="sm" onClick={handleAdd} disabled={!targetModelId || isAdding} className="gap-1">
                 {isAdding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                Add
+                {t('common:add')}
               </Button>
             </div>
           </div>

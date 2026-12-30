@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -24,20 +25,21 @@ export function ControlRequirements({
   itemId: number
   canWrite: boolean
 }) {
+  const { t } = useTranslation('verifications')
   const [adding, setAdding] = useState(false)
 
   return (
-    <section className="space-y-2" aria-label="Requirements">
+    <section className="space-y-2" aria-label={t('controlRequirements.requirements')}>
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Requirements it satisfies</h3>
+        <h3 className="font-semibold">{t('controlRequirements.requirementsItSatisfies')}</h3>
         {canWrite && control.status !== 'rejected' && control.status !== 'decommissioned' && (
           <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
-            Add requirements
+            {t('controlRequirements.addRequirements')}
           </Button>
         )}
       </div>
       {control.satisfies.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No requirement yet.</p>
+        <p className="text-sm text-muted-foreground">{t('controlRequirements.noRequirementYet')}</p>
       ) : (
         <ul className="divide-y rounded-md border">
           {control.satisfies.map((requirement) => (
@@ -72,6 +74,7 @@ function RemoveRequirement({
   requirement: SatisfiedRequirement
   itemId: number
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const [asking, setAsking] = useState(false)
   const { data: requirements = [] } = useRequirements(itemId)
   const unlink = useUnlinkControl(requirement.id, itemId)
@@ -85,7 +88,7 @@ function RemoveRequirement({
       { control: control.id, reason },
       {
         onSuccess: (response) => {
-          announceChange(response, `${requirement.code} removed`)
+          announceChange(response, t('removeRequirement.removed', { code: requirement.code }))
           setAsking(false)
         },
         onError: (error) => {
@@ -100,17 +103,17 @@ function RemoveRequirement({
         size="sm"
         variant="ghost"
         className="ml-auto"
-        aria-label={`Remove ${requirement.code}`}
+        aria-label={t('removeRequirement.remove', { code: requirement.code })}
         disabled={unlink.isPending}
         onClick={() => (control.verification === 'failing' ? setAsking(true) : remove())}
       >
-        Remove
+        {t('common:remove')}
       </Button>
       {asking && (
         <ReasonDialog
-          title={`Remove ${requirement.code}`}
-          description="This control is Failing, so a second person approves taking it off."
-          submitLabel="Ask for approval"
+          title={t('removeRequirement.remove', { code: requirement.code })}
+          description={t('removeRequirement.thisControlIsFailingSoA')}
+          submitLabel={t('removeRequirement.askForApproval')}
           isPending={unlink.isPending}
           error={unlink.error}
           onSubmit={remove}
@@ -130,6 +133,7 @@ function AddRequirementsDialog({
   itemId: number
   onClose: () => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const [selected, setSelected] = useState<number[]>([])
   const requirements = useRequirements(itemId)
   const link = useLinkRequirements(control.id, itemId)
@@ -142,13 +146,13 @@ function AddRequirementsDialog({
 
   return (
     <FormDialog
-      title={`Add requirements to ${control.displayNumber}`}
+      title={t('addRequirementsDialog.addRequirementsTo', { displayNumber: control.displayNumber })}
       description={
         requirements.data && available.length === 0
-          ? 'This item has no other requirements. Write one under Requirements, or add a requirement set to the item under Details.'
+          ? t('addRequirementsDialog.thisItemHasNoOtherRequirements')
           : undefined
       }
-      submitLabel="Add"
+      submitLabel={t('common:add')}
       isPending={link.isPending}
       canSubmit={selected.length > 0}
       error={link.error ?? requirements.error}
@@ -156,7 +160,7 @@ function AddRequirementsDialog({
       onSubmit={() =>
         link.mutate(selected, {
           onSuccess: () => {
-            toast.success(selected.length === 1 ? 'Requirement added' : 'Requirements added')
+            toast.success(t('addRequirementsDialog.requirementsAdded', { count: selected.length }))
             onClose()
           },
         })
@@ -164,7 +168,7 @@ function AddRequirementsDialog({
       onClose={onClose}
     >
       <CheckList
-        legend="Requirements"
+        legend={t('addRequirementsDialog.requirements')}
         choices={available.map((requirement) => ({
           id: requirement.id,
           label: `${requirementLabel({

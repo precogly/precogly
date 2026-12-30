@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChoiceField } from '@/features/organization/components/ChoiceField'
 import { FormDialog } from '@/features/organization/components/FormDialog'
 import { TextField } from '@/features/organization/components/TextField'
@@ -43,6 +44,7 @@ export function AssessmentFormDialog({
   onClose: () => void
   onSaved?: (assessment: Assessment) => void
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   const [form, setForm] = useState({
     name: assessment?.name ?? '',
     types: assessment?.types ?? ['security'],
@@ -88,8 +90,8 @@ export function AssessmentFormDialog({
 
   return (
     <FormDialog
-      title={assessment ? 'Edit assessment' : 'New assessment'}
-      submitLabel={assessment ? 'Save' : 'Start'}
+      title={assessment ? t('assessmentFormDialog.editAssessment') : t('assessmentFormDialog.newAssessment')}
+      submitLabel={assessment ? t('common:save') : t('assessmentFormDialog.start')}
       isPending={save.isPending}
       canSubmit={!!form.name.trim() && form.types.length > 0 && !!form.performedAt}
       error={save.error}
@@ -98,14 +100,14 @@ export function AssessmentFormDialog({
       onClose={onClose}
     >
       <TextField
-        label="Name *"
+        label={t('assessmentFormDialog.name')}
         value={form.name}
         maxLength={255}
         onChange={(event) => change({ name: event.target.value })}
       />
       <CheckList
-        label="Type *"
-        emptyText="No types."
+        label={t('assessmentFormDialog.type')}
+        emptyText={t('assessmentFormDialog.noTypes')}
         options={[...new Set([...ASSESSMENT_TYPES, ...form.types])].map((type) => ({
           value: type,
           label: wordLabel(type),
@@ -115,34 +117,34 @@ export function AssessmentFormDialog({
       />
       <div className="grid grid-cols-2 gap-3">
         <ChoiceField
-          label="Cadence *"
+          label={t('assessmentFormDialog.cadence')}
           value={form.cadence}
           choices={Object.entries(CADENCE_LABELS).map(([value, label]) => ({ value, label }))}
           onChange={(cadence) => change({ cadence: cadence as Cadence })}
         />
         <TextField
-          label="Date *"
+          label={t('assessmentFormDialog.date')}
           type="date"
           value={form.performedAt}
           onChange={(event) => change({ performedAt: event.target.value })}
         />
       </div>
       <TextAreaField
-        label="Scope"
+        label={t('assessmentFormDialog.scope')}
         value={form.scope}
         onChange={(event) => change({ scope: event.target.value })}
       />
       <CheckList
-        label="Assessors"
-        emptyText="Nobody can reach this item yet."
+        label={t('assessmentFormDialog.assessors')}
+        emptyText={t('assessmentFormDialog.nobodyCanReachThisItemYet')}
         options={people.map((person) => ({ value: person.id, label: person.name || person.email }))}
         selected={form.assessorIds}
         onChange={(assessorIds) => change({ assessorIds })}
       />
-      <p className="text-sm font-medium">What triggered it (optional)</p>
+      <p className="text-sm font-medium">{t('assessmentFormDialog.whatTriggeredItOptional')}</p>
       <CheckList
-        label="Controls"
-        emptyText="No controls."
+        label={t('common:controls')}
+        emptyText={t('assessmentFormDialog.noControls')}
         options={(linkable?.controls ?? []).map((control) => ({
           value: control.id,
           label: `${control.displayNumber} ${control.name}`,
@@ -151,8 +153,8 @@ export function AssessmentFormDialog({
         onChange={(controls) => setTriggers({ ...chosen, controls })}
       />
       <CheckList
-        label="Threats"
-        emptyText="No threats."
+        label={t('common:threats')}
+        emptyText={t('assessmentFormDialog.noThreats')}
         options={(linkable?.threats ?? []).map((threat) => ({
           value: threat.id,
           label: `${threat.displayNumber} ${threat.name}`,
@@ -161,8 +163,8 @@ export function AssessmentFormDialog({
         onChange={(threats) => setTriggers({ ...chosen, threats })}
       />
       <CheckList
-        label="Threat model versions"
-        emptyText="No versions."
+        label={t('assessmentFormDialog.threatModelVersions')}
+        emptyText={t('assessmentFormDialog.noVersions')}
         options={versions.map((version) => ({ value: version.id, label: version.label }))}
         selected={chosen.versions}
         onChange={(chosenVersions) => setTriggers({ ...chosen, versions: chosenVersions })}

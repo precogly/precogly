@@ -2,6 +2,7 @@
  * Type definitions for library items.
  */
 
+import i18n from '@/i18n'
 import type { TaxonomyEntry } from '@/types/domain'
 import type { Severity } from '@/types/severity'
 
@@ -12,10 +13,18 @@ export type ComponentCategory =
   | 'external_system_actor'
 
 export const COMPONENT_CATEGORY_LABELS: Record<ComponentCategory, string> = {
-  process: 'Process',
-  datastore: 'Data store',
-  external_human_actor: 'External person',
-  external_system_actor: 'External system',
+  get process() {
+    return i18n.t('libraries:componentCategoryLabels.process')
+  },
+  get datastore() {
+    return i18n.t('libraries:componentCategoryLabels.datastore')
+  },
+  get external_human_actor() {
+    return i18n.t('libraries:componentCategoryLabels.externalHumanActor')
+  },
+  get external_system_actor() {
+    return i18n.t('libraries:componentCategoryLabels.externalSystemActor')
+  },
 }
 
 /** CycloneDX asset types. backend/apps/systems/crossing.py */
@@ -34,12 +43,24 @@ export type ControlCategory =
   | 'recovery'
 
 export const CONTROL_CATEGORY_LABELS: Record<ControlCategory, string> = {
-  preventive: 'Preventive',
-  detective: 'Detective',
-  corrective: 'Corrective',
-  compensating: 'Compensating',
-  deterrent: 'Deterrent',
-  recovery: 'Recovery',
+  get preventive() {
+    return i18n.t('libraries:controlCategoryLabels.preventive')
+  },
+  get detective() {
+    return i18n.t('libraries:controlCategoryLabels.detective')
+  },
+  get corrective() {
+    return i18n.t('libraries:controlCategoryLabels.corrective')
+  },
+  get compensating() {
+    return i18n.t('libraries:controlCategoryLabels.compensating')
+  },
+  get deterrent() {
+    return i18n.t('libraries:controlCategoryLabels.deterrent')
+  },
+  get recovery() {
+    return i18n.t('libraries:controlCategoryLabels.recovery')
+  },
 }
 
 export interface ComponentLibrary {

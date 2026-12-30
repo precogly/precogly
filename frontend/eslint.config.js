@@ -33,16 +33,32 @@ export default defineConfig([
     },
   },
   {
-    // Text a person reads goes through t(), see CODING_STANDARDS.md. A warning only,
-    // because most screens still have theirs inline.
+    // Text a person reads goes through t(), see CODING_STANDARDS.md.
     files: ['src/**/*.tsx'],
     ignores: ['src/components/ui/**', '**/__tests__/**'],
     plugins: { i18next },
     rules: {
       'i18next/no-literal-string': [
-        'warn',
+        'error',
         {
           mode: 'jsx-only',
+          words: {
+            // Not words in any language
+            exclude: [
+              /^\P{L}+$/u, // no letters: numbers, symbols, emoji
+              '[A-Z_-]+',
+              /^[⌘⇧]+[A-Z]$/,
+              /^https?:\/\/\S*$/,
+              '2D|3D|2d|3d',
+              'jira-acme',
+              // Tailwind classes
+              /^(cursor-pointer|text-muted-foreground|h-4 w-4)\b.*$/,
+            ],
+          },
+          // Helpers whose first argument is the name of a field or a choice
+          callees: {
+            exclude: ['i18n(ext)?', 't', 'cn', 'includes', 'startsWith', 'endsWith', 'booleanField', 'ttlField', 'kindSelect', 'option'],
+          },
           'jsx-attributes': {
             include: ['^(title|label|alt|placeholder|description|aria-label|aria-description)$'],
           },

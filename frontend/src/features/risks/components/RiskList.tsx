@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import { RiskFormDialog } from './RiskFormDialog'
 import { RiskTable } from './RiskTable'
 
 export function RiskList({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation('risks')
   const [adding, setAdding] = useState(false)
   const [showRetired, setShowRetired] = useState(false)
   const { data: risks, error } = useRisks(item.id, showRetired)
@@ -50,13 +52,13 @@ export function RiskList({ item }: { item: PortfolioItem }) {
               onCheckedChange={(checked) => setShowRetired(checked === true)}
             />
             <Label htmlFor="show-retired" className="font-normal">
-              show retired
+              {t('riskList.showRetired')}
             </Label>
           </div>
           {canWrite && (
             <Button onClick={() => setAdding(true)}>
               <Plus className="mr-1 h-4 w-4" />
-              Risk
+              {t('riskList.risk')}
             </Button>
           )}
         </div>
@@ -66,8 +68,7 @@ export function RiskList({ item }: { item: PortfolioItem }) {
         <ListState error={error} />
       ) : risks.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          {item.name} has no risks yet. Risks can be written at any time; an assessment reviews
-          them on a date and ends with a conclusion.
+          {t('riskList.hasNoRisksYetRisksCan', { name: item.name })}
         </p>
       ) : (
         <>

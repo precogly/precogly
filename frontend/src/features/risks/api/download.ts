@@ -1,5 +1,6 @@
 /** A file from the API. A plain link would not send the Authorization header. */
 
+import i18n from '@/i18n'
 import { currentLanguage } from '@/i18n'
 import { API_BASE, ApiError, getAccessToken, getCurrentUser } from '@/lib/api'
 
@@ -21,7 +22,7 @@ export async function downloadFile(path: string, fallbackName: string): Promise<
   }
   if (!response.ok) {
     const data = await response.json().catch(() => undefined)
-    throw new ApiError('Download failed', response.status, data)
+    throw new ApiError(i18n.t('risks:download.downloadFailed'), response.status, data)
   }
   const url = URL.createObjectURL(await response.blob())
   const anchor = document.createElement('a')

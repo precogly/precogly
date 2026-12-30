@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -16,6 +17,7 @@ export function ReferenceImageUploader({
   maxSizeMB = 10,
   acceptedTypes = ['image/jpeg', 'image/png', 'image/webp'],
 }: ReferenceImageUploaderProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [description, setDescription] = useState('')
@@ -24,10 +26,10 @@ export function ReferenceImageUploader({
 
   const validateFile = (file: File): string | null => {
     if (!acceptedTypes.includes(file.type)) {
-      return 'Only JPEG, PNG, and WebP images are allowed'
+      return t('referenceImageUploader.onlyJpegPngAndWebPImages')
     }
     if (file.size > maxSizeMB * 1024 * 1024) {
-      return `Image must be smaller than ${maxSizeMB}MB`
+      return t('referenceImageUploader.imageMustBeSmallerThanMb', { maxSizeMB })
     }
     return null
   }
@@ -87,7 +89,7 @@ export function ReferenceImageUploader({
       setDescription('')
       setError(null)
     } catch {
-      setError('Failed to upload image')
+      setError(t('referenceImageUploader.failedToUploadImage'))
     }
   }
 
@@ -113,7 +115,7 @@ export function ReferenceImageUploader({
         >
           <Upload className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
           <p className="text-sm text-muted-foreground mb-2">
-            Drag and drop an image here, or click to select
+            {t('referenceImageUploader.dragAndDropAnImageHere')}
           </p>
           <input
             type="file"
@@ -124,11 +126,11 @@ export function ReferenceImageUploader({
           />
           <label htmlFor="file-upload">
             <Button variant="outline" size="sm" asChild>
-              <span>Select Image</span>
+              <span>{t('referenceImageUploader.selectImage')}</span>
             </Button>
           </label>
           <p className="text-xs text-muted-foreground mt-2">
-            JPEG, PNG, or WebP • Max {maxSizeMB}MB
+            {t('referenceImageUploader.jpegPngOrWebPMaxMb', { maxSizeMB })}
           </p>
         </div>
       ) : (
@@ -138,7 +140,7 @@ export function ReferenceImageUploader({
             {preview && (
               <img
                 src={preview}
-                alt="Preview"
+                alt={t('referenceImageUploader.preview')}
                 className="w-full h-64 object-contain bg-muted"
               />
             )}
@@ -155,12 +157,12 @@ export function ReferenceImageUploader({
           {/* Description */}
           <div>
             <label className="text-sm font-medium mb-2 block">
-              Description (optional)
+              {t('referenceImageUploader.descriptionOptional')}
             </label>
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe what this image shows..."
+              placeholder={t('referenceImageUploader.describeWhatThisImageShows')}
               rows={3}
             />
           </div>
@@ -168,10 +170,10 @@ export function ReferenceImageUploader({
           {/* Upload Button */}
           <div className="flex gap-2">
             <Button onClick={handleUpload} disabled={isUploading} className="flex-1">
-              {isUploading ? 'Uploading...' : 'Upload Image'}
+              {isUploading ? t('referenceImageUploader.uploading') : t('referenceImageUploader.uploadImage')}
             </Button>
             <Button variant="outline" onClick={handleClear} disabled={isUploading}>
-              Cancel
+              {t('common:cancel')}
             </Button>
           </div>
         </div>

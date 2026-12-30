@@ -1,6 +1,7 @@
 /** The page behind an invitation link, signed in or not. */
 
 import type { ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Loader2, Shield } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import { ApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/error-message'
 
 export function AcceptInvitation() {
+  const { t } = useTranslation('organization')
   const { token = '' } = useParams<{ token: string }>()
   const { user, isLoading: isCheckingSignIn } = useAuth()
   const { data, error, isLoading } = useInvitationDetails(token)
@@ -36,14 +38,14 @@ export function AcceptInvitation() {
     return (
       <Frame>
         {isUsed ? (
-          <p className="text-center text-sm">You've already used this invitation.</p>
+          <p className="text-center text-sm">{t('acceptInvitation.youveAlreadyUsedThisInvitation')}</p>
         ) : (
           <p role="alert" className="text-sm text-destructive text-center">
-            {errorMessage(error, 'Could not open this invitation.')}
+            {errorMessage(error, t('acceptInvitation.couldNotOpenThisInvitation'))}
           </p>
         )}
         <Button asChild className="w-full" variant={isUsed ? 'default' : 'outline'}>
-          {user ? <Link to="/">Open Precogly</Link> : <Link to="/login">Sign in</Link>}
+          {user ? <Link to="/">{t('acceptInvitation.openPrecogly')}</Link> : <Link to="/login">{t('acceptInvitation.signIn')}</Link>}
         </Button>
       </Frame>
     )
@@ -52,9 +54,7 @@ export function AcceptInvitation() {
   return (
     <Frame>
       <p className="text-center text-sm text-muted-foreground">
-        You're invited to <strong className="text-foreground">{data.placeName}</strong> at{' '}
-        <strong className="text-foreground">{data.organizationName}</strong>, as{' '}
-        <strong className="text-foreground">{data.email}</strong>.
+        <Trans t={t} i18nKey="acceptInvitation.youreInvitedToAtAs" values={{ placeName: data.placeName, organizationName: data.organizationName, email: data.email }} components={{ strong: <strong className="text-foreground" /> }} />
       </p>
       <InvitationActions token={token} details={data} />
     </Frame>
@@ -62,6 +62,7 @@ export function AcceptInvitation() {
 }
 
 function InvitationActions({ token, details }: { token: string; details: InvitationDetails }) {
+  const { t } = useTranslation('organization')
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const acceptInvitation = useAcceptInvitation()
@@ -76,9 +77,9 @@ function InvitationActions({ token, details }: { token: string; details: Invitat
     return (
       <Button asChild className="w-full">
         {details.hasAccount ? (
-          <Link to={`/login?${query}`}>Sign in</Link>
+          <Link to={`/login?${query}`}>{t('invitationActions.signIn')}</Link>
         ) : (
-          <Link to={`/signup?${query}`}>Create account</Link>
+          <Link to={`/signup?${query}`}>{t('invitationActions.createAccount')}</Link>
         )}
       </Button>
     )
@@ -88,10 +89,10 @@ function InvitationActions({ token, details }: { token: string; details: Invitat
     return (
       <div className="space-y-3 text-center">
         <p className="text-sm text-amber-700 dark:text-amber-400">
-          You are signed in as {user.email}. Sign out, then use {details.email}.
+          {t('invitationActions.youAreSignedInAsSign', { email: user.email, invitedEmail: details.email })}
         </p>
         <Button variant="outline" className="w-full" onClick={logout}>
-          Sign out
+          {t('invitationActions.signOut')}
         </Button>
       </div>
     )
@@ -106,22 +107,23 @@ function InvitationActions({ token, details }: { token: string; details: Invitat
         onClick={() => acceptInvitation.mutate(token, { onSuccess: () => navigate(firstPage) })}
       >
         {acceptInvitation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        Accept
+        {t('invitationActions.accept')}
       </Button>
     </div>
   )
 }
 
 function Frame({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('organization')
   return (
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="flex items-center justify-center gap-2 text-primary mb-4">
             <Shield className="h-8 w-8" />
-            <span className="text-2xl font-bold">Precogly</span>
+            <span className="text-2xl font-bold">{t('frame.precogly')}</span>
           </div>
-          <CardTitle>Invitation</CardTitle>
+          <CardTitle>{t('frame.invitation')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">{children}</CardContent>
       </Card>

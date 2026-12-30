@@ -7,6 +7,7 @@
  * the guest editor keeps.
  */
 
+import i18n from '@/i18n'
 import { PRECOGLY_DFD_MEDIA_TYPE, TAXONOMY_SLUG_TO_SPEC, THREAT_CATEGORIES } from './cyclonedx-spec.generated'
 import { decodeCanvasContent, encodeCanvasContent } from './cyclonedx-canvas'
 import {
@@ -20,8 +21,7 @@ import { computedSeverity, toSeverity } from './severity'
 
 type JsonObject = Record<string, unknown>
 
-export const OLDER_DRAFT_WARNING =
-  'This file was saved by Precogly 0.5 or earlier and was converted on opening. Save it to write the current format.'
+export const olderDraftWarning = () => i18n.t('guest-editor:fileNotices.olderDraft')
 
 const CONTROL_STATUSES: Record<string, string> = {
   verified: 'implemented',
@@ -246,7 +246,7 @@ function upgradeScenario(scenario: JsonObject, threat: JsonObject, damageScenari
       addProperty(scenario, 'precogly:impact-description', description)
     }
     const refId = `damage-${String(scenario.refId ?? damageScenarios.length + 1)}`
-    damageScenarios.push({ refId, name: `${String(impact.level)} impact`, impacts: [impact] })
+    damageScenarios.push({ refId, name: i18n.t('guest-editor:draftUpgrade.impact', { level: String(impact.level) }), impacts: [impact] })
     scenario.damageScenarios = [refId]
     delete scenario.impact
   }

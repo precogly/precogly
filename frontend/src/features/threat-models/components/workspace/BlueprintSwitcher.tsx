@@ -1,5 +1,6 @@
 /** Picks a blueprint. Shown only when the threat model has more than one. */
 
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, Layers } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,7 @@ export function BlueprintSwitcher({
   selectedBlueprintId,
   onSelect,
 }: BlueprintSwitcherProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   if (!showsBlueprintChoice(blueprints)) return null
   const ordered = sortBlueprints(blueprints)
   const selected = ordered.find((blueprint) => blueprint.id === selectedBlueprintId) ?? ordered[0]
@@ -33,13 +35,13 @@ export function BlueprintSwitcher({
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" data-testid="blueprint-switcher">
           <Layers className="h-3 w-3" />
-          <span className="text-muted-foreground">Blueprint:</span>
-          <span className="max-w-[200px] truncate">{selected?.name ?? 'None'}</span>
+          <span className="text-muted-foreground">{t('blueprintSwitcher.blueprint')}</span>
+          <span className="max-w-[200px] truncate">{selected?.name ?? t('common:none')}</span>
           <ChevronDown className="h-3 w-3" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-[220px]">
-        <DropdownMenuLabel className="text-xs">Blueprints</DropdownMenuLabel>
+        <DropdownMenuLabel className="text-xs">{t('blueprintSwitcher.blueprints')}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={selected ? String(selected.id) : ''}
           onValueChange={(value) => onSelect(Number(value))}

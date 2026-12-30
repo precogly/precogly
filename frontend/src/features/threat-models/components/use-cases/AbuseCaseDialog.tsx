@@ -1,6 +1,7 @@
 /** Create or edit an abuse case. Threats are linked in the threat analysis view, not here. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,7 @@ import { useThreatPersonas } from '@/features/threat-models/api/personas'
 import type { AbuseCase } from '@/features/threat-models/types/core'
 import { ComponentFlowPicker } from './ComponentFlowPicker'
 import { FlowStepsEditor } from './FlowStepsEditor'
-import { ABUSE_CASE_EXAMPLES, ABUSE_CASE_HELP } from './use-case-examples'
+import { ABUSE_CASE_EXAMPLES, abuseCaseHelp } from './use-case-examples'
 import { StringListEditor } from './StringListEditor'
 import { initialAbuseCaseForm, buildAbuseCaseInput, errorMessages, type AbuseCaseFormState } from './use-case-utils'
 
@@ -43,12 +44,13 @@ export function AbuseCaseDialog({
   defaultUseCaseId,
   onSaved,
 }: AbuseCaseDialogProps) {
+  const { t } = useTranslation('threat-models')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{abuseCase ? 'Edit abuse case' : 'Add abuse case'}</DialogTitle>
-          <DialogDescription>{ABUSE_CASE_HELP} Only the name is required.</DialogDescription>
+          <DialogTitle>{abuseCase ? t('abuseCaseDialog.editAbuseCase') : t('abuseCaseDialog.addAbuseCase')}</DialogTitle>
+          <DialogDescription>{t('abuseCaseDialog.onlyTheNameIsRequired', { whatItIs: abuseCaseHelp() })}</DialogDescription>
         </DialogHeader>
         <AbuseCaseForm
           key={abuseCase?.id ?? 'new'}
@@ -72,6 +74,7 @@ interface AbuseCaseFormProps {
 }
 
 function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, onSaved }: AbuseCaseFormProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const createMutation = useCreateAbuseCase(threatModelId)
   const updateMutation = useUpdateAbuseCase(threatModelId)
   const { data: useCases = [] } = useUseCases(threatModelId)
@@ -90,11 +93,11 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
     const data = buildAbuseCaseInput(form)
     const options = {
       onSuccess: (saved: AbuseCase) => {
-        toast.success(abuseCase ? 'Abuse case saved' : 'Abuse case added')
+        toast.success(abuseCase ? t('abuseCaseForm.abuseCaseSaved') : t('abuseCaseForm.abuseCaseAdded'))
         onSaved?.(saved)
         onClose()
       },
-      onError: (error: Error) => setErrors(errorMessages(error, 'Could not save the abuse case')),
+      onError: (error: Error) => setErrors(errorMessages(error, t('abuseCaseForm.couldNotSaveTheAbuseCase'))),
     }
     if (abuseCase) {
       updateMutation.mutate({ abuseCaseId: abuseCase.id, data }, options)
@@ -108,7 +111,7 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="abuse-case-name">Name</Label>
+        <Label htmlFor="abuse-case-name">{t('common:name')}</Label>
         <Input
           id="abuse-case-name"
           value={form.name}
@@ -120,7 +123,7 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="abuse-case-description">Description</Label>
+        <Label htmlFor="abuse-case-description">{t('common:description')}</Label>
         <Textarea
           id="abuse-case-description"
           value={form.description}
@@ -132,7 +135,7 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
 
       <div className="space-y-1.5">
         {/* The spec's `abuser`: the same threat actor list as a threat's, minus free text. */}
-        <Label htmlFor="abuse-case-abuser">Threat actor</Label>
+        <Label htmlFor="abuse-case-abuser">{t('abuseCaseForm.threatActor')}</Label>
         <ActorPicker
           id="abuse-case-abuser"
           threatModelId={threatModelId}
@@ -144,14 +147,14 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
       </div>
 
       <div className="space-y-1.5">
-        <Label>Use cases</Label>
+        <Label>{t('abuseCaseForm.useCases')}</Label>
         <MultiSelectCombobox
           options={useCases.map((useCase) => ({ value: String(useCase.id), label: useCase.name }))}
           selected={form.useCaseIds.map(String)}
           onChange={(selected) => patch({ useCaseIds: selected.map(Number) })}
-          placeholder="Add a use case"
-          searchPlaceholder="Search use cases"
-          emptyMessage="No use case matches"
+          placeholder={t('abuseCaseForm.addAUseCase')}
+          searchPlaceholder={t('abuseCaseForm.searchUseCases')}
+          emptyMessage={t('abuseCaseForm.noUseCaseMatches')}
         />
       </div>
 
@@ -163,29 +166,29 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
       />
 
       <StringListEditor
-        label="Preconditions"
+        label={t('abuseCaseForm.preconditions')}
         rows={form.preconditions}
         onChange={(preconditions) => patch({ preconditions })}
-        addLabel="Add precondition"
+        addLabel={t('abuseCaseForm.addPrecondition')}
         placeholders={ABUSE_CASE_EXAMPLES.preconditions}
       />
       <FlowStepsEditor
-        label="Main flow"
+        label={t('abuseCaseForm.mainFlow')}
         steps={form.mainFlow}
         onChange={(mainFlow) => patch({ mainFlow })}
         placeholders={ABUSE_CASE_EXAMPLES.mainFlow}
       />
       <StringListEditor
-        label="Detection opportunities"
+        label={t('abuseCaseForm.detectionOpportunities')}
         rows={form.detectionOpportunities}
         onChange={(detectionOpportunities) => patch({ detectionOpportunities })}
-        addLabel="Add detection opportunity"
+        addLabel={t('abuseCaseForm.addDetectionOpportunity')}
         placeholders={ABUSE_CASE_EXAMPLES.detectionOpportunities}
       />
 
       {mitigations.length > 0 && (
         <div className="space-y-1" data-testid="abuse-case-mitigations">
-          <div className="text-sm font-medium">Controls named by the imported file</div>
+          <div className="text-sm font-medium">{t('abuseCaseForm.controlsNamedByTheImportedFile')}</div>
           <p className="text-sm text-muted-foreground">
             {mitigations.map((mitigation) => `${mitigation.displayNumber} ${mitigation.name}`).join(', ')}
           </p>
@@ -202,11 +205,11 @@ function AbuseCaseForm({ threatModelId, abuseCase, defaultUseCaseId, onClose, on
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
-          Cancel
+          {t('common:cancel')}
         </Button>
         <Button type="submit" disabled={!form.name.trim() || isSaving}>
           {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {abuseCase ? 'Save' : 'Add abuse case'}
+          {abuseCase ? t('common:save') : t('abuseCaseForm.addAbuseCase')}
         </Button>
       </DialogFooter>
     </form>

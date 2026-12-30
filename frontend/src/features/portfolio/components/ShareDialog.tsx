@@ -1,6 +1,7 @@
 /** Share an item with a person or an OU, and see who has access. */
 
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -49,15 +50,16 @@ interface SharedItem {
 }
 
 export function ShareDialog({ item, onClose }: { item: SharedItem; onClose: () => void }) {
+  const { t } = useTranslation('portfolio')
   const { data: sharing, error } = useItemSharing(item.id)
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Share "{item.name}"</DialogTitle>
+          <DialogTitle>{t('shareDialog.share', { name: item.name })}</DialogTitle>
           <DialogDescription>
-            Access covers every item below it. The highest level someone has wins.
+            {t('shareDialog.accessCoversEveryItemBelowIt')}
           </DialogDescription>
         </DialogHeader>
         {sharing ? (
@@ -74,6 +76,7 @@ export function ShareDialog({ item, onClose }: { item: SharedItem; onClose: () =
 }
 
 function AddAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharing }) {
+  const { t } = useTranslation('portfolio')
   const listId = useId()
   const inputId = useId()
   const shareItem = useShareItem()
@@ -97,7 +100,7 @@ function AddAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharing }
         { portfolioItem: item.id, orgUnit: target.id },
         {
           onSuccess: () => {
-            toast.success(`${target.label} now has access to ${item.name}`)
+            toast.success(t('addAccess.nowHasAccessTo', { label: target.label, name: item.name }))
             setText('')
           },
         }
@@ -114,7 +117,7 @@ function AddAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharing }
                 link: invitation.link,
               })
             } else {
-              toast.success(`Shared ${item.name} with ${target.email}`)
+              toast.success(t('addAccess.sharedWith', { name: item.name, email: target.email }))
             }
           },
         }
@@ -125,25 +128,25 @@ function AddAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharing }
   return (
     <form onSubmit={submit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor={inputId}>Add a person or an OU</Label>
+        <Label htmlFor={inputId}>{t('addAccess.addAPersonOrAnOu')}</Label>
         <div className="flex gap-2">
           <Input
             id={inputId}
             list={listId}
-            placeholder="Email address, or the name of an OU"
+            placeholder={t('addAccess.emailAddressOrTheNameOf')}
             autoComplete="off"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
           <Button type="submit" disabled={!target || isPending}>
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Share
+            {t('addAccess.share')}
           </Button>
         </div>
         <datalist id={listId}>
           {orgUnits.map((unit) => (
             <option key={`unit-${unit.id}`} value={unit.label}>
-              OU
+              {t('addAccess.ou')}
             </option>
           ))}
           {people
@@ -157,7 +160,7 @@ function AddAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharing }
       </div>
       {target?.kind === 'org-unit' ? (
         <p className="text-sm text-muted-foreground">
-          The members of {target.label} get their own levels on {item.name}.
+          {t('addAccess.theMembersOfGetTheirOwn', { label: target.label, name: item.name })}
         </p>
       ) : (
         <LevelSelects levels={levels} highest={sharing.mayGive} onChange={setLevels} />
@@ -166,7 +169,7 @@ function AddAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharing }
       {invited && (
         <div className="space-y-2 rounded-md border p-3">
           <p className="text-sm">{invited.message}</p>
-          <LinkField label="Invitation link" link={invited.link} />
+          <LinkField label={t('addAccess.invitationLink')} link={invited.link} />
         </div>
       )}
     </form>
@@ -174,6 +177,7 @@ function AddAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharing }
 }
 
 function WhoHasAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharing }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const removeOrgUnit = useRemoveAccess()
   const removePerson = useRemovePersonAccess()
   const cancelInvitation = useCancelInvitation()
@@ -182,28 +186,28 @@ function WhoHasAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharin
     <Button
       variant="ghost"
       size="sm"
-      aria-label={`Remove ${name} from ${item.name}`}
+      aria-label={t('whoHasAccess.removeFrom', { name, item: item.name })}
       disabled={isPending}
       onClick={onClick}
     >
-      Remove
+      {t('common:remove')}
     </Button>
   )
 
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-semibold">Who has access</h3>
+      <h3 className="text-sm font-semibold">{t('whoHasAccess.whoHasAccess')}</h3>
       <ul className="divide-y">
         {sharing.orgUnits.map((unit, index) => (
           <AccessRow
             key={unit.id ?? `owner-${index}`}
-            name={`${unit.orgUnitName} (OU)`}
+            name={t('whoHasAccess.orgUnit', { name: unit.orgUnitName })}
             detail={
               unit.via
-                ? `via ${unit.via}`
+                ? t('shareDialog.via', { name: unit.via })
                 : unit.owns
-                  ? 'owns this item'
-                  : "its members' own levels"
+                  ? t('shareDialog.ownsThisItem')
+                  : t('shareDialog.membersOwnLevels')
             }
           >
             {unit.id !== null &&
@@ -218,7 +222,10 @@ function WhoHasAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharin
             <AccessRow
               key={`person-${access.id}`}
               name={access.person.name || access.person.email}
-              detail={`${PRESET_LABELS[access.preset]}, via ${access.via}`}
+              detail={t('whoHasAccess.presetVia', {
+                preset: PRESET_LABELS[access.preset],
+                name: access.via,
+              })}
             />
           ) : (
             <PersonRow
@@ -237,11 +244,11 @@ function WhoHasAccess({ item, sharing }: { item: SharedItem; sharing: ItemSharin
           <AccessRow
             key={`invitation-${invitation.id}`}
             name={invitation.email}
-            detail={`${PRESET_LABELS[invitation.preset]}, invited`}
+            detail={t('whoHasAccess.presetInvited', { preset: PRESET_LABELS[invitation.preset] })}
           >
             {invitation.link && (
               <Button variant="ghost" size="sm" onClick={() => copyText(invitation.link)}>
-                Copy link
+                {t('whoHasAccess.copyLink')}
               </Button>
             )}
             {removeButton(invitation.email, cancelInvitation.isPending, () =>
@@ -284,6 +291,7 @@ function PersonRow({
   mayGive: AccessLevels
   remove: ReactNode
 }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const { user } = useAuth()
   const { isAdmin } = useWorkspace()
   const updateAccess = useUpdatePersonAccess()
@@ -298,10 +306,10 @@ function PersonRow({
         <Button
           variant="ghost"
           size="sm"
-          aria-label={`Change the access of ${name}`}
+          aria-label={t('personRow.changeTheAccessOf', { name })}
           onClick={() => setLevels(levelsOf(access))}
         >
-          Change
+          {t('personRow.change')}
         </Button>
         {remove}
       </AccessRow>
@@ -319,7 +327,7 @@ function PersonRow({
       <FormError error={updateAccess.error} />
       <div className="flex justify-end gap-2">
         <Button variant="outline" size="sm" onClick={() => setLevels(null)}>
-          Cancel
+          {t('common:cancel')}
         </Button>
         <Button
           size="sm"
@@ -331,7 +339,7 @@ function PersonRow({
             )
           }
         >
-          Save
+          {t('common:save')}
         </Button>
       </div>
     </li>

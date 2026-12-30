@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import {
@@ -19,6 +20,7 @@ interface ItemTableProps {
 }
 
 export function ItemTable({ items, columns, search = '' }: ItemTableProps) {
+  const { t } = useTranslation('portfolio')
   const [collapsedIds, setCollapsedIds] = useState<ReadonlySet<number>>(new Set())
   const rows = itemRows(items, search, collapsedIds)
   const isSearching = search.trim() !== ''
@@ -33,7 +35,7 @@ export function ItemTable({ items, columns, search = '' }: ItemTableProps) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Item</TableHead>
+          <TableHead>{t('itemTable.item')}</TableHead>
           {columns.map((column) => (
             <TableHead key={column.header}>{column.header}</TableHead>
           ))}
@@ -52,7 +54,7 @@ export function ItemTable({ items, columns, search = '' }: ItemTableProps) {
                       onClick={() => toggle(item.id)}
                       disabled={isSearching}
                       aria-expanded={!isCollapsed}
-                      aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${item.name}`}
+                      aria-label={`${isCollapsed ? t('itemTable.expand') : t('itemTable.collapse')} ${item.name}`}
                       className="rounded p-0.5 text-muted-foreground hover:bg-muted"
                     >
                       {isCollapsed ? (
@@ -68,7 +70,7 @@ export function ItemTable({ items, columns, search = '' }: ItemTableProps) {
                     {item.name}
                   </Link>
                   {item.parent === null && (
-                    <span className="ml-1 text-xs text-muted-foreground">root</span>
+                    <span className="ml-1 text-xs text-muted-foreground">{t('itemTable.root')}</span>
                   )}
                 </div>
               </TableCell>

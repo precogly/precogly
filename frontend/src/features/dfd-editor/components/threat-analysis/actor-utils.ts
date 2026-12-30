@@ -2,6 +2,7 @@
  * The one-actor rule's value helpers (plan J10, K3), kept out of the picker
  * component so fast refresh works.
  */
+import i18n from '@/i18n'
 import type { ThreatPersonaInput } from '@/features/threat-models/api/personas'
 
 /**
@@ -12,12 +13,12 @@ import type { ThreatPersonaInput } from '@/features/threat-models/api/personas'
  * `isPerson` marks the ones that are usually one individual.
  */
 export const PREDEFINED_ACTORS = [
-  { value: 'state-actor', label: 'State Actor', symbolicName: 'nation-state', isPerson: false },
-  { value: 'hacktivist', label: 'Hacktivist', symbolicName: 'hacktivist', isPerson: false },
-  { value: 'insider-threat', label: 'Insider Threat', symbolicName: 'insider-threat', isPerson: true },
-  { value: 'competitor', label: 'Competitor', symbolicName: 'competitor', isPerson: false },
-  { value: 'opportunist', label: 'Opportunist', symbolicName: 'opportunist', isPerson: true },
-  { value: 'organized-crime', label: 'Organized Crime', symbolicName: 'organized-crime', isPerson: false },
+  { value: 'state-actor', get label() { return i18n.t('dfd-editor:predefinedActors.stateActor') }, symbolicName: 'nation-state', isPerson: false },
+  { value: 'hacktivist', get label() { return i18n.t('dfd-editor:predefinedActors.hacktivist') }, symbolicName: 'hacktivist', isPerson: false },
+  { value: 'insider-threat', get label() { return i18n.t('dfd-editor:predefinedActors.insiderThreat') }, symbolicName: 'insider-threat', isPerson: true },
+  { value: 'competitor', get label() { return i18n.t('dfd-editor:predefinedActors.competitor') }, symbolicName: 'competitor', isPerson: false },
+  { value: 'opportunist', get label() { return i18n.t('dfd-editor:predefinedActors.opportunist') }, symbolicName: 'opportunist', isPerson: true },
+  { value: 'organized-crime', get label() { return i18n.t('dfd-editor:predefinedActors.organizedCrime') }, symbolicName: 'organized-crime', isPerson: false },
 ] as const
 
 export type PredefinedActor = (typeof PREDEFINED_ACTORS)[number]

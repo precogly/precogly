@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, Check, Info } from 'lucide-react'
 import {
   Dialog,
@@ -51,6 +52,7 @@ function GuestCountermeasureDialogForm({
   initialThreatId,
   editCountermeasure,
 }: GuestCountermeasureDialogProps) {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const guestEditor = useGuestEditor()
   const [name, setName] = useState(editCountermeasure?.name ?? '')
   const [description, setDescription] = useState(editCountermeasure?.description ?? '')
@@ -110,28 +112,28 @@ function GuestCountermeasureDialogForm({
   }
 
   const hiddenScopeNote = editCountermeasure && editCountermeasure.hiddenTargetRefs.length > 0
-    ? `Also applies to ${editCountermeasure.hiddenTargetRefs.length} element${editCountermeasure.hiddenTargetRefs.length === 1 ? '' : 's'} not on the diagram.`
+    ? t('guestCountermeasureDialogForm.alsoAppliesToElementsNotOn', { count: editCountermeasure.hiddenTargetRefs.length })
     : null
 
   return (
     <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEditMode ? `Edit Control ${countermeasureDisplayNumber(editCountermeasure)}` : 'Add Control'}
+            {isEditMode ? t('guestCountermeasureDialogForm.editControl', { countermeasureDisplayNumber: countermeasureDisplayNumber(editCountermeasure) }) : t('guestCountermeasureDialogForm.addControl')}
           </DialogTitle>
           <DialogDescription>
             {isEditMode
-              ? 'Change the control, the threats it mitigates and what it applies to.'
-              : 'A control can mitigate several threats and apply to some of the places they apply to, or all of them.'}
+              ? t('guestCountermeasureDialogForm.changeTheControlTheThreatsIt')
+              : t('guestCountermeasureDialogForm.aControlCanMitigateSeveralThreats')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="countermeasure-name">Name *</Label>
+            <Label htmlFor="countermeasure-name">{t('guestCountermeasureDialogForm.name')}</Label>
             <Input
               id="countermeasure-name"
-              placeholder="Enter control name..."
+              placeholder={t('guestCountermeasureDialogForm.enterControlName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
@@ -141,10 +143,10 @@ function GuestCountermeasureDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="countermeasure-description">Description</Label>
+            <Label htmlFor="countermeasure-description">{t('common:description')}</Label>
             <Textarea
               id="countermeasure-description"
-              placeholder="Describe the control..."
+              placeholder={t('guestCountermeasureDialogForm.describeTheControl')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -152,7 +154,7 @@ function GuestCountermeasureDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="countermeasure-status">Status</Label>
+            <Label htmlFor="countermeasure-status">{t('common:status')}</Label>
             <Select value={status} onValueChange={(value) => setStatus(value as ControlStatus)}>
               <SelectTrigger id="countermeasure-status">
                 <SelectValue />
@@ -168,11 +170,11 @@ function GuestCountermeasureDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label>Mitigates *</Label>
-            <p className="text-xs text-muted-foreground">The threats this control is linked to. Pick one or more.</p>
+            <Label>{t('guestCountermeasureDialogForm.mitigates')}</Label>
+            <p className="text-xs text-muted-foreground">{t('guestCountermeasureDialogForm.theThreatsThisControlIsLinked')}</p>
             <div className="rounded-md border p-2 max-h-40 overflow-y-auto space-y-1" data-testid="countermeasure-threats">
               {allThreats.length === 0 && (
-                <p className="text-xs text-muted-foreground px-1 py-2">No threats yet.</p>
+                <p className="text-xs text-muted-foreground px-1 py-2">{t('guestCountermeasureDialogForm.noThreatsYet')}</p>
               )}
               {allThreats.map((threat) => (
                 <div key={threat.id} className="flex items-center gap-2 px-1">
@@ -191,8 +193,8 @@ function GuestCountermeasureDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label>Applies to</Label>
-            <p className="text-xs text-muted-foreground">Leave empty when the control applies wherever its threats do.</p>
+            <Label>{t('guestCountermeasureDialogForm.appliesTo')}</Label>
+            <p className="text-xs text-muted-foreground">{t('guestCountermeasureDialogForm.leaveEmptyWhenTheControlApplies')}</p>
             <GuestTargetPicker
               nodes={guestEditor?.nodes ?? []}
               edges={guestEditor?.edges ?? []}
@@ -204,8 +206,8 @@ function GuestCountermeasureDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label>Control Function *</Label>
-            <p className="text-xs text-muted-foreground">What the control does. Select one or more.</p>
+            <Label>{t('guestCountermeasureDialogForm.controlFunction')}</Label>
+            <p className="text-xs text-muted-foreground">{t('guestCountermeasureDialogForm.whatTheControlDoesSelectOne')}</p>
             <div className="space-y-1.5 rounded-md border p-3">
               {GUEST_CONTROL_FUNCTIONS.map((opt) => (
                 <div key={opt.value} className="flex items-start gap-2">
@@ -235,8 +237,8 @@ function GuestCountermeasureDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="countermeasure-control-nature">Control Nature *</Label>
-            <p className="text-xs text-muted-foreground">How the control is implemented.</p>
+            <Label htmlFor="countermeasure-control-nature">{t('guestCountermeasureDialogForm.controlNature')}</Label>
+            <p className="text-xs text-muted-foreground">{t('guestCountermeasureDialogForm.howTheControlIsImplemented')}</p>
             <Select
               value={controlNature}
               onValueChange={(v) => setControlNature(v as ControlNature)}
@@ -267,18 +269,18 @@ function GuestCountermeasureDialogForm({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleSubmit} disabled={!canSubmit}>
             {isEditMode ? (
               <>
                 <Check className="h-4 w-4 mr-2" />
-                Save
+                {t('common:save')}
               </>
             ) : (
               <>
                 <Plus className="h-4 w-4 mr-2" />
-                Add
+                {t('common:add')}
               </>
             )}
           </Button>

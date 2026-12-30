@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Link } from 'react-router-dom'
 import { Download } from 'lucide-react'
 import { toast } from 'sonner'
@@ -45,6 +47,7 @@ async function exportVersion(model: ListedThreatModel, number: number) {
 }
 
 export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
+  const { t } = useTranslation('portfolio')
   const versions = useThreatModelVersions(model.id)
   const changes = useThreatModelChanges(model.id)
   const [showsLog, setShowsLog] = useState(false)
@@ -59,13 +62,13 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>History: {model.name}</CardTitle>
+        <CardTitle>{t('threatModelHistory.history', { name: model.name })}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {versions.isLoading || changes.isLoading || versions.error || changes.error ? (
           <ListState error={versions.error ?? changes.error} />
         ) : rows.length === 0 && notes.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No versions or notes yet.</p>
+          <p className="text-sm text-muted-foreground">{t('threatModelHistory.noVersionsOrNotesYet')}</p>
         ) : (
           <ul className="divide-y text-sm">
             {rows
@@ -78,8 +81,7 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
               ))}
             {notes.map((note) => (
               <li key={note.id} className="py-2">
-                Note: "{note.summary}" · {formatDate(note.createdAt)}
-                {note.actor && ` · ${personName(note.actor)}`}
+                {t('threatModelHistory.note', { summary: note.summary, date: formatDate(note.createdAt), actor: note.actor && ` · ${personName(note.actor)}` })}
               </li>
             ))}
             {signed.map((version) => (
@@ -94,13 +96,13 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
             aria-expanded={showsLog}
             onClick={() => setShowsLog(!showsLog)}
           >
-            {showsLog ? 'Hide change log' : 'Show change log'}
+            {showsLog ? t('threatModelHistory.hideChangeLog') : t('threatModelHistory.showChangeLog')}
           </Button>
           {lastSigned?.number != null && (
             <>
               <Button variant="outline" size="sm" asChild>
                 <Link to={`/threat-models/${model.id}/versions/${lastSigned.number}`}>
-                  Compare with v{lastSigned.number}
+                  {t('threatModelHistory.compareWithV', { number: lastSigned.number })}
                 </Link>
               </Button>
               <Button
@@ -109,7 +111,7 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
                 onClick={() => exportVersion(model, lastSigned.number as number)}
               >
                 <Download className="mr-2 h-4 w-4" />
-                Export v{lastSigned.number}
+                {t('threatModelHistory.exportV', { number: lastSigned.number })}
               </Button>
             </>
           )}
@@ -121,10 +123,11 @@ export function ThreatModelHistory({ model }: { model: ListedThreatModel }) {
 }
 
 function ChangeLog({ threatModelId }: { threatModelId: number }) {
+  const { t } = useTranslation('portfolio')
   const changes = useAllThreatModelChanges(threatModelId)
   return (
     <ChangeList
-      label="Change log"
+      label={t('changeLog.changeLog')}
       query={changes}
       lines={changes.data?.pages
         .flatMap((page) => page.results)
@@ -132,7 +135,7 @@ function ChangeLog({ threatModelId }: { threatModelId: number }) {
           id: change.id,
           createdAt: change.createdAt,
           person: change.actor,
-          words: change.kind === 'note' ? `added the note "${change.summary}"` : change.summary,
+          words: change.kind === 'note' ? t('changeLog.addedTheNote', { summary: change.summary }) : change.summary,
           client: change.client,
         }))}
     />
@@ -141,11 +144,17 @@ function ChangeLog({ threatModelId }: { threatModelId: number }) {
 
 function versionHeadline(version: ThreatModelVersion) {
   if (version.number === null) {
-    const state = version.state === 'changes-requested' ? 'Changes requested' : 'In review'
-    return `${state}, submitted ${formatDate(version.submittedAt)} · ${personName(version.submittedBy)}`
+    const state = version.state === 'changes-requested' ? i18n.t('portfolio:threatModelHistory.changesRequested') : i18n.t('portfolio:threatModelHistory.inReview')
+    return i18n.t('portfolio:threatModelHistory.submitted', { state, date: formatDate(version.submittedAt), personName: personName(version.submittedBy) })
   }
-  const word = version.state === 'approved' ? 'approved' : 'attested'
-  return `v${version.number} ${word} ${formatDate(version.signedAt)} · ${personName(version.signedBy)}`
+  const signed = {
+    number: version.number,
+    date: formatDate(version.signedAt),
+    person: personName(version.signedBy),
+  }
+  return version.state === 'approved'
+    ? i18n.t('portfolio:threatModelHistory.versionApproved', signed)
+    : i18n.t('portfolio:threatModelHistory.versionAttested', signed)
 }
 
 function VersionRow({ version }: { version: ThreatModelVersion }) {

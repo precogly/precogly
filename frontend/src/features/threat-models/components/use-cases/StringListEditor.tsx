@@ -1,5 +1,7 @@
 /** Add, edit and remove text rows (preconditions, postconditions, detection opportunities). */
 
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,11 +22,12 @@ export function StringListEditor({
   label,
   rows: savedRows,
   onChange,
-  addLabel = 'Add',
+  addLabel = i18n.t('common:add'),
   placeholder,
   placeholders,
   disabled,
 }: StringListEditorProps) {
+  const { t } = useTranslation('threat-models')
   // An empty list shows one blank row, so its example is visible before
   // anything is added; blank rows are never saved.
   const showsBlankRow = savedRows.length === 0
@@ -47,7 +50,7 @@ export function StringListEditor({
             size="icon"
             className="h-8 w-8 shrink-0"
             onClick={() => onChange(rows.filter((_, rowIndex) => rowIndex !== index))}
-            aria-label={`Remove ${label} ${index + 1}`}
+            aria-label={t('stringListEditor.remove', { label, index: index + 1 })}
             disabled={disabled || showsBlankRow}
           >
             <X className="h-3.5 w-3.5" />

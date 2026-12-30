@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, User, Settings, LogOut, LayoutGrid, ListChecks } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,9 +20,9 @@ import { useUpdateSetupChecklist } from '@/features/organization/api/organizatio
 import { errorMessage } from '@/lib/error-message'
 
 const ALL_NAV_ITEMS = [
-  { name: 'Portfolio', href: '/' },
-  { name: 'Risk Register', href: '/risk-register' },
-  { name: 'Libraries', href: '/libraries' },
+  { get name() { return i18n.t('common:allNavItems.portfolio') }, href: '/' },
+  { get name() { return i18n.t('common:allNavItems.riskRegister') }, href: '/risk-register' },
+  { get name() { return i18n.t('common:allNavItems.libraries') }, href: '/libraries' },
 ]
 
 // Routes where we show minimal navbar (just logo + user menu)
@@ -30,6 +32,7 @@ const minimalNavRoutes = [
 ]
 
 export function Navbar() {
+  const { t } = useTranslation()
   const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
@@ -62,16 +65,16 @@ export function Navbar() {
         <Link to="/" className="flex items-center gap-2">
           <img
             src="/precogly-logo.png"
-            alt="Precogly"
+            alt={t('navbar.precogly')}
             className={cn('dark:hidden', isMinimalNav ? 'h-6 w-6' : 'h-8 w-8')}
           />
           <img
             src="/precogly-dark.png"
-            alt="Precogly"
+            alt={t('navbar.precogly')}
             className={cn('hidden dark:block', isMinimalNav ? 'h-6 w-6' : 'h-8 w-8')}
           />
           <span className={cn('font-semibold', isMinimalNav ? 'text-base' : 'text-lg')}>
-            Precogly
+            {t('navbar.precogly')}
           </span>
         </Link>
 
@@ -136,7 +139,7 @@ export function Navbar() {
               </Avatar>
               {!isMinimalNav && (
                 <>
-                  <span className="text-sm font-medium">{user?.email ?? 'User'}</span>
+                  <span className="text-sm font-medium">{user?.email ?? t('navbar.user')}</span>
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </>
               )}
@@ -146,32 +149,31 @@ export function Navbar() {
             <DropdownMenuItem asChild>
               <Link to="/settings/profile">
                 <User className="mr-2 h-4 w-4" />
-                Profile
+                {t('navbar.profile')}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to={isAdmin ? '/settings/organization' : '/settings/profile'}>
                 <Settings className="mr-2 h-4 w-4" />
-                Settings
+                {t('navbar.settings')}
               </Link>
             </DropdownMenuItem>
             {isAdmin && (
               <DropdownMenuItem onSelect={openSetupGuide}>
                 <ListChecks className="mr-2 h-4 w-4" />
-                Setup guide
+                {t('navbar.setupGuide')}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
-              Log out
+              {t('navbar.logOut')}
             </DropdownMenuItem>
             {access?.version && (
               <>
                 <DropdownMenuSeparator />
                 <p className="px-2 py-1.5 text-xs text-muted-foreground">
-                  Precogly {access.version}
-                  {access.commit && ` (${access.commit.slice(0, 8)})`}
+                  {t('navbar.versionAndCommit', { version: access.version, commit: access.commit && ` (${access.commit.slice(0, 8)})` })}
                 </p>
               </>
             )}

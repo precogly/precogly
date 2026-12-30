@@ -1,5 +1,6 @@
 /** backend/apps/risks/serializers.py */
 
+import i18n from '@/i18n'
 import type { Person } from '@/features/organization/types/organization'
 import type { Severity } from '@/types/severity'
 import type { ControlStatus, ControlSummary, Owned } from '@/types/verification'
@@ -272,74 +273,156 @@ export interface ChangedRisk {
 }
 
 export const RISK_STATUS_LABELS: Record<RiskStatus, string> = {
-  identified: 'Identified',
-  assessed: 'Assessed',
-  treated: 'Treated',
-  monitored: 'Monitored',
-  retired: 'Retired',
+  get identified() {
+    return i18n.t('risks:riskStatusLabels.identified')
+  },
+  get assessed() {
+    return i18n.t('risks:riskStatusLabels.assessed')
+  },
+  get treated() {
+    return i18n.t('risks:riskStatusLabels.treated')
+  },
+  get monitored() {
+    return i18n.t('risks:riskStatusLabels.monitored')
+  },
+  get retired() {
+    return i18n.t('risks:riskStatusLabels.retired')
+  },
 }
 
 export const METHOD_LABELS: Record<Methodology, string> = {
-  'qualitative-matrix': 'Matrix',
-  'owasp-risk-rating': 'OWASP Risk Rating',
-  manual: 'Manual',
+  get 'qualitative-matrix'() {
+    return i18n.t('risks:methodLabels.qualitativeMatrix')
+  },
+  get 'owasp-risk-rating'() {
+    return i18n.t('risks:methodLabels.owaspRiskRating')
+  },
+  get manual() {
+    return i18n.t('risks:methodLabels.manual')
+  },
 }
 
 export const STRATEGY_LABELS: Record<ResponseStrategy, string> = {
-  reduce: 'Reduce',
-  accept: 'Accept',
-  share: 'Share',
-  avoid: 'Avoid',
+  get reduce() {
+    return i18n.t('risks:strategyLabels.reduce')
+  },
+  get accept() {
+    return i18n.t('risks:strategyLabels.accept')
+  },
+  get share() {
+    return i18n.t('risks:strategyLabels.share')
+  },
+  get avoid() {
+    return i18n.t('risks:strategyLabels.avoid')
+  },
 }
 
 export const COST_LABELS: Record<ResponseCost, string> = {
-  trivial: 'Trivial',
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  extreme: 'Extreme',
+  get trivial() {
+    return i18n.t('risks:costLabels.trivial')
+  },
+  get low() {
+    return i18n.t('risks:costLabels.low')
+  },
+  get medium() {
+    return i18n.t('risks:costLabels.medium')
+  },
+  get high() {
+    return i18n.t('risks:costLabels.high')
+  },
+  get extreme() {
+    return i18n.t('risks:costLabels.extreme')
+  },
 }
 
 export const PRIORITY_LABELS: Record<ResponsePriority, string> = {
-  none: 'None',
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  critical: 'Critical',
+  get none() {
+    return i18n.t('risks:priorityLabels.none')
+  },
+  get low() {
+    return i18n.t('risks:priorityLabels.low')
+  },
+  get medium() {
+    return i18n.t('risks:priorityLabels.medium')
+  },
+  get high() {
+    return i18n.t('risks:priorityLabels.high')
+  },
+  get critical() {
+    return i18n.t('risks:priorityLabels.critical')
+  },
 }
 
 export const THREAT_STATUS_LABELS: Record<ThreatStatus, string> = {
-  exposed: 'Exposed',
-  'being-addressed': 'Being addressed',
-  mitigated: 'Mitigated',
+  get exposed() {
+    return i18n.t('risks:threatStatusLabels.exposed')
+  },
+  get 'being-addressed'() {
+    return i18n.t('risks:threatStatusLabels.beingAddressed')
+  },
+  get mitigated() {
+    return i18n.t('risks:threatStatusLabels.mitigated')
+  },
 }
 
 export const ASSESSMENT_STATUS_LABELS: Record<AssessmentStatus, string> = {
-  draft: 'Draft',
-  'in-progress': 'In progress',
-  completed: 'Waiting for approval',
-  approved: 'Approved',
-  superseded: 'Superseded',
+  get draft() {
+    return i18n.t('risks:assessmentStatusLabels.draft')
+  },
+  get 'in-progress'() {
+    return i18n.t('risks:assessmentStatusLabels.inProgress')
+  },
+  get completed() {
+    return i18n.t('risks:assessmentStatusLabels.completed')
+  },
+  get approved() {
+    return i18n.t('risks:assessmentStatusLabels.approved')
+  },
+  get superseded() {
+    return i18n.t('risks:assessmentStatusLabels.superseded')
+  },
 }
 
 export const CADENCE_LABELS: Record<Cadence, string> = {
-  initial: 'Initial',
-  periodic: 'Periodic',
-  continuous: 'Continuous',
-  triggered: 'Triggered',
-  'ad-hoc': 'Ad hoc',
+  get initial() {
+    return i18n.t('risks:cadenceLabels.initial')
+  },
+  get periodic() {
+    return i18n.t('risks:cadenceLabels.periodic')
+  },
+  get continuous() {
+    return i18n.t('risks:cadenceLabels.continuous')
+  },
+  get triggered() {
+    return i18n.t('risks:cadenceLabels.triggered')
+  },
+  get 'ad-hoc'() {
+    return i18n.t('risks:cadenceLabels.adHoc')
+  },
 }
 
 export const CONCLUSION_LABELS: Record<Conclusion, string> = {
-  acceptable: 'Acceptable',
-  unacceptable: 'Unacceptable',
-  inconclusive: 'Inconclusive',
+  get acceptable() {
+    return i18n.t('risks:conclusionLabels.acceptable')
+  },
+  get unacceptable() {
+    return i18n.t('risks:conclusionLabels.unacceptable')
+  },
+  get inconclusive() {
+    return i18n.t('risks:conclusionLabels.inconclusive')
+  },
 }
 
 export const APPROVAL_METHOD_LABELS: Record<ApprovalMethod, string> = {
-  'second-person': 'Second person',
-  self: 'Self-approved',
-  'admin-override': 'Admin override',
+  get 'second-person'() {
+    return i18n.t('risks:approvalMethodLabels.secondPerson')
+  },
+  get self() {
+    return i18n.t('risks:approvalMethodLabels.self')
+  },
+  get 'admin-override'() {
+    return i18n.t('risks:approvalMethodLabels.adminOverride')
+  },
 }
 
 /** CycloneDX values, as backend/apps/threat_models/tmbom/spec_values.py lists them. */

@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { ControlStatus } from '@/types/verification'
 import type { Control, ControlCategory, ControlInput, MitigatedThreat } from '../../types/control'
 
@@ -64,6 +65,6 @@ export function usedByText(mitigates: MitigatedThreat[], openedFromThreat?: numb
     ])
   }
   return [...numbersByModel]
-    .map(([modelName, numbers]) => `${numbers.join(', ')} in "${modelName}"`)
+    .map(([modelName, numbers]) => i18n.t('verifications:controlForm.in', { numbers: numbers.join(', '), modelName }))
     .join('; ')
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MapPin, Pencil, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ import { isStopped } from './controls-for-threat'
 
 /** The controls of one threat. `AddControlButton` goes in the header above. */
 export function ThreatControls({ threat, canEdit }: { threat: Threat; canEdit: boolean }) {
+  const { t } = useTranslation('threat-models')
   const [shown, setShown] = useState<number | null>(null)
   const [showDeleted, setShowDeleted] = useState(false)
   const { data: threatModel } = useThreatModel(String(threat.threatModel))
@@ -41,7 +43,7 @@ export function ThreatControls({ threat, canEdit }: { threat: Threat; canEdit: b
 
   return (
     <div className="space-y-2">
-      {inUse.length === 0 && <p className="text-sm text-muted-foreground">No controls yet.</p>}
+      {inUse.length === 0 && <p className="text-sm text-muted-foreground">{t('threatControls.noControlsYet')}</p>}
       {inUse.map(card)}
       {deleted.length > 0 && (
         <button
@@ -49,7 +51,9 @@ export function ThreatControls({ threat, canEdit }: { threat: Threat; canEdit: b
           className="text-xs text-muted-foreground hover:underline"
           onClick={() => setShowDeleted(!showDeleted)}
         >
-          {showDeleted ? 'Hide' : 'Show'} {deleted.length} deleted
+          {showDeleted
+            ? t('threatControls.hideDeleted', { count: deleted.length })
+            : t('threatControls.showDeleted', { count: deleted.length })}
         </button>
       )}
       {showDeleted && deleted.map(card)}
@@ -77,6 +81,7 @@ function ControlCard({
   canEdit: boolean
   onOpen: () => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [editing, setEditing] = useState(false)
   const [placing, setPlacing] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -89,8 +94,8 @@ function ControlCard({
   const canChange = canEdit && control.portfolioItem === itemId && details?.canEdit === true
 
   const scope = [
-    itemId !== undefined && control.portfolioItem !== itemId && `from ${control.itemName}`,
-    link.targets.length > 0 && `only on ${link.targets.map(({ name }) => name).join(', ')}`,
+    itemId !== undefined && control.portfolioItem !== itemId && t('controlCard.from', { itemName: control.itemName }),
+    link.targets.length > 0 && t('controlCard.onlyOn', { map: link.targets.map(({ name }) => name).join(', ') }),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -99,8 +104,8 @@ function ControlCard({
     remove.mutateAsync({ id: link.id, deleteControl }).then(({ controlDeleted, staysBecause }) =>
       toast.success(
         controlDeleted
-          ? `${control.displayNumber} deleted`
-          : `${control.displayNumber} removed from ${threat.displayNumber}. ${staysBecause}`
+          ? t('controlCard.deleted', { displayNumber: control.displayNumber })
+          : t('controlCard.removedFrom', { control: control.displayNumber, threat: threat.displayNumber, staysBecause })
       )
     )
 
@@ -122,7 +127,7 @@ function ControlCard({
         <span className="min-w-0 flex-1 font-medium hover:underline">{control.name}</span>
       </button>
       <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
-        <dt className="text-xs text-muted-foreground">Implementation status</dt>
+        <dt className="text-xs text-muted-foreground">{t('controlCard.implementationStatus')}</dt>
         <dd>
           {canChange && !details.waitingChange ? (
             <ControlStatusSelect control={control} />
@@ -132,7 +137,7 @@ function ControlCard({
         </dd>
         {showsVerification(control, details?.awaitingReview ?? 0) && (
           <>
-            <dt className="text-xs text-muted-foreground">Verification</dt>
+            <dt className="text-xs text-muted-foreground">{t('controlCard.verification')}</dt>
             <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <ControlVerification control={control} />
               {details && (
@@ -157,13 +162,13 @@ function ControlCard({
               onClick={() => setEditing(true)}
             >
               <Pencil className="mr-1 h-3.5 w-3.5" />
-              Edit
+              {t('common:edit')}
             </Button>
           )}
           {threat.targets.length > 1 && (
             <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setPlacing(true)}>
               <MapPin className="mr-1 h-3.5 w-3.5" />
-              Where it applies
+              {t('controlCard.whereItApplies')}
             </Button>
           )}
           <Button
@@ -174,7 +179,7 @@ function ControlCard({
             onClick={startRemoving}
           >
             <X className="mr-1 h-3.5 w-3.5" />
-            Remove
+            {t('common:remove')}
           </Button>
         </div>
       )}
@@ -187,9 +192,9 @@ function ControlCard({
       )}
       {confirming && (
         <ConfirmDialog
-          title={`Delete ${control.displayNumber}?`}
-          description={`Nothing else uses "${control.name}", so its status, owner and notes are deleted too.`}
-          confirmLabel="Delete"
+          title={t('controlCard.delete', { displayNumber: control.displayNumber })}
+          description={t('controlCard.nothingElseUsesSoItsStatus', { name: control.name })}
+          confirmLabel={t('common:delete')}
           isPending={remove.isPending}
           error={remove.error}
           // The dialog shows an error.
@@ -214,6 +219,7 @@ function ControlPlaceDialog({
   threat: Threat
   onClose: () => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   // No places stored means all of the threat's.
   const [targets, setTargets] = useState<TargetRef[]>(
     link.targets.length > 0 ? link.targets : threat.targets
@@ -222,8 +228,8 @@ function ControlPlaceDialog({
 
   return (
     <FormDialog
-      title={`${link.control.displayNumber} on ${threat.displayNumber}`}
-      submitLabel="Save"
+      title={t('controlPlaceDialog.on', { control: link.control.displayNumber, threat: threat.displayNumber })}
+      submitLabel={t('common:save')}
       isPending={updateLink.isPending}
       canSubmit={targets.length > 0}
       error={updateLink.error}

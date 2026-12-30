@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
@@ -44,12 +45,13 @@ export function PlanDetail({
   listPath: string
   onDeleted: () => void
 }) {
+  const { t } = useTranslation('verifications')
   const { data: plan, error } = usePlan(planId)
 
   return (
     <div className="space-y-4">
       <Link className="text-sm text-primary underline-offset-4 hover:underline" to={listPath}>
-        ‹ All plans
+        {t('planDetail.allPlans')}
       </Link>
       {plan ? (
         <PlanBody plan={plan} item={item} onDeleted={onDeleted} />
@@ -76,6 +78,7 @@ function PlanBody({
   item: PortfolioItem
   onDeleted: () => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const { user } = useAuth()
   const { data: items = [] } = usePortfolioItems()
   const { data: tests, error } = useEvidenceList(`plan=${plan.id}`)
@@ -111,7 +114,7 @@ function PlanBody({
     addTests.mutate(
       { planId: plan.id, tests: [retestOf(test)] },
       {
-        onSuccess: () => toast.success('Retest added'),
+        onSuccess: () => toast.success(t('planBody.retestAdded')),
         onError: (failure) => toast.error(errorMessage(failure)),
       }
     )
@@ -122,34 +125,34 @@ function PlanBody({
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-lg font-semibold">{plan.name}</h2>
         <Badge variant="secondary">{PLAN_TYPE_LABELS[plan.type]}</Badge>
-        {isClosed && <Badge variant="outline">Closed {formatDate(plan.closedAt)}</Badge>}
+        {isClosed && <Badge variant="outline">{t('planBody.closed', { date: formatDate(plan.closedAt) })}</Badge>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <CopyLinkButton path={`/plans/${plan.id}`} />
           {plan.canManage && !isClosed && (
             <>
               <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'edit-plan' })}>
-                Edit
+                {t('common:edit')}
               </Button>
               <Button
                 size="sm"
                 variant="outline"
                 disabled={unreviewed > 0}
-                title={unreviewed > 0 ? 'Review or remove every test first' : undefined}
+                title={unreviewed > 0 ? t('planBody.reviewOrRemoveEveryTestFirst') : undefined}
                 onClick={() => setDialog({ kind: 'close' })}
               >
-                Close plan
+                {t('planBody.closePlan')}
               </Button>
             </>
           )}
           {plan.canManage && counts.reviewed === 0 && (
             <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'delete' })}>
-              Delete
+              {t('common:delete')}
             </Button>
           )}
           {canWrite && !isClosed && (
             <Button size="sm" onClick={() => setDialog({ kind: 'add-test' })}>
               <Plus className="mr-1 h-4 w-4" />
-              Test
+              {t('planBody.test')}
             </Button>
           )}
         </div>
@@ -157,10 +160,10 @@ function PlanBody({
       <p className="text-sm text-muted-foreground">
         {[
           plan.itemName,
-          plan.ownerPerson && `Owner ${personName(plan.ownerPerson)}`,
-          plan.dueDate && `due ${formatDate(plan.dueDate)}`,
-          `${counts.reviewed} of ${counts.tests} reviewed`,
-          counts.awaitingReview > 0 && `${counts.awaitingReview} waiting for review`,
+          plan.ownerPerson && t('planBody.owner', { personName: personName(plan.ownerPerson) }),
+          plan.dueDate && t('planBody.due', { date: formatDate(plan.dueDate) }),
+          t('planBody.ofReviewed', { reviewed: counts.reviewed, tests: counts.tests }),
+          counts.awaitingReview > 0 && t('planBody.waitingForReview', { awaitingReview: counts.awaitingReview }),
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -169,7 +172,7 @@ function PlanBody({
       {!tests ? (
         <ListState error={error} />
       ) : tests.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">No tests yet.</p>
+        <p className="py-6 text-center text-sm text-muted-foreground">{t('planBody.noTestsYet')}</p>
       ) : (
         <PlanTestTable tests={tests} rightsOn={rightsOn} onAction={act} />
       )}
@@ -195,9 +198,9 @@ function PlanBody({
       )}
       {dialog?.kind === 'remove' && (
         <ConfirmDialog
-          title="Remove the test"
-          description={`"${dialog.test.name}" and anything recorded on it is removed from the plan.`}
-          confirmLabel="Remove"
+          title={t('planBody.removeTheTest')}
+          description={t('planBody.andAnythingRecordedOnItIs', { name: dialog.test.name })}
+          confirmLabel={t('common:remove')}
           isPending={removeTest.isPending}
           error={removeTest.error}
           onConfirm={() => removeTest.mutate(dialog.test.id, { onSuccess: done })}
@@ -206,15 +209,15 @@ function PlanBody({
       )}
       {dialog?.kind === 'close' && (
         <FormDialog
-          title={`Close ${plan.name}`}
-          description={`${counts.reviewed} of ${counts.tests} tests reviewed · ${counts.passed} passed · ${counts.failed} failed · ${counts.exploratory} exploratory. A closed plan stays as a record.`}
-          submitLabel="Close plan"
+          title={t('planBody.close', { name: plan.name })}
+          description={t('planBody.ofTestsReviewedPassedFailed', { reviewed: counts.reviewed, tests: counts.tests, passed: counts.passed, failed: counts.failed, exploratory: counts.exploratory })}
+          submitLabel={t('planBody.closePlan')}
           isPending={close.isPending}
           error={close.error}
           onSubmit={() =>
             close.mutate(plan.id, {
               onSuccess: () => {
-                toast.success('Plan closed')
+                toast.success(t('planBody.planClosed'))
                 done()
               },
             })
@@ -226,15 +229,15 @@ function PlanBody({
       )}
       {dialog?.kind === 'delete' && (
         <ConfirmDialog
-          title={`Delete ${plan.name}`}
-          description="The plan and its tests are removed."
-          confirmLabel="Delete"
+          title={t('planBody.delete', { name: plan.name })}
+          description={t('planBody.thePlanAndItsTestsAre')}
+          confirmLabel={t('common:delete')}
           isPending={remove.isPending}
           error={remove.error}
           onConfirm={() =>
             remove.mutate(plan.id, {
               onSuccess: () => {
-                toast.success('Plan deleted')
+                toast.success(t('planBody.planDeleted'))
                 onDeleted()
               },
             })

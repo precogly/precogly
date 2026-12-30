@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
@@ -43,6 +45,7 @@ import {
   STATUS_COLORS,
   getThreatWarning,
   GUEST_THREAT_STATUS_OPTIONS,
+  threatStatusLabel,
   threatDisplayNumber,
   countermeasureDisplayNumber,
 } from '../types'
@@ -69,10 +72,18 @@ const CONTROL_NATURE_COLORS: Record<ControlNature | '', string> = {
 }
 
 const CONTROL_NATURE_LABELS: Record<ControlNature | '', string> = {
-  '': 'Nature not set',
-  technical: 'Technical',
-  administrative: 'Admin/Procedural',
-  physical: 'Physical',
+  get ''() {
+    return i18n.t('guest-editor:controlNatureLabels.natureNotSet')
+  },
+  get technical() {
+    return i18n.t('guest-editor:controlNatureLabels.technical')
+  },
+  get administrative() {
+    return i18n.t('guest-editor:controlNatureLabels.administrative')
+  },
+  get physical() {
+    return i18n.t('guest-editor:controlNatureLabels.physical')
+  },
 }
 
 const GROUP_ICONS: Record<string, typeof Cog> = {
@@ -87,14 +98,30 @@ const GROUP_ICONS: Record<string, typeof Cog> = {
 }
 
 const GROUP_LABELS: Record<string, string> = {
-  process: 'Processes',
-  datastore: 'Data Stores',
-  humanActor: 'Human Actors',
-  systemActor: 'System Actors',
-  systemScope: 'System Scope',
-  flow: 'Flows',
-  zone: 'Zones',
-  boundary: 'Boundaries',
+  get process() {
+    return i18n.t('guest-editor:groupLabels.process')
+  },
+  get datastore() {
+    return i18n.t('guest-editor:groupLabels.datastore')
+  },
+  get humanActor() {
+    return i18n.t('guest-editor:groupLabels.humanActor')
+  },
+  get systemActor() {
+    return i18n.t('guest-editor:groupLabels.systemActor')
+  },
+  get systemScope() {
+    return i18n.t('guest-editor:groupLabels.systemScope')
+  },
+  get flow() {
+    return i18n.t('guest-editor:groupLabels.flow')
+  },
+  get zone() {
+    return i18n.t('guest-editor:groupLabels.zone')
+  },
+  get boundary() {
+    return i18n.t('guest-editor:groupLabels.boundary')
+  },
 }
 
 const GROUP_ORDER = ['process', 'datastore', 'humanActor', 'systemActor', 'systemScope', 'flow', 'zone', 'boundary']
@@ -102,10 +129,10 @@ const GROUP_ORDER = ['process', 'datastore', 'humanActor', 'systemActor', 'syste
 type ThreatSortField = 'number' | 'status' | 'level' | 'name'
 
 const SORT_OPTIONS: { value: ThreatSortField; label: string }[] = [
-  { value: 'number', label: 'Number' },
-  { value: 'status', label: 'Status' },
-  { value: 'level', label: 'Severity' },
-  { value: 'name', label: 'Name' },
+  { value: 'number', get label() { return i18n.t('guest-editor:sortOptions.number') } },
+  { value: 'status', get label() { return i18n.t('guest-editor:sortOptions.status') } },
+  { value: 'level', get label() { return i18n.t('guest-editor:sortOptions.level') } },
+  { value: 'name', get label() { return i18n.t('guest-editor:sortOptions.name') } },
 ]
 
 const STATUS_SORT_ORDER: Record<string, number> = {
@@ -124,6 +151,7 @@ type Selection =
   | { kind: 'element'; target: GuestTargetRef; label: string }
 
 export function GuestThreatAnalysis() {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const navigate = useNavigate()
   const guestEditor = useGuestEditor()
 
@@ -183,7 +211,7 @@ export function GuestThreatAnalysis() {
   const countermeasuresForThreat = selectedThreatId ? guestEditor.getCountermeasuresForThreat(selectedThreatId) : []
   const wholeSystemCount = guestEditor.getWholeSystemThreats().length
 
-  const selectionLabel = selection.kind === 'all' ? 'All threats' : selection.kind === 'wholeSystem' ? 'Whole system' : selection.label
+  const selectionLabel = selection.kind === 'all' ? t('guestThreatAnalysis.allThreats') : selection.kind === 'wholeSystem' ? t('guestThreatAnalysis.wholeSystem') : selection.label
 
   const handleSelect = (next: Selection) => {
     setSelection(next)
@@ -217,7 +245,7 @@ export function GuestThreatAnalysis() {
 
   const describeTargets = (threat: GuestThreat): string => {
     const parts: string[] = []
-    if (threat.wholeSystem) parts.push('whole system')
+    if (threat.wholeSystem) parts.push(t('guestThreatAnalysis.wholeSystemLowercase'))
     else if (threat.targets.length > 0) parts.push(threat.targets.map((target) => targetLabel(target, nodes, edges)).join(', '))
     const hidden = hiddenTargetsNote(threat.hiddenTargetRefs, threat.hiddenBlueprintTargetCount)
     if (hidden) parts.push(hidden)
@@ -226,10 +254,10 @@ export function GuestThreatAnalysis() {
 
   const describeScope = (countermeasure: GuestCountermeasure): string => {
     const parts: string[] = []
-    if (countermeasure.targets.length === 0 && countermeasure.hiddenTargetRefs.length === 0) return 'where its threats apply'
+    if (countermeasure.targets.length === 0 && countermeasure.hiddenTargetRefs.length === 0) return t('guestThreatAnalysis.whereItsThreatsApply')
     if (countermeasure.targets.length > 0) parts.push(countermeasure.targets.map((target) => targetLabel(target, nodes, edges)).join(', '))
     if (countermeasure.hiddenTargetRefs.length > 0) {
-      parts.push(`${countermeasure.hiddenTargetRefs.length} element${countermeasure.hiddenTargetRefs.length === 1 ? '' : 's'} not on the diagram`)
+      parts.push(t('guestThreatAnalysis.elementsNotOnTheDiagram', { count: countermeasure.hiddenTargetRefs.length }))
     }
     return parts.join('; ')
   }
@@ -251,10 +279,10 @@ export function GuestThreatAnalysis() {
           className="gap-1.5"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Diagram
+          {t('guestThreatAnalysis.backToDiagram')}
         </Button>
         <div className="h-4 w-px bg-border" />
-        <h2 className="text-sm font-medium">Threat Analysis</h2>
+        <h2 className="text-sm font-medium">{t('guestThreatAnalysis.threatAnalysis')}</h2>
       </div>
 
       {/* 3-column layout */}
@@ -264,20 +292,23 @@ export function GuestThreatAnalysis() {
           <ResizablePanel defaultSize="25%" minSize="15%" maxSize="35%">
             <div className="h-full flex flex-col border-r">
               <div className="px-3 py-2 border-b bg-muted/20">
-                <h3 className="text-sm font-medium">Components</h3>
+                <h3 className="text-sm font-medium">{t('common:components')}</h3>
                 <p className="text-xs text-muted-foreground">
-                  {groups.reduce((sum, [, items]) => sum + items.length, 0)} elements, {allThreats.length} threat{allThreats.length !== 1 ? 's' : ''}
+                  {t('guestThreatAnalysis.elementsThreats', {
+                    elements: groups.reduce((sum, [, items]) => sum + items.length, 0),
+                    count: allThreats.length,
+                  })}
                 </p>
               </div>
               <ScrollArea className="flex-1">
                 <div className="p-2 space-y-3">
                   <div className="space-y-0.5">
                     <button onClick={() => handleSelect({ kind: 'all' })} className={listButtonClass(selection.kind === 'all')} data-testid="guest-all-threats">
-                      <span className="flex items-center gap-1.5 truncate"><List className="h-3.5 w-3.5 text-muted-foreground" />All threats</span>
+                      <span className="flex items-center gap-1.5 truncate"><List className="h-3.5 w-3.5 text-muted-foreground" />{t('guestThreatAnalysis.allThreats')}</span>
                       {allThreats.length > 0 && <Badge variant="secondary" className="h-5 px-1.5 text-xs shrink-0">{allThreats.length}</Badge>}
                     </button>
                     <button onClick={() => handleSelect({ kind: 'wholeSystem' })} className={listButtonClass(selection.kind === 'wholeSystem')} data-testid="guest-whole-system">
-                      <span className="flex items-center gap-1.5 truncate"><Globe className="h-3.5 w-3.5 text-muted-foreground" />Whole system</span>
+                      <span className="flex items-center gap-1.5 truncate"><Globe className="h-3.5 w-3.5 text-muted-foreground" />{t('guestThreatAnalysis.wholeSystem')}</span>
                       {wholeSystemCount > 0 && <Badge variant="secondary" className="h-5 px-1.5 text-xs shrink-0">{wholeSystemCount}</Badge>}
                     </button>
                   </div>
@@ -315,7 +346,7 @@ export function GuestThreatAnalysis() {
 
                   {groups.length === 0 && (
                     <p className="text-xs text-muted-foreground px-2 py-4 text-center">
-                      No components in the diagram yet. Add components on the canvas first.
+                      {t('guestThreatAnalysis.noComponentsInTheDiagramYet')}
                     </p>
                   )}
                 </div>
@@ -330,9 +361,9 @@ export function GuestThreatAnalysis() {
             <div className="h-full flex flex-col border-r">
               <div className="px-3 py-2 border-b bg-muted/20 flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-medium">Threats: {selectionLabel}</h3>
+                  <h3 className="text-sm font-medium">{t('guestThreatAnalysis.threats', { selectionLabel })}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {threatsForSelection.length} threat{threatsForSelection.length !== 1 ? 's' : ''}
+                    {t('guestThreatAnalysis.threatCount', { count: threatsForSelection.length })}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -344,7 +375,7 @@ export function GuestThreatAnalysis() {
                       <SelectContent>
                         {SORT_OPTIONS.map((opt) => (
                           <SelectItem key={opt.value} value={opt.value}>
-                            Sort: {opt.label}
+                            {t('guestThreatAnalysis.sort', { label: opt.label })}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -352,7 +383,7 @@ export function GuestThreatAnalysis() {
                   )}
                   <Button size="sm" variant="outline" onClick={handleAddThreat} className="gap-1" data-testid="guest-add-threat">
                     <Plus className="h-3 w-3" />
-                    Add
+                    {t('common:add')}
                   </Button>
                 </div>
               </div>
@@ -360,7 +391,7 @@ export function GuestThreatAnalysis() {
                 <div className="p-2">
                   {threatsForSelection.length === 0 ? (
                     <p className="text-xs text-muted-foreground px-2 py-4 text-center">
-                      No threats here yet. Click &ldquo;Add&rdquo; to create one.
+                      {t('guestThreatAnalysis.noThreatsHereYetClickAdd')}
                     </p>
                   ) : (
                     <div className="space-y-1">
@@ -387,7 +418,7 @@ export function GuestThreatAnalysis() {
                                   variant="secondary"
                                   className={cn('shrink-0 text-xs capitalize', STATUS_COLORS[threat.status])}
                                 >
-                                  {threat.status}
+                                  {threatStatusLabel(threat.status)}
                                 </Badge>
                                 <SeverityBadge severity={threat.level} className="shrink-0" />
                                 {threat.category && STRIDE_CONFIG[threat.category] && (
@@ -428,7 +459,7 @@ export function GuestThreatAnalysis() {
                                     'h-6 w-6 p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100',
                                     selectedThreatId === threat.id && 'opacity-100'
                                   )}
-                                  aria-label={`Edit ${threatDisplayNumber(threat)}`}
+                                  aria-label={t('guestThreatAnalysis.edit', { threatDisplayNumber: threatDisplayNumber(threat) })}
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     handleEditThreat(threat)
@@ -443,7 +474,7 @@ export function GuestThreatAnalysis() {
                                     'h-6 w-6 p-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100 text-muted-foreground hover:text-red-600 dark:hover:text-red-400',
                                     selectedThreatId === threat.id && 'opacity-100'
                                   )}
-                                  aria-label={`Delete ${threatDisplayNumber(threat)}`}
+                                  aria-label={t('guestThreatAnalysis.delete', { threatDisplayNumber: threatDisplayNumber(threat) })}
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     handleDeleteThreat(threat.id)
@@ -453,7 +484,7 @@ export function GuestThreatAnalysis() {
                                 </Button>
                               </div>
                             </div>
-                            <p className="text-xs text-muted-foreground pl-0.5">On: {describeTargets(threat) || 'nothing'}</p>
+                            <p className="text-xs text-muted-foreground pl-0.5">{t('guestThreatAnalysis.on', { describeTargets: describeTargets(threat) || t('guestThreatAnalysis.nothing') })}</p>
                           </div>
                         )
                       })}
@@ -473,13 +504,12 @@ export function GuestThreatAnalysis() {
                 <div>
                   <h3 className="text-sm font-medium">
                     {selectedThreat
-                      ? `Controls: ${threatDisplayNumber(selectedThreat)} ${selectedThreat.name}`
-                      : 'Controls'}
+                      ? t('guestThreatAnalysis.controls', { threatDisplayNumber: threatDisplayNumber(selectedThreat), name: selectedThreat.name })
+                      : t('common:controls')}
                   </h3>
                   {selectedThreat && (
                     <p className="text-xs text-muted-foreground">
-                      {countermeasuresForThreat.length} control
-                      {countermeasuresForThreat.length !== 1 ? 's' : ''}
+                      {t('guestThreatAnalysis.controlCount', { count: countermeasuresForThreat.length })}
                     </p>
                   )}
                 </div>
@@ -492,7 +522,7 @@ export function GuestThreatAnalysis() {
                     data-testid="guest-add-countermeasure"
                   >
                     <Plus className="h-3 w-3" />
-                    Add
+                    {t('common:add')}
                   </Button>
                 )}
               </div>
@@ -502,17 +532,17 @@ export function GuestThreatAnalysis() {
                     <div className="flex items-start gap-2 p-2 mb-2 rounded-md bg-muted/50 border text-xs text-muted-foreground">
                       <Info className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                       <span>
-                        This threat&apos;s status is &ldquo;{GUEST_THREAT_STATUS_OPTIONS.find((o) => o.value === selectedThreat.status)?.label ?? selectedThreat.status}&rdquo;. Controls are optional.
+                        {t('guestThreatAnalysis.thisThreatsStatusIsControlsAre', { label: GUEST_THREAT_STATUS_OPTIONS.find((o) => o.value === selectedThreat.status)?.label ?? selectedThreat.status })}
                       </span>
                     </div>
                   )}
                   {!selectedThreat ? (
                     <p className="text-xs text-muted-foreground px-2 py-4 text-center">
-                      Select a threat to view its controls.
+                      {t('guestThreatAnalysis.selectAThreatToViewIts')}
                     </p>
                   ) : countermeasuresForThreat.length === 0 ? (
                     <p className="text-xs text-muted-foreground px-2 py-4 text-center">
-                      No controls yet. Click &ldquo;Add&rdquo; to create one.
+                      {t('guestThreatAnalysis.noControlsYetClickAddTo')}
                     </p>
                   ) : (
                     <div className="space-y-1">
@@ -552,7 +582,7 @@ export function GuestThreatAnalysis() {
                                   <button
                                     type="button"
                                     className="truncate block w-full text-left hover:underline"
-                                    aria-label={`Open ${countermeasureDisplayNumber(countermeasure)} ${countermeasure.name}`}
+                                    aria-label={t('guestThreatAnalysis.open', { countermeasureDisplayNumber: countermeasureDisplayNumber(countermeasure), name: countermeasure.name })}
                                     onClick={() => handleEditCountermeasure(countermeasure)}
                                   >
                                     {countermeasure.name}
@@ -569,7 +599,7 @@ export function GuestThreatAnalysis() {
                                   variant="ghost"
                                   size="sm"
                                   className="h-6 w-6 p-0 opacity-60 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100"
-                                  aria-label={`Edit ${countermeasureDisplayNumber(countermeasure)}`}
+                                  aria-label={t('guestThreatAnalysis.editControl', { countermeasureDisplayNumber: countermeasureDisplayNumber(countermeasure) })}
                                   onClick={() => handleEditCountermeasure(countermeasure)}
                                 >
                                   <Pencil className="h-3 w-3" />
@@ -578,7 +608,7 @@ export function GuestThreatAnalysis() {
                                   variant="ghost"
                                   size="sm"
                                   className="h-6 w-6 p-0 opacity-60 group-hover:opacity-100 group-focus-within:opacity-100 touch:opacity-100 text-muted-foreground hover:text-red-600 dark:hover:text-red-400"
-                                  aria-label={`Delete ${countermeasureDisplayNumber(countermeasure)}`}
+                                  aria-label={t('guestThreatAnalysis.deleteControl', { countermeasureDisplayNumber: countermeasureDisplayNumber(countermeasure) })}
                                   onClick={() => guestEditor.removeCountermeasure(countermeasure.id)}
                                 >
                                   <Trash2 className="h-3 w-3" />
@@ -586,9 +616,9 @@ export function GuestThreatAnalysis() {
                               </div>
                             </div>
                             <p className="text-xs text-muted-foreground">
-                              Applies to: {describeScope(countermeasure)}
+                              {t('guestThreatAnalysis.appliesTo', { describeScope: describeScope(countermeasure) })}
                               {otherThreats.length > 0 && (
-                                <>; also mitigates {otherThreats.map((threat) => threatDisplayNumber(threat)).join(', ')}</>
+                                <>{t('guestThreatAnalysis.alsoMitigates', { map: otherThreats.map((threat) => threatDisplayNumber(threat)).join(', ') })}</>
                               )}
                             </p>
                           </div>

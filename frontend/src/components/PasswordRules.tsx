@@ -1,8 +1,11 @@
+import { useTranslation } from 'react-i18next'
+
 /** The server's password rules, shown before someone types one. */
 export function PasswordRules() {
+  const { t } = useTranslation('auth')
   return (
     <p className="text-xs text-muted-foreground">
-      At least 8 characters. Not a common password, not only numbers, and not close to your email.
+      {t('passwordRules.atLeast8CharactersNotA')}
     </p>
   )
 }

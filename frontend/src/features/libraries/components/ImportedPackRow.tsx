@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -17,7 +19,7 @@ import { ByHandEntries } from './ByHandEntries'
 import { contentSummaryLine } from './content-summary'
 import { PackContents } from './PackContents'
 
-const SOURCE_LABELS = { uploaded: 'Uploaded', 'by-hand': 'Added by hand', catalog: null }
+const SOURCE_LABELS = { get uploaded() { return i18n.t('libraries:sourceLabels.uploaded') }, get 'by-hand'() { return i18n.t('libraries:sourceLabels.byHand') }, catalog: null }
 
 /** One pack with its imported versions side by side. */
 export function ImportedPackRow({
@@ -32,6 +34,7 @@ export function ImportedPackRow({
   isAdmin: boolean
   onRemove: (pack: LibraryPackListItem) => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const [openId, setOpenId] = useState<number | null>(null)
   const newest = group.versions[0]
   const isByHand = newest.source === 'by-hand'
@@ -48,10 +51,10 @@ export function ImportedPackRow({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="pl-4">Version</TableHead>
-            <TableHead>Used by</TableHead>
-            <TableHead>Contents</TableHead>
-            <TableHead className="text-right pr-4">Actions</TableHead>
+            <TableHead className="pl-4">{t('importedPackRow.version')}</TableHead>
+            <TableHead>{t('importedPackRow.usedBy')}</TableHead>
+            <TableHead>{t('importedPackRow.contents')}</TableHead>
+            <TableHead className="text-right pr-4">{t('common:actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -61,23 +64,23 @@ export function ImportedPackRow({
             return (
               <TableRow key={pack.id}>
                 <TableCell className="pl-4 align-top">
-                  {pack.version || 'No versions'}
+                  {pack.version || t('importedPackRow.noVersions')}
                   {group.versions.length > 1 && pack.id === newest.id && (
                     <Badge variant="outline" className="ml-2">
-                      Newest
+                      {t('importedPackRow.newest')}
                     </Badge>
                   )}
                 </TableCell>
                 <TableCell className="whitespace-normal align-top">
-                  {pack.itemsUsing === 1 ? '1 item' : `${pack.itemsUsing} items`}
+                  {t('importedPackRow.items', { count: pack.itemsUsing })}
                   {itemNames.length > 0 && (
                     <span className="block text-xs text-muted-foreground">
-                      Set on {itemNames.join(', ')}
+                      {t('importedPackRow.setOn', { itemNames: itemNames.join(', ') })}
                     </span>
                   )}
                 </TableCell>
                 <TableCell className="whitespace-normal align-top">
-                  {contentSummaryLine(pack.contentSummary) || 'Nothing'}
+                  {contentSummaryLine(pack.contentSummary) || t('importedPackRow.nothing')}
                   {pack.taxonomyVersions.some((taxonomy) => taxonomy.version) && (
                     <span className="block text-xs text-muted-foreground">
                       {pack.taxonomyVersions
@@ -90,10 +93,9 @@ export function ImportedPackRow({
                       className="block text-xs text-amber-700 dark:text-amber-300"
                       data-testid="waiting-frameworks"
                     >
-                      Links that switch on when you import:{' '}
-                      {pack.waitingFrameworks
+                      {t('importedPackRow.linksThatSwitchOnWhenYou', { map: pack.waitingFrameworks
                         .map((waiting) => `${waiting.frameworkSlug} (${waiting.mappingCount})`)
-                        .join(', ')}
+                        .join(', ') })}
                     </span>
                   )}
                 </TableCell>
@@ -109,7 +111,7 @@ export function ImportedPackRow({
                     ) : (
                       <ChevronRight className="mr-1 h-4 w-4" />
                     )}
-                    What's in it
+                    {t('importedPackRow.whatsInIt')}
                   </Button>
                   {isAdmin && !isByHand && (
                     <Button
@@ -119,7 +121,7 @@ export function ImportedPackRow({
                       onClick={() => onRemove(pack)}
                     >
                       <Trash2 className="mr-1 h-3 w-3" />
-                      Remove
+                      {t('common:remove')}
                     </Button>
                   )}
                 </TableCell>

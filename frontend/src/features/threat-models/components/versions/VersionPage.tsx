@@ -1,6 +1,7 @@
 /** One signed version: read-only, with who signed and reviewed it. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -26,6 +27,7 @@ export function VersionPage({
   versionNumber: number
   canApprove: boolean
 }) {
+  const { t } = useTranslation('threat-models')
   const [searchParams, setSearchParams] = useSearchParams()
   const [reviewing, setReviewing] = useState(false)
   const { data: version, isLoading } = useVersion(threatModelId, versionNumber)
@@ -36,8 +38,8 @@ export function VersionPage({
 
   const compareWith = searchParams.get('compare') ?? NONE
   const choices = [
-    { value: NONE, label: 'Nothing' },
-    { value: WORKING_COPY, label: 'Working copy' },
+    { value: NONE, label: t('versionPage.nothing') },
+    { value: WORKING_COPY, label: t('versionPage.workingCopy') },
     ...versions
       .filter((other) => other.number !== null && other.number !== versionNumber)
       .map((other) => ({ value: String(other.number), label: `v${other.number}` })),
@@ -48,13 +50,13 @@ export function VersionPage({
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>v{versionNumber}, read-only</CardTitle>
+            <CardTitle>{t('versionPage.vReadOnly', { versionNumber })}</CardTitle>
             <div className="flex items-center gap-2">
               <CopyLinkButton path={`/threat-models/${threatModelId}/versions/${versionNumber}`} />
               <ExportButton threatModelId={threatModelId} version={versionNumber} />
               {canApprove && (
                 <Button size="sm" className="h-7 text-xs" onClick={() => setReviewing(true)}>
-                  Mark reviewed
+                  {t('versionPage.markReviewed')}
                 </Button>
               )}
             </div>
@@ -64,7 +66,7 @@ export function VersionPage({
           <VersionFacts version={version} />
           <div className="max-w-xs">
             <ChoiceField
-              label="Compare with"
+              label={t('versionPage.compareWith')}
               value={compareWith}
               choices={choices}
               onChange={(value) =>
@@ -103,6 +105,7 @@ function Comparison({
   versionNumber: number
   other: number | undefined
 }) {
+  const { t } = useTranslation('threat-models')
   const from = other === undefined ? versionNumber : Math.min(versionNumber, other)
   const to = other === undefined ? undefined : Math.max(versionNumber, other)
   const { data: groups, error } = useCompare(threatModelId, { from, to })
@@ -110,7 +113,9 @@ function Comparison({
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold">
-        Changes from v{from} to {to === undefined ? 'the working copy' : `v${to}`}
+        {to === undefined
+          ? t('comparison.changesToWorkingCopy', { from })
+          : t('comparison.changesBetween', { from, to })}
       </h3>
       {groups ? <ChangeGroups groups={groups} /> : <ListState error={error} />}
     </div>

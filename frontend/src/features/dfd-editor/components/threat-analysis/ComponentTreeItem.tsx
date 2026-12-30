@@ -7,6 +7,7 @@
  */
 
 import { createElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Boxes,
   Building2,
@@ -79,6 +80,7 @@ export function AnalysisTreeItem({
   onToggleCollapsed,
   onRequestDeleteComponent,
 }: AnalysisTreeItemProps) {
+  const { t } = useTranslation('dfd-editor')
   const isGroup = node.selection === null
   const isSelected = !isGroup && isSameSelection(node.selection, selection)
   const hasChildren = node.children.length > 0
@@ -90,9 +92,9 @@ export function AnalysisTreeItem({
   // A group row (Flows, Boundaries) can hold nothing of its own, so it keeps the plain total.
   const splitsCount = hasChildren && !isGroup && beneathCount > 0
   const totalTitle = splitsCount
-    ? `${ownCount} on this row, ${beneathCount} beneath it, each threat counted once`
-    : 'Threats, each counted once'
-  const badgeTitle = splitsCount ? `${counts.total} threats, ${ownCount} on this row` : `${counts.total} threats`
+    ? t('analysisTreeItem.onThisRowBeneathItEach', { ownCount, beneathCount })
+    : t('analysisTreeItem.threatsEachCountedOnce')
+  const badgeTitle = splitsCount ? t('analysisTreeItem.threatsOnThisRow', { total: counts.total, ownCount }) : t('analysisTreeItem.threats', { total: counts.total })
 
   const select = () => {
     if (node.selection) onSelect(node.selection)
@@ -129,7 +131,7 @@ export function AnalysisTreeItem({
                   event.stopPropagation()
                   onToggleCollapsed(node.key)
                 }}
-                aria-label={isCollapsed ? `Expand ${node.label}` : `Collapse ${node.label}`}
+                aria-label={isCollapsed ? t('analysisTreeItem.expand', { label: node.label }) : t('analysisTreeItem.collapse', { label: node.label })}
               >
                 <ChevronRight
                   className={cn('h-3 w-3 text-muted-foreground transition-transform', !isCollapsed && 'rotate-90')}
@@ -151,7 +153,7 @@ export function AnalysisTreeItem({
               {(node.secondaryLabel || (node.kind === 'zone' && node.trustLevel != null)) && (
                 <div className="truncate text-xs text-muted-foreground">
                   {node.secondaryLabel}
-                  {node.kind === 'zone' && node.trustLevel != null && `TL ${node.trustLevel}`}
+                  {node.kind === 'zone' && node.trustLevel != null && t('analysisTreeItem.tl', { trustLevel: node.trustLevel })}
                 </div>
               )}
             </div>
@@ -166,8 +168,8 @@ export function AnalysisTreeItem({
                   event.stopPropagation()
                   onRequestDeleteComponent({ id: node.backendId!, name: node.label })
                 }}
-                aria-label={`Delete ${node.label}`}
-                title="Delete component"
+                aria-label={t('analysisTreeItem.delete', { label: node.label })}
+                title={t('analysisTreeItem.deleteComponent')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
@@ -181,24 +183,24 @@ export function AnalysisTreeItem({
                       size="icon"
                       className="pointer-events-none h-7 w-7 text-muted-foreground opacity-50"
                       disabled
-                      aria-label={`Cannot delete ${node.label}`}
+                      aria-label={t('analysisTreeItem.cannotDelete', { label: node.label })}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="left">
-                  This component is on a diagram. Delete it where you drew it.
+                  {t('analysisTreeItem.thisComponentIsOnADiagram')}
                 </TooltipContent>
               </Tooltip>
             )}
             {counts.exposed > 0 ? (
               <Badge variant="outline" className="shrink-0 bg-red-100 text-xs text-red-700 dark:bg-red-950 dark:text-red-300" title={badgeTitle}>
-                {counts.exposed} exposed
+                {t('analysisTreeItem.exposed', { exposed: counts.exposed })}
               </Badge>
             ) : counts.beingAddressed > 0 ? (
               <Badge variant="outline" className="shrink-0 bg-yellow-100 text-xs text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300" title={badgeTitle}>
-                {counts.beingAddressed} being addressed
+                {t('analysisTreeItem.beingAddressed', { beingAddressed: counts.beingAddressed })}
               </Badge>
             ) : null}
             {counts.total > 0 && (

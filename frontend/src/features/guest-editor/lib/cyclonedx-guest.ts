@@ -19,6 +19,7 @@
  * for the UI, never a silent drop.
  */
 
+import i18n from '@/i18n'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
 import {
@@ -103,13 +104,13 @@ import {
 } from './cyclonedx-canvas'
 import { NEW_CONTROL_STATUS, targetTypeForEdge, targetTypeForNode } from './guest-model'
 import {
-  LEGACY_FILE_WARNING,
+  legacyFileWarning,
   LEGACY_VISUALIZATION_TYPE,
   applyLegacySystemContext,
   legacyCanvas,
   upgradeLegacyGuestFile,
 } from './legacy-guest-file'
-import { OLDER_DRAFT_WARNING, isOlderDraft, upgradeOlderDraft } from './draft-upgrade'
+import { olderDraftWarning, isOlderDraft, upgradeOlderDraft } from './draft-upgrade'
 import {
   GUEST_CONTROL_FUNCTIONS_PROPERTY,
   GUEST_CONTROL_NATURE_PROPERTY,
@@ -566,6 +567,7 @@ function flowNameForFile(edge: DiagramEdge, nodesById: Map<string, DiagramNode>)
   if (label) return label
   const sourceLabel = nodesById.get(edge.source) ? nodeLabel(nodesById.get(edge.source)!, edge.source) : edge.source
   const targetLabel = nodesById.get(edge.target) ? nodeLabel(nodesById.get(edge.target)!, edge.target) : edge.target
+  // Not translated: opening the file compares with these words.
   return `${sourceLabel} to ${targetLabel}`
 }
 
@@ -1003,7 +1005,7 @@ function buildTrustBoundaries(
 function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void {
   const refs = collectRefs(document, new Set<string>())
   const resolves = (value: unknown) => typeof value !== 'string' || value === '' || value.startsWith('urn:cdx:') || refs.has(value)
-  const describe = (node: JsonObject) => asString(node.name) || asString(node.refId) || 'an entry'
+  const describe = (node: JsonObject) => asString(node.name) || asString(node.refId) || i18n.t('guest-editor:cyclonedxGuest.anEntry')
 
   const repairList = (list: JsonObject[], required: (entry: JsonObject) => string[], context: string) => {
     for (let index = list.length - 1; index >= 0; index -= 1) {
@@ -1013,7 +1015,7 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
       const missing = required(entry).filter((key) => entry[key] !== undefined && !resolves(entry[key]))
       const zones = Array.isArray(entry.zones) ? entry.zones.length : null
       if (missing.length > 0 || (context === 'boundaries' && zones !== null && zones < 2)) {
-        warnings.push(`${context}: ${describe(entry)} was left out of the file because what it refers to is gone.`)
+        warnings.push(i18n.t('guest-editor:cyclonedxGuest.wasLeftOutOfTheFile', { place: context, entry: describe(entry) }))
         list.splice(index, 1)
       }
     }
@@ -1030,7 +1032,7 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
         if (Array.isArray(value)) {
           const kept = value.filter((item) => !(typeof item === 'string') || resolves(item))
           if (kept.length !== value.length) {
-            warnings.push(`${describe(node)}: ${value.length - kept.length} reference(s) in ${key} pointed at nothing and were dropped.`)
+            warnings.push(i18n.t('guest-editor:cyclonedxGuest.referencesPointedAtNothing', { entry: describe(node), count: value.length - kept.length, key }))
             if (kept.length > 0) node[key] = kept
             else delete node[key]
           }
@@ -1038,7 +1040,7 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
           continue
         }
         if (typeof value === 'string' && !resolves(value) && !['source', 'destination', 'boundary', 'ref'].includes(key)) {
-          warnings.push(`${describe(node)}: ${key} pointed at nothing and was dropped.`)
+          warnings.push(i18n.t('guest-editor:cyclonedxGuest.pointedAtNothingAndWasDropped', { entry: describe(node), key }))
           delete node[key]
           continue
         }
@@ -1053,7 +1055,7 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
     if (!Array.isArray(list)) return
     const left = list.filter((item) => !isObject(item) || resolves(item[refKey]))
     if (left.length === list.length) return
-    warnings.push(`${describe(entry)}: ${list.length - left.length} reference(s) in ${key} pointed at nothing and were dropped.`)
+    warnings.push(i18n.t('guest-editor:cyclonedxGuest.referencesPointedAtNothing', { entry: describe(entry), count: list.length - left.length, key }))
     if (left.length > 0) entry[key] = left
     else delete entry[key]
   }
@@ -1061,13 +1063,13 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
   for (const blueprint of document.blueprints ?? []) {
     for (const flow of (blueprint.flows ?? []) as JsonObject[]) dropDangling(flow, 'dataProfiles', 'ref')
     for (const dataSet of (blueprint.dataSets ?? []) as JsonObject[]) dropDangling(dataSet, 'placements', 'dataStore')
-    if (Array.isArray(blueprint.useCases)) repairList(blueprint.useCases as JsonObject[], () => ['ref'], 'use cases')
+    if (Array.isArray(blueprint.useCases)) repairList(blueprint.useCases as JsonObject[], () => ['ref'], i18n.t('guest-editor:cyclonedxGuest.useCases'))
     if (Array.isArray(blueprint.flows)) repairList(blueprint.flows as JsonObject[], () => ['source', 'destination'], 'flows')
     if (Array.isArray(blueprint.boundaries)) repairList(blueprint.boundaries as JsonObject[], () => [], 'boundaries')
     if (Array.isArray(blueprint.relationships)) repairList(blueprint.relationships as JsonObject[], () => ['ref'], 'relationships')
   }
   if (Array.isArray(document.threats?.trustBoundaries)) {
-    repairList(document.threats.trustBoundaries as JsonObject[], () => ['boundary'], 'trust boundaries')
+    repairList(document.threats.trustBoundaries as JsonObject[], () => ['boundary'], i18n.t('guest-editor:cyclonedxGuest.trustBoundaries'))
   }
   walk(document)
 }
@@ -1150,11 +1152,11 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
     if (edge.type === 'dataFlow') {
       const flow = buildFlow(edge, nodesById, refs, kept)
       if (flow) flows.set(ref, flow)
-      else warnings.push(`Flow ${asString(edgeData(edge).label) || edge.id} was left out: one of its ends is not a component.`)
+      else warnings.push(i18n.t('guest-editor:cyclonedxGuest.flowWasLeftOutOneOf', { label: asString(edgeData(edge).label) || edge.id }))
     } else if (edge.type === 'trustBoundary') {
       const boundary = buildBoundary(edge, refs, kept)
       if (boundary) boundaries.set(ref, boundary)
-      else warnings.push(`Boundary ${asString(edgeData(edge).label) || edge.id} was left out: one of its ends is not a zone.`)
+      else warnings.push(i18n.t('guest-editor:cyclonedxGuest.boundaryWasLeftOutOneOf', { label: asString(edgeData(edge).label) || edge.id }))
     }
   }
   const dataSets = new Map<string, CycloneDxDataSet>()
@@ -1460,7 +1462,7 @@ class Importer {
       : []
     const threatsSection = isObject(this.document.threats) ? this.document.threats : null
     if (this.document.threats !== undefined && threatsSection === null) {
-      this.warn("The 'threats' section is not an object and was skipped.")
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theThreatsSectionIsNotAn'))
     }
     for (const [key, value] of Object.entries(threatsSection ?? {})) {
       if (!THREATS_SECTION_KNOWN_KEYS.has(key)) this.kept.threatsSection[key] = deepClone(value)
@@ -1472,14 +1474,14 @@ class Importer {
   readBlueprint(): CycloneDxBlueprint | null {
     const blueprints = Array.isArray(this.document.blueprints) ? this.document.blueprints : []
     if (!Array.isArray(this.document.blueprints) || blueprints.length === 0) {
-      this.warn('The file has no blueprints; the diagram is empty.')
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theFileHasNoBlueprintsThe'))
       return null
     }
     const [first, ...rest] = blueprints
     this.kept.extraBlueprints = deepClone(rest)
     collectRefs(rest, this.extraBlueprintRefs)
     if (!isObject(first)) {
-      this.warn('The first blueprint is not an object; the diagram is empty.')
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theFirstBlueprintIsNotAn'))
       return null
     }
     for (const [key, value] of Object.entries(first)) {
@@ -1494,13 +1496,13 @@ class Importer {
     const value = blueprint[section]
     if (value === undefined) return []
     if (!Array.isArray(value)) {
-      this.warn(`Blueprint section '${section}' is not a list and was skipped.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.blueprintSectionIsNotAList', { section }))
       return []
     }
     const entries: JsonObject[] = []
     value.forEach((item, position) => {
       if (isObject(item)) entries.push(item)
-      else this.warn(`Entry ${position} of '${section}' is not an object and was skipped.`)
+      else this.warn(i18n.t('guest-editor:cyclonedxGuest.entryOfIsNotAnObject', { position, section }))
     })
     this.kept.entryOrder[section] = entries.map((entry) => asString(entry.refId)).filter((ref) => ref !== '')
     return entries
@@ -1530,7 +1532,7 @@ class Importer {
       if (canvas === null && attachment?.mediaType === PRECOGLY_DFD_MEDIA_TYPE) {
         const decoded = decodeCanvasContent(attachment.content, attachment.encoding)
         if (decoded === null) {
-          this.warn(`Visualization '${entryLabel(visualization, 'diagram')}' carries a Precogly canvas that could not be decoded; a layout was generated instead.`)
+          this.warn(i18n.t('guest-editor:cyclonedxGuest.visualizationCarriesAPrecoglyCanvas', { entryLabel: entryLabel(visualization, 'diagram') }))
           continue
         }
         canvas = decoded
@@ -1607,7 +1609,7 @@ class Importer {
     if (!name) return
     const current = asString(data.label)
     if (current && current !== name) {
-      this.warn(`Diagram ${what} '${current}' renamed to '${name}' to match the blueprint.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.diagramRenamedToToMatchThe', { what, current, name }))
     }
     data.label = name
   }
@@ -1616,7 +1618,7 @@ class Importer {
     const name = typeName(raw)
     if (!name) return { value: undefined, custom: null }
     if (allowed.includes(name)) return { value: name, custom: null }
-    this.warn(`${what} '${label}': type '${name}' is not a CycloneDX value; shown with the default type and kept for the file.`)
+    this.warn(i18n.t('guest-editor:cyclonedxGuest.typeIsNotACycloneDxValue', { what, label, name }))
     return { value: undefined, custom: isObject(raw) ? deepClone(raw) : { name } }
   }
 
@@ -1629,7 +1631,7 @@ class Importer {
     const pending: { node: DiagramNode; parentRef: string }[] = []
     zones.forEach((entry, position) => {
       const ref = asString(entry.refId)
-      const label = entryLabel(entry, `zone ${position}`)
+      const label = entryLabel(entry, i18n.t('guest-editor:cyclonedxGuest.zoneAtPosition', { position }))
       let node = this.matchNode(entry, ['trustZone'])
       if (!node && this.generatedLayout) {
         // Position and size are set by finishGeneratedLayout once the contents are known.
@@ -1651,7 +1653,7 @@ class Importer {
       if (ref) data.refId = ref
       this.reconcileLabel(data, asString(entry.name), 'zone')
       if (asString(entry.description)) data.description = entry.description
-      const { value, custom } = this.specType(entry.type, ZONE_TYPES, label, 'Zone')
+      const { value, custom } = this.specType(entry.type, ZONE_TYPES, label, i18n.t('guest-editor:cyclonedxGuest.zone'))
       applyCanvasValue(data, 'zoneType', value, 'trust')
       const properties = readProperties(entry.properties, PROPERTY_OWNER.ZONE)
       const trustLevel = properties.get('precogly:trust-level')
@@ -1668,7 +1670,7 @@ class Importer {
     for (const { node, parentRef } of pending) {
       const parentId = this.index.nodes.get(parentRef)
       if (!parentId) {
-        this.warn(`Zone '${nodeLabel(node, node.id)}': parent '${parentRef}' is not a zone on the diagram; shown without a parent.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.zoneParentIsNotAZone', { nodeLabel: nodeLabel(node, node.id), parentRef }))
         continue
       }
       if (this.generatedLayout) {
@@ -1688,7 +1690,7 @@ class Importer {
     const zoneChildCount = this.generatedChildCount
     entries.forEach((entry, position) => {
       const ref = asString(entry.refId)
-      const label = entryLabel(entry, `${section === 'assets' ? 'asset' : 'data store'} ${position}`)
+      const label = entryLabel(entry, `${section === 'assets' ? 'asset' : i18n.t('guest-editor:cyclonedxGuest.dataStoreLowercase')} ${position}`)
       const properties = readProperties(entry.properties, section === 'assets' ? PROPERTY_OWNER.ASSET : PROPERTY_OWNER.DATA_STORE)
       const assetProperties = readProperties(entry.properties, PROPERTY_OWNER.ASSET)
       const nodeType = section === 'dataStores' ? 'datastore' : this.nodeTypeForAsset(entry, assetProperties)
@@ -1723,7 +1725,7 @@ class Importer {
         ...this.offCanvas('__parentComponent', assetProperties.get('precogly:parent')),
       }
       if (section === 'assets') {
-        const { value, custom } = this.specType(entry.type, ASSET_TYPES, label, 'Asset')
+        const { value, custom } = this.specType(entry.type, ASSET_TYPES, label, i18n.t('guest-editor:cyclonedxGuest.asset'))
         applyCanvasValue(data, 'kind', value, kindForNodeType(node.type))
         if (custom) extra.__customType = custom
         const actorType = asString(assetProperties.get('precogly:actor-type'))
@@ -1766,7 +1768,7 @@ class Importer {
     const flows = this.entries(blueprint, 'flows')
     flows.forEach((entry, position) => {
       const ref = asString(entry.refId)
-      const label = entryLabel(entry, `flow ${position}`)
+      const label = entryLabel(entry, i18n.t('guest-editor:cyclonedxGuest.flow', { position }))
       const sourceRef = asString(entry.source)
       const destinationRef = asString(entry.destination)
       let edge = this.matchEdge(entry, 'dataFlow', [sourceRef, destinationRef])
@@ -1790,7 +1792,7 @@ class Importer {
       if (name && name !== fallbackName) data.label = name
       else if (asString(data.label)) data.label = ''
       if (asString(entry.description)) data.description = entry.description
-      const { value, custom } = this.specType(entry.type, FLOW_TYPES, label, 'Flow')
+      const { value, custom } = this.specType(entry.type, FLOW_TYPES, label, i18n.t('guest-editor:cyclonedxGuest.flowType'))
       applyCanvasValue(data, 'flowType', value, 'data')
       const protocols = stringList(entry.protocols)
       applyCanvasValue(data, 'protocol', protocols[0], undefined)
@@ -1804,7 +1806,7 @@ class Importer {
       }
       const authentication = Array.isArray(entry.authentication) ? entry.authentication.map(typeName).filter((item) => item !== '') : []
       if (authentication.includes('none') && authentication.length > 1) {
-        this.warn(`Flow '${label}': authentication mixes 'none' with other values; shown as not recorded.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.flowAuthenticationMixesNoneWithOther', { label }))
         data.authentication = []
       } else if (authentication.length > 0 || 'authentication' in data || 'authenticated' in data) {
         data.authentication = authentication
@@ -1831,7 +1833,7 @@ class Importer {
     const boundaries = this.entries(blueprint, 'boundaries')
     boundaries.forEach((entry, position) => {
       const ref = asString(entry.refId)
-      const label = entryLabel(entry, `boundary ${position}`)
+      const label = entryLabel(entry, i18n.t('guest-editor:cyclonedxGuest.boundary', { position }))
       const zoneRefs = stringList(entry.zones)
       let edge = this.matchEdge(entry, 'trustBoundary', [zoneRefs[0] ?? '', zoneRefs[1] ?? ''])
       const sourceId = zoneRefs[0] ? this.index.nodes.get(zoneRefs[0]) : undefined
@@ -1846,12 +1848,12 @@ class Importer {
         return
       }
       if (zoneRefs.length > 2) {
-        this.warn(`Boundary '${label}' joins ${zoneRefs.length} zones; the first two are shown and the rest are kept for the file.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.boundaryJoinsZonesTheFirstTwo', { label, count: zoneRefs.length }))
       }
       const data = edgeData(edge)
       if (ref) data.refId = ref
       if (asString(entry.name)) data.label = entry.name
-      const { value, custom } = this.specType(entry.type, BOUNDARY_TYPES, label, 'Boundary')
+      const { value, custom } = this.specType(entry.type, BOUNDARY_TYPES, label, i18n.t('guest-editor:cyclonedxGuest.boundaryType'))
       applyCanvasValue(data, 'boundaryType', value, 'trust')
       const requirements = isObject(entry.crossingRequirements) ? entry.crossingRequirements : {}
       const leftoverRequirements: JsonObject = {}
@@ -1859,7 +1861,7 @@ class Importer {
         if (key === 'authentication' || key === 'authorization') {
           const values = Array.isArray(raw) ? raw.map(typeName).filter((item) => item !== '') : []
           if (values.includes('none') && values.length > 1) {
-            this.warn(`Boundary '${label}': ${key} mixes 'none' with other values; shown as not recorded.`)
+            this.warn(i18n.t('guest-editor:cyclonedxGuest.boundaryMixesNoneWithOtherValues', { label, key }))
             data[key === 'authentication' ? 'authenticationMethods' : 'accessControlMethods'] = []
           } else {
             data[key === 'authentication' ? 'authenticationMethods' : 'accessControlMethods'] = values
@@ -1999,7 +2001,7 @@ class Importer {
     return this.entries(blueprint, 'dataSets').map((entry, position) => {
       const ref = asString(entry.refId)
       const name = asString(entry.name)
-      if (!name) this.warn(`Data set ${ref || position} has no name.`)
+      if (!name) this.warn(i18n.t('guest-editor:cyclonedxGuest.dataSetHasNoName', { ref: ref || position }))
       const profiles = Array.isArray(entry.dataProfiles) ? entry.dataProfiles : []
       const firstProfile = isObject(profiles[0]) ? profiles[0] : null
       const classification = firstProfile ? typeName(firstProfile.classification) : ''
@@ -2017,7 +2019,7 @@ class Importer {
       if (profiles.length > 1) passthrough.__extraProfiles = deepClone(profiles.slice(1))
       return {
         id: ref || `dataset-${uuid()}`,
-        name: name || `Data set ${position + 1}`,
+        name: name || i18n.t('guest-editor:cyclonedxGuest.dataSet', { position: position + 1 }),
         description: asString(entry.description) === name ? '' : asString(entry.description),
         classification,
         confidentiality: level('precogly:confidentiality'),
@@ -2034,13 +2036,13 @@ class Importer {
   readAssumptions(blueprint: CycloneDxBlueprint): GuestAssumption[] {
     return this.entries(blueprint, 'assumptions').map((entry, position) => {
       const ref = asString(entry.refId)
-      const label = asString(entry.description) || ref || `assumption ${position}`
+      const label = asString(entry.description) || ref || i18n.t('guest-editor:cyclonedxGuest.assumption', { position })
       const validityRaw = asString(entry.validity)
       let validity: GuestAssumption['validity'] = 'unverified'
       if (validityRaw === 'verified' || validityRaw === 'invalid' || validityRaw === 'unknown' || validityRaw === 'unverified') {
         validity = validityRaw
       } else if (validityRaw) {
-        this.warn(`Assumption '${label}': validity '${validityRaw}' is not a CycloneDX value; shown as unverified.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.assumptionValidityIsNotACycloneDx', { label, validityRaw }))
       }
       const topicName = typeName(entry.topic)
       const topicKnown = ['availability', 'business', 'compliance', 'operational', 'performance', 'security', 'technical'].includes(topicName)
@@ -2050,7 +2052,7 @@ class Importer {
       }
       if (topicName && !topicKnown) {
         passthrough.__customTopic = isObject(entry.topic) ? deepClone(entry.topic) : { name: topicName }
-        this.warn(`Assumption '${label}': topic '${topicName}' is not a CycloneDX value; shown without a topic and kept for the file.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.assumptionTopicIsNotACycloneDx', { label, topicName }))
       }
       return {
         id: ref || `assumption-${uuid()}`,
@@ -2076,7 +2078,7 @@ class Importer {
       else unresolved.push(ref)
     }
     if (unresolved.length > 0) {
-      this.warn(`Scope: ${unresolved.length} excluded component(s) are not on the diagram and are kept for the file.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.scopeExcludedComponentSAreNot', { count: unresolved.length }))
     }
     const properties = readProperties(scope.properties, PROPERTY_OWNER.SCOPE)
     for (const item of jsonPropertyItems(properties, 'precogly:out-of-scope')) {
@@ -2123,7 +2125,7 @@ class Importer {
       }
     }
     if (hidden.length > 0) {
-      this.warn(`${what}: ${hidden.length} target(s) are not on this diagram and are kept for the file: ${hidden.join(', ')}.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.targetSAreNotOnThis', { what, count: hidden.length, hidden: hidden.join(', ') }))
     }
     return { targets, hidden, hiddenInBlueprints, namesSystem }
   }
@@ -2146,7 +2148,7 @@ class Importer {
     }
     this.kept.unrealizedThreats = this.kept.abstractThreatOrder.filter((ref) => !realizations.has(ref))
     if (this.kept.unrealizedThreats.length > 0) {
-      this.warn(`${this.kept.unrealizedThreats.length} threat(s) in the file have no scenario. They are not shown here and are kept when you save.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.threatSInTheFileHave', { count: this.kept.unrealizedThreats.length }))
     }
     const usedNumbers = new Set<number>()
     const threats: GuestThreat[] = []
@@ -2154,17 +2156,17 @@ class Importer {
     const placesByThreatId = new Map<string, string[]>()
     scenarios.forEach((scenario, position) => {
       if (!isObject(scenario)) {
-        this.warn(`Scenario ${position} is not an object and was skipped.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.scenarioIsNotAnObjectAnd', { position }))
         return
       }
       const ref = asString(scenario.refId)
-      const label = entryLabel(scenario, `scenario ${position}`)
+      const label = entryLabel(scenario, i18n.t('guest-editor:cyclonedxGuest.scenario', { position }))
       const abstractRefs = stringList(scenario.threats)
       const abstract = abstractRefs.length > 0 ? this.kept.abstractThreats[abstractRefs[0]] : undefined
       if (abstractRefs.length > 0 && !abstract) {
-        this.warn(`Scenario '${label}': threat '${abstractRefs[0]}' is not declared in the file; shown as a custom threat.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.scenarioThreatIsNotDeclaredIn', { label, abstractRefs: abstractRefs[0] }))
       }
-      if (abstractRefs.length === 0) this.warn(`Scenario '${label}' realizes no threat; shown as a custom threat.`)
+      if (abstractRefs.length === 0) this.warn(i18n.t('guest-editor:cyclonedxGuest.scenarioRealizesNoThreatShownAs', { label }))
       const properties = readProperties(scenario.properties, PROPERTY_OWNER.SCENARIO)
       const abstractProperties = readProperties(abstract?.properties, PROPERTY_OWNER.THREAT)
       const strideEntry = (Array.isArray(abstract?.categories) ? abstract.categories : []).find(
@@ -2175,13 +2177,13 @@ class Importer {
       const numberRaw = properties.get('precogly:number')
       let number = typeof numberRaw === 'number' && numberRaw >= 1 && !usedNumbers.has(numberRaw) ? numberRaw : null
       if (typeof numberRaw === 'number' && number === null) {
-        this.warn(`Scenario '${label}': number ${numberRaw} is taken or invalid; a new one was given.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.scenarioNumberIsTakenOrInvalid', { label, numberRaw }))
       }
       if (number === null) number = -1 // allocated after the loop, past the highest seen
       else usedNumbers.add(number)
 
       const affects = stringList(scenario.affects).length > 0 ? stringList(scenario.affects) : stringList(abstract?.affects)
-      const { targets, hidden, hiddenInBlueprints, namesSystem } = this.resolveTargets(affects, `Threat '${label}'`)
+      const { targets, hidden, hiddenInBlueprints, namesSystem } = this.resolveTargets(affects, i18n.t('guest-editor:cyclonedxGuest.threat', { label }))
       const passthrough: JsonObject = {}
       for (const [key, value] of Object.entries(scenario)) {
         if (!ENTRY_KNOWN_KEYS.scenarios.has(key)) passthrough[key] = deepClone(value)
@@ -2238,7 +2240,7 @@ class Importer {
   readControls(abstractToThreatIds: Map<string, string[]>, placesByThreatId: Map<string, string[]>): GuestCountermeasure[] {
     const controlsRaw = this.document.controls
     if (controlsRaw !== undefined && !Array.isArray(controlsRaw)) {
-      this.warn("The 'controls' section is not a list and was skipped.")
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theControlsSectionIsNotA'))
       return []
     }
     const usedNumbers = new Set<number>()
@@ -2251,11 +2253,11 @@ class Importer {
     }
     ;(controlsRaw ?? []).forEach((control: unknown, position: number) => {
       if (!isObject(control)) {
-        this.warn(`Control ${position} is not an object and was skipped.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.controlIsNotAnObjectAnd', { position }))
         return
       }
       const ref = asString(control.refId)
-      const label = entryLabel(control, `control ${position}`)
+      const label = entryLabel(control, i18n.t('guest-editor:cyclonedxGuest.control', { position }))
       const own = (name: string): string => {
         const list = Array.isArray(control.properties) ? control.properties.filter(isObject) : []
         return asString(list.find((property) => property.name === name)?.value)
@@ -2265,7 +2267,7 @@ class Importer {
       try {
         functions = JSON.parse(own(GUEST_CONTROL_FUNCTIONS_PROPERTY) || '[]')
       } catch {
-        this.warn(`Control '${label}': its functions could not be read.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.controlItsFunctionsCouldNotBe', { label }))
       }
       let controlFunction = stringList(functions).filter((item): item is ControlFunction => (CONTROL_FUNCTIONS as readonly string[]).includes(item))
       // The category is what a server changes, so it wins over a list that no longer has it.
@@ -2278,14 +2280,14 @@ class Importer {
       const statusName = typeName(control.status)
       const status = readControlStatus(control.status)
       if (statusName === 'verified') {
-        this.warn(`Control '${label}' is verified in the file. It is shown as Implemented.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.controlIsVerifiedInTheFile', { label }))
       } else if (statusName && !(statusName in CONTROL_STATUS_LABELS) && !(IMPLEMENTATION_STATUSES as readonly string[]).includes(statusName)) {
-        this.warn(`Control '${label}': status '${statusName}' is not a CycloneDX status; shown as Proposed and kept for the file.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.controlStatusIsNotACycloneDx', { label, statusName }))
       }
 
       const numberRaw = Number(own(GUEST_CONTROL_NUMBER_PROPERTY) || Number.NaN)
       const number = Number.isInteger(numberRaw) && numberRaw >= 1 && !usedNumbers.has(numberRaw) ? numberRaw : -1
-      if (!Number.isNaN(numberRaw) && number === -1) this.warn(`Control '${label}': number ${numberRaw} is taken or invalid; a new one was given.`)
+      if (!Number.isNaN(numberRaw) && number === -1) this.warn(i18n.t('guest-editor:cyclonedxGuest.controlNumberIsTakenOrInvalid', { label, numberRaw }))
       if (number !== -1) usedNumbers.add(number)
 
       const threatIds: string[] = []
@@ -2298,7 +2300,7 @@ class Importer {
       const appliesTo = stringList(control.appliesTo)
       const places = new Set(threatIds.flatMap((threatId) => placesByThreatId.get(threatId) ?? []))
       const followsThreats = appliesTo.length === places.size && appliesTo.every((place) => places.has(place))
-      const { targets, hidden, namesSystem } = this.resolveTargets(followsThreats ? [] : appliesTo, `Control '${label}'`)
+      const { targets, hidden, namesSystem } = this.resolveTargets(followsThreats ? [] : appliesTo, i18n.t('guest-editor:cyclonedxGuest.controlNamed', { label }))
 
       const passthrough: JsonObject = {}
       for (const [key, value] of Object.entries(control)) {
@@ -2352,12 +2354,12 @@ class Importer {
     let serialNumber = serialRaw
     if (!SERIAL_PATTERN.test(serialRaw)) {
       serialNumber = newSerialNumber()
-      this.warn(serialRaw ? `Serial number '${serialRaw}' is not a UUID URN; a new one was given.` : 'The file has no serial number; a new one was given.')
+      this.warn(serialRaw ? i18n.t('guest-editor:cyclonedxGuest.serialNumberIsNotAUuid', { serialRaw }) : i18n.t('guest-editor:cyclonedxGuest.theFileHasNoSerialNumber'))
     }
     const versionRaw = this.document.version
     let version = 1
     if (typeof versionRaw === 'number' && Number.isInteger(versionRaw) && versionRaw >= 1) version = versionRaw
-    else if (versionRaw !== undefined) this.warn(`Version '${String(versionRaw)}' is not a positive integer; shown as 1.`)
+    else if (versionRaw !== undefined) this.warn(i18n.t('guest-editor:cyclonedxGuest.versionIsNotAPositiveInteger', { versionRaw: String(versionRaw) }))
     const properties = readProperties(this.document.properties, PROPERTY_OWNER.DOCUMENT)
     const highestThreat = Math.max(0, ...threats.map((threat) => threat.number))
     const highestCountermeasure = Math.max(0, ...countermeasures.map((countermeasure) => countermeasure.number))
@@ -2387,7 +2389,7 @@ class Importer {
         session.meetingDate = asString(parsed.meetingDate)
       }
     } catch {
-      this.warn('The session details in the file could not be read.')
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theSessionDetailsInTheFile'))
     }
     return session
   }
@@ -2404,28 +2406,28 @@ export function deserializeCycloneDxToGuest(json: string): DeserializedFile {
   try {
     parsed = JSON.parse(json)
   } catch {
-    throw new Error('Could not parse file as JSON. Check that the file is valid JSON and try again.')
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.couldNotParseFileAsJson'))
   }
   if (!isObject(parsed)) {
-    throw new Error('Could not parse file as JSON. The file content must be a JSON object.')
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.couldNotParseFileAsJsonTheFile'))
   }
   if (!parsed.specFormat) {
-    throw new Error("This file is not in CycloneDX format. The file must have a 'specFormat' field set to 'CycloneDX'.")
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.thisFileIsNotInCycloneDx'))
   }
   if (parsed.specFormat !== 'CycloneDX') {
-    throw new Error(`This is not a CycloneDX file. Found specFormat '${String(parsed.specFormat)}' but expected 'CycloneDX'.`)
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.thisIsNotACycloneDxFile', { specFormat: String(parsed.specFormat) }))
   }
   const specVersion = asString(parsed.specVersion)
   if (!specVersion.startsWith('2.')) {
-    throw new Error(`Unsupported CycloneDX version '${specVersion || 'unknown'}'. Only version 2.x files are supported.${madeByWords(parsed)}`)
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.unsupportedCycloneDxVersionOnly', { specVersion: specVersion || 'unknown', madeByWords: madeByWords(parsed) }))
   }
 
   const legacySystemContext = upgradeLegacyGuestFile(parsed)
   const olderDraft = isOlderDraft(parsed)
   if (olderDraft) upgradeOlderDraft(parsed)
   const importer = new Importer(parsed)
-  if (legacySystemContext) importer.warn(LEGACY_FILE_WARNING)
-  else if (olderDraft) importer.warn(OLDER_DRAFT_WARNING)
+  if (legacySystemContext) importer.warn(legacyFileWarning())
+  else if (olderDraft) importer.warn(olderDraftWarning())
   importer.readDocumentLevel()
   const blueprint = importer.readBlueprint()
   const systemContext = emptySystemContext()
@@ -2451,15 +2453,19 @@ export function deserializeCycloneDxToGuest(json: string): DeserializedFile {
   const documentState = importer.readIdentity(threats, countermeasures)
   const hiddenBlueprintCount = documentState.kept.extraBlueprints.length
   if (hiddenBlueprintCount > 0) {
-    importer.warn(`This file has ${hiddenBlueprintCount} more blueprint${hiddenBlueprintCount === 1 ? '' : 's'}. ${hiddenBlueprintCount === 1 ? 'It is' : 'They are'} not shown here and ${hiddenBlueprintCount === 1 ? 'is' : 'are'} kept when you save.`)
+    importer.warn(
+      i18n.t('guest-editor:fileNotices.hiddenBlueprints', { count: hiddenBlueprintCount })
+    )
   }
   if (importer.hiddenElementCount > 0) {
-    importer.warn(`${importer.hiddenElementCount} element${importer.hiddenElementCount === 1 ? '' : 's'} of the blueprint ${importer.hiddenElementCount === 1 ? 'is' : 'are'} not on the diagram. ${importer.hiddenElementCount === 1 ? 'It is' : 'They are'} kept when you save.`)
+    importer.warn(
+      i18n.t('guest-editor:fileNotices.hiddenElements', { count: importer.hiddenElementCount })
+    )
   }
   const notationRaw = asString(documentState.kept.canvasExtras.notation_style)
   const notationStyle = notationRaw === 'dfd3' || notationRaw === 'yourdon' ? notationRaw : undefined
   const documentNames = readProperties(documentState.kept.documentProperties, PROPERTY_OWNER.DOCUMENT)
-  const title = asString(documentNames.get('precogly:threat-model-name')) || blueprint?.name || 'Untitled Diagram'
+  const title = asString(documentNames.get('precogly:threat-model-name')) || blueprint?.name || i18n.t('guest-editor:cyclonedxGuest.untitledDiagram')
   if (blueprint?.name && blueprint.name !== title) documentState.kept.blueprintName = blueprint.name
   const modelDescription = asString(documentNames.get('precogly:threat-model-description'))
   if (!systemContext.systemInfo.description && modelDescription) {

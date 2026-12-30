@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -12,9 +13,10 @@ export function DescriptionField({
   value: string
   onChange: (value: string) => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   return (
     <div className="space-y-2">
-      <Label htmlFor="entry-description">Description</Label>
+      <Label htmlFor="entry-description">{t('common:description')}</Label>
       <Textarea
         id="entry-description"
         value={value}
@@ -45,14 +47,15 @@ export function EntryForm({
   onClose: () => void
   children: ReactNode
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const save = useSaveByHandEntry(type)
   const [isDone, setIsDone] = useState(false)
 
   return (
     <FormDialog
       title={title}
-      description="Every item can use it, like a pack's entry."
-      submitLabel={entryId ? 'Save' : 'Add'}
+      description={t('entryForm.everyItemCanUseItLike')}
+      submitLabel={entryId ? t('common:save') : t('common:add')}
       isPending={save.isPending}
       canSubmit={canSubmit && !isDone}
       error={save.error}
@@ -63,7 +66,7 @@ export function EntryForm({
           {
             onSuccess: () => {
               setIsDone(true)
-              toast.success(`Saved ${data.name}`)
+              toast.success(t('entryForm.saved', { name: data.name }))
               onClose()
             },
           }

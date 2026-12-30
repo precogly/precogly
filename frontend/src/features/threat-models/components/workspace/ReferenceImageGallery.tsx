@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Image as ImageIcon, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,6 +27,7 @@ export function ReferenceImageGallery({
   onImageClick,
   onDelete,
 }: ReferenceImageGalleryProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [deleteImageId, setDeleteImageId] = useState<number | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
 
@@ -45,7 +47,7 @@ export function ReferenceImageGallery({
     return (
       <div className="border rounded-lg p-8 text-center text-muted-foreground">
         <ImageIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
-        <p className="text-sm">No reference images uploaded yet</p>
+        <p className="text-sm">{t('referenceImageGallery.noReferenceImagesUploadedYet')}</p>
       </div>
     )
   }
@@ -91,19 +93,19 @@ export function ReferenceImageGallery({
       <AlertDialog open={!!deleteImageId} onOpenChange={() => setDeleteImageId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete reference image?</AlertDialogTitle>
+            <AlertDialogTitle>{t('referenceImageGallery.deleteReferenceImage')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the image.
+              {t('referenceImageGallery.thisActionCannotBeUndoneThis')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={!!deletingId}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={!!deletingId}>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
               disabled={!!deletingId}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deletingId ? 'Deleting...' : 'Delete'}
+              {deletingId ? t('common:deleting') : t('common:delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { UseInfiniteQueryResult } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { formatDateTime } from '@/lib/format'
@@ -28,8 +29,9 @@ export function ChangeList({
     'error' | 'hasNextPage' | 'isFetchingNextPage' | 'fetchNextPage'
   >
 }) {
+  const { t } = useTranslation('organization')
   if (!lines) return <ListState error={query.error} />
-  if (lines.length === 0) return <p className="text-sm text-muted-foreground">Nothing yet.</p>
+  if (lines.length === 0) return <p className="text-sm text-muted-foreground">{t('changeList.nothingYet')}</p>
 
   return (
     <div className="space-y-3">
@@ -41,11 +43,11 @@ export function ChangeList({
             </time>
             <span className="min-w-0 break-words">
               <span className="font-medium">
-                {line.person?.name || line.person?.email || 'Precogly'}
+                {line.person?.name || line.person?.email || t('changeList.precogly')}
               </span>{' '}
               {line.words}
               {line.client && line.client !== 'web' && (
-                <span className="text-muted-foreground"> via {line.client}</span>
+                <span className="text-muted-foreground">{' '}{t('changeList.via', { client: line.client })}</span>
               )}
             </span>
           </li>
@@ -58,7 +60,7 @@ export function ChangeList({
           disabled={query.isFetchingNextPage}
           onClick={() => query.fetchNextPage()}
         >
-          Show older changes
+          {t('changeList.showOlderChanges')}
         </Button>
       )}
     </div>

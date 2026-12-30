@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { DiagramNodeType } from '../types'
 
 export interface Technology {
@@ -72,17 +73,17 @@ export const TRUST_ZONE_TECHNOLOGY_IDS: string[] = [
 ]
 
 export const TECHNOLOGY_CATEGORIES: Record<TechnologyCategory, { label: string; color: string }> = {
-  database: { label: 'Database', color: '#9333ea' },
-  backend: { label: 'Backend', color: '#2563eb' },
-  frontend: { label: 'Frontend', color: '#16a34a' },
-  infrastructure: { label: 'Infrastructure', color: '#ea580c' },
-  messaging: { label: 'Messaging', color: '#0891b2' },
-  cache: { label: 'Cache', color: '#dc2626' },
-  storage: { label: 'Storage', color: '#7c3aed' },
-  auth: { label: 'Auth', color: '#ca8a04' },
-  monitoring: { label: 'Monitoring', color: '#64748b' },
-  compute: { label: 'Compute', color: '#0d9488' },
-  networking: { label: 'Networking', color: '#c026d3' },
-  security: { label: 'Security Control', color: '#3b82f6' },
-  other: { label: 'Other', color: '#475569' },
+  database: { get label() { return i18n.t('dfd-editor:technologyCategories.database') }, color: '#9333ea' },
+  backend: { get label() { return i18n.t('dfd-editor:technologyCategories.backend') }, color: '#2563eb' },
+  frontend: { get label() { return i18n.t('dfd-editor:technologyCategories.frontend') }, color: '#16a34a' },
+  infrastructure: { get label() { return i18n.t('dfd-editor:technologyCategories.infrastructure') }, color: '#ea580c' },
+  messaging: { get label() { return i18n.t('dfd-editor:technologyCategories.messaging') }, color: '#0891b2' },
+  cache: { get label() { return i18n.t('dfd-editor:technologyCategories.cache') }, color: '#dc2626' },
+  storage: { get label() { return i18n.t('dfd-editor:technologyCategories.storage') }, color: '#7c3aed' },
+  auth: { get label() { return i18n.t('dfd-editor:technologyCategories.auth') }, color: '#ca8a04' },
+  monitoring: { get label() { return i18n.t('dfd-editor:technologyCategories.monitoring') }, color: '#64748b' },
+  compute: { get label() { return i18n.t('dfd-editor:technologyCategories.compute') }, color: '#0d9488' },
+  networking: { get label() { return i18n.t('dfd-editor:technologyCategories.networking') }, color: '#c026d3' },
+  security: { get label() { return i18n.t('dfd-editor:technologyCategories.security') }, color: '#3b82f6' },
+  other: { get label() { return i18n.t('dfd-editor:technologyCategories.other') }, color: '#475569' },
 }

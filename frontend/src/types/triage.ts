@@ -1,9 +1,11 @@
+import i18n from '@/i18n'
+
 export const TRIAGE_STATUSES = [
-  { value: 'open' as const, label: 'Open', description: 'Not yet triaged' },
-  { value: 'accept' as const, label: 'Accept', description: 'Risk is tolerable' },
-  { value: 'mitigate' as const, label: 'Mitigate', description: 'Reduce risk with countermeasures' },
-  { value: 'delegate' as const, label: 'Delegate', description: 'Transfer risk to another party' },
-  { value: 'eliminate' as const, label: 'Eliminate', description: 'Remove the threat source entirely' },
+  { value: 'open' as const, get label() { return i18n.t('common:triageStatuses.open') }, get description() { return i18n.t('common:triageStatuses.openDescription') } },
+  { value: 'accept' as const, get label() { return i18n.t('common:triageStatuses.accept') }, get description() { return i18n.t('common:triageStatuses.acceptDescription') } },
+  { value: 'mitigate' as const, get label() { return i18n.t('common:triageStatuses.mitigate') }, get description() { return i18n.t('common:triageStatuses.mitigateDescription') } },
+  { value: 'delegate' as const, get label() { return i18n.t('common:triageStatuses.delegate') }, get description() { return i18n.t('common:triageStatuses.delegateDescription') } },
+  { value: 'eliminate' as const, get label() { return i18n.t('common:triageStatuses.eliminate') }, get description() { return i18n.t('common:triageStatuses.eliminateDescription') } },
 ] as const
 
 export type TriageStatus = (typeof TRIAGE_STATUSES)[number]['value']

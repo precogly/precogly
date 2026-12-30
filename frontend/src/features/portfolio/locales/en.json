@@ -1,0 +1,355 @@
+{
+  "noMembershipNotice": {
+    "nobodyHasAddedYouToAn": "Nobody has added you to an organizational unit yet. Ask an Admin to add <strong>{{email}}</strong>.",
+    "openSettingsPeopleAndAccess": "Open Settings > People and access"
+  },
+  "criticalityLabels": {
+    "critical": "Critical",
+    "high": "High",
+    "moderate": "Medium",
+    "low": "Low"
+  },
+  "lifecycleLabels": {
+    "development": "Development",
+    "production": "Production",
+    "decommissioned": "Decommissioned"
+  },
+  "reviewKindLabels": {
+    "noConcerns": "No concerns",
+    "changesSuggested": "Changes suggested",
+    "changesRequested": "Changes requested",
+    "comment": "Comment"
+  },
+  "signMethodLabels": {
+    "attested": "Attested",
+    "secondPerson": "Approved by a second person",
+    "self": "Self-approved",
+    "adminOverride": "Admin override"
+  },
+  "figures": {
+    "inclChildren_one": "incl. {{count}} child",
+    "inclChildren_other": "incl. {{count}} children",
+    "inReview": "In review",
+    "changesRequested": "Changes requested",
+    "draft": "Draft",
+    "approved": "Approved",
+    "attested": "Attested",
+    "changedSince": "{{word}}, changed since",
+    "waiting": {
+      "threatModels_one": "{{count}} threat model",
+      "threatModels_other": "{{count}} threat models",
+      "evidence_one": "{{count}} evidence",
+      "evidence_other": "{{count}} evidence",
+      "changes_one": "{{count}} change",
+      "changes_other": "{{count}} changes",
+      "riskAssessments_one": "{{count}} assessment",
+      "riskAssessments_other": "{{count}} assessments"
+    },
+    "rollUp": "roll-up"
+  },
+  "threatsCard": {
+    "threatsMitigated": "Threats mitigated",
+    "setAsideHigh": "{{setAside}} set aside ({{setAsideHigh}} High)"
+  },
+  "controlsCard": {
+    "controlsVerified": "Controls verified",
+    "verifiedOfTotal": "{{verified}} / {{total}} · {{failing}} failing · {{notChecked}} not checked"
+  },
+  "requirementsCard": {
+    "requirementsMet": "Requirements met"
+  },
+  "figureCards": {
+    "acrossRequirementSets_one": "across {{count}} requirement set",
+    "acrossRequirementSets_other": "across {{count}} requirement sets",
+    "failingNoControlNotChecked": "{{met}} / {{total}} · {{failing}} failing · {{noControl}} no control · {{notChecked}} not checked"
+  },
+  "itemDisplay": {
+    "organization": "Organization"
+  },
+  "typeColumn": {
+    "header": "Type"
+  },
+  "owningOrgUnitColumn": {
+    "header": "Owning OU"
+  },
+  "criticalityColumn": {
+    "header": "Criticality"
+  },
+  "threatModelColumn": {
+    "header": "Threat models"
+  },
+  "itemTableColumns": {
+    "noThreatModel": "No threat model",
+    "met": "{{met}} met",
+    "metAndFailing": "{{met}} met · {{failing}} failing"
+  },
+  "controlsColumn": {
+    "header": "Controls verified"
+  },
+  "requirementsColumn": {
+    "header": "Requirements"
+  },
+  "itemTable": {
+    "item": "Item",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "root": "root"
+  },
+  "scopeSelector": {
+    "scope": "Scope",
+    "everythingICanSee": "Everything I can see",
+    "includeSubOUs": "include sub-OUs"
+  },
+  "setupChecklistCard": {
+    "chooseYourComponentsRequirementsAnd": "Choose your components, requirements and taxonomies",
+    "componentsSuggestThreatsAndControls": "Components suggest threats and controls while you draw. Taxonomies are optional.",
+    "defineYourPortfolioTypes": "Define your portfolio types",
+    "yourOwnWordsForWhatYou": "Your own words for what you build and run, such as Product and System.",
+    "addAProductOrSystem": "Add a product or system",
+    "everyThreatModelBelongsToOne": "Every threat model belongs to one. Start with one you know well.",
+    "drawItsFirstThreatModel": "Draw its first threat model",
+    "threatsAttachToThePartsOf": "Threats attach to the parts of the diagram.",
+    "addAThreatAndAControl": "Add a threat and a control",
+    "soYouSeeHowAThreat": "So you see how a threat goes from exposed to mitigated.",
+    "defineYourOuTypes": "Define your OU types",
+    "yourOwnWordsForTheParts": "Your own words for the parts of your organization, such as Department and Team.",
+    "buildYourOuTree": "Build your OU tree",
+    "peopleGetAccessThroughTheir": "People get access through their department or team.",
+    "addTheRestOfYourPortfolio": "Add the rest of your portfolio",
+    "controlsAndRequirementSetsSetOn": "Controls and requirement sets set on a product count for every system below it.",
+    "chooseSignOffAndApprovalSettings": "Choose sign-off and approval settings",
+    "decideWhoSignsAThreatModel": "Decide who signs a threat model, and whether you use Risk Assessments.",
+    "setUpEmail": "Set up email",
+    "precoglyThenSendsInvitationsForYou": "Precogly then sends invitations for you. Without it, you copy the links.",
+    "inviteYourTeamIncludingASecond": "Invite your team, including a second Admin",
+    "withTwoAdminsNobodyIsLocked": "With two Admins, nobody is locked out when one leaves.",
+    "setupGuideHiddenBringItBack": "Setup guide hidden. Bring it back from the menu under your name.",
+    "setUp": "Set up {{name}}",
+    "yourOrganization": "your organization",
+    "ofDoneTickEachStepYourself_one": "{{doneCount}} of {{count}} done · tick each step yourself, in any order",
+    "ofDoneTickEachStepYourself_other": "{{doneCount}} of {{count}} done · tick each step yourself, in any order",
+    "hide": "Hide",
+    "open": "Open: {{title}}",
+    "openButton": "Open"
+  },
+  "portfolioPage": {
+    "portfolio": "Portfolio",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "findAnItem": "Find an item",
+    "noItemsInThisScope": "No items in this scope."
+  },
+  "portfolioCards": {
+    "waitingForMyReview": "Waiting for my review"
+  },
+  "objectiveCriticalityLabels": {
+    "critical": "Critical",
+    "high": "High",
+    "moderate": "Moderate",
+    "low": "Low",
+    "minimal": "Minimal"
+  },
+  "businessObjectivesFormDialog": {
+    "editObjective": "Edit objective",
+    "newObjective": "New objective",
+    "addObjective": "Add objective",
+    "name": "Name *",
+    "criticality": "Criticality",
+    "notSet": "Not set"
+  },
+  "businessObjectivesSection": {
+    "businessObjectives_one": "Business objectives ({{count}})",
+    "businessObjectives_other": "Business objectives ({{count}})",
+    "objective": "Objective",
+    "noneYetThreatsAndRisksAre": "None yet. Threats and risks are measured against them.",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "from": "from {{itemName}}",
+    "deleteThisObjective": "Delete this objective?",
+    "threatsAndRisksThatPointTo": "Threats and risks that point to \"{{name}}\" no longer will.",
+    "nothingYet": "nothing yet",
+    "threatsIn_one": "{{count}} threat in {{itemName}}",
+    "threatsIn_other": "{{count}} threats in {{itemName}}",
+    "risks_one": "{{count}} risk",
+    "risks_other": "{{count}} risks"
+  },
+  "objectiveRow": {
+    "tracedFrom": "Traced from: {{tracedFrom}}",
+    "owner": "Owner: {{ownerLabel}}"
+  },
+  "itemLibraries": {
+    "requirements": "Requirements",
+    "taxonomies": "Taxonomies",
+    "from": "· from {{portfolioItemName}}"
+  },
+  "itemDetailsDialog": {
+    "detailsOfThisItem": "Details of this item.",
+    "dataHandled": "Data handled",
+    "classification": "Classification",
+    "certifications": "Certifications",
+    "links": "Links",
+    "editInSettings": "Edit in Settings",
+    "certificationExpires": "{{standard}} · expires {{expiry}}"
+  },
+  "itemOverviewTab": {
+    "criticality": "Criticality",
+    "lifecycle": "Lifecycle",
+    "version": "Version",
+    "dateOfPlacingOnTheMarket": "Date of placing on the market",
+    "endOfSupportDate": "End of support date",
+    "dataHandled": "Data handled",
+    "review": "Review",
+    "openControl": "Open control",
+    "openRequirement": "Open requirement",
+    "open": "Open"
+  },
+  "overviewContent": {
+    "inclChildItems_one": "incl. {{name}}",
+    "inclChildItems_other": "incl. {{count}} child items",
+    "youCanOpenThisItemBut": "You can open this item, but its threats, controls and requirements are not shared with you.",
+    "childItems_one": "Child items ({{count}})",
+    "childItems_other": "Child items ({{count}})"
+  },
+  "kindLabels": {
+    "failing": "Failing",
+    "review": "Review",
+    "noLongerInherited": "Not inherited",
+    "notChecked": "Not checked"
+  },
+  "needsAttentionCard": {
+    "needsAttention_one": "Needs attention ({{count}})",
+    "needsAttention_other": "Needs attention ({{count}})",
+    "nothingNeedsAttention": "Nothing needs attention."
+  },
+  "importTmBomDialog": {
+    "onlyJsonOrCdxJsonFiles": "Only .json or .cdx.json files are accepted.",
+    "importFailed": "Import failed",
+    "importTmBom": "Import TM-BOM",
+    "cycloneDx20TmBomCdx": "CycloneDX 2.0 TM-BOM (.cdx.json)",
+    "dropAJsonOrCdxJson": "Drop a .json or .cdx.json file here or click to browse",
+    "importing": "Importing..."
+  },
+  "importResult": {
+    "importSuccessful": "Import successful",
+    "created": "Created \"{{name}}\"",
+    "warnings": "Warnings:",
+    "openThreatModel": "Open Threat Model"
+  },
+  "removeThreatModelDialog": {
+    "retire": "Retire",
+    "itBecomesReadOnlyAndIts": "It becomes read-only and its threats count nowhere. Its versions stay, and you can bring it back.",
+    "thisCannotBeUndone": "This cannot be undone.",
+    "thisThreatModelHasASigned": "This threat model has a signed version, so only an Admin can delete it. Retire it instead.",
+    "becomesTheMainModel": "{{name}} becomes the main model.",
+    "newMainModel": "New main model",
+    "pickOne": "Pick one",
+    "typeToConfirm": "Type {{name}} to confirm"
+  },
+  "whatGoes": {
+    "deletesSignedVersions_one": "Deletes {{count}} signed version.",
+    "deletesSignedVersions_other": "Deletes {{count}} signed versions.",
+    "deletes": "Deletes {{threats}}, {{components}}, {{flows}} and {{diagrams}}.",
+    "threats_one": "{{count}} threat",
+    "threats_other": "{{count}} threats",
+    "components_one": "{{count}} component",
+    "components_other": "{{count}} components",
+    "flows_one": "{{count}} flow",
+    "flows_other": "{{count}} flows",
+    "diagrams_one": "{{count}} diagram",
+    "diagrams_other": "{{count}} diagrams",
+    "linkedControlsStay_one": "{{count}} control linked to its threats will stay.",
+    "linkedControlsStay_other": "{{count}} controls linked to its threats will stay."
+  },
+  "requirementsLeftOpen": {
+    "theseRequirementsStayOpen": "These requirements stay open",
+    "closeEachOneThatIsNo": "Close each one that is no longer needed, on its own page.",
+    "suggestedReason": "Suggested reason: {{suggestedReason}}"
+  },
+  "threatModelHistory": {
+    "history": "History: {{name}}",
+    "noVersionsOrNotesYet": "No versions or notes yet.",
+    "note": "Note: \"{{summary}}\" · {{date}}{{actor}}",
+    "hideChangeLog": "Hide change log",
+    "showChangeLog": "Show change log",
+    "compareWithV": "Compare with v{{number}}",
+    "exportV": "Export v{{number}}",
+    "changesRequested": "Changes requested",
+    "inReview": "In review",
+    "submitted": "{{state}}, submitted {{date}} · {{personName}}",
+    "versionApproved": "v{{number}} approved {{date}} · {{person}}",
+    "versionAttested": "v{{number}} attested {{date}} · {{person}}"
+  },
+  "changeLog": {
+    "changeLog": "Change log",
+    "addedTheNote": "added the note \"{{summary}}\""
+  },
+  "itemThreatModelsTab": {
+    "threatModels_one": "Threat models ({{count}})",
+    "threatModels_other": "Threat models ({{count}})",
+    "showRetired": "show retired ({{retiredCount}})",
+    "newThreatModel": "New threat model",
+    "importTmBom": "Import TM-BOM",
+    "noThreatModelsYet": "No threat models yet.",
+    "threatModel": "Threat model",
+    "lastApproved": "Last approved",
+    "lastAttested": "Last attested"
+  },
+  "threatModelRow": {
+    "main": "Main",
+    "retired": "Retired",
+    "history": "History",
+    "actionsFor": "Actions for {{name}}",
+    "bringBack": "Bring back",
+    "makeMain": "Make main",
+    "retire": "Retire"
+  },
+  "shareDialog": {
+    "share": "Share \"{{name}}\"",
+    "accessCoversEveryItemBelowIt": "Access covers every item below it. The highest level someone has wins.",
+    "via": "via {{name}}",
+    "ownsThisItem": "owns this item",
+    "membersOwnLevels": "its members' own levels"
+  },
+  "addAccess": {
+    "nowHasAccessTo": "{{label}} now has access to {{name}}",
+    "sharedWith": "Shared {{name}} with {{email}}",
+    "addAPersonOrAnOu": "Add a person or an OU",
+    "emailAddressOrTheNameOf": "Email address, or the name of an OU",
+    "share": "Share",
+    "ou": "OU",
+    "theMembersOfGetTheirOwn": "The members of {{label}} get their own levels on {{name}}.",
+    "invitationLink": "Invitation link"
+  },
+  "whoHasAccess": {
+    "removeFrom": "Remove {{name}} from {{item}}",
+    "whoHasAccess": "Who has access",
+    "copyLink": "Copy link",
+    "presetVia": "{{preset}}, via {{name}}",
+    "presetInvited": "{{preset}}, invited",
+    "orgUnit": "{{name}} (OU)"
+  },
+  "personRow": {
+    "changeTheAccessOf": "Change the access of {{name}}",
+    "change": "Change"
+  },
+  "itemTabs": {
+    "overview": "Overview",
+    "threatModels": "Threat Models",
+    "riskAssessments": "Risk Assessments",
+    "verifications": "Verifications"
+  },
+  "itemHeader": {
+    "breadcrumb": "Breadcrumb",
+    "portfolio": "Portfolio",
+    "share": "Share",
+    "report": "Report"
+  },
+  "threatModelsColumn": {
+    "header": "Threat models"
+  },
+  "itemColumns": {
+    "noThreatModel": "No threat model"
+  }
+}

@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -40,12 +41,13 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
   data,
   selected,
 }: EdgeProps<TrustBoundaryEdgeType>) {
+  const { t } = useTranslation('dfd-editor')
   const hasAuthentication = isAuthenticated(data?.authenticationMethods)
   const hasAuthorization = requiresAuthorization(data?.accessControlMethods)
   const color = getSecurityColor(hasAuthentication, hasAuthorization)
   const boundaryType = getBoundaryType(data)
   const boundaryTypeLabel =
-    BOUNDARY_TYPES.find((entry) => entry.value === boundaryType)?.label ?? 'Boundary'
+    BOUNDARY_TYPES.find((entry) => entry.value === boundaryType)?.label ?? t('trustBoundaryEdge.boundary')
 
   const dx = targetX - sourceX
   const dy = targetY - sourceY
@@ -109,7 +111,7 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
             <div
               className="p-1 rounded"
               style={{ backgroundColor: `${color}20`, color }}
-              title="Authentication required"
+              title={t('trustBoundaryEdge.authenticationRequired')}
             >
               <Lock className="h-3 w-3" />
             </div>
@@ -118,7 +120,7 @@ export const TrustBoundaryEdge = memo(function TrustBoundaryEdge({
             <div
               className="p-1 rounded"
               style={{ backgroundColor: `${color}20`, color }}
-              title="Authorization required"
+              title={t('trustBoundaryEdge.authorizationRequired')}
             >
               <ShieldCheck className="h-3 w-3" />
             </div>

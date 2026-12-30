@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 
@@ -22,6 +23,7 @@ export function CheckList<Value extends string | number>({
   onChange: (selected: Value[]) => void
   emptyText: string
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   const id = useId()
   const [search, setSearch] = useState('')
   const shown = options.filter((option) =>
@@ -43,8 +45,8 @@ export function CheckList<Value extends string | number>({
         <>
           {options.length > 8 && (
             <Input
-              aria-label={`Search ${label}`}
-              placeholder="Search"
+              aria-label={t('checkList.search', { label })}
+              placeholder={t('common:search')}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />

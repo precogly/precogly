@@ -4,6 +4,8 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -65,6 +67,7 @@ function Body({
   onConfirm: (newMain?: number) => void
   isDeleting: boolean
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { data: preview, error } = useDeletePreview(threatModel.id)
   const retire = useRetireThreatModel()
   const [newMain, setNewMain] = useState('')
@@ -82,7 +85,7 @@ function Body({
       { id: threatModel.id, newMain: chosenMain },
       {
         onSuccess: ({ requirementsLeftOpen }) => {
-          toast.success('Threat model retired', { description: leftOpenText(requirementsLeftOpen) })
+          toast.success(t('body.threatModelRetired'), { description: leftOpenText(requirementsLeftOpen) })
           onClose()
         },
       }
@@ -92,11 +95,11 @@ function Body({
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{retires ? 'Retire threat model' : 'Delete threat model'}</DialogTitle>
+          <DialogTitle>{retires ? t('body.retireThreatModel') : t('body.deleteThreatModel')}</DialogTitle>
           <DialogDescription>
             {retires
-              ? `${threatModel.name} has a signed version, so only an Admin can delete it. Retired, it is read-only and its threats leave the figures. Its versions stay, and it can be brought back.`
-              : `Delete ${threatModel.name}? This can't be undone.`}
+              ? t('body.hasASignedVersionSoOnly', { name: threatModel.name })
+              : t('body.deleteThisCantBeUndone', { name: threatModel.name })}
           </DialogDescription>
         </DialogHeader>
         {!preview ? (
@@ -106,9 +109,9 @@ function Body({
             {!retires && <WhatGoes preview={preview} />}
             {picksMain && (
               <ChoiceField
-                label="This is the main model. Which one becomes main?"
+                label={t('body.thisIsTheMainModelWhich')}
                 value={newMain}
-                placeholder="Choose a threat model"
+                placeholder={t('body.chooseAThreatModel')}
                 choices={preview.newMainChoices.map((choice) => ({
                   value: String(choice.id),
                   label: choice.name,
@@ -118,7 +121,7 @@ function Body({
             )}
             {asksName && (
               <TextField
-                label={`Type ${threatModel.name} to confirm`}
+                label={t('body.typeToConfirm', { name: threatModel.name })}
                 value={typedName}
                 onChange={(event) => setTypedName(event.target.value)}
                 autoComplete="off"
@@ -129,7 +132,7 @@ function Body({
         <FormError error={retire.error} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('common:cancel')}
           </Button>
           {asksName && (
             <Button
@@ -137,7 +140,7 @@ function Body({
               disabled={(picksMain && !newMain) || isBusy}
               onClick={retireModel}
             >
-              Retire instead
+              {t('body.retireInstead')}
             </Button>
           )}
           <Button
@@ -146,7 +149,7 @@ function Body({
             onClick={() => (retires ? retireModel() : onConfirm(chosenMain))}
           >
             {isBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {retires ? 'Retire' : 'Delete'}
+            {retires ? t('body.retire') : t('common:delete')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -155,25 +158,26 @@ function Body({
 }
 
 function WhatGoes({ preview }: { preview: DeletePreviewResponse }) {
+  const { t } = useTranslation('threat-models')
   return (
     <ul className="ml-4 list-disc text-sm">
       {preview.signedVersions > 0 && (
         <li className="font-medium">
-          {preview.signedVersions} signed {preview.signedVersions === 1 ? 'version' : 'versions'}
+          {t('whatGoes.signedVersions', { count: preview.signedVersions })}
         </li>
       )}
       {preview.diagrams.map((name, index) => (
-        <li key={index}>Diagram {name}</li>
+        <li key={index}>{t('whatGoes.diagram', { name })}</li>
       ))}
       <li>
-        {preview.components} components, {preview.flows} flows and {preview.threats} threats
+        {t('whatGoes.componentsFlowsAndThreats', { components: preview.components, flows: preview.flows, threats: preview.threats })}
       </li>
-      <li>The {preview.controlsThatStay} controls it uses stay on the portfolio item</li>
+      <li>{t('whatGoes.theControlsItUsesStayOn', { controlsThatStay: preview.controlsThatStay })}</li>
     </ul>
   )
 }
 
 function leftOpenText(requirements: LeftRequirement[]): string | undefined {
   if (requirements.length === 0) return undefined
-  return `Still open: ${requirements.map((requirement) => requirement.code).join(', ')}`
+  return i18n.t('threat-models:deleteThreatModelDialog.stillOpen', { map: requirements.map((requirement) => requirement.code).join(', ') })
 }

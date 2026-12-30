@@ -1,6 +1,7 @@
 /** Everything descriptive about a threat model. The Overview shows only status. */
 
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -37,6 +38,7 @@ export function DetailsDialog({
   canEdit: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const threatModelId = threatModel.id
   const blueprints = threatModel.blueprints ?? []
   const scope = { threatModelId, blueprints, canEdit }
@@ -45,51 +47,51 @@ export function DetailsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Details</DialogTitle>
+          <DialogTitle>{t('common:details')}</DialogTitle>
           <DialogDescription>
-            What {threatModel.name} covers and what it takes as true.
+            {t('detailsDialog.whatCoversAndWhatItTakes', { name: threatModel.name })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <Section title="Scope and context">
+          <Section title={t('detailsDialog.scopeAndContext')}>
             <ModelBasicsForm threatModel={threatModel} canEdit={canEdit} />
           </Section>
-          <Section title="Data assets">
+          <Section title={t('detailsDialog.dataAssets')}>
             <DataAssetsList {...scope} />
           </Section>
-          <Section title="Out of scope">
+          <Section title={t('detailsDialog.outOfScope')}>
             <OutOfScopeList {...scope} />
           </Section>
           <UseCasesCard threatModelId={threatModelId} canEdit={canEdit} />
           <AbuseCasesCard threatModelId={threatModelId} canEdit={canEdit} />
-          <Section title="Assumptions">
+          <Section title={t('detailsDialog.assumptions')}>
             <Assumptions threatModel={threatModel} canEdit={canEdit} />
           </Section>
-          <Section title="Business objectives">
+          <Section title={t('detailsDialog.businessObjectives')}>
             <BusinessObjectivesList threatModel={threatModel} />
           </Section>
-          <Section title="Reference images">
+          <Section title={t('detailsDialog.referenceImages')}>
             <ReferenceImagesSection threatModelId={threatModelId} canEdit={canEdit} />
           </Section>
-          <Section title="Related models">
+          <Section title={t('detailsDialog.relatedModels')}>
             <RelatedModelsSection threatModel={threatModel} canEdit={canEdit} />
           </Section>
-          <Section title="Blueprints">
+          <Section title={t('detailsDialog.blueprints')}>
             <Blueprints threatModel={threatModel} canEdit={canEdit} />
           </Section>
-          <Section title="Library packs">
+          <Section title={t('detailsDialog.libraryPacks')}>
             <p className="text-sm">
               {threatModel.libraryPacks?.length
                 ? threatModel.libraryPacks.map((pack) => `${pack.name} ${pack.version}`).join(', ')
-                : 'No library packs.'}
+                : t('detailsDialog.noLibraryPacks')}
             </p>
             <p className="text-xs text-muted-foreground">
-              An Admin, or an admin of the OU that owns the item, sets them under Details on the item.
+              {t('detailsDialog.anAdminOrAnAdminOf')}
             </p>
           </Section>
           {threatModel.serialNumber && (
             <p className="break-all text-xs text-muted-foreground">
-              Serial number: {threatModel.serialNumber}
+              {t('detailsDialog.serialNumber', { serialNumber: threatModel.serialNumber })}
             </p>
           )}
           {canEdit && <DeleteOrRetire threatModel={threatModel} />}
@@ -111,6 +113,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Assumptions({ threatModel, canEdit }: { threatModel: ThreatModel; canEdit: boolean }) {
+  const { t } = useTranslation('threat-models')
   const blueprints = threatModel.blueprints ?? []
   const [choice, setChoice] = useState<number | null>(null)
   const blueprintId = resolveSelectedBlueprintId(choice, blueprints)
@@ -119,7 +122,7 @@ function Assumptions({ threatModel, canEdit }: { threatModel: ThreatModel; canEd
     <>
       {showsBlueprintChoice(blueprints) && (
         <ChoiceField
-          label="Blueprint"
+          label={t('assumptions.blueprint')}
           value={String(blueprintId)}
           choices={sortBlueprints(blueprints).map((blueprint) => ({
             value: String(blueprint.id),
@@ -139,6 +142,7 @@ function Assumptions({ threatModel, canEdit }: { threatModel: ThreatModel; canEd
 }
 
 function Blueprints({ threatModel, canEdit }: { threatModel: ThreatModel; canEdit: boolean }) {
+  const { t } = useTranslation('threat-models')
   const [managing, setManaging] = useState(false)
   const blueprints = threatModel.blueprints ?? []
 
@@ -147,7 +151,7 @@ function Blueprints({ threatModel, canEdit }: { threatModel: ThreatModel; canEdi
       <p className="text-sm">{sortBlueprints(blueprints).map((blueprint) => blueprint.name).join(', ')}</p>
       {canEdit && (
         <Button variant="outline" size="sm" onClick={() => setManaging(true)}>
-          Manage blueprints
+          {t('blueprints.manageBlueprints')}
         </Button>
       )}
       {managing && (
@@ -163,6 +167,7 @@ function Blueprints({ threatModel, canEdit }: { threatModel: ThreatModel; canEdi
 }
 
 function DeleteOrRetire({ threatModel }: { threatModel: ThreatModel }) {
+  const { t } = useTranslation('threat-models')
   const [open, setOpen] = useState(false)
   const deleteModel = useDeleteThreatModel()
   const navigate = useNavigate()
@@ -175,7 +180,7 @@ function DeleteOrRetire({ threatModel }: { threatModel: ThreatModel }) {
         className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
         onClick={() => setOpen(true)}
       >
-        Delete or retire
+        {t('deleteOrRetire.deleteOrRetire')}
       </Button>
       <DeleteThreatModelDialog
         threatModel={threatModel}

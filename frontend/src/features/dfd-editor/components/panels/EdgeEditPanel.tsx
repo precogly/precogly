@@ -1,4 +1,6 @@
 import { memo, useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { useReactFlow } from '@xyflow/react'
 import { X, Trash2, ArrowRight, ArrowLeftRight, Database, Link, Lock, LockOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -46,11 +48,11 @@ import { useGuestEditor } from '@/features/guest-editor/context/GuestEditorConte
 import { AdvancedSection } from './AdvancedSection'
 
 const PROTECTION_METHODS = [
-  { value: 'none', label: 'None' },
-  { value: 'encrypted', label: 'Encrypted' },
-  { value: 'masked', label: 'Masked' },
-  { value: 'tokenized', label: 'Tokenized' },
-  { value: 'hashed', label: 'Hashed' },
+  { value: 'none', get label() { return i18n.t('dfd-editor:protectionMethods.none') } },
+  { value: 'encrypted', get label() { return i18n.t('dfd-editor:protectionMethods.encrypted') } },
+  { value: 'masked', get label() { return i18n.t('dfd-editor:protectionMethods.masked') } },
+  { value: 'tokenized', get label() { return i18n.t('dfd-editor:protectionMethods.tokenized') } },
+  { value: 'hashed', get label() { return i18n.t('dfd-editor:protectionMethods.hashed') } },
 ] as const
 
 /**
@@ -64,6 +66,7 @@ function FlowDataAssetsSection({
   flowId: number | undefined
   threatModelId: string | undefined
 }) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [linkingAsset, setLinkingAsset] = useState(false)
   const [selectedAssetId, setSelectedAssetId] = useState<string>('')
 
@@ -100,7 +103,7 @@ function FlowDataAssetsSection({
       <div className="space-y-2" data-testid="flow-data-assets">
         <Label className="flex items-center gap-1.5">
           <Database className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
-          Data Assets
+          {t('flowDataAssetsSection.dataAssets')}
           {flowDataAssets.length > 0 && (
             <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
               {flowDataAssets.length}
@@ -110,7 +113,7 @@ function FlowDataAssetsSection({
 
         {!flowId && (
           <p className="text-xs text-muted-foreground">
-            Save the diagram to link data assets to this flow.
+            {t('flowDataAssetsSection.saveTheDiagramToLinkData')}
           </p>
         )}
 
@@ -172,12 +175,12 @@ function FlowDataAssetsSection({
           <div className="space-y-2">
             <Select value={selectedAssetId} onValueChange={setSelectedAssetId}>
               <SelectTrigger className="h-8 text-sm">
-                <SelectValue placeholder="Select a data asset..." />
+                <SelectValue placeholder={t('flowDataAssetsSection.selectADataAsset')} />
               </SelectTrigger>
               <SelectContent>
                 {availableAssets.length === 0 ? (
                   <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                    No available assets
+                    {t('flowDataAssetsSection.noAvailableAssets')}
                   </div>
                 ) : (
                   availableAssets.map((asset) => (
@@ -195,7 +198,7 @@ function FlowDataAssetsSection({
                 disabled={!selectedAssetId || createMutation.isPending}
                 onClick={handleLinkAsset}
               >
-                Link
+                {t('flowDataAssetsSection.link')}
               </Button>
               <Button
                 variant="ghost"
@@ -206,7 +209,7 @@ function FlowDataAssetsSection({
                   setSelectedAssetId('')
                 }}
               >
-                Cancel
+                {t('common:cancel')}
               </Button>
             </div>
           </div>
@@ -218,7 +221,7 @@ function FlowDataAssetsSection({
             onClick={() => setLinkingAsset(true)}
           >
             <Link className="h-3 w-3" />
-            Link Asset
+            {t('flowDataAssetsSection.linkAsset')}
           </Button>
         ))}
       </div>
@@ -251,6 +254,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
   threatModelId,
   renderExtra,
 }: EdgeEditPanelProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const { setEdges, getNodes } = useReactFlow()
   const guestEditor = useGuestEditor()
 
@@ -260,7 +264,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
 
   const flowId = edge.data?.dataflowId as number | undefined
   const flowType = getFlowType(edge.data)
-  const flowTypeLabel = FLOW_TYPES.find((entry) => entry.value === flowType)?.label ?? 'Flow'
+  const flowTypeLabel = FLOW_TYPES.find((entry) => entry.value === flowType)?.label ?? t('edgeEditPanel.flow')
   const dataLike = canBeEncrypted(edge.data)
   const authentication = getAuthentication(edge.data)
 
@@ -323,7 +327,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2 min-w-0">
           <ArrowRight className="h-5 w-5 text-gray-600 dark:text-muted-foreground shrink-0" />
-          <span className="font-medium">Flow</span>
+          <span className="font-medium">{t('edgeEditPanel.flow')}</span>
           <Badge variant="outline" className="text-[10px] h-5 px-1.5 truncate" title={flowTypeLabel}>
             {flowTypeLabel}
           </Badge>
@@ -337,7 +341,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {/* Flow type, at the top */}
         <div className="space-y-2">
-          <Label htmlFor="edge-flow-type">Type</Label>
+          <Label htmlFor="edge-flow-type">{t('common:type')}</Label>
           <Select value={flowType} onValueChange={handleFlowTypeChange}>
             <SelectTrigger id="edge-flow-type" data-testid="flow-type-select">
               <SelectValue />
@@ -355,13 +359,13 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
         {/* Connection info */}
         <div className="p-3 bg-muted rounded-lg space-y-1 text-sm">
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">From:</span>
+            <span className="text-muted-foreground">{t('edgeEditPanel.from')}</span>
             <span className="font-medium">
               {String(sourceNode?.data?.label || edge.source)}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">To:</span>
+            <span className="text-muted-foreground">{t('edgeEditPanel.to')}</span>
             <span className="font-medium">
               {String(targetNode?.data?.label || edge.target)}
             </span>
@@ -375,29 +379,29 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
           onClick={handleReverseDirection}
         >
           <ArrowLeftRight className="h-4 w-4 mr-2" />
-          Reverse Direction
+          {t('edgeEditPanel.reverseDirection')}
         </Button>
 
         <Separator />
 
         {/* Label */}
         <div className="space-y-2">
-          <Label htmlFor="edge-label">Label</Label>
+          <Label htmlFor="edge-label">{t('edgeEditPanel.label')}</Label>
           <Input
             id="edge-label"
             value={edge.data?.label || ''}
             onChange={(e) => updateEdgeData({ label: e.target.value })}
-            placeholder="e.g., User credentials, API request..."
+            placeholder={t('edgeEditPanel.eGUserCredentialsApiRequest')}
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="edge-description">Description</Label>
+          <Label htmlFor="edge-description">{t('common:description')}</Label>
           <Textarea
             id="edge-description"
             value={edge.data?.description || ''}
             onChange={(e) => updateEdgeData({ description: e.target.value })}
-            placeholder="Describe this flow..."
+            placeholder={t('edgeEditPanel.describeThisFlow')}
             rows={3}
           />
         </div>
@@ -405,13 +409,13 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
         {/* Protocol: data-like types only */}
         {dataLike && (
           <div className="space-y-2">
-            <Label htmlFor="edge-protocol">Protocol</Label>
+            <Label htmlFor="edge-protocol">{t('edgeEditPanel.protocol')}</Label>
             <Select
               value={edge.data?.protocol || ''}
               onValueChange={(value) => updateEdgeData({ protocol: value as Protocol })}
             >
               <SelectTrigger id="edge-protocol" data-testid="flow-protocol-select">
-                <SelectValue placeholder="Select protocol..." />
+                <SelectValue placeholder={t('edgeEditPanel.selectProtocol')} />
               </SelectTrigger>
               <SelectContent>
                 {PROTOCOLS.map((protocol) => (
@@ -428,13 +432,13 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
 
         {/* Data Classification */}
         <div className="space-y-2">
-          <Label>Data Classification</Label>
+          <Label>{t('edgeEditPanel.dataClassification')}</Label>
           <MultiSelectCombobox
             options={dataClassificationOptions}
             selected={edge.data?.dataClassification || []}
             onChange={(tags) => updateEdgeData({ dataClassification: tags })}
-            placeholder="Select or add tags..."
-            searchPlaceholder="Search or type custom..."
+            placeholder={t('edgeEditPanel.selectOrAddTags')}
+            searchPlaceholder={t('edgeEditPanel.searchOrTypeCustom')}
             allowCustom
           />
         </div>
@@ -443,7 +447,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
 
         {/* Security */}
         <div className="space-y-3">
-          <Label>Security</Label>
+          <Label>{t('edgeEditPanel.security')}</Label>
 
           {dataLike && (
             <div className="flex items-center space-x-2">
@@ -458,20 +462,20 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
                 htmlFor="edge-encrypted"
                 className="text-sm font-normal cursor-pointer"
               >
-                Encryption in Transit
+                {t('edgeEditPanel.encryptionInTransit')}
               </Label>
             </div>
           )}
 
           {/* Authentication: the spec list; quick choices for the two placeholders */}
           <div className="space-y-2">
-            <Label className="text-sm font-normal">Authentication</Label>
+            <Label className="text-sm font-normal">{t('edgeEditPanel.authentication')}</Label>
             <MultiSelectCombobox
               options={authenticationOptions}
               selected={authentication}
               onChange={handleAuthenticationChange}
-              placeholder="Add a method..."
-              searchPlaceholder="Search methods or type a custom name..."
+              placeholder={t('edgeEditPanel.addAMethod')}
+              searchPlaceholder={t('edgeEditPanel.searchMethodsOrTypeACustom')}
               allowCustom
             />
             <div className="flex flex-wrap gap-1.5">
@@ -482,7 +486,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
                 className="h-6 text-xs"
                 onClick={() => updateEdgeData({ authentication: [UNSPECIFIED_AUTHENTICATION] })}
               >
-                Authenticated, method not specified
+                {t('edgeEditPanel.authenticatedMethodNotSpecified')}
               </Button>
               <Button
                 type="button"
@@ -491,11 +495,11 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
                 className="h-6 text-xs"
                 onClick={() => updateEdgeData({ authentication: [NO_AUTHENTICATION] })}
               >
-                None
+                {t('common:none')}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Empty means not recorded.
+              {t('edgeEditPanel.emptyMeansNotRecorded')}
             </p>
           </div>
 
@@ -511,7 +515,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
               htmlFor="edge-sensitive-data"
               className="text-sm font-normal cursor-pointer"
             >
-              Contains Sensitive Data
+              {t('edgeEditPanel.containsSensitiveData')}
             </Label>
           </div>
         </div>
@@ -530,7 +534,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
 
           return (
             <div className="space-y-2">
-              <Label htmlFor="edge-zone">Crosses boundary</Label>
+              <Label htmlFor="edge-zone">{t('edgeEditPanel.crossesBoundary')}</Label>
               <Select
                 value={edge.data?.crossesZoneId || 'none'}
                 onValueChange={(value) => {
@@ -554,11 +558,11 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
                 }}
               >
                 <SelectTrigger id="edge-zone">
-                  <SelectValue placeholder="Select zone..." />
+                  <SelectValue placeholder={t('edgeEditPanel.selectZone')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">
-                    <span className="text-muted-foreground">None</span>
+                    <span className="text-muted-foreground">{t('common:none')}</span>
                   </SelectItem>
                   {zones.map((zone) => {
                     const data = zone.data as TrustZoneNodeData
@@ -573,7 +577,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
                           />
                           <span>{String(zone.data.label)}</span>
                           {trustLevel !== null && (
-                            <span className="text-xs text-muted-foreground">(TL: {trustLevel})</span>
+                            <span className="text-xs text-muted-foreground">{t('edgeEditPanel.tl', { trustLevel })}</span>
                           )}
                         </div>
                       </SelectItem>
@@ -582,7 +586,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                The zone whose boundary this flow crosses. Whether it crosses one is worked out from the boundaries when the diagram is saved.
+                {t('edgeEditPanel.theZoneWhoseBoundaryThisFlow')}
               </p>
             </div>
           )
@@ -595,7 +599,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
             <AdvancedSection>
               <div className="space-y-1">
                 <Label htmlFor="edge-port" className="text-sm font-normal">
-                  Port
+                  {t('edgeEditPanel.port')}
                 </Label>
                 <Input
                   id="edge-port"
@@ -606,7 +610,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
                   onChange={(e) =>
                     updateEdgeData({ port: e.target.value ? parseInt(e.target.value, 10) : undefined })
                   }
-                  placeholder="e.g., 443"
+                  placeholder={t('common:exampleValue', { value: '443' })}
                 />
               </div>
             </AdvancedSection>
@@ -625,8 +629,8 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
         <Separator />
 
         <div className="space-y-1 text-xs text-muted-foreground">
-          <div>ID: {edge.id}</div>
-          <div>Type: {edge.type}</div>
+          <div>{t('edgeEditPanel.id', { id: edge.id })}</div>
+          <div>{t('edgeEditPanel.type', { type: edge.type })}</div>
         </div>
       </div>
 
@@ -638,7 +642,7 @@ export const EdgeEditPanel = memo(function EdgeEditPanel({
           onClick={handleDelete}
         >
           <Trash2 className="h-4 w-4 mr-2" />
-          Delete Flow
+          {t('edgeEditPanel.deleteFlow')}
         </Button>
       </div>
     </div>

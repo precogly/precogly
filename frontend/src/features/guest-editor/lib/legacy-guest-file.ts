@@ -12,6 +12,7 @@
  * file again writes the current format.
  */
 
+import i18n from '@/i18n'
 import type { GuestSystemContext } from '../types'
 import { DATA_CLASSIFICATIONS, THREAT_CATEGORIES } from './cyclonedx-spec.generated'
 
@@ -20,8 +21,7 @@ type JsonObject = Record<string, unknown>
 /** The visualization type the earlier guest editor wrote its canvas under. */
 export const LEGACY_VISUALIZATION_TYPE = 'precogly-dfd'
 
-export const LEGACY_FILE_WARNING =
-  'This file was saved by an earlier version of the guest editor and was converted on opening. Save it to write the current CycloneDX 2.0 format.'
+export const legacyFileWarning = () => i18n.t('guest-editor:fileNotices.legacyFile')
 
 const LEGACY_VALIDITY: Record<string, string> = {
   confirmed: 'verified',

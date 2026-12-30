@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +10,7 @@ import { useRequestPasswordReset } from '@/api/auth'
 import { useSignInOptions } from '@/features/organization/api/organizations'
 
 export function ForgotPassword() {
+  const { t } = useTranslation(['auth', 'common'])
   const [email, setEmail] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const requestReset = useRequestPasswordReset()
@@ -32,14 +34,14 @@ export function ForgotPassword() {
                 <Mail className="h-6 w-6 text-primary" />
               </div>
             </div>
-            <CardTitle>Check your email</CardTitle>
+            <CardTitle>{t('forgotPassword.checkYourEmail')}</CardTitle>
             <CardDescription>
-              We've sent password reset instructions to <strong>{email}</strong>
+              <Trans t={t} i18nKey="forgotPassword.weveSentPasswordResetInstructionsTo" values={{ email }} components={{ strong: <strong /> }} />
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground text-center">
-              If you don't see the email, check your spam folder. The link will expire in 24 hours.
+              {t('forgotPassword.ifYouDontSeeTheEmail')}
             </p>
             <div className="flex flex-col gap-2">
               <Button
@@ -49,12 +51,12 @@ export function ForgotPassword() {
                   requestReset.reset()
                 }}
               >
-                Try a different email
+                {t('forgotPassword.tryADifferentEmail')}
               </Button>
               <Link to="/login">
                 <Button variant="ghost" className="w-full">
                   <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back to sign in
+                  {t('forgotPassword.backToSignIn')}
                 </Button>
               </Link>
             </div>
@@ -71,14 +73,14 @@ export function ForgotPassword() {
           <div className="flex justify-center mb-4">
             <div className="flex items-center gap-2 text-primary">
               <Shield className="h-8 w-8" />
-              <span className="text-2xl font-bold">Precogly</span>
+              <span className="text-2xl font-bold">{t('forgotPassword.precogly')}</span>
             </div>
           </div>
-          <CardTitle>Forgot your password?</CardTitle>
+          <CardTitle>{t('forgotPassword.forgotYourPassword')}</CardTitle>
           <CardDescription>
             {hasNoEmail
-              ? 'This server does not send email. Ask an Admin for a reset link.'
-              : "Enter your email and we'll send you a link to reset it."}
+              ? t('forgotPassword.thisServerDoesNotSendEmail')
+              : t('forgotPassword.enterYourEmailAndWellSend')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -89,16 +91,16 @@ export function ForgotPassword() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 {requestReset.isError && (
                   <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-md">
-                    {(requestReset.error as Error)?.message || 'Something went wrong. Please try again.'}
+                    {(requestReset.error as Error)?.message || t('forgotPassword.somethingWentWrongPleaseTryAgain')}
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t('common:email')}</Label>
                   <Input
                     id="email"
                     type="email"
-                    placeholder="you@example.com"
+                    placeholder={t('forgotPassword.youExampleCom')}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -109,7 +111,7 @@ export function ForgotPassword() {
 
                 <Button type="submit" className="w-full" disabled={requestReset.isPending}>
                   {requestReset.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Send reset link
+                  {t('forgotPassword.sendResetLink')}
                 </Button>
               </form>
             )
@@ -121,7 +123,7 @@ export function ForgotPassword() {
               className="text-sm text-muted-foreground hover:text-primary inline-flex items-center"
             >
               <ArrowLeft className="mr-1 h-4 w-4" />
-              Back to sign in
+              {t('forgotPassword.backToSignIn')}
             </Link>
           </div>
         </CardContent>

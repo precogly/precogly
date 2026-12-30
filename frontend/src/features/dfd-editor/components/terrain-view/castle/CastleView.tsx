@@ -9,6 +9,7 @@
  * that stands still is joined, so a large diagram stays smooth.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import {
@@ -497,6 +498,7 @@ function RoadMarking({
   showLabel: boolean
   picking: Picking
 }) {
+  const { t } = useTranslation('dfd-editor')
   const M = castleMaterials()
   const { flow } = road
   const emphasized = selected || hovered
@@ -538,7 +540,7 @@ function RoadMarking({
       <Label
         position={[x, y + 0.85, z]}
         tone={live.threat || emphasized ? 'default' : 'muted'}
-        text={live.label || 'Data flow'}
+        text={live.label || t('roadMarking.dataFlow')}
         threat={live.threat}
         hidden={!(live.threat || emphasized || (showLabel && live.label))}
       />

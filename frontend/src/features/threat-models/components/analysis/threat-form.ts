@@ -1,11 +1,24 @@
+import i18n from '@/i18n'
 import type { Severity } from '@/types/severity'
 import { RATIONALE_REQUIRED_STATUSES, type TriageStatus } from '@/types/triage'
 import type { ThreatAccessLevel, ThreatIntent } from '@/types/domain'
 import type { TargetRef, Threat, ThreatInput, Vulnerability } from '../../types/threat'
 
 /** Scores 1 to 5, as the server keeps them. */
-export const LIKELIHOOD_LABELS = ['Very low', 'Low', 'Medium', 'High', 'Certain']
-export const IMPACT_LABELS = ['Negligible', 'Low', 'Moderate', 'Major', 'Catastrophic']
+export const likelihoodLabels = () => [
+  i18n.t('threat-models:likelihoodLevels.veryLow'),
+  i18n.t('threat-models:likelihoodLevels.low'),
+  i18n.t('threat-models:likelihoodLevels.medium'),
+  i18n.t('threat-models:likelihoodLevels.high'),
+  i18n.t('threat-models:likelihoodLevels.certain'),
+]
+export const impactLabels = () => [
+  i18n.t('threat-models:impactLevels.negligible'),
+  i18n.t('threat-models:impactLevels.low'),
+  i18n.t('threat-models:impactLevels.moderate'),
+  i18n.t('threat-models:impactLevels.major'),
+  i18n.t('threat-models:impactLevels.catastrophic'),
+]
 
 /** The bands of backend/apps/threats/severity.py: the highest score of each. */
 const BANDS: Array<[number, Severity]> = [

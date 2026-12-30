@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { OwnerField, type OwnerValue } from '@/components/shared/OwnerField'
 import { Label } from '@/components/ui/label'
@@ -31,6 +32,7 @@ export function RequirementFormDialog({
   fromTest?: Evidence
   onClose: () => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const [name, setName] = useState(requirement?.name ?? '')
   const [rationale, setRationale] = useState(requirement?.rationale ?? fromTest?.text ?? '')
   const [criteria, setCriteria] = useState(
@@ -75,7 +77,7 @@ export function RequirementFormDialog({
     }
     const callbacks = {
       onSuccess: () => {
-        toast.success(requirement ? 'Requirement saved' : 'Requirement added')
+        toast.success(requirement ? t('requirementFormDialog.requirementSaved') : t('requirementFormDialog.requirementAdded'))
         onClose()
       },
     }
@@ -93,9 +95,9 @@ export function RequirementFormDialog({
 
   return (
     <FormDialog
-      title={requirement ? `Edit ${requirement.code}` : 'New requirement'}
-      description={fromTest ? `From test ${fromTest.name} · ${fromTest.planName}` : undefined}
-      submitLabel={requirement ? 'Save' : 'Add requirement'}
+      title={requirement ? t('requirementFormDialog.edit', { code: requirement.code }) : t('requirementFormDialog.newRequirement')}
+      description={fromTest ? t('requirementFormDialog.fromTest', { name: fromTest.name, planName: fromTest.planName }) : undefined}
+      submitLabel={requirement ? t('common:save') : t('requirementFormDialog.addRequirement')}
       isPending={create.isPending || update.isPending}
       canSubmit={name.trim() !== ''}
       error={create.error ?? update.error}
@@ -104,14 +106,14 @@ export function RequirementFormDialog({
       onClose={onClose}
     >
       <TextField
-        label="Name"
+        label={t('common:name')}
         value={name}
         maxLength={255}
         required
         onChange={(event) => setName(event.target.value)}
       />
       <div className="space-y-2">
-        <Label htmlFor="requirement-rationale">Rationale</Label>
+        <Label htmlFor="requirement-rationale">{t('requirementFormDialog.rationale')}</Label>
         <Textarea
           id="requirement-rationale"
           value={rationale}
@@ -119,7 +121,7 @@ export function RequirementFormDialog({
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="requirement-criteria">Acceptance criteria, one per line</Label>
+        <Label htmlFor="requirement-criteria">{t('requirementFormDialog.acceptanceCriteriaOnePerLine')}</Label>
         <Textarea
           id="requirement-criteria"
           value={criteria}
@@ -127,16 +129,16 @@ export function RequirementFormDialog({
         />
       </div>
       <ChoiceField
-        label="Priority"
+        label={t('common:priority')}
         value={priority}
         choices={[
-          { value: NONE, label: 'None' },
+          { value: NONE, label: t('common:none') },
           ...Object.entries(PRIORITY_LABELS).map(([value, label]) => ({ value, label })),
         ]}
         onChange={setPriority}
       />
       <div className="space-y-2">
-        <Label htmlFor="requirement-owner">Owner</Label>
+        <Label htmlFor="requirement-owner">{t('common:owner')}</Label>
         <OwnerField
           id="requirement-owner"
           portfolioItemId={portfolioItemId}
@@ -147,7 +149,7 @@ export function RequirementFormDialog({
       </div>
       {threatChoices.length > 0 && (
         <CheckList
-          legend="Addresses (optional)"
+          legend={t('requirementFormDialog.addressesOptional')}
           choices={threatChoices}
           selected={threatIds}
           onChange={(selected) => {

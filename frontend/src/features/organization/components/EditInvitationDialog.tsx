@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useUpdateInvitation } from '@/features/organization/api/organizations'
 import { highestAllowed, levelsOf } from '@/features/organization/lib/presets'
@@ -17,15 +18,16 @@ export function EditInvitationDialog({
   limit: AccessLevels
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const updateInvitation = useUpdateInvitation()
   const [levels, setLevels] = useState<AccessLevels>(() => levelsOf(invitation))
   const [isOrgUnitAdmin, setIsOrgUnitAdmin] = useState(invitation.isOrgUnitAdmin)
 
   return (
     <FormDialog
-      title={`Edit invitation for ${invitation.email}`}
+      title={t('editInvitationDialog.editInvitationFor', { email: invitation.email })}
       description={invitation.orgUnitName ?? invitation.portfolioItemName ?? undefined}
-      submitLabel="Save"
+      submitLabel={t('common:save')}
       isPending={updateInvitation.isPending}
       error={updateInvitation.error}
       className="sm:max-w-xl"
@@ -34,7 +36,7 @@ export function EditInvitationDialog({
           { id: invitation.id, data: { ...levels, isOrgUnitAdmin } },
           {
             onSuccess: () => {
-              toast.success('Invitation saved')
+              toast.success(t('editInvitationDialog.invitationSaved'))
               onClose()
             },
           }

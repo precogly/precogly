@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
@@ -29,6 +30,7 @@ import {
 import { RequirementTable } from './RequirementTable'
 
 export function RequirementsView({ item, rowId }: { item: PortfolioItem; rowId?: string }) {
+  const { t } = useTranslation('verifications')
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
@@ -76,7 +78,7 @@ export function RequirementsView({ item, rowId }: { item: PortfolioItem; rowId?:
       <div className="flex flex-wrap items-center gap-4">
         {hasChildren && (
           <Toggle
-            label="Include child items"
+            label={t('requirementsView.includeChildItems')}
             checked={rolledUp}
             onChange={(includeChildren) => {
               setSelected([])
@@ -85,12 +87,12 @@ export function RequirementsView({ item, rowId }: { item: PortfolioItem; rowId?:
           />
         )}
         <Toggle
-          label="Gaps only"
+          label={t('requirementsView.gapsOnly')}
           checked={filters.gapsOnly}
           onChange={(gapsOnly) => change({ gapsOnly })}
         />
         <Toggle
-          label="Show closed"
+          label={t('requirementsView.showClosed')}
           checked={filters.showClosed}
           onChange={(showClosed) => change({ showClosed })}
         />
@@ -98,13 +100,13 @@ export function RequirementsView({ item, rowId }: { item: PortfolioItem; rowId?:
           <CopyLinkButton path={itemScope.linkTo(base)} />
           {canWrite && selected.length > 0 && !rolledUp && (
             <Button variant="outline" onClick={() => setPlanning(true)}>
-              Add to plan ({selected.length})
+              {t('requirementsView.addToPlan', { count: selected.length })}
             </Button>
           )}
           {canWrite && (
             <Button onClick={() => setAdding(true)}>
               <Plus className="mr-1 h-4 w-4" />
-              Requirement
+              {t('requirementsView.requirement')}
             </Button>
           )}
         </div>
@@ -124,7 +126,7 @@ export function RequirementsView({ item, rowId }: { item: PortfolioItem; rowId?:
           </ul>
           {shown.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              {requirements.length ? 'No requirements match these filters.' : 'No requirements yet.'}
+              {requirements.length ? t('requirementsView.noRequirementsMatchTheseFilters') : t('requirementsView.noRequirementsYet')}
             </p>
           ) : (
             <RequirementTable
@@ -203,26 +205,25 @@ function Toggle({
 
 /** "No requirement: T4 (triaged Accept) · 2 threats not triaged yet" */
 function ThreatsWithoutRequirementLine({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation('verifications')
   const level = item.myLevels?.threatModels
   const { data } = useThreatsWithoutRequirement(item.id, !!level && level !== 'invisible')
   if (!data || (data.setAside.length === 0 && data.notTriaged === 0)) return null
-  const triageWords = { accept: 'Accept', delegate: 'Delegate', eliminate: 'Eliminate' }
+  const triageWords = {
+    accept: t('threatsWithoutRequirementLine.accept'),
+    delegate: t('threatsWithoutRequirementLine.delegate'),
+    eliminate: t('threatsWithoutRequirementLine.eliminate'),
+  }
 
   return (
     <p className="text-sm text-muted-foreground">
-      No requirement:{' '}
+      {t('threatsWithoutRequirementLine.noRequirement')}{' '}
       {data.setAside.map((threat) => (
         <span key={threat.id}>
-          <Link
-            className="underline-offset-4 hover:underline"
-            to={`/threat-models/${threat.threatModel}/threats/${threat.displayNumber}`}
-          >
-            {threat.displayNumber}
-          </Link>{' '}
-          (triaged {triageWords[threat.triageStatus]}) ·{' '}
+          <Trans t={t} i18nKey="threatsWithoutRequirementLine.triaged" values={{ displayNumber: threat.displayNumber, triageWords: triageWords[threat.triageStatus] }} components={{ link: <Link className="underline-offset-4 hover:underline" to={`/threat-models/${threat.threatModel}/threats/${threat.displayNumber}`} /> }} />{' '}
         </span>
       ))}
-      {data.notTriaged === 1 ? '1 threat' : `${data.notTriaged} threats`} not triaged yet
+      {t('threatsWithoutRequirementLine.threatsNotTriagedYet', { count: data.notTriaged })}
     </p>
   )
 }

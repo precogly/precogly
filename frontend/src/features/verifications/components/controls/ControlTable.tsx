@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -31,24 +32,25 @@ export function ControlTable({
   /** Given when controls can be ticked, for a plan or to delete. */
   selection?: { selected: number[]; onChange: (selected: number[]) => void }
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   return (
     <Table>
       <TableHeader>
         <TableRow>
           {selection && <TableHead className="w-8" />}
-          <TableHead>Control</TableHead>
-          <TableHead>Item</TableHead>
-          <TableHead>Implementation status</TableHead>
-          <TableHead>Verification</TableHead>
+          <TableHead>{t('common:control')}</TableHead>
+          <TableHead>{t('controlTable.item')}</TableHead>
+          <TableHead>{t('controlTable.implementationStatus')}</TableHead>
+          <TableHead>{t('controlTable.verification')}</TableHead>
           {awaitingEvidence ? (
             <>
-              <TableHead>Evidence awaiting review</TableHead>
-              <TableHead>Added by</TableHead>
+              <TableHead>{t('controlTable.evidenceAwaitingReview')}</TableHead>
+              <TableHead>{t('controlTable.addedBy')}</TableHead>
             </>
           ) : (
             <>
-              <TableHead>Satisfies</TableHead>
-              <TableHead>Owner</TableHead>
+              <TableHead>{t('controlTable.satisfies')}</TableHead>
+              <TableHead>{t('common:owner')}</TableHead>
             </>
           )}
         </TableRow>
@@ -63,7 +65,7 @@ export function ControlTable({
               {selection && (
                 <TableCell>
                   <Checkbox
-                    aria-label={`Select ${control.displayNumber}`}
+                    aria-label={t('controlTable.select', { displayNumber: control.displayNumber })}
                     disabled={
                       inheritedItemIds.has(control.portfolioItem) ||
                       STOPPED_STATUSES.includes(control.status)
@@ -88,7 +90,7 @@ export function ControlTable({
                 {control.itemName}
                 {inheritedItemIds.has(control.portfolioItem) && (
                   <Badge variant="outline" className="ml-2">
-                    inherited
+                    {t('controlTable.inherited')}
                   </Badge>
                 )}
               </TableCell>
@@ -98,11 +100,11 @@ export function ControlTable({
               <TableCell>
                 <VerificationBadge verification={control.verification} />
                 {control.optedOutHere && (
-                  <span className="ml-1 text-xs text-muted-foreground">here: opted out</span>
+                  <span className="ml-1 text-xs text-muted-foreground">{t('controlTable.hereOptedOut')}</span>
                 )}
                 {control.evidenceFrom && (
                   <p className="text-xs text-muted-foreground">
-                    evidence from {formatDate(control.evidenceFrom)}
+                    {t('controlTable.evidenceFrom', { date: formatDate(control.evidenceFrom) })}
                   </p>
                 )}
               </TableCell>
@@ -112,7 +114,7 @@ export function ControlTable({
                     {waiting.map((record) => (
                       <p key={record.id} className="line-clamp-2">
                         {record.text || record.links[0]?.label || record.links[0]?.url}
-                        {record.planName && ` · plan: ${record.planName}`}
+                        {record.planName && ` · ${t('controlTable.plan', { name: record.planName })}`}
                       </p>
                     ))}
                   </TableCell>

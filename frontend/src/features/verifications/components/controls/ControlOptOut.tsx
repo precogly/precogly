@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/contexts/AuthContext'
@@ -10,6 +11,7 @@ import { ReasonDialog } from './ReasonDialog'
 
 /** An item says an inherited control does not apply to it, or takes that back. */
 export function ControlOptOut({ control, item }: { control: Control; item: PortfolioItem }) {
+  const { t } = useTranslation('verifications')
   const { user } = useAuth()
   const [asking, setAsking] = useState(false)
   const canWrite = ['write', 'approve'].includes(item.myLevels?.verifications)
@@ -30,15 +32,15 @@ export function ControlOptOut({ control, item }: { control: Control; item: Portf
     <div className="space-y-2 rounded-md border p-3 text-sm">
       {current?.state === 'approved' ? (
         <p>
-          Not applicable to {item.name}: {current.reason}
+          {t('controlOptOut.notApplicableTo', { name: item.name, reason: current.reason })}
         </p>
       ) : current ? (
-        <p>Opting {item.name} out waits for approval: {current.reason}</p>
+        <p>{t('controlOptOut.optingOutWaitsForApproval', { name: item.name, reason: current.reason })}</p>
       ) : control.optedOutHere ? (
-        <p>Not applicable here: an item above {item.name} opted out of it.</p>
+        <p>{t('controlOptOut.notApplicableHereAnItemAbove', { name: item.name })}</p>
       ) : (
         <p>
-          {item.name} inherits this control. It is changed and verified on {control.itemName}.
+          {t('controlOptOut.inheritsThisControlItIsChanged', { name: item.name, itemName: control.itemName })}
         </p>
       )}
       {canWrite && current?.state === 'approved' && (
@@ -48,12 +50,12 @@ export function ControlOptOut({ control, item }: { control: Control; item: Portf
           disabled={endOptOut.isPending}
           onClick={() =>
             endOptOut.mutate(current.id, {
-              onSuccess: () => toast.success('Opted back in'),
+              onSuccess: () => toast.success(t('controlOptOut.optedBackIn')),
               onError: showError,
             })
           }
         >
-          Opt back in
+          {t('controlOptOut.optBackIn')}
         </Button>
       )}
       {current?.state === 'proposed' && current.submittedBy?.id === user?.pk && (
@@ -63,24 +65,24 @@ export function ControlOptOut({ control, item }: { control: Control; item: Portf
           disabled={withdraw.isPending}
           onClick={() =>
             withdraw.mutate(current.id, {
-              onSuccess: () => toast.success('Request taken back'),
+              onSuccess: () => toast.success(t('controlOptOut.requestTakenBack')),
               onError: showError,
             })
           }
         >
-          Take back
+          {t('controlOptOut.takeBack')}
         </Button>
       )}
       {canWrite && !current && !control.optedOutHere && (
         <Button size="sm" variant="outline" onClick={() => setAsking(true)}>
-          Not applicable here
+          {t('controlOptOut.notApplicableHere')}
         </Button>
       )}
       {asking && (
         <ReasonDialog
-          title={`Opt out of ${control.displayNumber}`}
-          description={`Marks it Not applicable for ${item.name} and the items below. A second person approves this.`}
-          submitLabel="Ask for approval"
+          title={t('controlOptOut.optOutOf', { displayNumber: control.displayNumber })}
+          description={t('controlOptOut.marksItNotApplicableForAnd', { name: item.name })}
+          submitLabel={t('controlOptOut.askForApproval')}
           isPending={requestOptOut.isPending}
           error={requestOptOut.error}
           onSubmit={(reason) =>
@@ -88,7 +90,7 @@ export function ControlOptOut({ control, item }: { control: Control; item: Portf
               { portfolioItem: item.id, control: control.id, reason },
               {
                 onSuccess: () => {
-                  toast.info('Waiting for approval. Nothing changes until someone approves it.')
+                  toast.info(t('controlOptOut.waitingForApprovalNothingChanges'))
                   setAsking(false)
                 },
               }

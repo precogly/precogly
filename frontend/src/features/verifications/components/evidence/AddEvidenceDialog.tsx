@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -28,18 +29,19 @@ interface AddEvidenceDialogProps {
 }
 
 export function AddEvidenceDialog({ test, ...props }: AddEvidenceDialogProps) {
+  const { t } = useTranslation(['verifications', 'common'])
   const { data: record, error } = useEvidence(test)
   if (test && !record) {
     return (
       <FormDialog
-        title="Evidence"
-        submitLabel="Save"
+        title={t('addEvidenceDialog.evidence')}
+        submitLabel={t('common:save')}
         isPending
         error={error}
         onSubmit={() => {}}
         onClose={props.onClose}
       >
-        {!error && <p className="text-sm text-muted-foreground">Loading</p>}
+        {!error && <p className="text-sm text-muted-foreground">{t('addEvidenceDialog.loading')}</p>}
       </FormDialog>
     )
   }
@@ -53,6 +55,7 @@ function EvidenceForm({
   record,
   onClose,
 }: Omit<AddEvidenceDialogProps, 'test'> & { record?: Evidence }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const [text, setText] = useState(record?.text ?? '')
   const [links, setLinks] = useState<WebLink[]>(record?.links ?? [])
   const [controlIds, setControlIds] = useState(givenControls)
@@ -86,7 +89,7 @@ function EvidenceForm({
 
   const callbacks = {
     onSuccess: () => {
-      toast.success(record?.state === 'awaiting-review' ? 'Evidence saved' : 'Evidence added')
+      toast.success(record?.state === 'awaiting-review' ? t('evidenceForm.evidenceSaved') : t('evidenceForm.evidenceAdded'))
       onClose()
     },
   }
@@ -107,7 +110,7 @@ function EvidenceForm({
     }
   }
 
-  const title = !record ? 'Add evidence' : record.state === 'open' ? 'Record result' : 'Edit evidence'
+  const title = !record ? t('evidenceForm.addEvidence') : record.state === 'open' ? t('evidenceForm.recordResult') : t('evidenceForm.editEvidence')
   const mustShow = controls.filter((control) => controlIds.includes(control.id))
   const mustShowRequirements = requirements.filter((row) => requirementIds.includes(row.id))
 
@@ -115,7 +118,7 @@ function EvidenceForm({
     <FormDialog
       title={title}
       description={record?.plan ? `${record.planName} · ${record.name}` : undefined}
-      submitLabel={record ? 'Save' : 'Add evidence'}
+      submitLabel={record ? t('common:save') : t('evidenceForm.addEvidence')}
       isPending={addEvidence.isPending || editEvidence.isPending}
       canSubmit={canSubmit}
       error={addEvidence.error ?? editEvidence.error}
@@ -126,13 +129,13 @@ function EvidenceForm({
       {record ? (
         <p className="text-sm text-muted-foreground">
           {record.targets.length
-            ? `For ${record.targets.map((target) => `${target.label} ${target.name}`).join(', ')}`
-            : 'Exploratory test'}
+            ? t('evidenceForm.for', { map: record.targets.map((target) => `${target.label} ${target.name}`).join(', ') })
+            : t('evidenceForm.exploratoryTest')}
         </p>
       ) : (
         (mustShow.length > 0 || mustShowRequirements.length > 0) && (
           <div className="space-y-1 rounded-md bg-muted p-3 text-sm">
-            <p className="font-medium">Must show</p>
+            <p className="font-medium">{t('evidenceForm.mustShow')}</p>
             {mustShowRequirements.map((row) => (
               <p key={row.id}>
                 {requirementLabel({ code: row.code, framework: row.frameworkName })} {row.name}
@@ -148,10 +151,10 @@ function EvidenceForm({
       )}
       {openTests.length > 0 && (
         <ChoiceField
-          label="Plan (optional)"
+          label={t('evidenceForm.planOptional')}
           value={testId}
           choices={[
-            { value: NONE, label: 'None' },
+            { value: NONE, label: t('common:none') },
             ...openTests.map((openTest) => ({
               value: String(openTest.id),
               label: `${openTest.planName} › ${openTest.name}`,
@@ -161,7 +164,7 @@ function EvidenceForm({
         />
       )}
       <div className="space-y-2">
-        <Label htmlFor="evidence-text">What this shows</Label>
+        <Label htmlFor="evidence-text">{t('evidenceForm.whatThisShows')}</Label>
         <Textarea
           id="evidence-text"
           rows={4}
@@ -173,14 +176,18 @@ function EvidenceForm({
       {!record && testId === NONE && (
         <details>
           <summary className="cursor-pointer text-sm font-medium">
-            Covers {controlIds.length} control{controlIds.length === 1 ? '' : 's'}
-            {!startsFromControl &&
-              ` and ${requirementIds.length} requirement${requirementIds.length === 1 ? '' : 's'}`}
-            . Change
+            {startsFromControl
+              ? t('addEvidenceDialog.coversControls', { count: controlIds.length })
+              : t('addEvidenceDialog.coversControlsAndRequirements', {
+                  controls: t('addEvidenceDialog.controls', { count: controlIds.length }),
+                  requirements: t('addEvidenceDialog.requirements', {
+                    count: requirementIds.length,
+                  }),
+                })}
           </summary>
           <div className="mt-3 space-y-4">
             <CheckList
-              legend="Controls"
+              legend={t('common:controls')}
               choices={controls
                 .filter((control) => control.portfolioItem === portfolioItemId)
                 .map((control) => ({
@@ -192,7 +199,7 @@ function EvidenceForm({
             />
             {!startsFromControl && (
               <CheckList
-                legend="Requirements"
+                legend={t('evidenceForm.requirements')}
                 choices={requirements.map((row) => ({
                   id: row.id,
                   label: `${requirementLabel({ code: row.code, framework: row.frameworkName })} ${row.name}`,
@@ -205,7 +212,7 @@ function EvidenceForm({
         </details>
       )}
       <p className="text-xs text-muted-foreground">
-        Write something, add a link, or both. Link to where the proof already lives.
+        {t('evidenceForm.writeSomethingAddALinkOr')}
       </p>
     </FormDialog>
   )

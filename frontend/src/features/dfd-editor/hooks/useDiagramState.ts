@@ -258,6 +258,8 @@ export function useDiagramState({
       setInitialVisibleFlowTypes(loadedVisibleFlowTypes)
       visibleFlowTypesRef.current = loadedVisibleFlowTypes
       const updatedAt = diagram.updatedAt
+      // The server's copy becomes the editable copy, once per diagram.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (updatedAt) setLastSaved(new Date(updatedAt))
       initialLoadRef.current = true
     }

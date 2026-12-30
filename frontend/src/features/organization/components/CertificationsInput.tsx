@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,6 +11,7 @@ export function CertificationsInput({
   certifications: Certification[]
   onChange: (certifications: Certification[]) => void
 }) {
+  const { t } = useTranslation('organization')
   const change = (index: number, changes: Partial<Certification>) =>
     onChange(
       certifications.map((certification, position) =>
@@ -19,18 +21,18 @@ export function CertificationsInput({
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium mb-2">Certifications</legend>
+      <legend className="text-sm font-medium mb-2">{t('certificationsInput.certifications')}</legend>
       {certifications.map((certification, index) => (
         <div key={index} className="flex gap-2">
           <Input
-            aria-label={`Certification ${index + 1} standard`}
-            placeholder="Standard"
+            aria-label={t('certificationsInput.certificationStandard', { index: index + 1 })}
+            placeholder={t('certificationsInput.standard')}
             value={certification.standard}
             onChange={(event) => change(index, { standard: event.target.value })}
           />
           <Input
             type="date"
-            aria-label={`Certification ${index + 1} expiry`}
+            aria-label={t('certificationsInput.certificationExpiry', { index: index + 1 })}
             className="w-44"
             value={certification.expiry ?? ''}
             onChange={(event) => change(index, { expiry: event.target.value })}
@@ -39,7 +41,7 @@ export function CertificationsInput({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={`Remove certification ${index + 1}`}
+            aria-label={t('certificationsInput.removeCertification', { index: index + 1 })}
             onClick={() => onChange(certifications.filter((_, position) => position !== index))}
           >
             <X className="h-4 w-4" />
@@ -53,7 +55,7 @@ export function CertificationsInput({
         onClick={() => onChange([...certifications, { standard: '', expiry: '' }])}
       >
         <Plus className="mr-1 h-4 w-4" />
-        Certification
+        {t('certificationsInput.certification')}
       </Button>
     </fieldset>
   )

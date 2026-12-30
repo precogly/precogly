@@ -1,6 +1,7 @@
 /** Settings, People and access: one row per membership, and open invitations. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,7 @@ type OpenDialog =
   | null
 
 export function PeopleSettings() {
+  const { t } = useTranslation(['organization', 'common'])
   const accounts = usePeople()
   const invitations = useInvitations()
   const units = useOrgUnits()
@@ -68,8 +70,8 @@ export function PeopleSettings() {
     setDialog({
       kind: 'link',
       result: {
-        title: `Invitation for ${invitation.email}`,
-        message: 'Send this link to them.',
+        title: t('peopleSettings.invitationFor', { email: invitation.email }),
+        message: t('peopleSettings.sendThisLinkToThem'),
         link: invitation.link,
       },
     })
@@ -81,7 +83,7 @@ export function PeopleSettings() {
         setDialog({
           kind: 'link',
           result: {
-            title: `Renewed the invitation for ${invitation.email}`,
+            title: t('peopleSettings.renewedTheInvitationFor', { email: invitation.email }),
             message: invitationMessage(invitation.email, emailSent, emailProblem),
             link: renewed?.link ?? invitation.link,
           },
@@ -102,16 +104,16 @@ export function PeopleSettings() {
   return (
     <div className="space-y-4">
       <SettingsPageHeader
-        title="People and access"
+        title={t('peopleSettings.peopleAndAccess')}
         description={
           isAdmin
-            ? 'One row per membership. A person can be in several OUs.'
-            : 'The people in your OUs. You can give at most your own levels.'
+            ? t('peopleSettings.oneRowPerMembershipAPerson')
+            : t('peopleSettings.thePeopleInYourOUsYou')
         }
         actions={
           <Button onClick={() => setDialog({ kind: 'add' })}>
             <Plus className="mr-1 h-4 w-4" />
-            Add member
+            {t('peopleSettings.addMember')}
           </Button>
         }
       />
@@ -120,15 +122,15 @@ export function PeopleSettings() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-4">Person</TableHead>
-              <TableHead>OU</TableHead>
+              <TableHead className="pl-4">{t('peopleSettings.person')}</TableHead>
+              <TableHead>{t('peopleSettings.ou')}</TableHead>
               {areas.map(({ area, label }) => (
                 <TableHead key={area}>{label}</TableHead>
               ))}
-              <TableHead>Preset</TableHead>
-              <TableHead>Status</TableHead>
+              <TableHead>{t('peopleSettings.preset')}</TableHead>
+              <TableHead>{t('common:status')}</TableHead>
               <TableHead>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('common:actions')}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -178,15 +180,15 @@ export function PeopleSettings() {
       )}
       {dialog?.kind === 'cancel' && (
         <ConfirmDialog
-          title={`Cancel the invitation for ${dialog.invitation.email}?`}
-          description="Its link stops working."
-          confirmLabel="Cancel invitation"
+          title={t('peopleSettings.cancelTheInvitationFor', { email: dialog.invitation.email })}
+          description={t('peopleSettings.itsLinkStopsWorking')}
+          confirmLabel={t('peopleSettings.cancelInvitation')}
           isPending={cancelInvitation.isPending}
           error={cancelInvitation.error}
           onConfirm={() =>
             cancelInvitation.mutate(dialog.invitation.id, {
               onSuccess: () => {
-                toast.success('Invitation cancelled')
+                toast.success(t('peopleSettings.invitationCancelled'))
                 close()
               },
             })

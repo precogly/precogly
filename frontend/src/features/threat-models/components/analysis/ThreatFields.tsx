@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -36,12 +37,13 @@ export function ThreatFields({
   /** Those the threat has already, even when the packs no longer bring them. */
   knownTaxonomies?: TaxonomyEntry[]
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const scored = severityFrom(values.likelihood, values.impact)
 
   return (
     <>
       <div className="space-y-2">
-        <Label htmlFor="threat-name">Name *</Label>
+        <Label htmlFor="threat-name">{t('threatFields.name')}</Label>
         <Input
           id="threat-name"
           autoFocus
@@ -52,7 +54,7 @@ export function ThreatFields({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="threat-description">Description</Label>
+        <Label htmlFor="threat-description">{t('common:description')}</Label>
         <Textarea
           id="threat-description"
           rows={3}
@@ -69,7 +71,7 @@ export function ThreatFields({
       />
 
       <div className="space-y-2">
-        <Label htmlFor="threat-severity">Severity</Label>
+        <Label htmlFor="threat-severity">{t('common:severity')}</Label>
         <SeveritySelect
           id="threat-severity"
           value={scored ?? values.severity}
@@ -78,13 +80,13 @@ export function ThreatFields({
         />
         {scored !== null && (
           <p className="text-xs text-muted-foreground">
-            From likelihood and impact. Clear one of them under More details to choose it yourself.
+            {t('threatFields.fromLikelihoodAndImpactClearOne')}
           </p>
         )}
       </div>
 
       <div className="space-y-2">
-        <Label>Taxonomies</Label>
+        <Label>{t('threatFields.taxonomies')}</Label>
         <TaxonomyCategoryPicker
           threatModelId={threatModelId}
           value={values.taxonomyEntryIds}
@@ -116,9 +118,10 @@ export function PlaceField({
   onChange: (changes: Partial<ThreatFormValues>) => void
   suggestedTargets?: TargetRef[]
 }) {
+  const { t } = useTranslation('threat-models')
   return (
     <div className="space-y-2">
-      <Label>Applies to *</Label>
+      <Label>{t('placeField.appliesTo')}</Label>
       <TargetPicker
         threatModelId={threatModelId}
         value={values.targets}
@@ -131,7 +134,7 @@ export function PlaceField({
       />
       {!hasPlace(values) && (
         <p className="text-xs text-amber-600 dark:text-amber-400">
-          Pick at least one place, or the whole system.
+          {t('placeField.pickAtLeastOnePlaceOr')}
         </p>
       )}
     </div>
@@ -145,10 +148,11 @@ export function TriageFields({
   values: Pick<ThreatFormValues, 'triageStatus' | 'decisionRationale'>
   onChange: (changes: Partial<ThreatFormValues>) => void
 }) {
+  const { t } = useTranslation('threat-models')
   return (
     <>
       <div className="space-y-2">
-        <Label htmlFor="threat-triage">Triage</Label>
+        <Label htmlFor="threat-triage">{t('triageFields.triage')}</Label>
         <Select
           value={values.triageStatus}
           onValueChange={(status) => onChange({ triageStatus: status as TriageStatus })}
@@ -169,18 +173,18 @@ export function TriageFields({
 
       {values.triageStatus !== 'open' && (
         <div className="space-y-2">
-          <Label htmlFor="threat-rationale">Rationale</Label>
+          <Label htmlFor="threat-rationale">{t('triageFields.rationale')}</Label>
           <Textarea
             id="threat-rationale"
             rows={2}
-            placeholder="Why this decision"
+            placeholder={t('triageFields.whyThisDecision')}
             value={values.decisionRationale}
             onChange={(event) => onChange({ decisionRationale: event.target.value })}
           />
           {lacksRationale(values) && (
             <p className="flex items-center gap-1.5 text-xs text-amber-600 dark:text-amber-400">
               <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-              The next version can&apos;t be attested until this has a rationale.
+              {t('triageFields.theNextVersionCantBeAttested')}
             </p>
           )}
         </div>

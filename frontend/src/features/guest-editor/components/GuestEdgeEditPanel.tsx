@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useReactFlow } from '@xyflow/react'
 import { X, Trash2, ArrowRight, Lock, LockOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -44,6 +45,7 @@ interface GuestEdgeEditPanelProps {
  * keys as the signed-in editor.
  */
 export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClose }: GuestEdgeEditPanelProps) {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const { setEdges, getNodes } = useReactFlow()
   const guestEditor = useGuestEditor()
 
@@ -80,7 +82,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2">
           <ArrowRight className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-          <span className="font-medium">{FLOW_TYPES.find((entry) => entry.value === flowType)?.label ?? 'Flow'}</span>
+          <span className="font-medium">{FLOW_TYPES.find((entry) => entry.value === flowType)?.label ?? t('guestEdgeEditPanel.flow')}</span>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose}>
           <X className="h-4 w-4" />
@@ -89,22 +91,22 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="edge-label">Name</Label>
+          <Label htmlFor="edge-label">{t('common:name')}</Label>
           <Input
             id="edge-label"
             value={label}
             onChange={(e) => updateEdgeData({ label: e.target.value })}
-            placeholder="e.g., Login request"
+            placeholder={t('guestEdgeEditPanel.eGLoginRequest')}
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="edge-description">Description</Label>
+          <Label htmlFor="edge-description">{t('common:description')}</Label>
           <Textarea
             id="edge-description"
             value={typeof data.description === 'string' ? data.description : ''}
             onChange={(e) => updateEdgeData({ description: e.target.value })}
-            placeholder="What travels on this flow..."
+            placeholder={t('guestEdgeEditPanel.whatTravelsOnThisFlow')}
             rows={2}
           />
         </div>
@@ -118,7 +120,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
         <Separator />
 
         <div className="space-y-2">
-          <Label htmlFor="edge-flow-type">Flow type</Label>
+          <Label htmlFor="edge-flow-type">{t('guestEdgeEditPanel.flowType')}</Label>
           <Select value={flowType} onValueChange={(value) => handleFlowTypeChange(value as FlowType)}>
             <SelectTrigger id="edge-flow-type">
               <SelectValue />
@@ -136,16 +138,16 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
         {dataLike && (
           <>
             <div className="space-y-2">
-              <Label htmlFor="edge-protocol">Protocol</Label>
+              <Label htmlFor="edge-protocol">{t('guestEdgeEditPanel.protocol')}</Label>
               <Select
                 value={typeof data.protocol === 'string' && data.protocol ? data.protocol : 'none'}
                 onValueChange={(value) => updateEdgeData({ protocol: value === 'none' ? undefined : value })}
               >
                 <SelectTrigger id="edge-protocol">
-                  <SelectValue placeholder="Select protocol..." />
+                  <SelectValue placeholder={t('guestEdgeEditPanel.selectProtocol')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Not set</SelectItem>
+                  <SelectItem value="none">{t('guestEdgeEditPanel.notSet')}</SelectItem>
                   {PROTOCOLS.map((protocol) => (
                     <SelectItem key={protocol} value={protocol}>
                       {protocol}
@@ -156,7 +158,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="edge-port">Port</Label>
+              <Label htmlFor="edge-port">{t('guestEdgeEditPanel.port')}</Label>
               <Input
                 id="edge-port"
                 type="number"
@@ -167,7 +169,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
                   const value = e.target.value.trim()
                   updateEdgeData({ port: value === '' ? undefined : Number.parseInt(value, 10) })
                 }}
-                placeholder="e.g., 443"
+                placeholder={t('common:exampleValue', { value: '443' })}
               />
             </div>
 
@@ -177,19 +179,19 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
                 onCheckedChange={(checked) => updateEdgeData({ encrypted: checked === true })}
               />
               {data.encrypted ? <Lock className="h-3.5 w-3.5 text-green-600 dark:text-green-400" /> : <LockOpen className="h-3.5 w-3.5 text-muted-foreground" />}
-              Encrypted in transit
+              {t('guestEdgeEditPanel.encryptedInTransit')}
             </label>
           </>
         )}
 
         <div className="space-y-2">
-          <Label>Authentication</Label>
+          <Label>{t('guestEdgeEditPanel.authentication')}</Label>
           <p className="text-xs text-muted-foreground">
             {authentication.length === 0
-              ? 'Not recorded.'
+              ? t('guestEdgeEditPanel.notRecorded')
               : authenticated
-                ? 'Authenticated.'
-                : 'No authentication.'}
+                ? t('guestEdgeEditPanel.authenticated')
+                : t('guestEdgeEditPanel.noAuthentication')}
           </p>
           <div className="flex flex-wrap gap-1.5">
             <Button
@@ -199,7 +201,7 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
               className="h-7 text-xs"
               onClick={() => updateEdgeData({ authentication: normalizeAuthenticationSelection(authentication, [...authentication, UNSPECIFIED_AUTHENTICATION]) })}
             >
-              Authenticated, method not specified
+              {t('guestEdgeEditPanel.authenticatedMethodNotSpecified')}
             </Button>
             <Button
               type="button"
@@ -208,27 +210,27 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
               className="h-7 text-xs"
               onClick={() => updateEdgeData({ authentication: [NO_AUTHENTICATION] })}
             >
-              None
+              {t('common:none')}
             </Button>
           </div>
           <MultiSelectCombobox
             options={authenticationOptions}
             selected={authentication}
             onChange={(selected) => updateEdgeData({ authentication: normalizeAuthenticationSelection(authentication, selected as AuthenticationType[]) })}
-            placeholder="Pick authentication methods..."
-            searchPlaceholder="Search methods..."
+            placeholder={t('guestEdgeEditPanel.pickAuthenticationMethods')}
+            searchPlaceholder={t('guestEdgeEditPanel.searchMethods')}
             allowCustom
           />
         </div>
 
         <div className="space-y-2">
-          <Label>Data classification</Label>
+          <Label>{t('guestEdgeEditPanel.dataClassification')}</Label>
           <MultiSelectCombobox
             options={Object.entries(DATA_SENSITIVITY_TAG_CONFIG).map(([value, config]) => ({ value, label: config.label, description: config.description }))}
             selected={Array.isArray(data.dataClassification) ? (data.dataClassification as string[]) : []}
             onChange={(selected) => updateEdgeData({ dataClassification: selected.length > 0 ? selected : undefined })}
-            placeholder="Tag the data on this flow..."
-            searchPlaceholder="Search tags..."
+            placeholder={t('guestEdgeEditPanel.tagTheDataOnThisFlow')}
+            searchPlaceholder={t('guestEdgeEditPanel.searchTags')}
           />
         </div>
 
@@ -237,17 +239,17 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
             checked={data.hasSensitiveData === true}
             onCheckedChange={(checked) => updateEdgeData({ hasSensitiveData: checked === true })}
           />
-          Carries sensitive data
+          {t('guestEdgeEditPanel.carriesSensitiveData')}
         </label>
 
         <Separator />
-        <GuestThreatSection target={{ id: edge.id, type: 'flow' }} targetName={label || 'Flow'} />
+        <GuestThreatSection target={{ id: edge.id, type: 'flow' }} targetName={label || t('guestEdgeEditPanel.flow')} />
       </div>
 
       <div className="p-4 border-t">
         <Button variant="destructive" className="w-full" onClick={handleDelete}>
           <Trash2 className="h-4 w-4 mr-2" />
-          Delete Flow
+          {t('guestEdgeEditPanel.deleteFlow')}
         </Button>
       </div>
     </div>

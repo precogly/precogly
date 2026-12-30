@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, ChevronsUpDown, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -33,6 +34,7 @@ export function OwnerField({
   onChange: (value: OwnerValue) => void
   disabled?: boolean
 }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const { data: people = [] } = useItemPeople(portfolioItemId)
@@ -62,7 +64,7 @@ export function OwnerField({
             className="w-full justify-between font-normal"
           >
             <span className={cn('truncate', !label && 'text-muted-foreground')}>
-              {label || 'No owner'}
+              {label || t('ownerField.noOwner')}
             </span>
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
@@ -72,7 +74,7 @@ export function OwnerField({
             <CommandInput
               value={search}
               onValueChange={setSearch}
-              placeholder="Search, or type a name"
+              placeholder={t('ownerField.searchOrTypeAName')}
             />
             <CommandList className="max-h-72">
               <CommandGroup>
@@ -99,7 +101,7 @@ export function OwnerField({
                     value={`use-name ${typedName}`}
                     onSelect={() => choose({ owner: null, ownerName: typedName })}
                   >
-                    Use the name &quot;{typedName}&quot;
+                    {t('ownerField.useTheName', { typedName })}
                   </CommandItem>
                 </CommandGroup>
               )}
@@ -112,7 +114,7 @@ export function OwnerField({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="Remove the owner"
+          aria-label={t('ownerField.removeTheOwner')}
           onClick={() => choose({ owner: null, ownerName: '' })}
         >
           <X className="h-4 w-4" />

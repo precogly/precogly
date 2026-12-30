@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronLeft, Download, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -48,6 +49,7 @@ function AssessmentContent({
   item: PortfolioItem
   assessment: Assessment
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const { data: covered, error } = useAssessmentRisks(assessment.id)
   const remove = useDeleteAssessment()
@@ -70,7 +72,7 @@ function AssessmentContent({
         className="flex w-fit items-center text-sm text-muted-foreground hover:text-foreground"
       >
         <ChevronLeft className="h-4 w-4" />
-        Assessments
+        {t('assessmentContent.assessments')}
       </Link>
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-xl font-semibold">{assessment.name}</h2>
@@ -80,35 +82,35 @@ function AssessmentContent({
           {canDownload && (
             <Button size="sm" variant="outline" onClick={download}>
               <Download className="mr-1 h-4 w-4" />
-              CycloneDX
+              {t('assessmentContent.cycloneDx')}
             </Button>
           )}
           {actions.change && (
             <>
               <Button size="sm" variant="outline" onClick={() => setDialog('edit')}>
                 <Pencil className="mr-1 h-4 w-4" />
-                Edit
+                {t('common:edit')}
               </Button>
               <Button
                 size="icon"
                 variant="ghost"
-                aria-label="Delete the assessment"
+                aria-label={t('assessmentContent.deleteTheAssessment')}
                 onClick={() => setDialog('delete')}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
               <Button size="sm" disabled={!covered} onClick={() => setDialog('conclude')}>
-                Conclude
+                {t('assessmentContent.conclude')}
               </Button>
             </>
           )}
           {actions.decide && (
             <>
               <Button size="sm" variant="outline" onClick={() => setDialog('request-changes')}>
-                Request changes
+                {t('assessmentContent.requestChanges')}
               </Button>
               <Button size="sm" onClick={() => setDialog('approve')}>
-                Approve
+                {t('assessmentContent.approve')}
               </Button>
             </>
           )}
@@ -121,9 +123,9 @@ function AssessmentContent({
           CADENCE_LABELS[assessment.cadence],
           formatDate(assessment.performedAt),
           assessment.assessors.length > 0 &&
-            `assessors ${assessment.assessors.map((person) => person.name || person.email).join(', ')}`,
+            t('assessmentContent.assessors', { map: assessment.assessors.map((person) => person.name || person.email).join(', ') }),
           assessment.triggeredBy.length > 0 &&
-            `triggered by ${assessment.triggeredBy.map((trigger) => trigger.label).join(', ')}`,
+            t('assessmentContent.triggeredBy', { map: assessment.triggeredBy.map((trigger) => trigger.label).join(', ') }),
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -132,8 +134,7 @@ function AssessmentContent({
 
       {!assessment.isFrozen && assessment.decisionComment && (
         <p className="rounded-md border p-3 text-sm">
-          {assessment.decidedBy?.name || assessment.decidedBy?.email} asked for changes:{' '}
-          {assessment.decisionComment}
+          {t('assessmentContent.askedForChanges', { name: assessment.decidedBy?.name || assessment.decidedBy?.email, decisionComment: assessment.decisionComment })}
         </p>
       )}
 
@@ -161,9 +162,9 @@ function AssessmentContent({
       )}
       {dialog === 'delete' && (
         <ConfirmDialog
-          title="Delete this assessment?"
-          description="The risks stay. Only this assessment is deleted."
-          confirmLabel="Delete"
+          title={t('assessmentContent.deleteThisAssessment')}
+          description={t('assessmentContent.theRisksStayOnlyThisAssessment')}
+          confirmLabel={t('common:delete')}
           isPending={remove.isPending}
           error={remove.error}
           onConfirm={() =>

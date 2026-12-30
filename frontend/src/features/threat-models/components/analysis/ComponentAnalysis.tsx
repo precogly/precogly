@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -98,7 +100,7 @@ function placesNote(threat: Threat, tree: AnalysisTree): string | null {
     ({ type, id, name }) => tree.byKey.get(targetTreeKey(type, id))?.label ?? name
   )
   if (names.length === 0) return null
-  return names.length === 1 ? `on ${names[0]}` : `on ${names[0]} +${names.length - 1}`
+  return i18n.t('threat-models:componentAnalysis.on', { count: names.length, names: names[0], total: names.length - 1 })
 }
 
 function TreeAndThreats({
@@ -110,6 +112,7 @@ function TreeAndThreats({
   tree,
   sizeText,
 }: ComponentAnalysisProps & { tree: AnalysisTree; sizeText: string }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [picked, setPicked] = useState(() => startPlace ?? initialAnalysisSelection(tree.root))
   const [openId, setOpenId] = useState<number | null>(startThreatId)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
@@ -148,13 +151,13 @@ function TreeAndThreats({
       <ResizablePanelGroup orientation="horizontal" className="rounded-md border">
         <ResizablePanel defaultSize="26%" minSize="14%">
           <AnalysisColumn
-            title="Components & Zones"
+            title={t('treeAndThreats.componentsZones')}
             note={sizeText}
             action={
               canEdit && (
                 <Button variant="outline" size="sm" onClick={() => setDialog('component')}>
                   <Plus className="mr-1 h-4 w-4" />
-                  Component
+                  {t('common:component')}
                 </Button>
               )
             }
@@ -174,7 +177,7 @@ function TreeAndThreats({
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize="42%" minSize="22%">
           <AnalysisColumn
-            title="Threats"
+            title={t('common:threats')}
             note={
               <span className="flex flex-wrap items-center gap-x-2">
                 {node.label}
@@ -188,12 +191,12 @@ function TreeAndThreats({
                 <>
                   {suggestedCount > 0 && (
                     <span className="text-xs text-muted-foreground">
-                      {suggestedCount} suggested
+                      {t('treeAndThreats.suggested', { suggestedCount })}
                     </span>
                   )}
                   <Button variant="outline" size="sm" onClick={() => setDialog('threat')}>
                     <Plus className="mr-1 h-4 w-4" />
-                    Threat
+                    {t('common:threat')}
                   </Button>
                 </>
               )
@@ -215,7 +218,7 @@ function TreeAndThreats({
                   { onError: (error) => toast.error(errorMessage(error)) }
                 )
               }
-              emptyText="No threats here yet."
+              emptyText={t('treeAndThreats.noThreatsHereYet')}
             />
             {target?.type === 'component' && (
               <div className="mt-4 border-t pt-4">
@@ -231,15 +234,15 @@ function TreeAndThreats({
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize="32%" minSize="20%">
           <AnalysisColumn
-            title="Controls"
-            note={openThreat && `For ${openThreat.displayNumber}`}
+            title={t('common:controls')}
+            note={openThreat && t('treeAndThreats.for', { displayNumber: openThreat.displayNumber })}
             action={canEdit && openThreat && <AddControlButton threat={openThreat} />}
           >
             {openThreat ? (
               <ThreatControls key={openThreat.id} threat={openThreat} canEdit={canEdit} />
             ) : (
               <p className="py-8 text-center text-sm text-muted-foreground">
-                Select a threat to see its controls.
+                {t('treeAndThreats.selectAThreatToSeeIts')}
               </p>
             )}
           </AnalysisColumn>

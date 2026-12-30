@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   Select,
   SelectContent,
@@ -20,6 +21,7 @@ export function SeveritySelect({
   disabled?: boolean
   onChange: (severity: Severity | '') => void
 }) {
+  const { t } = useTranslation('threat-models')
   return (
     <Select
       value={value || NOT_RATED}
@@ -30,7 +32,7 @@ export function SeveritySelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NOT_RATED}>Not rated</SelectItem>
+        <SelectItem value={NOT_RATED}>{t('severitySelect.notRated')}</SelectItem>
         {SEVERITIES.map((severity) => (
           <SelectItem key={severity} value={severity}>
             {SEVERITY_LABELS[severity]}

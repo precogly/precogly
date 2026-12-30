@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Link } from 'react-router-dom'
 import {
   Table,
@@ -16,9 +18,9 @@ import { ResponseSummary } from './ResponseSummary'
 
 function threatSummary(risk: Risk): string {
   const count = risk.threats.length + risk.hiddenThreats
-  if (count === 0) return 'none'
+  if (count === 0) return i18n.t('risks:riskTable.none')
   const models = [...new Set(risk.threats.map((threat) => threat.threatModelName))]
-  return models.length ? `${count} in ${models.join(', ')}` : String(count)
+  return models.length ? i18n.t('risks:riskTable.in', { count, models: models.join(', ') }) : String(count)
 }
 
 export function RiskTable({
@@ -29,19 +31,20 @@ export function RiskTable({
   /** A button at the end of each row. */
   action?: (risk: Risk) => ReactNode
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Risk</TableHead>
-          <TableHead>Threatens</TableHead>
-          <TableHead>Threats</TableHead>
-          <TableHead>Method</TableHead>
-          <TableHead>Inherent</TableHead>
-          <TableHead>Residual</TableHead>
-          <TableHead>Target</TableHead>
-          <TableHead>Response</TableHead>
-          <TableHead>Owner</TableHead>
+          <TableHead>{t('riskTable.risk')}</TableHead>
+          <TableHead>{t('riskTable.threatens')}</TableHead>
+          <TableHead>{t('common:threats')}</TableHead>
+          <TableHead>{t('riskTable.method')}</TableHead>
+          <TableHead>{t('riskTable.inherent')}</TableHead>
+          <TableHead>{t('riskTable.residual')}</TableHead>
+          <TableHead>{t('riskTable.target')}</TableHead>
+          <TableHead>{t('riskTable.response')}</TableHead>
+          <TableHead>{t('common:owner')}</TableHead>
           {action && <TableHead />}
         </TableRow>
       </TableHeader>
@@ -53,7 +56,7 @@ export function RiskTable({
                 {risk.name}
               </Link>
               {risk.status === 'retired' && (
-                <span className="ml-2 text-muted-foreground">Retired</span>
+                <span className="ml-2 text-muted-foreground">{t('riskTable.retired')}</span>
               )}
             </TableCell>
             <TableCell className="whitespace-normal">

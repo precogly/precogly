@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -10,14 +11,15 @@ export function ExportButton({
   threatModelId: string
   version?: VersionRef
 }) {
+  const { t } = useTranslation('threat-models')
   const download = async () => {
     try {
       const warnings = await exportCycloneDx(threatModelId, version)
       if (warnings.length > 0) {
-        toast.warning('The export left some references out', { description: warnings.join('\n') })
+        toast.warning(t('exportButton.theExportLeftSomeReferencesOut'), { description: warnings.join('\n') })
       }
     } catch {
-      toast.error('Could not export the threat model')
+      toast.error(t('exportButton.couldNotExportTheThreatModel'))
     }
   }
 
@@ -26,11 +28,11 @@ export function ExportButton({
       variant="outline"
       size="sm"
       className="h-7 gap-1 px-2 text-xs"
-      title="CycloneDX 2.0 TM-BOM"
+      title={t('exportButton.cycloneDx20TmBom')}
       onClick={download}
     >
       <Download className="h-3 w-3" />
-      {typeof version === 'number' ? `Export v${version}` : 'Export'}
+      {typeof version === 'number' ? t('exportButton.exportV', { version }) : t('exportButton.export')}
     </Button>
   )
 }

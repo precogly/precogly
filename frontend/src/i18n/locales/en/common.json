@@ -1,3 +1,438 @@
 {
-  "cancel": "Cancel"
+  "cancel": "Cancel",
+  "api": {
+    "couldNotRefreshTheSession": "Could not refresh the session",
+    "apiError": "API Error: {{status}} {{statusText}}",
+    "loginFailed": "Login failed",
+    "registrationFailed": "Registration failed"
+  },
+  "themeOptions": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "Automatic"
+  },
+  "themeMenu": {
+    "appearance": "Appearance"
+  },
+  "errorMessage": {
+    "somethingWentWrongTryAgain": "Something went wrong. Try again.",
+    "couldNotReachTheServerTry": "Could not reach the server. Try again."
+  },
+  "create": "Create",
+  "allNavItems": {
+    "portfolio": "Portfolio",
+    "riskRegister": "Risk Register",
+    "libraries": "Libraries"
+  },
+  "navbar": {
+    "precogly": "Precogly",
+    "user": "User",
+    "profile": "Profile",
+    "settings": "Settings",
+    "setupGuide": "Setup guide",
+    "logOut": "Log out",
+    "versionAndCommit": "Precogly {{version}}{{commit}}"
+  },
+  "landingPage": {
+    "precogly": "Precogly",
+    "owaspPrecoglyIsTheOpenSource": "OWASP Precogly is the open-source alternative to commercial threat modeling tools",
+    "startThreatModeling": "Start Threat Modeling",
+    "tryTheEditorNoSignUp": "Try the editor — no sign-up required. Draw diagrams, identify threats, and add countermeasures. Your work saves locally as JSON.",
+    "wantTheFullPlatformThreatLibraries": "<span>Want the full platform?</span> Threat libraries, risk management, AI-assisted analysis, compliance tracking, reporting, pentest scoping, and more. <link>Self-host with Docker</link> or <link2>contact the maintainer</link2>.",
+    "signIn": "Sign In",
+    "noAccountYetAskAnAdmin": "No account yet? Ask an Admin to invite you.",
+    "docs": "Docs",
+    "gitHub": "GitHub"
+  },
+  "guestOnlyNotice": {
+    "signUpNotAvailable": "Sign-up not available",
+    "guestModeDoesNotSupportSigning": "Guest mode does not support signing up or signing in. You can use the <link>guest editor</link> to create threat models locally.",
+    "toSetUpPrecoglyForYour": "To set up Precogly for your organization, check out our <link>docs</link> or review the <link2>source code</link2>. For help setting up, reach out at <link3>vikramsnarayan@gmail.com</link3>.",
+    "backToHome": "Back to Home"
+  },
+  "copyLinkButton": {
+    "copyLink": "Copy link"
+  },
+  "strideCategories": {
+    "spoofing": "Spoofing",
+    "tampering": "Tampering",
+    "repudiation": "Repudiation",
+    "informationDisclosure": "Information Disclosure",
+    "denialOfService": "Denial of Service",
+    "elevationOfPrivilege": "Elevation of Privilege"
+  },
+  "strideConfig": {
+    "spoofing": "Spoofing",
+    "spoofingDescription": "Pretending to be something or someone else",
+    "tampering": "Tampering",
+    "tamperingDescription": "Modifying data or code without authorization",
+    "repudiation": "Repudiation",
+    "repudiationDescription": "Denying having performed an action",
+    "informationDisclosure": "Information Disclosure",
+    "informationDisclosureDescription": "Exposing information to unauthorized parties",
+    "denialOfService": "Denial of Service",
+    "denialOfServiceDescription": "Making a system unavailable or degraded",
+    "elevationOfPrivilege": "Elevation of Privilege",
+    "elevationOfPrivilegeDescription": "Gaining unauthorized capabilities or access"
+  },
+  "zoneColorOptions": {
+    "red": "Red",
+    "orange": "Orange",
+    "amber": "Amber",
+    "green": "Green",
+    "teal": "Teal",
+    "blue": "Blue",
+    "purple": "Purple",
+    "pink": "Pink"
+  },
+  "trustZonePresetNames": {
+    "internal": "Internal",
+    "internalDescription": "Trusted internal network or zone",
+    "external": "External",
+    "externalDescription": "Untrusted external network (internet-facing)",
+    "dmzDescription": "Demilitarized zone between trusted and untrusted networks",
+    "partner": "Partner Network",
+    "partnerDescription": "Semi-trusted partner or third-party network"
+  },
+  "zoneTypes": {
+    "trust": "Trust zone",
+    "network": "Network zone",
+    "availability": "Availability zone",
+    "compliance": "Compliance zone",
+    "data": "Data zone",
+    "deployment": "Deployment zone",
+    "functional": "Functional zone",
+    "geographic": "Geographic zone",
+    "logical": "Logical zone",
+    "organizational": "Organizational zone",
+    "physical": "Physical zone",
+    "process": "Process zone",
+    "tenant": "Tenant zone"
+  },
+  "boundaryTypes": {
+    "trust": "Trust boundary",
+    "network": "Network boundary",
+    "data": "Data boundary",
+    "functional": "Functional boundary",
+    "organizational": "Organizational boundary",
+    "physical": "Physical boundary",
+    "process": "Process boundary"
+  },
+  "flowTypes": {
+    "data": "Data flow",
+    "message": "Message flow",
+    "event": "Event flow",
+    "control": "Control flow",
+    "process": "Process flow",
+    "signal": "Signal flow",
+    "financial": "Financial flow",
+    "energy": "Energy flow",
+    "physical": "Physical flow"
+  },
+  "componentKinds": {
+    "actor": "Actor",
+    "agent": "Agent",
+    "broker": "Broker",
+    "cache": "Cache",
+    "component": "Component",
+    "container": "Container",
+    "data": "Data",
+    "dataStore": "Data store",
+    "device": "Device",
+    "endpoint": "Endpoint",
+    "function": "Function",
+    "gateway": "Gateway",
+    "infrastructure": "Infrastructure",
+    "interface": "Interface",
+    "model": "Model",
+    "module": "Module",
+    "network": "Network",
+    "process": "Process",
+    "queue": "Queue",
+    "resource": "Resource",
+    "service": "Service",
+    "stream": "Stream",
+    "subsystem": "Subsystem",
+    "system": "System",
+    "tool": "Tool"
+  },
+  "authenticationTypes": {
+    "none": "None",
+    "unspecified": "Method not specified",
+    "oidc": "OpenID Connect",
+    "apiKey": "API key",
+    "sessionCookie": "Session cookie",
+    "form": "Form login",
+    "basic": "HTTP basic",
+    "mtls": "Mutual TLS",
+    "certificate": "Certificate",
+    "biometric": "Biometric",
+    "push": "Push notification",
+    "magicLink": "Magic link",
+    "kerberos": "Kerberos",
+    "digest": "HTTP digest",
+    "psk": "Pre-shared key"
+  },
+  "authorizationTypes": {
+    "none": "None",
+    "rebac": "ReBAC",
+    "capability": "Capability"
+  },
+  "riskDomains": {
+    "security": "Security",
+    "privacy": "Privacy",
+    "safety": "Safety",
+    "operational": "Operational",
+    "financial": "Financial",
+    "compliance": "Compliance",
+    "legal": "Legal",
+    "strategic": "Strategic",
+    "reputational": "Reputational",
+    "environmental": "Environmental",
+    "supplyChain": "Supply chain",
+    "technical": "Technical",
+    "project": "Project",
+    "ethical": "Ethical",
+    "societal": "Societal",
+    "humanRights": "Human rights",
+    "health": "Health"
+  },
+  "impactCategories": {
+    "confidentiality": "Confidentiality",
+    "integrity": "Integrity",
+    "availability": "Availability",
+    "financial": "Financial",
+    "reputation": "Reputation",
+    "regulatory": "Regulatory",
+    "safety": "Safety",
+    "privacy": "Privacy",
+    "operational": "Operational",
+    "strategic": "Strategic",
+    "bias": "Bias",
+    "discrimination": "Discrimination",
+    "fairness": "Fairness",
+    "humanRights": "Human rights",
+    "environmental": "Environmental",
+    "societal": "Societal",
+    "psychological": "Psychological",
+    "physical": "Physical",
+    "health": "Health"
+  },
+  "methodologies": {
+    "attackTree": "Attack tree"
+  },
+  "lifecyclePhases": {
+    "design": "Design",
+    "preBuild": "Pre-build",
+    "build": "Build",
+    "postBuild": "Post-build",
+    "operations": "Operations",
+    "discovery": "Discovery",
+    "decommission": "Decommission"
+  },
+  "assumptionTopics": {
+    "security": "Security",
+    "technical": "Technical",
+    "business": "Business",
+    "compliance": "Compliance",
+    "operational": "Operational",
+    "availability": "Availability",
+    "performance": "Performance"
+  },
+  "assumptionValidity": {
+    "unverified": "Unverified",
+    "verified": "Verified",
+    "invalid": "Invalid",
+    "unknown": "Unknown"
+  },
+  "businessObjectiveCriticalities": {
+    "minimal": "Minimal",
+    "low": "Low",
+    "moderate": "Moderate",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "modelTypes": {
+    "dataFlow": "Data flow",
+    "architecture": "Architecture",
+    "behavioral": "Behavioral",
+    "conceptual": "Conceptual",
+    "deployment": "Deployment",
+    "logical": "Logical",
+    "network": "Network",
+    "operational": "Operational",
+    "physical": "Physical",
+    "process": "Process"
+  },
+  "threatIntents": {
+    "accidental": "Accidental",
+    "opportunistic": "Opportunistic",
+    "targeted": "Targeted",
+    "persistent": "Persistent"
+  },
+  "threatAccessLevels": {
+    "none": "None",
+    "external": "External",
+    "internal": "Internal",
+    "privileged": "Privileged",
+    "physical": "Physical"
+  },
+  "knownCategoryLabels": {
+    "webApplication": "Web Application",
+    "mobileApplication": "Mobile Application",
+    "microservices": "Microservices",
+    "dataPipeline": "Data Pipeline",
+    "authentication": "Authentication",
+    "paymentProcessing": "Payment Processing",
+    "cloudInfrastructure": "Cloud Infrastructure",
+    "serverless": "Serverless",
+    "iot": "IoT",
+    "apiGateway": "API Gateway",
+    "other": "Other"
+  },
+  "dataSensitivityTagConfig": {
+    "piiDescription": "Personally Identifiable Information",
+    "phiDescription": "Protected Health Information",
+    "fin": "Financial",
+    "finDescription": "Financial Data",
+    "ipDescription": "Intellectual Property",
+    "cred": "Credentials",
+    "credDescription": "Credentials & Secrets",
+    "biz": "Business",
+    "bizDescription": "Business Critical Data",
+    "gov": "Government",
+    "govDescription": "Government/Regulatory Data",
+    "pciDescription": "Payment Card Industry Data",
+    "op": "Operational",
+    "opDescription": "Operational Data"
+  },
+  "dataSensitivityConfig": {
+    "public": "Public",
+    "internal": "Internal",
+    "confidential": "Confidential"
+  },
+  "severityLabels": {
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "negligible": "Negligible"
+  },
+  "triageStatuses": {
+    "open": "Open",
+    "openDescription": "Not yet triaged",
+    "accept": "Accept",
+    "acceptDescription": "Risk is tolerable",
+    "mitigate": "Mitigate",
+    "mitigateDescription": "Reduce risk with countermeasures",
+    "delegate": "Delegate",
+    "delegateDescription": "Transfer risk to another party",
+    "eliminate": "Eliminate",
+    "eliminateDescription": "Remove the threat source entirely"
+  },
+  "controlStatusLabels": {
+    "recommended": "Recommended",
+    "proposed": "Proposed",
+    "approved": "Approved",
+    "planned": "Planned",
+    "inProgress": "In progress",
+    "implemented": "Implemented",
+    "rejected": "Rejected",
+    "decommissioned": "Decommissioned"
+  },
+  "verificationLabels": {
+    "verified": "Verified",
+    "failing": "Failing",
+    "notChecked": "Not checked",
+    "notApplicable": "Not applicable"
+  },
+  "ownerField": {
+    "noOwner": "No owner",
+    "searchOrTypeAName": "Search, or type a name",
+    "useTheName": "Use the name \"{{typedName}}\"",
+    "removeTheOwner": "Remove the owner"
+  },
+  "save": "Save",
+  "description": "Description",
+  "owner": "Owner",
+  "delete": "Delete",
+  "add": "Add",
+  "remove": "Remove",
+  "close": "Close",
+  "done": "Done",
+  "components": "Components",
+  "edit": "Edit",
+  "details": "Details",
+  "type": "Type",
+  "name": "Name",
+  "status": "Status",
+  "notFoundNotice": {
+    "thisPageDoesntExistOrYou": "This page doesn't exist, or you don't have access to it."
+  },
+  "search": "Search",
+  "controls": "Controls",
+  "threats": "Threats",
+  "severityBadge": {
+    "notRated": "Not rated"
+  },
+  "none": "None",
+  "moreDetails": {
+    "moreDetails": "More details",
+    "filledIn": "{{filledIn}} filled in",
+    "optional": "optional"
+  },
+  "category": "Category",
+  "control": "Control",
+  "priority": "Priority",
+  "threat": "Threat",
+  "clear": "Clear",
+  "component": "Component",
+  "dfdViewerContent": {
+    "dfdViewerIsNotMounted": "DFD viewer is not mounted"
+  },
+  "notes": "Notes",
+  "yes": "Yes",
+  "no": "No",
+  "severity": "Severity",
+  "tryAgain": "Try again",
+  "unknown": "Unknown",
+  "deleting": "Deleting...",
+  "update": "Update",
+  "back": "Back",
+  "saving": "Saving...",
+  "actions": "Actions",
+  "apply": "Apply",
+  "download": "Download",
+  "email": "Email",
+  "useRequestPasswordReset": {
+    "failedToSendResetEmail": "Failed to send reset email"
+  },
+  "useConfirmPasswordReset": {
+    "failedToResetPassword": "Failed to reset password"
+  },
+  "optional": "Optional",
+  "loading": "Loading...",
+  "precoglyVersion": {
+    "madeBy": "It was made by Precogly {{version}}: start that version to open it."
+  },
+  "exampleValue": "e.g., {{value}}",
+  "multiSelect": {
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "placeholder": "Select items...",
+    "search": "Search...",
+    "empty": "No items found.",
+    "custom": "Custom",
+    "use": "Use \"{{value}}\""
+  },
+  "canvas": {
+    "panel": "Control Panel",
+    "zoomIn": "Zoom In",
+    "zoomOut": "Zoom Out",
+    "fitView": "Fit View",
+    "toggleInteractivity": "Toggle Interactivity",
+    "nodeHelp": "Press enter or space to select a node. Press delete to remove it and escape to cancel.",
+    "nodeKeyboardHelp": "Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel.",
+    "edgeHelp": "Press enter or space to select an edge. You can then press delete to remove it or escape to cancel."
+  }
 }

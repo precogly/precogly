@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { toPng, toSvg } from 'html-to-image'
 import { getViewportForBounds } from '@xyflow/react'
 import type { Node, Rect, Viewport } from '@xyflow/react'
@@ -37,15 +38,15 @@ async function withExportViewport<T>(
   capture: (reactFlowElement: HTMLElement, paddedBounds: { width: number; height: number }) => Promise<T>,
 ): Promise<T> {
   if (nodes.length === 0) {
-    throw new Error('No nodes to export')
+    throw new Error(i18n.t('dfd-editor:exportDiagramImage.noNodesToExport'))
   }
 
   const reactFlowElement = wrapperElement.querySelector<HTMLElement>('.react-flow')
   if (!reactFlowElement) {
-    throw new Error('Could not find React Flow container')
+    throw new Error(i18n.t('dfd-editor:exportDiagramImage.couldNotFindReactFlowContainer'))
   }
   if (reactFlowElement.hasAttribute('data-dfd-export')) {
-    throw new Error('A diagram capture is already in progress')
+    throw new Error(i18n.t('dfd-editor:exportDiagramImage.aDiagramCaptureIsAlreadyIn'))
   }
 
   const nodeBounds = getNodesBounds(nodes)

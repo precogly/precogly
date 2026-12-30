@@ -12,6 +12,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -61,6 +62,7 @@ export function ActorPicker({
   allowCustomText = true,
   id,
 }: ActorPickerProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [managePersonasOpen, setManagePersonasOpen] = useState(false)
   const createPersona = useCreateThreatPersona(threatModelId)
   const selectValue = actorSelectValue(value)
@@ -85,7 +87,7 @@ export function ActorPicker({
       const created = await createPersona.mutateAsync(commonActorPersonaInput(actor))
       onChange({ actorPersona: created.id, threatActorText: '' })
     } catch {
-      toast.error(`Could not add ${actor.label} to the threat actors`)
+      toast.error(t('actorPicker.couldNotAddToTheThreat', { label: actor.label }))
     }
   }
 
@@ -114,16 +116,16 @@ export function ActorPicker({
           onValueChange={handleSelect}
           disabled={disabled || createPersona.isPending}
         >
-          <SelectTrigger id={id} className="h-7 text-xs" aria-label="Threat actor">
-            <SelectValue placeholder="Select a threat actor" />
+          <SelectTrigger id={id} className="h-7 text-xs" aria-label={t('actorPicker.threatActor')}>
+            <SelectValue placeholder={t('actorPicker.selectAThreatActor')} />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">
-              <span className="text-muted-foreground">None</span>
+              <span className="text-muted-foreground">{t('common:none')}</span>
             </SelectItem>
             {personas.length > 0 && (
               <SelectGroup>
-                <SelectLabel className="text-[10px]">This model's threat actors</SelectLabel>
+                <SelectLabel className="text-[10px]">{t('actorPicker.thisModelsThreatActors')}</SelectLabel>
                 {personas.map((persona) => (
                   <SelectItem key={persona.id} value={`${PERSONA_PREFIX}${persona.id}`}>
                     {persona.name}
@@ -133,7 +135,7 @@ export function ActorPicker({
             )}
             {commonActors.length > 0 && (
               <SelectGroup>
-                <SelectLabel className="text-[10px]">Common threat actors</SelectLabel>
+                <SelectLabel className="text-[10px]">{t('actorPicker.commonThreatActors')}</SelectLabel>
                 {commonActors.map((actor) => (
                   <SelectItem key={actor.value} value={actor.value}>
                     {actor.label}
@@ -143,7 +145,7 @@ export function ActorPicker({
             )}
             {allowCustomText && (
               <SelectItem value="custom">
-                <span className="text-blue-600 dark:text-blue-400">Custom text</span>
+                <span className="text-blue-600 dark:text-blue-400">{t('actorPicker.customText')}</span>
               </SelectItem>
             )}
           </SelectContent>
@@ -158,7 +160,7 @@ export function ActorPicker({
             disabled={disabled}
           >
             <Users className="h-3 w-3" />
-            Manage threat actors
+            {t('actorPicker.manageThreatActors')}
           </Button>
         )}
       </div>
@@ -166,10 +168,10 @@ export function ActorPicker({
         <Input
           value={value.threatActorText}
           onChange={(event) => onChange({ actorPersona: null, threatActorText: event.target.value })}
-          placeholder="Who is the threat actor?"
+          placeholder={t('actorPicker.whoIsTheThreatActor')}
           className="h-7 text-xs"
           disabled={disabled}
-          aria-label="Custom threat actor"
+          aria-label={t('actorPicker.customThreatActor')}
         />
       )}
       {!compact && (

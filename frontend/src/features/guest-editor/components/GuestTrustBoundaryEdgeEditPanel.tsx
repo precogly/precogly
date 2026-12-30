@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useReactFlow } from '@xyflow/react'
 import { X, Trash2, ArrowLeftRight, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -47,6 +48,7 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
   edge,
   onClose,
 }: GuestTrustBoundaryEdgeEditPanelProps) {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const { setEdges, getNodes } = useReactFlow()
   const guestEditor = useGuestEditor()
 
@@ -90,7 +92,7 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
           const value = e.target.value.trim()
           updateEdgeData({ [key]: value === '' ? undefined : Number.parseInt(value, 10) })
         }}
-        placeholder="seconds"
+        placeholder={t('guestTrustBoundaryEdgeEditPanel.seconds')}
       />
     </div>
   )
@@ -100,7 +102,7 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-orange-600 dark:text-orange-400" />
-          <span className="font-medium">{BOUNDARY_TYPES.find((entry) => entry.value === boundaryType)?.label ?? 'Boundary'}</span>
+          <span className="font-medium">{BOUNDARY_TYPES.find((entry) => entry.value === boundaryType)?.label ?? t('guestTrustBoundaryEdgeEditPanel.boundary')}</span>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose}>
           <X className="h-4 w-4" />
@@ -109,12 +111,12 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="boundary-label">Name</Label>
+          <Label htmlFor="boundary-label">{t('common:name')}</Label>
           <Input
             id="boundary-label"
             value={label}
             onChange={(e) => updateEdgeData({ label: e.target.value })}
-            placeholder="e.g., Internet edge"
+            placeholder={t('guestTrustBoundaryEdgeEditPanel.eGInternetEdge')}
           />
         </div>
 
@@ -125,7 +127,7 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="boundary-type">Boundary type</Label>
+          <Label htmlFor="boundary-type">{t('guestTrustBoundaryEdgeEditPanel.boundaryType')}</Label>
           <Select value={boundaryType} onValueChange={(value) => updateEdgeData({ boundaryType: value as BoundaryType })}>
             <SelectTrigger id="boundary-type">
               <SelectValue />
@@ -143,9 +145,9 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
         <Separator />
 
         <div className="space-y-2">
-          <Label>Authentication to cross</Label>
+          <Label>{t('guestTrustBoundaryEdgeEditPanel.authenticationToCross')}</Label>
           <p className="text-xs text-muted-foreground">
-            {authentication.length === 0 ? 'Not recorded.' : isAuthenticated(authentication) ? 'Required.' : 'Not required.'}
+            {authentication.length === 0 ? t('guestTrustBoundaryEdgeEditPanel.notRecorded') : isAuthenticated(authentication) ? t('guestTrustBoundaryEdgeEditPanel.required') : t('guestTrustBoundaryEdgeEditPanel.notRequired')}
           </p>
           <div className="flex flex-wrap gap-1.5">
             <Button
@@ -155,7 +157,7 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
               className="h-7 text-xs"
               onClick={() => updateEdgeData({ authenticationMethods: normalizeAuthenticationSelection(authentication, [...authentication, UNSPECIFIED_AUTHENTICATION]) })}
             >
-              Required, method not specified
+              {t('guestTrustBoundaryEdgeEditPanel.requiredMethodNotSpecified')}
             </Button>
             <Button
               type="button"
@@ -164,45 +166,45 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
               className="h-7 text-xs"
               onClick={() => updateEdgeData({ authenticationMethods: [NO_AUTHENTICATION] })}
             >
-              None
+              {t('common:none')}
             </Button>
           </div>
           <MultiSelectCombobox
             options={AUTHENTICATION_TYPES.map((entry) => ({ value: entry.value, label: entry.label }))}
             selected={authentication}
             onChange={(selected) => updateEdgeData({ authenticationMethods: normalizeAuthenticationSelection(authentication, selected) })}
-            placeholder="Pick authentication methods..."
-            searchPlaceholder="Search methods..."
+            placeholder={t('guestTrustBoundaryEdgeEditPanel.pickAuthenticationMethods')}
+            searchPlaceholder={t('guestTrustBoundaryEdgeEditPanel.searchMethods')}
             allowCustom
           />
         </div>
 
         <div className="space-y-2">
-          <Label>Authorization to cross</Label>
+          <Label>{t('guestTrustBoundaryEdgeEditPanel.authorizationToCross')}</Label>
           <MultiSelectCombobox
             options={AUTHORIZATION_TYPES.map((entry) => ({ value: entry.value, label: entry.label }))}
             selected={authorization}
             onChange={(selected) => updateEdgeData({ accessControlMethods: normalizeExclusiveSelection(authorization, selected) })}
-            placeholder="Pick authorization models..."
-            searchPlaceholder="Search models..."
+            placeholder={t('guestTrustBoundaryEdgeEditPanel.pickAuthorizationModels')}
+            searchPlaceholder={t('guestTrustBoundaryEdgeEditPanel.searchModels')}
             allowCustom
           />
         </div>
 
         <div className="space-y-2">
-          <Label>Crossing requirements</Label>
+          <Label>{t('guestTrustBoundaryEdgeEditPanel.crossingRequirements')}</Label>
           <div className="space-y-1.5">
-            {booleanField('dataValidation', 'Data validation')}
-            {booleanField('logging', 'Logging')}
-            {booleanField('monitoring', 'Monitoring')}
+            {booleanField('dataValidation', t('guestTrustBoundaryEdgeEditPanel.dataValidation'))}
+            {booleanField('logging', t('guestTrustBoundaryEdgeEditPanel.logging'))}
+            {booleanField('monitoring', t('guestTrustBoundaryEdgeEditPanel.monitoring'))}
           </div>
           <div className="space-y-1">
-            <Label htmlFor="boundary-rate-limit" className="text-xs">Rate limit</Label>
+            <Label htmlFor="boundary-rate-limit" className="text-xs">{t('guestTrustBoundaryEdgeEditPanel.rateLimit')}</Label>
             <Input
               id="boundary-rate-limit"
               value={typeof data.rateLimit === 'string' ? data.rateLimit : ''}
               onChange={(e) => updateEdgeData({ rateLimit: e.target.value || undefined })}
-              placeholder="e.g., 100 requests per second"
+              placeholder={t('guestTrustBoundaryEdgeEditPanel.eG100RequestsPerSecond')}
             />
           </div>
         </div>
@@ -210,26 +212,26 @@ export const GuestTrustBoundaryEdgeEditPanel = memo(function GuestTrustBoundaryE
         <Separator />
 
         <div className="space-y-2">
-          <Label>Session management</Label>
+          <Label>{t('guestTrustBoundaryEdgeEditPanel.sessionManagement')}</Label>
           <div className="space-y-1.5">
-            {booleanField('accessTokenExpires', 'Access token expires')}
-            {data.accessTokenExpires === true && ttlField('accessTokenTtl', 'Access token lifetime')}
-            {booleanField('hasRefreshToken', 'Refresh token issued')}
-            {data.hasRefreshToken === true && booleanField('refreshTokenExpires', 'Refresh token expires')}
-            {data.hasRefreshToken === true && data.refreshTokenExpires === true && ttlField('refreshTokenTtl', 'Refresh token lifetime')}
-            {booleanField('canUserLogout', 'User can log out')}
-            {booleanField('canSystemLogout', 'System can end the session')}
+            {booleanField('accessTokenExpires', t('guestTrustBoundaryEdgeEditPanel.accessTokenExpires'))}
+            {data.accessTokenExpires === true && ttlField('accessTokenTtl', t('guestTrustBoundaryEdgeEditPanel.accessTokenLifetime'))}
+            {booleanField('hasRefreshToken', t('guestTrustBoundaryEdgeEditPanel.refreshTokenIssued'))}
+            {data.hasRefreshToken === true && booleanField('refreshTokenExpires', t('guestTrustBoundaryEdgeEditPanel.refreshTokenExpires'))}
+            {data.hasRefreshToken === true && data.refreshTokenExpires === true && ttlField('refreshTokenTtl', t('guestTrustBoundaryEdgeEditPanel.refreshTokenLifetime'))}
+            {booleanField('canUserLogout', t('guestTrustBoundaryEdgeEditPanel.userCanLogOut'))}
+            {booleanField('canSystemLogout', t('guestTrustBoundaryEdgeEditPanel.systemCanEndTheSession'))}
           </div>
         </div>
 
         <Separator />
-        <GuestThreatSection target={{ id: edge.id, type: 'boundary' }} targetName={label || 'Boundary'} />
+        <GuestThreatSection target={{ id: edge.id, type: 'boundary' }} targetName={label || t('guestTrustBoundaryEdgeEditPanel.boundary')} />
       </div>
 
       <div className="p-4 border-t">
         <Button variant="destructive" className="w-full" onClick={handleDelete}>
           <Trash2 className="h-4 w-4 mr-2" />
-          Delete Boundary
+          {t('guestTrustBoundaryEdgeEditPanel.deleteBoundary')}
         </Button>
       </div>
     </div>

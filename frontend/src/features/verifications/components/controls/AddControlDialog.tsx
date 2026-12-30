@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -41,6 +42,7 @@ export function AddControlDialog({
   onClose: () => void
   onCreated?: (controlId: number) => void
 }) {
+  const { t } = useTranslation('verifications')
   const [source, setSource] = useState<'library' | 'custom'>('library')
   const [countermeasure, setCountermeasure] = useState<LibraryCountermeasure | null>(null)
   // Apart, so that trying the other tab loses nothing.
@@ -70,8 +72,8 @@ export function AddControlDialog({
       },
       {
         onSuccess: (control) => {
-          if (control.created) finish(control, `${control.displayNumber} added`)
-          else if (extra.reopen) finish(control, `${control.displayNumber} reopened`)
+          if (control.created) finish(control, t('addControlDialog.added', { displayNumber: control.displayNumber }))
+          else if (extra.reopen) finish(control, t('addControlDialog.reopened', { displayNumber: control.displayNumber }))
           else setFound(control)
         },
       }
@@ -83,11 +85,11 @@ export function AddControlDialog({
       <Dialog open onOpenChange={(open) => !open && onClose()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Same control or a separate one?</DialogTitle>
+            <DialogTitle>{t('addControlDialog.sameControlOrASeparateOne')}</DialogTitle>
             <DialogDescription>
               {found
-                ? `${found.displayNumber} ${found.name} on ${found.itemName} comes from the same countermeasure.`
-                : 'A control from the same countermeasure is already there, but it was stopped.'}
+                ? t('addControlDialog.onComesFromTheSameCountermeasure', { displayNumber: found.displayNumber, name: found.name, itemName: found.itemName })
+                : t('addControlDialog.aControlFromTheSameCountermeasure')}
             </DialogDescription>
           </DialogHeader>
           {!found && <FormError error={createControl.error} />}
@@ -100,15 +102,15 @@ export function AddControlDialog({
                 create({ separate: true })
               }}
             >
-              Make a separate control
+              {t('addControlDialog.makeASeparateControl')}
             </Button>
             {found ? (
-              <Button onClick={() => finish(found, `Using ${found.displayNumber}`)}>
-                Use {found.displayNumber}
+              <Button onClick={() => finish(found, t('addControlDialog.using', { displayNumber: found.displayNumber }))}>
+                {t('addControlDialog.use', { displayNumber: found.displayNumber })}
               </Button>
             ) : (
               <Button disabled={createControl.isPending} onClick={() => create({ reopen: true })}>
-                Reopen it
+                {t('addControlDialog.reopenIt')}
               </Button>
             )}
           </DialogFooter>
@@ -119,8 +121,8 @@ export function AddControlDialog({
 
   return (
     <FormDialog
-      title="Add control"
-      submitLabel="Add control"
+      title={t('addControlDialog.addControl')}
+      submitLabel={t('addControlDialog.addControl')}
       isPending={createControl.isPending}
       canSubmit={(!fromLibrary || countermeasure !== null) && values.name.trim() !== ''}
       error={createControl.error}
@@ -130,8 +132,8 @@ export function AddControlDialog({
     >
       <Tabs value={source} onValueChange={(value) => setSource(value as 'library' | 'custom')}>
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="library">From library</TabsTrigger>
-          <TabsTrigger value="custom">Custom</TabsTrigger>
+          <TabsTrigger value="library">{t('addControlDialog.fromLibrary')}</TabsTrigger>
+          <TabsTrigger value="custom">{t('addControlDialog.custom')}</TabsTrigger>
         </TabsList>
       </Tabs>
       {fromLibrary && (
@@ -163,20 +165,21 @@ function CountermeasurePicker({
   selected: LibraryCountermeasure | null
   onSelect: (countermeasure: LibraryCountermeasure) => void
 }) {
+  const { t } = useTranslation('verifications')
   const [search, setSearch] = useState('')
   const { data: countermeasures = [] } = useCountermeasureSearch(search.trim(), true)
 
   return (
     <div className="space-y-2">
       <Input
-        aria-label="Search the library"
-        placeholder="Search the library"
+        aria-label={t('countermeasurePicker.searchTheLibrary')}
+        placeholder={t('countermeasurePicker.searchTheLibrary')}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
       <ul className="max-h-48 overflow-y-auto rounded-md border">
         {countermeasures.length === 0 && (
-          <li className="p-2 text-sm text-muted-foreground">Nothing found.</li>
+          <li className="p-2 text-sm text-muted-foreground">{t('countermeasurePicker.nothingFound')}</li>
         )}
         {countermeasures.slice(0, 50).map((countermeasure) => (
           <li key={countermeasure.id}>

@@ -1,13 +1,20 @@
 /** The three lists of packs, and what a pack holds in a few words. */
 
+import i18n from '@/i18n'
 import type { PackContentSummary, PackType } from '@/features/libraries/types/packs'
 
 export const PACK_TYPES: PackType[] = ['components', 'requirements', 'taxonomy']
 
 export const PACK_TYPE_HEADINGS: Record<PackType, string> = {
-  components: 'Components',
-  requirements: 'Requirements',
-  taxonomy: 'Taxonomies',
+  get components() {
+    return i18n.t('libraries:packTypes.components')
+  },
+  get requirements() {
+    return i18n.t('libraries:packTypes.requirements')
+  },
+  get taxonomy() {
+    return i18n.t('libraries:packTypes.taxonomies')
+  },
 }
 
 /** One group per type that has packs, in the order of the page. */
@@ -22,14 +29,36 @@ export function byPackType<Pack>(
   })).filter((group) => group.packs.length > 0)
 }
 
-export function counted(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`
-}
-
 /** "a", "a and b", "a, b and c" */
 export function joinWithAnd(parts: string[]): string {
   if (parts.length <= 1) return parts.join('')
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+  return i18n.t('libraries:packContents.listWithAnd', {
+    first: parts.slice(0, -1).join(', '),
+    last: parts[parts.length - 1],
+  })
+}
+
+/** What a pack of components holds, by which of the three it has. */
+function componentPackLabel({ components, threats, countermeasures }: PackContentSummary) {
+  const has = [components > 0, threats > 0, countermeasures > 0].map(Number).join('')
+  switch (has) {
+    case '111':
+      return i18n.t('libraries:packLabel.componentsThreatsAndControls')
+    case '110':
+      return i18n.t('libraries:packLabel.componentsAndThreats')
+    case '101':
+      return i18n.t('libraries:packLabel.componentsAndControls')
+    case '011':
+      return i18n.t('libraries:packLabel.threatsAndControls')
+    case '100':
+      return i18n.t('libraries:packLabel.componentsOnly')
+    case '010':
+      return i18n.t('libraries:packLabel.threatsOnly')
+    case '001':
+      return i18n.t('libraries:packLabel.controlsOnly')
+    default:
+      return null
+  }
 }
 
 /**
@@ -39,28 +68,19 @@ export function joinWithAnd(parts: string[]): string {
  */
 export function packLabel(counts: PackContentSummary): string {
   const parts: string[] = []
-  const kinds = [
-    counts.components > 0 && 'components',
-    counts.threats > 0 && 'threats',
-    counts.countermeasures > 0 && 'controls',
-  ].filter((kind): kind is string => kind !== false)
-  if (kinds.length === 0 && counts.templates > 0) kinds.push('diagram templates')
-  if (kinds.length > 0) {
-    const words = joinWithAnd(kinds)
-    parts.push(
-      words[0].toUpperCase() + words.slice(1) + (kinds.length === 1 ? ' only' : '')
-    )
-  }
+  const componentsLabel = componentPackLabel(counts)
+  if (componentsLabel) parts.push(componentsLabel)
+  else if (counts.templates > 0) parts.push(i18n.t('libraries:packLabel.diagramTemplatesOnly'))
   if (counts.frameworks > 0) {
     parts.push(
-      counted(counts.frameworks, 'requirement set'),
-      counted(counts.requirements, 'requirement')
+      i18n.t('libraries:packContents.requirementSets', { count: counts.frameworks }),
+      i18n.t('libraries:packContents.requirements', { count: counts.requirements })
     )
   }
   if (counts.taxonomies > 0) {
     parts.push(
-      counted(counts.taxonomies, 'taxonomy', 'taxonomies'),
-      counted(counts.taxonomyEntries, 'entry', 'entries')
+      i18n.t('libraries:packContents.taxonomies', { count: counts.taxonomies }),
+      i18n.t('libraries:packContents.entries', { count: counts.taxonomyEntries })
     )
   }
   return parts.join(', ')

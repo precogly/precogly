@@ -1,5 +1,7 @@
+import i18n from '@/i18n'
+
 export function invitationMessage(email: string, emailSent?: boolean, emailProblem?: string) {
-  if (emailSent) return `We emailed the invitation to ${email}. You can also send the link.`
+  if (emailSent) return i18n.t('organization:invitationMessage.weEmailedTheInvitationToYou', { email })
   const reason = emailProblem ? ` ${emailProblem}` : ''
-  return `Email could not be sent.${reason} Copy the link and send it to ${email}.`
+  return i18n.t('organization:invitationMessage.emailCouldNotBeSentCopy', { reason, email })
 }

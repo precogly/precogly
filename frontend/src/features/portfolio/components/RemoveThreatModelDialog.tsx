@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,7 @@ export function RemoveThreatModelDialog({
   action: RemoveAction
   onClose: () => void
 }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const { data: preview, error } = useDeletePreview(model.id)
   const remove = useRemoveThreatModel()
   const [newMain, setNewMain] = useState('')
@@ -56,29 +58,28 @@ export function RemoveThreatModelDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {action === 'retire' ? 'Retire' : 'Delete'} {model.name}
+            {action === 'retire' ? t('removeThreatModelDialog.retire') : t('common:delete')} {model.name}
           </DialogTitle>
           <DialogDescription>
             {action === 'retire'
-              ? 'It becomes read-only and its threats count nowhere. Its versions stay, and you can bring it back.'
-              : 'This cannot be undone.'}
+              ? t('removeThreatModelDialog.itBecomesReadOnlyAndIts')
+              : t('removeThreatModelDialog.thisCannotBeUndone')}
           </DialogDescription>
         </DialogHeader>
         {!preview ? (
           <ListState error={error} />
         ) : refused ? (
           <p className="text-sm">
-            This threat model has a signed version, so only an Admin can delete it. Retire it
-            instead.
+            {t('removeThreatModelDialog.thisThreatModelHasASigned')}
           </p>
         ) : (
           <div className="space-y-4 text-sm">
             {action === 'delete' && <WhatGoes preview={preview} />}
-            {choices.length === 1 && <p>{choices[0].name} becomes the main model.</p>}
+            {choices.length === 1 && <p>{t('removeThreatModelDialog.becomesTheMainModel', { name: choices[0].name })}</p>}
             {choices.length > 1 && (
               <ChoiceField
-                label="New main model"
-                placeholder="Pick one"
+                label={t('removeThreatModelDialog.newMainModel')}
+                placeholder={t('removeThreatModelDialog.pickOne')}
                 value={newMain}
                 onChange={setNewMain}
                 choices={choices.map((choice) => ({
@@ -89,7 +90,7 @@ export function RemoveThreatModelDialog({
             )}
             {asksName && (
               <TextField
-                label={`Type ${model.name} to confirm`}
+                label={t('removeThreatModelDialog.typeToConfirm', { name: model.name })}
                 value={typedName}
                 onChange={(event) => setTypedName(event.target.value)}
                 autoComplete="off"
@@ -100,7 +101,7 @@ export function RemoveThreatModelDialog({
         <FormError error={remove.error} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('common:cancel')}
           </Button>
           {!refused && (
             <Button
@@ -118,7 +119,7 @@ export function RemoveThreatModelDialog({
               }
             >
               {remove.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {action === 'retire' ? 'Retire' : 'Delete'}
+              {action === 'retire' ? t('removeThreatModelDialog.retire') : t('common:delete')}
             </Button>
           )}
         </DialogFooter>
@@ -128,18 +129,24 @@ export function RemoveThreatModelDialog({
 }
 
 function WhatGoes({ preview }: { preview: DeletePreview }) {
-  const count = (number: number, one: string) => `${number} ${one}${number === 1 ? '' : 's'}`
+  const { t } = useTranslation('portfolio')
   return (
     <div className="space-y-1">
       <p>
         {preview.signedVersions > 0 && (
-          <strong>Deletes {count(preview.signedVersions, 'signed version')}. </strong>
+          <strong>
+            {t('whatGoes.deletesSignedVersions', { count: preview.signedVersions })}{' '}
+          </strong>
         )}
-        Deletes {count(preview.threats, 'threat')}, {count(preview.components, 'component')},{' '}
-        {count(preview.flows, 'flow')} and {count(preview.diagrams.length, 'diagram')}.
+        {t('whatGoes.deletes', {
+          threats: t('whatGoes.threats', { count: preview.threats }),
+          components: t('whatGoes.components', { count: preview.components }),
+          flows: t('whatGoes.flows', { count: preview.flows }),
+          diagrams: t('whatGoes.diagrams', { count: preview.diagrams.length }),
+        })}
       </p>
       {preview.controlsThatStay > 0 && (
-        <p>{count(preview.controlsThatStay, 'control')} linked to its threats will stay.</p>
+        <p>{t('whatGoes.linkedControlsStay', { count: preview.controlsThatStay })}</p>
       )}
     </div>
   )
@@ -154,13 +161,14 @@ function RequirementsLeftOpen({
   requirements: RequirementLeftOpen[]
   onClose: () => void
 }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>These requirements stay open</DialogTitle>
+          <DialogTitle>{t('requirementsLeftOpen.theseRequirementsStayOpen')}</DialogTitle>
           <DialogDescription>
-            Close each one that is no longer needed, on its own page.
+            {t('requirementsLeftOpen.closeEachOneThatIsNo')}
           </DialogDescription>
         </DialogHeader>
         <ul className="space-y-2 text-sm">
@@ -173,13 +181,13 @@ function RequirementsLeftOpen({
                 {requirement.code} {requirement.name}
               </Link>
               <p className="text-muted-foreground">
-                Suggested reason: {requirement.suggestedReason}
+                {t('requirementsLeftOpen.suggestedReason', { suggestedReason: requirement.suggestedReason })}
               </p>
             </li>
           ))}
         </ul>
         <DialogFooter>
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>{t('common:done')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import type { LeftRequirement } from '../types/threat'
@@ -12,9 +13,9 @@ interface DeleteAnswer {
 export function deleteWarnings(answer: DeleteAnswer | undefined): string[] {
   if (!answer) return []
   return [
-    ...(answer.deletedThreats ?? []).map((threat) => `${threat} was deleted with it.`),
+    ...(answer.deletedThreats ?? []).map((threat) => i18n.t('threat-models:deleteWarnings.wasDeletedWithIt', { threat })),
     ...(answer.requirementsLeftOpen ?? []).map(
-      ({ code, name }) => `${code} ${name} stays open. Close it if nobody needs it any more.`
+      ({ code, name }) => i18n.t('threat-models:deleteWarnings.staysOpenCloseItIfNobody', { code, name })
     ),
     ...(answer.warnings ?? []),
   ]
@@ -27,7 +28,7 @@ export async function deleteWithWarnings(endpoint: string): Promise<string[]> {
 /** Show delete warnings in one toast; does nothing when there are none. */
 export function showDeleteWarnings(warnings: string[]): void {
   if (warnings.length === 0) return
-  toast.warning('This changed too', {
+  toast.warning(i18n.t('threat-models:deleteWarnings.thisChangedToo'), {
     description: warnings.join('\n'),
   })
 }

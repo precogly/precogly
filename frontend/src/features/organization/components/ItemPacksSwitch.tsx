@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -41,6 +42,7 @@ export function ItemPacksSwitch({
   onConfirm: () => void
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const before = usePackPreview(from.packId)
   const after = usePackPreview(to.packId)
   const isFramework = from.frameworkName !== undefined
@@ -49,7 +51,7 @@ export function ItemPacksSwitch({
     before.data && after.data
       ? isFramework
         ? {
-            Requirements: requirementChanges(before.data, after.data, {
+            [t('itemPacksSwitch.requirements')]: requirementChanges(before.data, after.data, {
               before: from.frameworkName ?? '',
               after: to.frameworkName ?? '',
             }),
@@ -57,9 +59,9 @@ export function ItemPacksSwitch({
         : (() => {
             const { components, threats, countermeasures } = packChanges(before.data, after.data)
             return {
-              Components: components,
-              Threats: threats,
-              Countermeasures: countermeasures,
+              [t('itemPacksSwitch.components')]: components,
+              [t('itemPacksSwitch.threats')]: threats,
+              [t('itemPacksSwitch.countermeasures')]: countermeasures,
             }
           })()
       : null
@@ -71,8 +73,8 @@ export function ItemPacksSwitch({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
             {isFramework
-              ? 'Requirements with the same section and text keep their control links, opt-outs and test results. Changed ones are listed for you to decide again.'
-              : 'This changes what is suggested from now on. Threats and controls already there stay as they are.'}
+              ? t('itemPacksSwitch.requirementsWithTheSameSectionAnd')
+              : t('itemPacksSwitch.thisChangesWhatIsSuggestedFrom')}
           </DialogDescription>
         </DialogHeader>
         {changes ? (
@@ -82,7 +84,9 @@ export function ItemPacksSwitch({
             ))
           ) : (
             <p className="text-sm text-muted-foreground">
-              No {isFramework ? 'requirement' : 'entry'} is added, changed or removed.
+              {isFramework
+                ? t('switchPreview.noRequirementChanges')
+                : t('switchPreview.noEntryChanges')}
             </p>
           )
         ) : (
@@ -91,11 +95,11 @@ export function ItemPacksSwitch({
         <FormError error={error ?? before.error ?? after.error} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('common:cancel')}
           </Button>
           <Button onClick={onConfirm} disabled={!changes || isPending}>
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Switch
+            {t('itemPacksSwitch.switch')}
           </Button>
         </DialogFooter>
       </DialogContent>

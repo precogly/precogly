@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ActivityList } from '../ActivityList'
 import { EvidenceSection } from '../evidence/EvidenceSection'
 import type { Control } from '../../types/control'
@@ -12,11 +13,11 @@ export function ControlProof({
   canWrite: boolean
   canApprove: boolean
 }) {
+  const { t } = useTranslation('verifications')
   if (!control.canSeeProof) {
     return (
       <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
-        Its evidence and activity are visible to people with access to Verifications on{' '}
-        {control.itemName}.
+        {t('controlProof.itsEvidenceAndActivityAreVisible', { itemName: control.itemName })}
       </p>
     )
   }

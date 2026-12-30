@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -26,6 +27,7 @@ import {
 } from './control-filters'
 
 export function ControlsView({ item, rowId }: { item: PortfolioItem; rowId?: string }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -79,18 +81,18 @@ export function ControlsView({ item, rowId }: { item: PortfolioItem; rowId?: str
           {ticked.length > 0 && (
             <>
               <Button variant="outline" onClick={() => setPlanning(true)}>
-                Add to plan ({ticked.length})
+                {t('controlsView.addToPlan', { count: ticked.length })}
               </Button>
               <Button variant="outline" onClick={() => setDeleting(true)}>
                 <Trash2 className="mr-1 h-4 w-4" />
-                Delete ({ticked.length})
+                {t('controlsView.delete', { count: ticked.length })}
               </Button>
             </>
           )}
           {canAdd && (
             <Button onClick={() => setAdding(true)}>
               <Plus className="mr-1 h-4 w-4" />
-              Control
+              {t('common:control')}
             </Button>
           )}
         </div>
@@ -102,7 +104,7 @@ export function ControlsView({ item, rowId }: { item: PortfolioItem; rowId?: str
         <ListState error={error} />
       ) : shown.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">
-          {controls?.length ? 'No controls match these filters.' : 'No controls yet.'}
+          {controls?.length ? t('controlsView.noControlsMatchTheseFilters') : t('controlsView.noControlsYet')}
         </p>
       ) : (
         <ControlTable

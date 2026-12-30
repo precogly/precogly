@@ -1,6 +1,7 @@
 /** What the business needs from an item and those below it.
  *  backend/apps/systems/objectives.py */
 
+import i18n from '@/i18n'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { Owned } from '@/types/verification'
@@ -8,11 +9,21 @@ import type { Owned } from '@/types/verification'
 export type ObjectiveCriticality = 'minimal' | 'low' | 'moderate' | 'high' | 'critical'
 
 export const OBJECTIVE_CRITICALITY_LABELS: Record<ObjectiveCriticality, string> = {
-  critical: 'Critical',
-  high: 'High',
-  moderate: 'Moderate',
-  low: 'Low',
-  minimal: 'Minimal',
+  get critical() {
+    return i18n.t('portfolio:objectiveCriticalityLabels.critical')
+  },
+  get high() {
+    return i18n.t('portfolio:objectiveCriticalityLabels.high')
+  },
+  get moderate() {
+    return i18n.t('portfolio:objectiveCriticalityLabels.moderate')
+  },
+  get low() {
+    return i18n.t('portfolio:objectiveCriticalityLabels.low')
+  },
+  get minimal() {
+    return i18n.t('portfolio:objectiveCriticalityLabels.minimal')
+  },
 }
 
 export interface BusinessObjective extends Owned {

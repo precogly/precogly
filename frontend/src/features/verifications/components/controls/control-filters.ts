@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { ownerLabel } from '@/lib/owner-label'
 import { VERIFICATION_LABELS, type Verification } from '@/types/verification'
 import { STOPPED_STATUSES, type Control } from '../../types/control'
@@ -17,15 +18,36 @@ export interface ControlFilters {
 }
 
 export const VERIFICATION_FILTER_LABELS: Record<VerificationFilter, string> = {
-  all: 'all',
-  ...VERIFICATION_LABELS,
-  'awaiting-review': 'awaiting review',
+  get all() {
+    return i18n.t('verifications:verificationFilterLabels.all')
+  },
+  get verified() {
+    return VERIFICATION_LABELS.verified
+  },
+  get failing() {
+    return VERIFICATION_LABELS.failing
+  },
+  get 'not-checked'() {
+    return VERIFICATION_LABELS['not-checked']
+  },
+  get 'not-applicable'() {
+    return VERIFICATION_LABELS['not-applicable']
+  },
+  get 'awaiting-review'() {
+    return i18n.t('verifications:verificationFilterLabels.awaitingReview')
+  },
 }
 
 export const SORT_LABELS: Record<ControlSort, string> = {
-  item: 'item',
-  number: 'number',
-  oldest: 'oldest evidence first',
+  get item() {
+    return i18n.t('verifications:sortLabels.item')
+  },
+  get number() {
+    return i18n.t('verifications:sortLabels.number')
+  },
+  get oldest() {
+    return i18n.t('verifications:sortLabels.oldest')
+  },
 }
 
 export function readFilters(params: URLSearchParams): ControlFilters {

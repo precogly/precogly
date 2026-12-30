@@ -1,12 +1,14 @@
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { errorMessage } from '@/lib/error-message'
 
 /** What a settings page shows while its lists load, or when they can't. */
 export function ListState({ error }: { error?: unknown }) {
+  const { t } = useTranslation('organization')
   if (error) {
     return (
       <p role="alert" className="text-sm text-destructive">
-        {errorMessage(error, 'Could not load this page. Refresh to try again.')}
+        {errorMessage(error, t('listState.couldNotLoadThisPageRefresh'))}
       </p>
     )
   }

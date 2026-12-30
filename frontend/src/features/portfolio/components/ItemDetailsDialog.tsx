@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,6 +18,7 @@ import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 
 export function ItemDetailsDialog({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const { isAdmin } = useWorkspace()
   const canEdit = [item.myLevels?.threatModels, item.myLevels?.riskAssessments].some(
     (level) => level === 'write' || level === 'approve'
@@ -25,33 +27,37 @@ export function ItemDetailsDialog({ item }: { item: PortfolioItem }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">Details</Button>
+        <Button variant="outline">{t('common:details')}</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{item.name}</DialogTitle>
-          <DialogDescription>Details of this item.</DialogDescription>
+          <DialogDescription>{t('itemDetailsDialog.detailsOfThisItem')}</DialogDescription>
         </DialogHeader>
         <dl className="space-y-3 text-sm">
-          <Detail label="Description">
+          <Detail label={t('common:description')}>
             {item.description && <p className="whitespace-pre-wrap">{item.description}</p>}
           </Detail>
-          <Detail label="Owner">{ownerLabel(item)}</Detail>
-          <Detail label="Data handled">{item.dataHandled?.join(', ')}</Detail>
-          <Detail label="Classification">{item.dataClassification}</Detail>
-          <Detail label="Certifications">
+          <Detail label={t('common:owner')}>{ownerLabel(item)}</Detail>
+          <Detail label={t('itemDetailsDialog.dataHandled')}>{item.dataHandled?.join(', ')}</Detail>
+          <Detail label={t('itemDetailsDialog.classification')}>{item.dataClassification}</Detail>
+          <Detail label={t('itemDetailsDialog.certifications')}>
             {item.certifications?.length > 0 && (
               <ul>
                 {item.certifications.map((certification, index) => (
                   <li key={index}>
-                    {certification.standard}
-                    {certification.expiry && ` · expires ${certification.expiry}`}
+                    {certification.expiry
+                      ? t('itemDetailsDialog.certificationExpires', {
+                          standard: certification.standard,
+                          expiry: certification.expiry,
+                        })
+                      : certification.standard}
                   </li>
                 ))}
               </ul>
             )}
           </Detail>
-          <Detail label="Links">
+          <Detail label={t('itemDetailsDialog.links')}>
             {item.links?.length > 0 && (
               <ul>
                 {item.links.map((link, index) => (
@@ -79,7 +85,7 @@ export function ItemDetailsDialog({ item }: { item: PortfolioItem }) {
         <ItemLibraries item={item} />
         {isAdmin && (
           <Button variant="outline" asChild>
-            <Link to="/settings/portfolio">Edit in Settings</Link>
+            <Link to="/settings/portfolio">{t('itemDetailsDialog.editInSettings')}</Link>
           </Button>
         )}
       </DialogContent>

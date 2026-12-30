@@ -1,5 +1,7 @@
 /** Which Precogly this is, for the files it writes. */
 
+import i18n from '@/i18n'
+
 const REPOSITORY = 'https://github.com/precogly/precogly'
 
 /** From package.json (vite.config.ts). */
@@ -27,5 +29,5 @@ export function madeByWords(document: { metadata?: unknown }): string {
     (entry) => typeof entry?.name === 'string' && entry.name.startsWith('Precogly')
   )
   if (typeof tool?.version !== 'string') return ''
-  return ` It was made by Precogly ${tool.version}: start that version to open it.`
+  return ` ${i18n.t('common:precoglyVersion.madeBy', { version: tool.version })}`
 }

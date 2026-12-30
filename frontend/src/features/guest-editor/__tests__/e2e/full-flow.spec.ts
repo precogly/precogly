@@ -128,7 +128,7 @@ test.describe('full threat modeling workflow', () => {
     await page.locator('#threat-rationale').fill('Requires input validation countermeasures')
     await page.locator('[role="dialog"]').getByRole('button', { name: 'Save' }).click()
 
-    await expect(threatRow).toContainText('mitigate')
+    await expect(threatRow).toContainText('Mitigate')
 
     // ---- Save ----
     await page.getByRole('button', { name: 'Save' }).first().click()
@@ -176,7 +176,7 @@ test.describe('full threat modeling workflow', () => {
     const reopenedRow = page.getByTestId('guest-threat-row').filter({ hasText: LONG_THREAT_NAME })
     await expect(reopenedRow).toBeVisible({ timeout: 5_000 })
     await expect(reopenedRow).toContainText('T1')
-    await expect(reopenedRow).toContainText('mitigate')
+    await expect(reopenedRow).toContainText('Mitigate')
     await expect(reopenedRow).toContainText('On: API Server, Account DB')
 
     // Countermeasure survived

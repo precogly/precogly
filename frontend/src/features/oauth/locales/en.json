@@ -14,5 +14,23 @@
     "revokeConfirmDescription": "It will lose access to your account immediately, including any session it has open now. To use it again, you will have to approve it again.",
     "revoked": "Revoked access for {{name}}",
     "revokeError": "Could not revoke access for {{name}}"
+  },
+  "oAuthConsent": {
+    "thisRequestCantBeUsed": "This request can't be used",
+    "theLinkIsIncompleteOrWas": "The link is incomplete or was changed, or the MCP client is no longer registered. Start again from your MCP client.",
+    "thatPasswordIsIncorrect": "That password is incorrect.",
+    "precogly": "Precogly",
+    "allowToAccessYourAccount": "Allow {{clientName}} to access your account?",
+    "itCanDoOnlyWhatYour": "It can do only what your role allows:",
+    "youWillBeSentBackTo": "You will be sent back to <span>{{redirectUri}}</span>",
+    "thisClientRunsOnYourComputer": "This client runs on your computer. Allow it only if you started it just now.",
+    "thisRequestCantBeUsedStart": "This request can't be used. Start again from your MCP client.",
+    "confirmYourPasswordToAllow": "Confirm your password to allow",
+    "deny": "Deny",
+    "allow": "Allow"
+  },
+  "oAuthError": {
+    "thisConnectionRequestIsntValid": "This connection request isn't valid",
+    "yourMcpClientSentARequest": "Your MCP client sent a request Precogly can't accept, so it can't be connected. Remove the server from the client and add it again, or ask whoever set the client up."
   }
 }

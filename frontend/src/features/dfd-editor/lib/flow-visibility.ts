@@ -6,6 +6,7 @@
  * is visible, which is what every diagram saved before this change has.
  */
 
+import i18n from '@/i18n'
 import { FLOW_TYPES, type FlowType } from '@/types/domain'
 
 const ALL_FLOW_TYPES: FlowType[] = FLOW_TYPES.map((entry) => entry.value)
@@ -46,11 +47,11 @@ export function toggleFlowTypeVisibility(
 
 /** A short summary for the toolbar: "All flows" or the ticked type names. */
 export function describeVisibleFlowTypes(visibleFlowTypes: readonly FlowType[] | null | undefined): string {
-  if (!isFlowFilterActive(visibleFlowTypes)) return 'All flows'
+  if (!isFlowFilterActive(visibleFlowTypes)) return i18n.t('dfd-editor:flowVisibility.allFlows')
   const names = FLOW_TYPES.filter((entry) => visibleFlowTypes?.includes(entry.value)).map((entry) =>
     entry.label.replace(/ flow$/, '')
   )
-  if (names.length === 0) return 'No flows'
+  if (names.length === 0) return i18n.t('dfd-editor:flowVisibility.noFlows')
   return names.join(', ')
 }
 

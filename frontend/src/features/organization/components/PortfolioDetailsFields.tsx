@@ -1,5 +1,6 @@
 /** The fields only the edit form has. */
 
+import { useTranslation } from 'react-i18next'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useItemPeople } from '@/features/portfolio/api/portfolio'
@@ -27,6 +28,7 @@ export function PortfolioDetailsFields({
   form: ItemForm
   onChange: (changes: Partial<ItemForm>) => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const { data: reachingPeople = [] } = useItemPeople(item.id)
   // The current owner stays listed even if they can no longer reach the item.
   const ownerMissing =
@@ -38,7 +40,7 @@ export function PortfolioDetailsFields({
   return (
     <>
       <div className="space-y-2">
-        <Label htmlFor="item-description">Description</Label>
+        <Label htmlFor="item-description">{t('common:description')}</Label>
         <Textarea
           id="item-description"
           value={form.description}
@@ -46,11 +48,11 @@ export function PortfolioDetailsFields({
         />
       </div>
       <ChoiceField
-        label="Owner"
+        label={t('common:owner')}
         value={ownerValue}
         choices={[
-          { value: NONE, label: 'No owner' },
-          { value: TYPED, label: 'Type a name' },
+          { value: NONE, label: t('portfolioDetailsFields.noOwner') },
+          { value: TYPED, label: t('portfolioDetailsFields.typeAName') },
           ...people.map((person) => ({
             value: String(person.id),
             label: person.name || person.email,
@@ -60,20 +62,20 @@ export function PortfolioDetailsFields({
       />
       {form.owner.kind === 'typed' && (
         <TextField
-          label="Owner name"
+          label={t('portfolioDetailsFields.ownerName')}
           value={form.ownerName}
           maxLength={255}
           onChange={(event) => onChange({ ownerName: event.target.value })}
         />
       )}
       <TextField
-        label="Data handled"
-        hint="Separate words with commas."
+        label={t('portfolioDetailsFields.dataHandled')}
+        hint={t('portfolioDetailsFields.separateWordsWithCommas')}
         value={form.dataHandled}
         onChange={(event) => onChange({ dataHandled: event.target.value })}
       />
       <TextField
-        label="Data classification"
+        label={t('portfolioDetailsFields.dataClassification')}
         value={form.dataClassification}
         maxLength={100}
         onChange={(event) => onChange({ dataClassification: event.target.value })}

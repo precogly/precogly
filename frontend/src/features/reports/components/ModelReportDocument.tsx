@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { modelReportParts } from '../lib/model-report-parts'
 import { versionLabel } from '../lib/version-label'
 import type { ModelReport, ModelReportType } from '../types/model-report'
@@ -15,10 +16,11 @@ export function ModelReportDocument({
   type: ModelReportType
   children?: ReactNode
 }) {
+  const { t } = useTranslation('reports')
   return (
     <ReportDocument
       title={report.name}
-      subtitle={`${TYPE_LABELS[type]} report · ${versionLabel(report.version)} · control status as of ${formatDate(report.generatedAt)}`}
+      subtitle={t('modelReportDocument.reportControlStatusAsOf', { type: TYPE_LABELS[type], versionLabel: versionLabel(report.version), date: formatDate(report.generatedAt) })}
       fileName={`${report.name} ${report.version?.number ? `v${report.version.number}` : ''} ${type} report`.replace(/\s+/g, ' ')}
       parts={modelReportParts(report, type)}
     >

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -15,9 +17,9 @@ import { ThreatTable } from './ThreatTable'
 import { UseCaseAnalysis } from './UseCaseAnalysis'
 
 const VIEWS = [
-  { value: 'components', label: 'Component View' },
-  { value: 'use-cases', label: 'By Use Case' },
-  { value: 'table', label: 'Table View' },
+  { value: 'components', get label() { return i18n.t('threat-models:views.components') } },
+  { value: 'use-cases', get label() { return i18n.t('threat-models:views.useCases') } },
+  { value: 'table', get label() { return i18n.t('threat-models:views.table') } },
 ]
 
 /** What a shared link points at. */
@@ -34,6 +36,7 @@ export function ThreatAnalysisTab({
   view: string | undefined
   selection: LinkedSelection
 }) {
+  const { t } = useTranslation('threat-models')
   const navigate = useNavigate()
   const location = useLocation()
   const threatModelId = String(threatModel.id)
@@ -63,7 +66,7 @@ export function ThreatAnalysisTab({
       </Tabs>
       {start.missing && (
         <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">
-          {start.missing} is no longer in this threat model.
+          {t('threatAnalysisTab.isNoLongerInThisThreat', { missing: start.missing })}
         </p>
       )}
       <div className="min-h-0 flex-1">
@@ -113,7 +116,7 @@ function startingPoint(
     const isThere = Object.values(analysis.nodeComponentMap).some(
       ({ componentId }) => componentId === selection.component
     )
-    if (!isThere) return { ...nowhere, missing: 'This component' }
+    if (!isThere) return { ...nowhere, missing: i18n.t('threat-models:threatAnalysisTab.thisComponent') }
     return { place: targetSelection('component', selection.component), threatId: null }
   }
   if (canvasElementId) {

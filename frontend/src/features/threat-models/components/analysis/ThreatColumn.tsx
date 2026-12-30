@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type RefCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { SortableList } from '@/components/shared/SortableList'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -85,12 +86,13 @@ function SetAside({
   startsOpen: boolean
   children: ReactNode
 }) {
+  const { t } = useTranslation('threat-models')
   const [open, setOpen] = useState(startsOpen)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="flex items-center gap-1 text-sm text-muted-foreground">
         <ChevronRight className={cn('h-4 w-4 transition-transform', open && 'rotate-90')} />
-        {count} set aside
+        {t('setAside.setAside', { count })}
       </CollapsibleTrigger>
       <CollapsibleContent className="mt-2 space-y-2">{children}</CollapsibleContent>
     </Collapsible>

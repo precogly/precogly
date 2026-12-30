@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { SeverityBadge } from '@/components/shared/StatusBadges'
 import { OwnerField } from '@/components/shared/OwnerField'
@@ -63,6 +64,7 @@ export function RiskFormDialog({
   onClose: () => void
   onSaved?: (risk: RiskDetail) => void
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   const [form, setForm] = useState(() => startingForm(risk))
   const [ratedByPerson, setRatedByPerson] = useState(false)
   const [startedFrom, setStartedFrom] = useState('')
@@ -105,8 +107,8 @@ export function RiskFormDialog({
 
   return (
     <FormDialog
-      title={risk ? 'Edit risk' : 'New risk'}
-      submitLabel={risk ? 'Save' : 'Add risk'}
+      title={risk ? t('riskFormDialog.editRisk') : t('riskFormDialog.newRisk')}
+      submitLabel={risk ? t('common:save') : t('riskFormDialog.addRisk')}
       isPending={save.isPending}
       canSubmit={
         !!form.name.trim() &&
@@ -123,25 +125,25 @@ export function RiskFormDialog({
       onClose={onClose}
     >
       <TextField
-        label="Name *"
+        label={t('riskFormDialog.name')}
         value={form.name}
         maxLength={255}
         onChange={(event) => change({ name: event.target.value })}
       />
       <TextAreaField
-        label="Statement *"
-        hint="What happens to the business: the source, the event and the impact."
+        label={t('riskFormDialog.statement')}
+        hint={t('riskFormDialog.whatHappensToTheBusinessThe')}
         value={form.statement}
         onChange={(event) => change({ statement: event.target.value })}
       />
       <TextAreaField
-        label="Description"
+        label={t('common:description')}
         value={form.description}
         onChange={(event) => change({ description: event.target.value })}
       />
       <CheckList
-        label="Domains"
-        emptyText="No domains."
+        label={t('riskFormDialog.domains')}
+        emptyText={t('riskFormDialog.noDomains')}
         options={[...new Set([...RISK_DOMAINS, ...form.domains])].map((domain) => ({
           value: domain,
           label: wordLabel(domain),
@@ -150,8 +152,8 @@ export function RiskFormDialog({
         onChange={(domains) => change({ domains })}
       />
       <CheckList
-        label="Threatens"
-        emptyText="No business objectives yet. Add them under Details on the item."
+        label={t('riskFormDialog.threatens')}
+        emptyText={t('riskFormDialog.noBusinessObjectivesYetAddThem')}
         options={objectives.map((objective) => ({
           value: objective.id,
           label: objective.name,
@@ -164,7 +166,7 @@ export function RiskFormDialog({
       />
       <div className="space-y-2">
         <label htmlFor="risk-owner" className="text-sm font-medium">
-          Owner
+          {t('common:owner')}
         </label>
         <OwnerField
           id="risk-owner"
@@ -175,8 +177,8 @@ export function RiskFormDialog({
         />
       </div>
       <CheckList
-        label={`Threats from the threat models of ${item.name} and the items below it`}
-        emptyText="No threats to link."
+        label={t('riskFormDialog.threatsFromTheThreatModelsOf', { name: item.name })}
+        emptyText={t('riskFormDialog.noThreatsToLink')}
         options={threats.map((threat) => ({
           value: threat.id,
           label: `${threat.displayNumber} ${threat.name}`,
@@ -194,7 +196,7 @@ export function RiskFormDialog({
         onChange={chooseThreats}
       />
       <ChoiceField
-        label="Method"
+        label={t('riskFormDialog.method')}
         value={form.methodology}
         choices={choicesOf(METHOD_LABELS)}
         onChange={(methodology) => change({ methodology: methodology as Methodology })}
@@ -212,7 +214,7 @@ export function RiskFormDialog({
           />
           {startedFrom && (
             <p className="text-xs text-muted-foreground">
-              Started from {startedFrom}, the worst linked threat. Change it if the risk differs.
+              {t('riskFormDialog.startedFromTheWorstLinkedThreat', { startedFrom })}
             </p>
           )}
         </>
@@ -233,13 +235,13 @@ export function RiskFormDialog({
       )}
       <div className="grid grid-cols-2 gap-3">
         <LevelField
-          label="Target (optional)"
+          label={t('riskFormDialog.targetOptional')}
           value={form.targetLevel}
           onChange={(targetLevel) => change({ targetLevel })}
         />
         {risk && (
           <ChoiceField
-            label="Status"
+            label={t('common:status')}
             value={form.status}
             choices={choicesOf(RISK_STATUS_LABELS)}
             onChange={(status) => change({ status: status as RiskStatus })}

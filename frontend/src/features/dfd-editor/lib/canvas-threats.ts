@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { TargetRef, Threat, ThreatAnalysis } from '@/features/threat-models/types/threat'
 import { isActiveThreat } from '@/types/triage'
 import type { DiagramEdge, DiagramNode } from '../types'
@@ -12,13 +13,19 @@ export function canHaveThreats(shape: Shape): boolean {
 }
 
 const TYPE_NAMES: Record<string, string> = {
-  trustZone: 'Zone',
-  dataFlow: 'Flow',
-  trustBoundary: 'Boundary',
+  get trustZone() {
+    return i18n.t('dfd-editor:typeNames.trustZone')
+  },
+  get dataFlow() {
+    return i18n.t('dfd-editor:typeNames.dataFlow')
+  },
+  get trustBoundary() {
+    return i18n.t('dfd-editor:typeNames.trustBoundary')
+  },
 }
 
 export function nameOfShape(shape: Shape): string {
-  return shape.data?.label || TYPE_NAMES[shape.type ?? ''] || 'Component'
+  return shape.data?.label || TYPE_NAMES[shape.type ?? ''] || i18n.t('common:component')
 }
 
 /** What the shape stands for in the threat model. Null before the first save. */

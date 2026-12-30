@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Database, ChevronDown, ChevronUp, Lock, LockOpen } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { useComponentDataAssets } from '@/features/threat-models/api/component-data-assets'
@@ -8,6 +9,7 @@ export function ComponentDataAssetsDisplay({
 }: {
   componentId: number | undefined
 }) {
+  const { t } = useTranslation('dfd-editor')
   const [collapsed, setCollapsed] = useState(false)
   const { data: componentDataAssets = [] } = useComponentDataAssets(componentId)
 
@@ -24,7 +26,7 @@ export function ComponentDataAssetsDisplay({
       >
         <div className="flex items-center gap-1.5">
           <Database className="h-3 w-3 text-purple-600 dark:text-purple-400" />
-          <span className="font-medium text-muted-foreground">Data Assets</span>
+          <span className="font-medium text-muted-foreground">{t('componentDataAssetsDisplay.dataAssets')}</span>
           <Badge variant="secondary" className="h-4 px-1 text-[10px]">
             {componentDataAssets.length}
           </Badge>
@@ -49,7 +51,7 @@ export function ComponentDataAssetsDisplay({
               )}
               <span className="truncate flex-1">{cda.dataAssetName}</span>
               <Badge variant="outline" className="text-[10px] h-4 px-1 flex-shrink-0">
-                {cda.dataState === 'at_rest' ? 'At Rest' : 'Processed'}
+                {cda.dataState === 'at_rest' ? t('componentDataAssetsDisplay.atRest') : t('componentDataAssetsDisplay.processed')}
               </Badge>
             </div>
           ))}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +31,7 @@ export function EvidenceSection({
   /** For people who can add evidence. */
   hint?: string
 }) {
+  const { t } = useTranslation('verifications')
   const [dialog, setDialog] = useState<OpenDialog>(null)
   const query =
     'control' in subject
@@ -38,13 +40,13 @@ export function EvidenceSection({
   const { data: records, error } = useEvidenceList(query)
 
   return (
-    <section className="space-y-3" aria-label="Evidence">
+    <section className="space-y-3" aria-label={t('evidenceSection.evidence')}>
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Evidence</h3>
+        <h3 className="font-semibold">{t('evidenceSection.evidence')}</h3>
         {canWrite && (
           <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'add' })}>
             <Plus className="mr-1 h-4 w-4" />
-            Add evidence
+            {t('evidenceSection.addEvidence')}
           </Button>
         )}
       </div>
@@ -52,7 +54,7 @@ export function EvidenceSection({
       {!records ? (
         <ListState error={error} />
       ) : records.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No evidence yet.</p>
+        <p className="text-sm text-muted-foreground">{t('evidenceSection.noEvidenceYet')}</p>
       ) : (
         <ul className="divide-y rounded-md border">
           {records.map((record) => (
@@ -102,6 +104,7 @@ function EvidenceRow({
   canApprove: boolean
   onOpen: (kind: 'edit' | 'review') => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const { user } = useAuth()
   const deleteEvidence = useDeleteEvidence()
   const target = record.targets.find((candidate) =>
@@ -124,20 +127,20 @@ function EvidenceRow({
       <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
         {record.addedAt && (
           <span>
-            Added by {personName(record.addedBy)}, {formatDate(record.addedAt)}
+            {t('evidenceRow.addedBy', { personName: personName(record.addedBy), date: formatDate(record.addedAt) })}
           </span>
         )}
-        {record.state === 'open' && <Badge variant="secondary">No result yet</Badge>}
-        {awaiting && <Badge variant="secondary">Awaiting review</Badge>}
+        {record.state === 'open' && <Badge variant="secondary">{t('evidenceRow.noResultYet')}</Badge>}
+        {awaiting && <Badge variant="secondary">{t('evidenceRow.awaitingReview')}</Badge>}
         {record.state === 'reviewed' && (
           <span>
             <span className={target?.outcome === 'fail' ? 'font-medium text-destructive' : ''}>
-              {target?.outcome === 'fail' ? 'Failed' : 'Accepted'} {formatDate(record.reviewedAt)}
+              {target?.outcome === 'fail' ? t('evidenceRow.failed') : t('evidenceRow.accepted')} {formatDate(record.reviewedAt)}
             </span>{' '}
             · {personName(record.reviewer)}
-            {record.approvalMethod === 'self' && ' · self-approved'}
+            {record.approvalMethod === 'self' && ` · ${t('evidenceRow.selfApproved')}`}
             {record.approvalMethod === 'admin-override' &&
-              ` · Admin override: ${record.overrideReason}`}
+              ` · ${t('evidenceRow.adminOverride', { reason: record.overrideReason })}`}
           </span>
         )}
       </div>
@@ -145,17 +148,17 @@ function EvidenceRow({
       <div className="flex flex-wrap gap-2">
         {awaiting && canApprove && (
           <Button size="sm" onClick={() => onOpen('review')}>
-            Review
+            {t('evidenceRow.review')}
           </Button>
         )}
         {record.state === 'open' && canWrite && (
           <Button size="sm" variant="outline" onClick={() => onOpen('edit')}>
-            Record result
+            {t('evidenceRow.recordResult')}
           </Button>
         )}
         {awaiting && canWrite && isMine && (
           <Button size="sm" variant="outline" onClick={() => onOpen('edit')}>
-            Edit
+            {t('common:edit')}
           </Button>
         )}
         {awaiting && canWrite && isMine && !record.plan && (
@@ -165,12 +168,12 @@ function EvidenceRow({
             disabled={deleteEvidence.isPending}
             onClick={() =>
               deleteEvidence.mutate(record.id, {
-                onSuccess: () => toast.success('Evidence taken back'),
+                onSuccess: () => toast.success(t('evidenceRow.evidenceTakenBack')),
                 onError: (error) => toast.error(errorMessage(error)),
               })
             }
           >
-            Take back
+            {t('evidenceRow.takeBack')}
           </Button>
         )}
       </div>

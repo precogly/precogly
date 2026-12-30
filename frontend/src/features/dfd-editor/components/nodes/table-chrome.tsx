@@ -1,4 +1,5 @@
 import { useRef, type ReactNode, type CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Ban, GripVertical, PaintBucket, Trash2 } from 'lucide-react'
 import {
   ContextMenu,
@@ -98,8 +99,9 @@ export function TableAxisGrip({
   onDelete: () => void
   menu: ReactNode
 }) {
+  const { t } = useTranslation('dfd-editor')
   const isColumn = axis === 'column'
-  const label = isColumn ? 'Column' : 'Row'
+  const label = isColumn ? t('tableAxisGrip.column') : t('tableAxisGrip.row')
 
   // Where the press started, to tell a click apart from a drag of the node.
   const pressRef = useRef<{ x: number; y: number } | null>(null)
@@ -156,7 +158,7 @@ export function TableAxisGrip({
           onClick={onDelete}
           disabled={deleteDisabled}
           destructive
-          title={`Delete ${axis}`}
+          title={t('tableAxisGrip.delete', { axis })}
           className={isColumn ? 'left-1/2 -translate-x-1/2' : 'top-1/2 -translate-y-1/2'}
           // Clears the edge of the track, then the grip sitting beyond it.
           style={
@@ -187,6 +189,7 @@ export function TableFillSubmenu({
   current: TableFillSelection
   onSelect: (fill: TableCellFill | undefined) => void
 }) {
+  const { t } = useTranslation('dfd-editor')
   return (
     <ContextMenuSub>
       {/* gap-2 here rather than in the primitive: shadcn's sub-trigger carries
@@ -194,18 +197,18 @@ export function TableFillSubmenu({
           that also has an icon. */}
       <ContextMenuSubTrigger className="gap-2">
         <PaintBucket />
-        Fill
+        {t('tableFillSubmenu.fill')}
       </ContextMenuSubTrigger>
       <ContextMenuSubContent className="flex min-w-0 gap-1 p-1">
         <FillSwatch
-          label="No fill"
+          label={t('tableFillSubmenu.noFill')}
           selected={current === 'none'}
           onSelect={() => onSelect(undefined)}
         />
         {TABLE_FILL_NAMES.map((name) => (
           <FillSwatch
             key={name}
-            label={name[0].toUpperCase() + name.slice(1)}
+            label={t(`tableFillSubmenu.${name}`)}
             color={TABLE_FILL_COLORS[name]}
             selected={current === name}
             onSelect={() => onSelect(name)}

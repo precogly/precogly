@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -19,6 +20,7 @@ export function MarkReviewedDialog({
   versionNumber: number
   onClose: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const [kind, setKind] = useState<ReviewKind>('no-concerns')
   const [comment, setComment] = useState('')
   const commentId = useId()
@@ -26,9 +28,9 @@ export function MarkReviewedDialog({
 
   return (
     <FormDialog
-      title={`Mark v${versionNumber} reviewed`}
-      description="A review never changes the version and holds nothing up."
-      submitLabel="Mark reviewed"
+      title={t('markReviewedDialog.markVReviewed', { versionNumber })}
+      description={t('markReviewedDialog.aReviewNeverChangesTheVersion')}
+      submitLabel={t('markReviewedDialog.markReviewed')}
       isPending={markReviewed.isPending}
       canSubmit={kind === 'no-concerns' || !!comment.trim()}
       error={markReviewed.error}
@@ -37,7 +39,7 @@ export function MarkReviewedDialog({
           { kind, comment: comment.trim() },
           {
             onSuccess: () => {
-              toast.success('Marked reviewed')
+              toast.success(t('markReviewedDialog.markedReviewed'))
               onClose()
             },
           }
@@ -55,7 +57,9 @@ export function MarkReviewedDialog({
       </RadioGroup>
       <div className="space-y-2">
         <Label htmlFor={commentId}>
-          Comment{kind === 'no-concerns' ? ' (optional)' : ': which changes do you suggest?'}
+          {kind === 'no-concerns'
+            ? t('markReviewedDialog.commentOptional')
+            : t('markReviewedDialog.commentSuggestions')}
         </Label>
         <Textarea
           id={commentId}

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,6 +19,7 @@ export function RiskResponses({
   risk: RiskDetail
   onOpenControl: (controlId: number) => void
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   const [editing, setEditing] = useState<RiskResponse | 'new' | null>(null)
   const [deleting, setDeleting] = useState<RiskResponse | null>(null)
   const remove = useDeleteResponse()
@@ -25,18 +27,18 @@ export function RiskResponses({
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base">Responses</CardTitle>
+        <CardTitle className="text-base">{t('riskResponses.responses')}</CardTitle>
         {risk.canEdit && (
           <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
             <Plus className="mr-1 h-4 w-4" />
-            Response
+            {t('riskResponses.response')}
           </Button>
         )}
       </CardHeader>
       <CardContent className="space-y-3">
         {risk.responses.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            No response yet: reduce, accept, share or avoid this risk.
+            {t('riskResponses.noResponseYetReduceAcceptShare')}
           </p>
         )}
         {risk.responses.map((response) => (
@@ -49,7 +51,7 @@ export function RiskResponses({
                   <Button
                     size="icon"
                     variant="ghost"
-                    aria-label="Edit the response"
+                    aria-label={t('riskResponses.editTheResponse')}
                     onClick={() => setEditing(response)}
                   >
                     <Pencil className="h-4 w-4" />
@@ -57,7 +59,7 @@ export function RiskResponses({
                   <Button
                     size="icon"
                     variant="ghost"
-                    aria-label="Delete the response"
+                    aria-label={t('riskResponses.deleteTheResponse')}
                     onClick={() => setDeleting(response)}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -86,7 +88,7 @@ export function RiskResponses({
             <p className="text-muted-foreground">
               {[
                 ownerLabel(response),
-                response.targetDate && `by ${formatDate(response.targetDate)}`,
+                response.targetDate && t('riskResponses.by', { date: formatDate(response.targetDate) }),
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -103,9 +105,9 @@ export function RiskResponses({
       )}
       {deleting && (
         <ConfirmDialog
-          title="Delete this response?"
-          description={`The "${STRATEGY_LABELS[deleting.strategy]}" response is removed from the risk.`}
-          confirmLabel="Delete"
+          title={t('riskResponses.deleteThisResponse')}
+          description={t('riskResponses.theResponseIsRemovedFromThe', { strategy: STRATEGY_LABELS[deleting.strategy] })}
+          confirmLabel={t('common:delete')}
           isPending={remove.isPending}
           error={remove.error}
           onConfirm={() => remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}

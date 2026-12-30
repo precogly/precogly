@@ -1,5 +1,7 @@
 /** backend/apps/references/serializers.py */
 
+import i18n from '@/i18n'
+
 export type ReferenceRelation = 'same-as' | 'related'
 
 /** The record a reference is on. */
@@ -25,6 +27,10 @@ export interface ExternalReference extends ExternalReferenceInput {
 }
 
 export const RELATION_LABELS: Record<ReferenceRelation, string> = {
-  'same-as': 'Same record',
-  related: 'Related',
+  get 'same-as'() {
+    return i18n.t('references:relationLabels.sameAs')
+  },
+  get related() {
+    return i18n.t('references:relationLabels.related')
+  },
 }

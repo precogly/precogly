@@ -1,5 +1,6 @@
 /** backend/apps/controls/serializers.py PlanSerializer and PlanTestSerializer */
 
+import i18n from '@/i18n'
 import type { Person } from '@/features/organization/types/organization'
 
 export type PlanType =
@@ -55,10 +56,22 @@ export interface PlanInput {
 }
 
 export const PLAN_TYPE_LABELS: Record<PlanType, string> = {
-  pentest: 'Pentest',
-  'security-assessment': 'Security assessment',
-  'control-check': 'Control check',
-  'compliance-assessment': 'Compliance assessment',
-  'threat-model-driven': 'Threat model driven',
-  other: 'Other',
+  get pentest() {
+    return i18n.t('verifications:planTypeLabels.pentest')
+  },
+  get 'security-assessment'() {
+    return i18n.t('verifications:planTypeLabels.securityAssessment')
+  },
+  get 'control-check'() {
+    return i18n.t('verifications:planTypeLabels.controlCheck')
+  },
+  get 'compliance-assessment'() {
+    return i18n.t('verifications:planTypeLabels.complianceAssessment')
+  },
+  get 'threat-model-driven'() {
+    return i18n.t('verifications:planTypeLabels.threatModelDriven')
+  },
+  get other() {
+    return i18n.t('verifications:planTypeLabels.other')
+  },
 }

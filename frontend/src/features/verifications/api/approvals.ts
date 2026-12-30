@@ -1,5 +1,6 @@
 /** Change requests and opt-outs. backend/apps/controls/views.py */
 
+import i18n from '@/i18n'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
@@ -20,7 +21,7 @@ export type DecisionKind = 'change-requests' | 'opt-outs'
 export function announceChange(response: unknown, done: string) {
   const waiting = (response as { waitingForApproval?: ChangeRequest } | undefined)
     ?.waitingForApproval
-  if (waiting) toast.info('Waiting for approval. Nothing changes until someone approves it.')
+  if (waiting) toast.info(i18n.t('verifications:approvals.waitingForApprovalNothingChanges'))
   else toast.success(done)
 }
 

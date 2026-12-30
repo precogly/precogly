@@ -12,8 +12,8 @@ import { BACKEND_AVAILABLE, assertValidTmBom, readBackendExport } from './tmbom-
 import { canonical, canonicalLines } from './tmbom-canonical'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { LEGACY_FILE_WARNING } from '../lib/legacy-guest-file'
-import { OLDER_DRAFT_WARNING } from '../lib/draft-upgrade'
+import { legacyFileWarning } from '../lib/legacy-guest-file'
+import { olderDraftWarning } from '../lib/draft-upgrade'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -769,7 +769,7 @@ describeWithBackend('files from the earlier guest editor', () => {
 
   it('opens with the threats, diagram and system details it was saved with', () => {
     const loaded = deserializeCycloneDxToGuest(legacyJson)
-    expect(loaded.warnings).toContain(LEGACY_FILE_WARNING)
+    expect(loaded.warnings).toContain(legacyFileWarning())
     // Data stores were assets of type data-store; each must still match its node.
     expect(loaded.hiddenElementCount).toBe(0)
 
@@ -806,7 +806,7 @@ describeWithBackend('files from the earlier guest editor', () => {
     const saved = buildGuestDocument({ ...loaded, title: loaded.title })
     assertValidTmBom(saved.document, 'legacy re-save')
     const reopened = deserializeCycloneDxToGuest(saved.json)
-    expect(reopened.warnings).not.toContain(LEGACY_FILE_WARNING)
+    expect(reopened.warnings).not.toContain(legacyFileWarning())
     expect(reopened.threats.map((threat) => threat.name)).toEqual(['SQL Injection', 'Card data sniffed', 'Denial of service'])
     expect(reopened.systemContext.session.facilitator).toBe('Alice')
     expect(reopened.systemContext.dataAssets[0].confidentiality).toBe('high')
@@ -828,7 +828,7 @@ describeWithBackend('files of Precogly 0.5', () => {
     expect(saved.json).not.toContain('"bom-ref"')
     expect(saved.version).toBe(loaded.documentState.version + 1)
     const reopened = deserializeCycloneDxToGuest(saved.json)
-    expect(reopened.warnings).not.toContain(OLDER_DRAFT_WARNING)
+    expect(reopened.warnings).not.toContain(olderDraftWarning())
     const content = (model: typeof loaded) => ({
       threats: model.threats.map((threat) => [threat.number, threat.name, threat.description, threat.level, threat.status, threat.category, threat.decisionRationale, threat.targets, threat.hiddenTargetRefs, threat.wholeSystem]),
       controls: model.countermeasures.map((control) => [control.number, control.name, control.description, control.status, control.controlFunction, control.controlNature, control.targets, control.hiddenTargetRefs, control.threatIds.length]),
@@ -846,7 +846,7 @@ describeWithBackend('files of Precogly 0.5', () => {
 
   it('opens a guest editor file with nothing lost', () => {
     const { loaded } = saveAndReopen(read('v05-guest-export.cdx.json'))
-    expect(loaded.warnings).toEqual([OLDER_DRAFT_WARNING])
+    expect(loaded.warnings).toEqual([olderDraftWarning()])
     expect(loaded.threats.map((threat) => threat.level)).toEqual(['high', 'medium', 'negligible', 'low'])
     expect(loaded.countermeasures.map((control) => [control.number, control.status, control.threatIds.length])).toEqual([
       [1, 'recommended', 1],

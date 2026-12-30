@@ -1,8 +1,9 @@
 import { ApiError } from '@/lib/api'
+import i18n from '@/i18n'
 import type { AvailablePacksResponse, ImportFailureBody, SourcePackInfo } from '@/features/libraries/api/packs'
 import type { LibraryPackListItem, PackLink } from '@/features/libraries/types/packs'
 import type { UnifiedPack } from './unified-pack'
-import { counted, joinWithAnd } from '../lib/pack-types'
+import { joinWithAnd } from '../lib/pack-types'
 import { groupByPack } from '../lib/versions'
 
 /** The server's `error` text from a failed request, when it sent one. */
@@ -167,19 +168,34 @@ export function collectPacksToImport(requestedPack: UnifiedPack, allPacks: Unifi
 export function importButtonLabel(pack: UnifiedPack, packCount: number): string {
   const dependencyCount = packCount - 1
   if (pack.isImported) {
-    if (dependencyCount <= 0) return `Import ${pack.version}`
-    return `Import ${pack.version} and ${dependencyCount} more pack${dependencyCount === 1 ? '' : 's'}`
+    if (dependencyCount <= 0) {
+      return i18n.t('libraries:packList.importVersion', { version: pack.version })
+    }
+    return i18n.t('libraries:packList.importVersionAndMore', {
+      version: pack.version,
+      count: dependencyCount,
+    })
   }
-  return packCount > 1 ? `Import ${packCount} packs` : 'Import'
+  return packCount > 1
+    ? i18n.t('libraries:packList.importPacks', { count: packCount })
+    : i18n.t('libraries:packList.import')
 }
 
 export type PackStatusFilter = 'all' | 'imported' | 'not-imported' | 'newer-version'
 
 export const PACK_STATUS_LABELS: Record<PackStatusFilter, string> = {
-  all: 'All statuses',
-  imported: 'Imported',
-  'not-imported': 'Not imported',
-  'newer-version': 'Newer version',
+  get all() {
+    return i18n.t('libraries:packList.statusAll')
+  },
+  get imported() {
+    return i18n.t('libraries:packList.statusImported')
+  },
+  get 'not-imported'() {
+    return i18n.t('libraries:packList.statusNotImported')
+  },
+  get 'newer-version'() {
+    return i18n.t('libraries:packList.statusNewerVersion')
+  },
 }
 
 export function matchesStatus(pack: UnifiedPack, status: PackStatusFilter): boolean {
@@ -242,7 +258,7 @@ export function dependenciesImportedLine(data: unknown, allPacks: UnifiedPack[])
   const slugs = (data as { dependenciesImported?: unknown }).dependenciesImported
   if (!Array.isArray(slugs) || slugs.length === 0) return null
   const names = slugs.map((slug) => allPacks.find((pack) => pack.slug === slug)?.name ?? String(slug))
-  return `Already imported: ${names.join(', ')}`
+  return i18n.t('libraries:packList.alreadyImported', { names: names.join(', ') })
 }
 
 /**
@@ -259,9 +275,11 @@ export function importFailureLines(
   const imported = listOf(body.dependenciesImported)
   const notImported = listOf(body.notImported)
   return {
-    imported: imported && `Imported: ${imported}`,
-    failed: body.failedDependency ? `Failed: ${nameOf(body.failedDependency)}` : null,
-    notImported: notImported && `Not imported: ${notImported}`,
+    imported: imported && i18n.t('libraries:packList.importedPacks', { names: imported }),
+    failed: body.failedDependency
+      ? i18n.t('libraries:packList.failedPack', { name: nameOf(body.failedDependency) })
+      : null,
+    notImported: notImported && i18n.t('libraries:packList.notImportedPacks', { names: notImported }),
   }
 }
 
@@ -276,8 +294,7 @@ export function isNoUsableResponse(error: unknown): boolean {
   return typeof error.data !== 'object' || error.data === null
 }
 
-export const NO_RESPONSE_MESSAGE =
-  'The import did not finish. Some packs may have been imported. Reload to check.'
+export const noResponseMessage = () => i18n.t('libraries:packList.noResponse')
 
 /** The catalog flags the list endpoint returns. Older servers omit them. */
 export interface CatalogFlags {
@@ -318,39 +335,57 @@ export function showDemoContentNotice(
  */
 export function packContentsSummary(pack: UnifiedPack): string {
   const parts: string[] = []
-  if (pack.componentCount > 0) parts.push(counted(pack.componentCount, 'component'))
-  if (pack.threatCount > 0) parts.push(counted(pack.threatCount, 'threat'))
-  if (pack.countermeasureCount > 0) parts.push(counted(pack.countermeasureCount, 'countermeasure'))
+  if (pack.componentCount > 0) {
+    parts.push(i18n.t('libraries:packContents.components', { count: pack.componentCount }))
+  }
+  if (pack.threatCount > 0) {
+    parts.push(i18n.t('libraries:packContents.threats', { count: pack.threatCount }))
+  }
+  if (pack.countermeasureCount > 0) {
+    parts.push(
+      i18n.t('libraries:packContents.countermeasures', { count: pack.countermeasureCount })
+    )
+  }
   if (pack.frameworkCount > 0) {
-    parts.push(`${counted(pack.frameworkCount, 'requirement set')} with ${counted(pack.requirementCount, 'requirement')}`)
+    parts.push(
+      i18n.t('libraries:packContents.with', {
+        what: i18n.t('libraries:packContents.requirementSets', { count: pack.frameworkCount }),
+        contents: i18n.t('libraries:packContents.requirements', { count: pack.requirementCount }),
+      })
+    )
   }
   if (pack.taxonomyCount > 0) {
     parts.push(
-      `${counted(pack.taxonomyCount, 'taxonomy', 'taxonomies')} with ${counted(pack.taxonomyEntryCount, 'entry', 'entries')}`,
+      i18n.t('libraries:packContents.with', {
+        what: i18n.t('libraries:packContents.taxonomies', { count: pack.taxonomyCount }),
+        contents: i18n.t('libraries:packContents.entries', { count: pack.taxonomyEntryCount }),
+      })
     )
   }
-  if (pack.templateCount > 0) parts.push(counted(pack.templateCount, 'diagram template'))
+  if (pack.templateCount > 0) {
+    parts.push(i18n.t('libraries:packContents.diagramTemplates', { count: pack.templateCount }))
+  }
 
   if (parts.length === 0) {
-    return 'Use Preview to see what this pack contains.'
+    return i18n.t('libraries:packContents.usePreview')
   }
 
-  const contents = `${joinWithAnd(parts)}.`
+  const contents = joinWithAnd(parts)
   if (pack.threatCount > 0) {
     return pack.componentCount > 0
-      ? `${contents} The components go into the palette, and their threats are suggested when you use them.`
-      : `${contents} Its threats are suggested for matching components.`
+      ? i18n.t('libraries:packContents.componentsWithThreats', { contents })
+      : i18n.t('libraries:packContents.threatsAlone', { contents })
   }
   if (pack.componentCount > 0) {
-    return `${contents} The components go into the palette. This pack has no threats of its own.`
+    return i18n.t('libraries:packContents.componentsAlone', { contents })
   }
   if (pack.frameworkCount > 0) {
-    return `${contents} They apply to the items you set them on.`
+    return i18n.t('libraries:packContents.requirementsApply', { contents })
   }
   if (pack.taxonomyCount > 0) {
-    return `${contents} They become the categories of threats on the items you set it on.`
+    return i18n.t('libraries:packContents.taxonomyCategories', { contents })
   }
-  return contents
+  return i18n.t('libraries:packContents.plain', { contents })
 }
 
 /** Where the catalog packs come from, as the list response names it. */

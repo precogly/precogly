@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { SvgIcon } from '@/features/dfd-editor/components/SvgIcon'
@@ -23,6 +24,7 @@ function Section({ title, count, children }: { title: string; count: number; chi
 
 /** Everything in one imported version. */
 export function PackContents({ packId }: { packId: number }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const pack = usePack(packId)
   const preview = usePackPreview(packId)
   const components = useComponentLibraries()
@@ -39,7 +41,7 @@ export function PackContents({ packId }: { packId: number }) {
 
   return (
     <div className="grid gap-4 md:grid-cols-3">
-      <Section title="Components" count={ownComponents.length}>
+      <Section title={t('common:components')} count={ownComponents.length}>
         {ownComponents.map((component) => (
           <li key={component.id} className="flex items-center gap-2">
             {component.iconSvg && <SvgIcon svg={component.iconSvg} className="h-4 w-4 shrink-0" />}
@@ -47,17 +49,17 @@ export function PackContents({ packId }: { packId: number }) {
           </li>
         ))}
       </Section>
-      <Section title="Threats" count={threats.length}>
+      <Section title={t('common:threats')} count={threats.length}>
         {threats.map((threat) => (
           <li key={threat.slug}>{threat.name}</li>
         ))}
       </Section>
-      <Section title="Countermeasures" count={countermeasures.length}>
+      <Section title={t('packPreview.countermeasures')} count={countermeasures.length}>
         {countermeasures.map((countermeasure) => (
           <li key={countermeasure.slug}>{countermeasure.name}</li>
         ))}
       </Section>
-      <Section title="Requirement sets" count={pack.data.frameworks.length}>
+      <Section title={t('packPreview.requirementSets')} count={pack.data.frameworks.length}>
         {pack.data.frameworks.map((framework) => {
           const requirementCount = requirements.filter(
             (requirement) => requirement.frameworkName === framework.name
@@ -68,20 +70,20 @@ export function PackContents({ packId }: { packId: number }) {
                 {framework.name} {framework.version}
               </span>{' '}
               <Badge variant="outline">{FRAMEWORK_KIND_LABELS[framework.kind]}</Badge>{' '}
-              {requirementCount} requirements
+              {t('packPreview.requirements', { requirementCount })}
             </li>
           )
         })}
       </Section>
-      <Section title="Templates" count={templates.data.length}>
+      <Section title={t('packPreview.templates')} count={templates.data.length}>
         {templates.data.map((template) => (
           <li key={template.id}>{template.name}</li>
         ))}
       </Section>
-      <Section title="Taxonomies" count={taxonomies.length}>
+      <Section title={t('packPreview.taxonomies')} count={taxonomies.length}>
         {taxonomies.map((taxonomy) => (
           <li key={taxonomy.slug}>
-            {taxonomy.name} {taxonomy.version}, {taxonomy.entryCount} entries
+            {t('packPreview.entries', { name: taxonomy.name, version: taxonomy.version, entryCount: taxonomy.entryCount })}
           </li>
         ))}
       </Section>

@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { buildGuestDocument, deserializeCycloneDxToGuest } from '../lib/cyclonedx-guest'
-import { OLDER_DRAFT_WARNING } from '../lib/draft-upgrade'
+import { olderDraftWarning } from '../lib/draft-upgrade'
 
 type GuestModel = ReturnType<typeof deserializeCycloneDxToGuest>
 type Fields = Record<string, unknown>
@@ -103,7 +103,7 @@ describe('a file with everything the 0.5.0 guest editor could write', () => {
   it('opens with nothing lost, and says it was converted', () => {
     const loaded = deserializeCycloneDxToGuest(read('v05-every-field.cdx.json'))
     expect(contentOf(loaded)).toEqual(expectedContent())
-    expect(loaded.warnings).toEqual([OLDER_DRAFT_WARNING])
+    expect(loaded.warnings).toEqual([olderDraftWarning()])
   })
 
   it('is the same after saving and opening it again, without the notice', () => {

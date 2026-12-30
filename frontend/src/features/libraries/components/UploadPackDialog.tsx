@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,6 +15,7 @@ import { LinkedPackChoices } from './LinkedPackChoices'
 import { tickedAtTheStart } from './pack-list-helpers'
 
 function UploadedContents({ found }: { found: UploadPreview }) {
+  const { t } = useTranslation('libraries')
   const { preview, validation, dependenciesToImport } = found
   const counts = [
     ['components', preview.components.length],
@@ -31,7 +33,7 @@ function UploadedContents({ found }: { found: UploadPreview }) {
       </p>
       {dependenciesToImport.length > 0 && (
         <p className="text-muted-foreground">
-          Needed, and comes along from the catalog: {dependenciesToImport.join(', ')}
+          {t('uploadedContents.neededAndComesAlongFromThe', { dependenciesToImport: dependenciesToImport.join(', ') })}
         </p>
       )}
       <ValidationLines validation={validation} />
@@ -64,6 +66,7 @@ export function UploadPackDialog({
   onImported: (result: ImportResult) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('libraries')
   const [file, setFile] = useState<File | null>(null)
   const [alsoImport, setAlsoImport] = useState<string[]>([])
   const previewUpload = usePreviewUpload()
@@ -85,9 +88,9 @@ export function UploadPackDialog({
 
   return (
     <FormDialog
-      title="Upload pack"
-      description="A .tar.gz file in the library-packs format. It stays on this installation."
-      submitLabel={hasWarnings && !blocked ? 'Import anyway' : 'Import'}
+      title={t('uploadPackDialog.uploadPack')}
+      description={t('uploadPackDialog.aTarGzFileInThe')}
+      submitLabel={hasWarnings && !blocked ? t('uploadPackDialog.importAnyway') : t('uploadPackDialog.import')}
       isPending={previewUpload.isPending || importUpload.isPending}
       canSubmit={Boolean(file && found) && !blocked}
       error={previewUpload.error ?? importUpload.error}
@@ -97,7 +100,7 @@ export function UploadPackDialog({
           { file, acceptWarnings: hasWarnings, alsoImport },
           {
             onSuccess: (result) => {
-              toast.success(`Imported ${result.packName} ${result.version}`)
+              toast.success(t('uploadPackDialog.imported', { packName: result.packName, version: result.version }))
               onClose()
               onImported(result)
             },
@@ -107,7 +110,7 @@ export function UploadPackDialog({
       onClose={onClose}
     >
       <div className="space-y-2">
-        <Label htmlFor="pack-file">Pack file</Label>
+        <Label htmlFor="pack-file">{t('uploadPackDialog.packFile')}</Label>
         <Input
           id="pack-file"
           type="file"

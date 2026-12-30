@@ -1,11 +1,24 @@
 /** What the form shows before saving. The server's figures are the ones kept:
  *  backend/apps/threats/severity.py and backend/apps/risks/owasp.py. */
 
+import i18n from '@/i18n'
 import { SEVERITIES, type Severity } from '@/types/severity'
 import type { LinkableThreat, OwaspGroup } from '../types/risk'
 
-export const LIKELIHOOD_LABELS = ['Very low', 'Low', 'Medium', 'High', 'Certain']
-export const IMPACT_LABELS = ['Negligible', 'Low', 'Moderate', 'Major', 'Catastrophic']
+export const likelihoodLabels = () => [
+  i18n.t('risks:likelihoodLevels.veryLow'),
+  i18n.t('risks:likelihoodLevels.low'),
+  i18n.t('risks:likelihoodLevels.medium'),
+  i18n.t('risks:likelihoodLevels.high'),
+  i18n.t('risks:likelihoodLevels.certain'),
+]
+export const impactLabels = () => [
+  i18n.t('risks:impactLevels.negligible'),
+  i18n.t('risks:impactLevels.low'),
+  i18n.t('risks:impactLevels.moderate'),
+  i18n.t('risks:impactLevels.major'),
+  i18n.t('risks:impactLevels.catastrophic'),
+]
 
 const HIGHEST_SCORE_OF_BAND: Array<[number, Severity]> = [
   [2, 'negligible'],
