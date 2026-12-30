@@ -31,6 +31,7 @@ import {
   kindForNodeType,
 } from '@/features/dfd-editor/lib/canvas-defaults'
 import { getTrustLevel } from '@/features/dfd-editor/lib/zone-trust-level'
+import { withoutEdgeAnimation } from '@/features/dfd-editor/lib/edge-animation'
 import { DATA_SENSITIVITY_CONFIG, isDataLikeFlowType, type STRIDECategory } from '@/types/domain'
 import {
   emptyKeptContent,
@@ -1447,7 +1448,11 @@ class Importer {
       if (key !== 'nodes' && key !== 'edges') this.kept.canvasExtras[key] = deepClone(value)
     }
     this.nodes = (Array.isArray(camel.nodes) ? camel.nodes : []).filter((node): node is DiagramNode => isObject(node) && typeof node.id === 'string')
-    this.edges = (Array.isArray(camel.edges) ? camel.edges : []).filter((edge): edge is DiagramEdge => isObject(edge) && typeof edge.id === 'string')
+    this.edges = withoutEdgeAnimation(
+      (Array.isArray(camel.edges) ? camel.edges : []).filter(
+        (edge): edge is DiagramEdge => isObject(edge) && typeof edge.id === 'string'
+      )
+    )
     for (const node of this.nodes) {
       node.data = (isObject(node.data) ? node.data : { label: '' }) as DiagramNode['data']
       const ref = storedRef(node.data)
