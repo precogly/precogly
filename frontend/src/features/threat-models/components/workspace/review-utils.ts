@@ -6,6 +6,7 @@
  * read the review block an import kept in `formatMetadata.cyclonedx.review`.
  */
 
+import { displayTimeZone } from '@/lib/dates'
 import { REVIEW_FREQUENCY_PRESETS } from '@/types/domain'
 import type { ApprovalState } from '@/features/threat-models/types/core'
 
@@ -118,7 +119,12 @@ export function formatReviewDate(value: string | null | undefined): string {
   if (!value) return ''
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return value
-  return parsed.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+  return parsed.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: displayTimeZone(value),
+  })
 }
 
 /** `YYYY-MM-DD` for a date input, from a datetime string. */

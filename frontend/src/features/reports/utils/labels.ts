@@ -26,6 +26,7 @@ import {
   RISK_RESPONSE_STRATEGIES,
   RISK_STATUSES,
 } from '@/types/risk'
+import { displayTimeZone } from '@/lib/dates'
 import { COUNTERMEASURE_STATUS_CONFIG, THREAT_STATUS_CONFIG } from '@/features/dfd-editor/types/threat-analysis'
 import { isAuthenticated, requiresAuthorization } from '@/lib/authentication'
 import type { ApprovalState } from '@/features/threat-models/types/core'
@@ -98,7 +99,12 @@ export function formatReportDate(value: string | null | undefined): string {
   if (!value) return ''
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return value
-  return parsed.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return parsed.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: displayTimeZone(value),
+  })
 }
 
 /** The spec kind a component defaults to by its DFD category (backend kind_for_category). */
