@@ -35,6 +35,7 @@ import {
 } from '@/features/threat-models/api/threat-models'
 import { useAnalysisComponents, type OrgsystemComponent } from '@/features/threat-models/api/components'
 import type { Assumption, UpdateAssumptionInput } from '@/features/threat-models/types/core'
+import { dateInputValue } from './review-utils'
 
 const TOPIC_NONE = 'none'
 
@@ -183,6 +184,22 @@ interface AssumptionRowProps {
   isDeleting: boolean
 }
 
+interface LastCheckedInputProps {
+  value: string | null
+  onChange: (value: string | null) => void
+}
+
+export function LastCheckedInput({ value, onChange }: LastCheckedInputProps) {
+  return (
+    <Input
+      type="date"
+      className="h-8 text-xs"
+      value={dateInputValue(value)}
+      onChange={(event) => onChange(event.target.value || null)}
+    />
+  )
+}
+
 type AssumptionTextField = 'description' | 'impact' | 'ownerName' | 'validationMethod'
 
 function AssumptionRow({ assumption, components, onUpdate, onDelete, isDeleting }: AssumptionRowProps) {
@@ -327,11 +344,9 @@ function AssumptionRow({ assumption, components, onUpdate, onDelete, isDeleting 
           </div>
           <div className="space-y-1">
             <Label className="text-xs">Last checked</Label>
-            <Input
-              type="date"
-              className="h-8 text-xs"
-              value={assumption.validationDate ?? ''}
-              onChange={(event) => onUpdate({ validationDate: event.target.value || null })}
+            <LastCheckedInput
+              value={assumption.validationDate}
+              onChange={(validationDate) => onUpdate({ validationDate })}
             />
           </div>
           <div className="space-y-1 col-span-2">
