@@ -1018,7 +1018,8 @@ export function useDeleteComponent() {
   return useMutation({
     mutationFn: (componentId: number) => deleteWithWarnings(`/components/${componentId}/`),
     onSuccess: () => {
-      invalidateThreatReaders(queryClient)
+      // Its threats go with it, so controls and risk ratings change too.
+      invalidateCountermeasureReaders(queryClient)
       queryClient.invalidateQueries({ queryKey: componentKeys.all })
     },
   })
