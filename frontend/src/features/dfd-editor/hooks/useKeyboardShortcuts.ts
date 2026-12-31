@@ -15,6 +15,7 @@ interface UseKeyboardShortcutsOptions {
   onPasteText?: (text: string) => void
   onStartNodeEditing?: (initialText: string) => void
   onDuplicate?: () => void
+  onShowShortcuts?: () => void
   enabled?: boolean
   /**
    * False while the 2D canvas is out of sight: only save, undo, redo and
@@ -44,6 +45,7 @@ export function useKeyboardShortcuts({
   onPasteText,
   onStartNodeEditing,
   onDuplicate,
+  onShowShortcuts,
   enabled = true,
   canvasVisible = true,
 }: UseKeyboardShortcutsOptions = {}) {
@@ -233,6 +235,14 @@ export function useKeyboardShortcuts({
         return
       }
 
+      // Shortcuts help: ? (checked before the first-character label editing
+      // below so pressing ? does not rename the selected element)
+      if (event.key === '?' && onShowShortcuts) {
+        event.preventDefault()
+        onShowShortcuts()
+        return
+      }
+
       if (!canvasVisible) return
 
       // Select All: Cmd/Ctrl + A
@@ -342,6 +352,7 @@ export function useKeyboardShortcuts({
     onPasteText,
     onStartNodeEditing,
     onDuplicate,
+    onShowShortcuts,
     isEditingTarget,
     handleSelectAll,
     handleDeselect,
