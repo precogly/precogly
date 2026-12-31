@@ -540,6 +540,7 @@ function GuestDFDEditorContent() {
           )}
           {currentSelectedEdge?.type === 'dataFlow' && (
             <GuestEdgeEditPanel
+              key={currentSelectedEdge.id}
               edge={currentSelectedEdge as DataFlowEdge}
               onClose={() => setSelectedEdge(null)}
             />
