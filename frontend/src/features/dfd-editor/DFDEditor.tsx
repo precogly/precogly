@@ -529,6 +529,8 @@ function DFDEditorContent() {
     await saveNow(notationStyle)
   }, [saveNow, notationStyle])
 
+  const handleShowShortcuts = useCallback(() => setShortcutsOpen(true), [])
+
   // Keyboard shortcuts
   useKeyboardShortcuts({
     onSave: handleKeyboardSave,
@@ -538,6 +540,7 @@ function DFDEditorContent() {
     onStartEdgeEditing: startEdgeEditing,
     onStartNodeEditing: startNodeEditing,
     onPasteText: pasteNodeLabel,
+    onShowShortcuts: handleShowShortcuts,
     canvasVisible: viewMode === '2d',
   })
 
@@ -625,20 +628,6 @@ function DFDEditorContent() {
     },
     [diagramTitle, getNodesBounds, getViewport, nodes, setViewport]
   )
-
-  // Keyboard shortcut help (? key)
-  useEffect(() => {
-    const handleShortcutHelp = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
-      if (event.key === '?') {
-        event.preventDefault()
-        setShortcutsOpen(true)
-      }
-    }
-    window.addEventListener('keydown', handleShortcutHelp)
-    return () => window.removeEventListener('keydown', handleShortcutHelp)
-  }, [])
 
   // Handle DFD deletion
   const handleConfirmDelete = useCallback(
@@ -1198,6 +1187,7 @@ function DFDEditorContent() {
               ['Ctrl/Cmd + D', 'Duplicate selected nodes'],
               ['Delete / Backspace', 'Delete selected nodes or edges'],
               ['Escape', 'Deselect and cancel the active interaction'],
+              ['?', 'Show this shortcuts help'],
             ].map(([shortcut, description]) => (
               <div key={shortcut} className="flex items-center justify-between gap-4 px-3 py-2 text-sm">
                 <kbd className="rounded border bg-muted px-2 py-1 font-mono text-xs whitespace-nowrap">{shortcut}</kbd>
