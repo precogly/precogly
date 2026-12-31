@@ -1773,12 +1773,41 @@ class Importer {
     const childZones = (zoneId: string) => zones.filter((zone) => zone.parentId === zoneId)
     const nodesIn = (zoneId: string) => this.nodes.filter((node) => node.parentId === zoneId && node.type !== 'trustZone')
 
+    // A file can name two zones as each other's parent. A zone whose parent chain
+    // loops is drawn as a top-level zone, the same rule the backend layout uses.
+    const parentOf = new Map<string, string>()
+    for (const zone of zones) {
+      if (zone.parentId && zoneIds.has(zone.parentId)) parentOf.set(zone.id, zone.parentId)
+    }
+    for (const zone of zones) {
+      const seen = new Set<string>([zone.id])
+      let loops = false
+      let current = parentOf.get(zone.id)
+      while (current) {
+        if (seen.has(current)) {
+          loops = true
+          break
+        }
+        seen.add(current)
+        current = parentOf.get(current)
+      }
+      if (loops) {
+        this.warn(
+          `Zone '${nodeLabel(zone, zone.id)}': parent would make the zone its own ancestor; drawn as a top-level zone.`,
+        )
+        zone.parentId = undefined
+      }
+    }
+
     const depthOf = (zone: DiagramNode): number => {
+      // A file can name two zones as each other's parent, so stop at the first repeat.
+      const seen = new Set<string>([zone.id])
       let depth = 0
-      let current = zone
-      while (current.parentId && zoneIds.has(current.parentId)) {
+      let parentId = zone.parentId
+      while (parentId && zoneIds.has(parentId) && !seen.has(parentId)) {
+        seen.add(parentId)
         depth += 1
-        current = this.nodes.find((node) => node.id === current.parentId)!
+        parentId = this.nodes.find((node) => node.id === parentId)?.parentId
       }
       return depth
     }
@@ -1805,11 +1834,15 @@ class Importer {
 
     // Which top-level zone each node belongs to, for flow-based adjacency.
     const topZoneOf = (nodeId: string): string | undefined => {
+      const seen = new Set<string>()
       let current = this.nodes.find((node) => node.id === nodeId)
       let top: string | undefined
       while (current?.parentId && zoneIds.has(current.parentId)) {
+        if (seen.has(current.parentId)) break
+        seen.add(current.parentId)
         top = current.parentId
-        current = this.nodes.find((node) => node.id === current!.parentId)
+        const parentId: string = current.parentId
+        current = this.nodes.find((node) => node.id === parentId)
       }
       return top
     }
@@ -1845,8 +1878,11 @@ class Importer {
       if (!current) return undefined
       let x = current.position.x + LAYOUT.nodeWidth / 2
       let y = current.position.y + LAYOUT.nodeHeight / 2
-      while (current?.parentId) {
-        current = this.nodes.find((node) => node.id === current!.parentId)
+      const seen = new Set<string>([current.id])
+      while (current?.parentId && !seen.has(current.parentId)) {
+        seen.add(current.parentId)
+        const parentId: string = current.parentId
+        current = this.nodes.find((node) => node.id === parentId)
         if (!current) break
         x += current.position.x
         y += current.position.y

@@ -139,6 +139,37 @@ def build_canvas(blueprint) -> dict:
     flows = list(blueprint.flows.order_by("id"))
     boundaries = list(blueprint.boundaries.order_by("id"))
 
+    zones_by_id = {zone.id: zone for zone in zones}
+
+    def zone_chain(zone):
+        """The parent zones above this one, nearest first, and whether the chain loops.
+
+        An imported file can name two zones as each other's parent. A walk that
+        trusted the file would never end, so this one stops at the first id it
+        has already seen and reports the loop: the zone is then laid out as a
+        top-level zone instead of hanging the import.
+        """
+        chain: list = []
+        seen = {zone.id}
+        current = zone
+        while current.parent_id:
+            parent = zones_by_id.get(current.parent_id)
+            if parent is None:
+                break
+            if parent.id in seen:
+                return chain, True
+            chain.append(parent)
+            seen.add(parent.id)
+            current = parent
+        return chain, False
+
+    chains = {zone.id: zone_chain(zone) for zone in zones}
+
+    def is_child(zone) -> bool:
+        """Whether the zone hangs inside another zone, rather than in a loop."""
+        chain, loops = chains[zone.id]
+        return bool(chain) and not loops
+
     zone_node_id = {zone.id: f"z-{zone.id}" for zone in zones}
     nodes: list[dict] = []
     zone_nodes: dict[int, dict] = {}
@@ -157,7 +188,7 @@ def build_canvas(blueprint) -> dict:
             "position": {"x": 0, "y": 0},
             "data": data,
         }
-        if zone.parent_id and zone.parent_id in zone_node_id:
+        if is_child(zone):
             node["parent_id"] = zone_node_id[zone.parent_id]
         zone_nodes[zone.id] = node
         nodes.append(node)
@@ -171,17 +202,13 @@ def build_canvas(blueprint) -> dict:
 
     # Size each zone from the bottom of the tree up: children first.
     def depth(zone):
-        level, current = 0, zone
-        while current.parent_id:
-            level += 1
-            current = next(z for z in zones if z.id == current.parent_id)
-        return level
+        return len(chains[zone.id][0])
 
     sizes: dict[int, tuple[int, int]] = {}
     for zone in sorted(zones, key=depth, reverse=True):
         inner = by_zone.get(zone.id, [])
         width, height = _place(inner, PADDING, PADDING)
-        child_zones = [z for z in zones if z.parent_id == zone.id]
+        child_zones = [z for z in zones if is_child(z) and z.parent_id == zone.id]
         cursor_y = PADDING + height + (GAP if inner else 0)
         for child in child_zones:
             child_width, child_height = sizes[child.id]
@@ -200,10 +227,11 @@ def build_canvas(blueprint) -> dict:
     # Top-level zones side by side, most connected neighbours first, then
     # the loose components below them.
     def top_zone_id(zone_id):
-        current = next((z for z in zones if z.id == zone_id), None)
-        while current and current.parent_id:
-            current = next((z for z in zones if z.id == current.parent_id), None)
-        return current.id if current else None
+        zone = zones_by_id.get(zone_id)
+        if zone is None:
+            return None
+        chain, loops = chains[zone.id]
+        return zone.id if loops or not chain else chain[-1].id
 
     weight: dict[tuple[int, int], int] = {}
     for boundary in boundaries:
@@ -221,7 +249,7 @@ def build_canvas(blueprint) -> dict:
 
     cursor_x = 0
     tallest = 0
-    top_level = [zone for zone in zones if not zone.parent_id]
+    top_level = [zone for zone in zones if not is_child(zone)]
     for zone in _order_by_connections(top_level, weight):
         zone_nodes[zone.id]["position"] = {"x": cursor_x, "y": 0}
         width, height = sizes[zone.id]
@@ -235,7 +263,9 @@ def build_canvas(blueprint) -> dict:
         node = node_by_id[node_id]
         x = node["position"]["x"] + NODE_WIDTH // 2
         y = node["position"]["y"] + NODE_HEIGHT // 2
-        while node.get("parent_id"):
+        seen = {node["id"]}
+        while node.get("parent_id") and node["parent_id"] not in seen:
+            seen.add(node["parent_id"])
             node = node_by_id[node["parent_id"]]
             x += node["position"]["x"]
             y += node["position"]["y"]

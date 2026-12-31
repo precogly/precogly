@@ -29,6 +29,26 @@ def _same_blueprint(blueprint, *related):
     return all(row is None or row.blueprint_id == blueprint.id for row in related)
 
 
+def _refuse_zone_cycle(zone, parent):
+    """A zone cannot be its own ancestor.
+
+    `Component.clean` refuses a circular parent the same way. Zones are written
+    through this serializer, and the layout walks the parent chain to place a
+    zone, so a loop here would hang every layout of the blueprint.
+    """
+    if parent is None:
+        return
+    seen = {zone.pk} if zone is not None and zone.pk else set()
+    current = parent
+    while current is not None:
+        if current.pk in seen:
+            raise serializers.ValidationError(
+                {"parent": "Circular parent reference detected."}
+            )
+        seen.add(current.pk)
+        current = current.parent
+
+
 def _refuse_blueprint_change(serializer, attrs):
     """A row stays in the blueprint it was created in.
 
@@ -196,6 +216,7 @@ class ZoneSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {"parent": "The parent zone must belong to the same blueprint."}
             )
+        _refuse_zone_cycle(self.instance, parent)
         return attrs
 
 

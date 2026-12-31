@@ -171,6 +171,17 @@ def _import_zones(data: dict, blueprint, context) -> None:
                 "blueprint; the zone was imported without a parent."
             )
             continue
+        seen = {zone.id}
+        ancestor = parent
+        while ancestor is not None and ancestor.id not in seen:
+            seen.add(ancestor.id)
+            ancestor = ancestor.parent
+        if ancestor is not None:
+            context.warn(
+                f"Zone '{zone.name}': parent '{parent_ref}' would make the zone its "
+                "own ancestor; the zone was imported without a parent."
+            )
+            continue
         zone.parent = parent
         zone.save(update_fields=["parent"])
 
