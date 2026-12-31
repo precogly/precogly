@@ -1,4 +1,4 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { X, Trash2, ArrowRight, Lock, LockOpen } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -30,6 +30,7 @@ import {
 import { getAuthentication, getFlowType, isAuthenticated } from '@/features/dfd-editor/lib/canvas-defaults'
 import { normalizeAuthenticationSelection } from '@/features/dfd-editor/lib/authentication-selection'
 import { useGuestEditor } from '../context/GuestEditorContext'
+import { parsePortInput } from '../lib/port-validation'
 import { GuestThreatSection } from './GuestThreatSection'
 
 interface GuestEdgeEditPanelProps {
@@ -57,10 +58,27 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
   const authentication = getAuthentication(data)
   const authenticated = isAuthenticated(authentication)
 
+  // Keep invalid typed text local so it is never written to the flow and can
+  // show an inline error; blur restores the last valid stored port.
+  const [invalidPortInput, setInvalidPortInput] = useState<string | null>(null)
+  const storedPort = typeof data.port === 'number' ? String(data.port) : ''
+  const portInput = invalidPortInput ?? storedPort
+  const portError = invalidPortInput === null ? null : parsePortInput(invalidPortInput).error
+
   const updateEdgeData = (updates: Record<string, unknown>) => {
     setEdges((edges) =>
       edges.map((candidate) => (candidate.id === edge.id ? { ...candidate, data: { ...candidate.data, ...updates } } : candidate))
     )
+  }
+
+  const handlePortChange = (raw: string) => {
+    const { port, error } = parsePortInput(raw)
+    if (error) {
+      setInvalidPortInput(raw)
+      return
+    }
+    setInvalidPortInput(null)
+    updateEdgeData({ port })
   }
 
   const handleFlowTypeChange = (value: FlowType) => {
@@ -169,13 +187,18 @@ export const GuestEdgeEditPanel = memo(function GuestEdgeEditPanel({ edge, onClo
                 type="number"
                 min={0}
                 max={65535}
-                value={typeof data.port === 'number' ? String(data.port) : ''}
-                onChange={(e) => {
-                  const value = e.target.value.trim()
-                  updateEdgeData({ port: value === '' ? undefined : Number.parseInt(value, 10) })
-                }}
+                value={portInput}
+                aria-invalid={portError ? true : undefined}
+                aria-describedby={portError ? 'edge-port-error' : undefined}
+                onChange={(e) => handlePortChange(e.target.value)}
+                onBlur={() => setInvalidPortInput(null)}
                 placeholder="e.g., 443"
               />
+              {portError && (
+                <p id="edge-port-error" role="alert" className="text-xs text-destructive">
+                  {portError}
+                </p>
+              )}
             </div>
 
             <label className="flex items-center gap-2 text-sm">
