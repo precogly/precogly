@@ -820,4 +820,26 @@ describeWithBackend('files from the earlier guest editor', () => {
     expect(reopened.systemContext.dataAssets[0].confidentiality).toBe('high')
     expect(reopened.nodes.find((node) => node.id === 'process-web')?.position).toEqual({ x: 80, y: 100 })
   })
+  it('imports zones that name each other as parent without looping', () => {
+    const document = {
+      specFormat: 'CycloneDX',
+      specVersion: '2.0',
+      serialNumber: 'urn:uuid:5b8f5c1e-0000-4000-8000-000000000001',
+      blueprints: [
+        {
+          name: 'Loop',
+          zones: [
+            { 'bom-ref': 'z-a', name: 'A', type: 'trust', parent: 'z-b' },
+            { 'bom-ref': 'z-b', name: 'B', type: 'trust', parent: 'z-a' },
+          ],
+        },
+      ],
+    }
+    const loaded = deserializeCycloneDxToGuest(JSON.stringify(document))
+    const zones = loaded.nodes.filter((node) => node.type === 'trustZone')
+    expect(zones).toHaveLength(2)
+    expect(zones.every((zone) => !zone.parentId)).toBe(true)
+    expect(zones[0].position.x).not.toBe(zones[1].position.x)
+    expect(loaded.warnings.some((warning) => warning.includes('own ancestor'))).toBe(true)
+  })
 })
