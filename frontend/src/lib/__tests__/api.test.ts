@@ -199,3 +199,98 @@ describe('apiFetch session handling', () => {
     expect(storage.get(ACCESS_KEY)).toBe('old-access')
   })
 })
+
+describe('getPage', () => {
+  let storage: Map<string, string>
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    vi.resetModules()
+    storage = new Map()
+
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => void storage.set(key, value),
+      removeItem: (key: string) => void storage.delete(key),
+    })
+
+    vi.stubGlobal('document', { cookie: '' })
+
+    fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    storage.set(ACCESS_KEY, 'old-access')
+    storage.set(REFRESH_KEY, 'old-refresh')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('returns a paginated response unchanged', async () => {
+    const { getPage } = await import('../api')
+
+    const page = {
+      count: 2,
+      next: null,
+      previous: null,
+      results: [{ id: 1 }, { id: 2 }],
+    }
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, page))
+
+    await expect(getPage('/items/')).resolves.toEqual(page)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/items/')
+  })
+
+  it('converts a plain array into a paginated response', async () => {
+    const { getPage } = await import('../api')
+
+    const items = [{ id: 1 }, { id: 2 }]
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, items))
+
+    await expect(getPage('/items/')).resolves.toEqual({
+      count: 2,
+      next: null,
+      previous: null,
+      results: items,
+    })
+  })
+
+  it('preserves existing query parameters when adding pagination', async () => {
+    const { getPage } = await import('../api')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, []))
+
+    await getPage('/items/?status=active', {
+      page: 2,
+      pageSize: 25,
+    })
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      '/api/items/?status=active&page=2&page_size=25',
+    )
+  })
+
+  it('does not add pagination parameters when they are omitted', async () => {
+    const { getPage } = await import('../api')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, []))
+
+    await getPage('/items/')
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/items/')
+  })
+
+  it('adds page_size when only pageSize is provided', async () => {
+    const { getPage } = await import('../api')
+
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, []))
+
+    await getPage('/items/', { pageSize: 50 })
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/items/?page_size=50')
+  })
+})
