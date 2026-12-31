@@ -129,9 +129,12 @@ class ThreatModel(TimestampedModel):
     )
     # The document identity: a BOM-Link points at it (item 12, H13).
     serial_number = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    # RESTRICT, not PROTECT: an organization delete cascades through team and
+    # threat model together (K1). A direct team delete is still blocked at the
+    # DB level (see #761 for the 409 API guard).
     owning_team = models.ForeignKey(
         "organizations.Team",
-        on_delete=models.PROTECT,
+        on_delete=models.RESTRICT,
         related_name="threat_models",
         null=True,
         blank=True,
