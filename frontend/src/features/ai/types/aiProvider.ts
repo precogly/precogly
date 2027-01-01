@@ -45,8 +45,9 @@ export interface UpdateAIProviderInput {
   baseUrl?: string
   model?: string
   requestTimeout?: number
-  // Blank/omitted means "keep the stored key"; a value replaces it.
+  // Blank/omitted keeps the stored key unless removal is requested.
   apiKey?: string
+  removeApiKey?: boolean
   isDefault?: boolean
   enabled?: boolean
 }

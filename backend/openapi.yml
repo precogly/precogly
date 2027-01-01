@@ -14066,8 +14066,12 @@ components:
         apiKey:
           type: string
           writeOnly: true
-          description: Leave blank to keep the existing key; send a value to replace
-            it.
+          description: Send a value to replace the key; blank keeps it unless removing.
+        removeApiKey:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Set to true to remove the stored API key.
         hasApiKey:
           type: boolean
           readOnly: true
@@ -18239,8 +18243,12 @@ components:
         apiKey:
           type: string
           writeOnly: true
-          description: Leave blank to keep the existing key; send a value to replace
-            it.
+          description: Send a value to replace the key; blank keeps it unless removing.
+        removeApiKey:
+          type: boolean
+          writeOnly: true
+          default: false
+          description: Set to true to remove the stored API key.
         hasApiKey:
           type: boolean
           readOnly: true

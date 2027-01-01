@@ -55,6 +55,7 @@ interface ProviderForm {
   model: string
   requestTimeout: string
   apiKey: string
+  removeApiKey: boolean
   isDefault: boolean
   enabled: boolean
 }
@@ -65,6 +66,7 @@ const EMPTY_FORM: ProviderForm = {
   model: '',
   requestTimeout: '60',
   apiKey: '',
+  removeApiKey: false,
   isDefault: false,
   enabled: true,
 }
@@ -112,6 +114,7 @@ export function AIProviderSettings() {
       model: config.model,
       requestTimeout: String(config.requestTimeout),
       apiKey: '',
+      removeApiKey: false,
       isDefault: config.isDefault,
       enabled: config.enabled,
     })
@@ -137,8 +140,9 @@ export function AIProviderSettings() {
             baseUrl: form.baseUrl,
             model: form.model,
             requestTimeout: Number.isFinite(timeout) ? timeout : undefined,
-            // Empty string is dropped server-side as "keep existing key".
+            // Blank keeps the stored key unless removal is requested.
             apiKey: form.apiKey,
+            removeApiKey: form.removeApiKey,
             isDefault: form.isDefault,
             enabled: form.enabled,
           },
@@ -357,13 +361,40 @@ export function AIProviderSettings() {
                   id="provider-key"
                   type="password"
                   value={form.apiKey}
+                  disabled={form.removeApiKey}
                   onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
                   placeholder={
-                    editing?.hasApiKey
-                      ? t('aiProviderSettings.leaveBlankToKeepTheExisting')
-                      : t('aiProviderSettings.optionalLocalServersUsuallyNeedNone')
+
+                    form.removeApiKey
+                      ? ''
+                      : editing?.hasApiKey
+                        ? t('aiProviderSettings.leaveBlankToKeepTheExisting')
+                        : t('aiProviderSettings.optionalLocalServersUsuallyNeedNone')
+
                   }
                 />
+                {editing?.hasApiKey && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isSaving}
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        apiKey: '',
+                        removeApiKey: !form.removeApiKey,
+                      })
+                    }
+                  >
+                    {form.removeApiKey ? 'Undo removal' : 'Remove key'}
+                  </Button>
+                )}
+                {form.removeApiKey && (
+                  <p className="text-sm text-destructive" role="status">
+                    The saved API key will be removed when you save.
+                  </p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="provider-timeout">{t('aiProviderSettings.requestTimeoutSeconds')}</Label>

@@ -100,6 +100,41 @@ class AIProviderConfigAPITests(APITestCase):
         config.refresh_from_db()
         self.assertEqual(config.api_key, "sk-new")
 
+    def test_explicit_removal_clears_existing_key(self):
+        config = AIProviderConfig.objects.create(organization=self.org, name="cfg")
+        config.set_api_key("sk-old")
+        config.save()
+
+        response = self.client.patch(
+            f"/api/ai-providers/{config.id}/",
+            {"removeApiKey": True},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+
+        config.refresh_from_db()
+        self.assertEqual(config.api_key_encrypted, "")
+        self.assertFalse(response.data["has_api_key"])
+
+    def test_removal_and_replacement_conflict(self):
+        config = AIProviderConfig.objects.create(organization=self.org, name="cfg")
+        config.set_api_key("sk-old")
+        config.save()
+
+        original_key = config.api_key_encrypted
+
+        response = self.client.patch(
+            f"/api/ai-providers/{config.id}/",
+            {"apiKey": "sk-new", "removeApiKey": True},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        config.refresh_from_db()
+        self.assertEqual(config.api_key_encrypted, original_key)
+
     def test_promoting_default_demotes_previous(self):
         first = AIProviderConfig.objects.create(
             organization=self.org, name="first", is_default=True
