@@ -47,6 +47,7 @@ import {
   useViewMode,
   type TerrainSelection,
 } from '@/features/dfd-editor/components/terrain-view'
+import {CanvasLegend} from '../dfd-editor/components/CanvasLegend'
 
 function GuestDFDEditorContent() {
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
@@ -514,6 +515,7 @@ function GuestDFDEditorContent() {
                 boundarySourceZoneInfo={boundarySourceZoneInfo}
               />
               <Background gap={15} size={1} />
+              <CanvasLegend />
               <Controls />
             </ReactFlow>
           </DFDNotationProvider>
