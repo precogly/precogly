@@ -97,6 +97,7 @@ import {
   type TerrainSelection,
   type TerrainThreat,
 } from './components/terrain-view'
+import {CanvasLegend} from './components/CanvasLegend'
 
 function DFDEditorContent() {
   const { diagramId, id: threatModelId } = useParams<{ id: string; diagramId: string }>()
@@ -1070,6 +1071,7 @@ function DFDEditorContent() {
                 boundarySourceZoneInfo={boundarySourceZoneInfo}
               />
               <Background gap={15} size={1} />
+              <CanvasLegend />
               <Controls />
 
             </ReactFlow>
