@@ -30,6 +30,7 @@ from apps.threats.suggestions import flag_threats_after_type_change
 
 from .canvas import normalize_canvas
 from .library import ComponentFinder
+from .models import DFD
 
 ANALYZABLE_NODE_TYPES = ("process", "datastore", "humanActor", "systemActor")
 
@@ -562,6 +563,27 @@ def _update_canvas_with_component_ids(dfd, node_component_map):
     if updated:
         dfd.canvas_data = canvas_data
         dfd.save(update_fields=["canvas_data"])
+
+
+def rename_on_diagrams(blueprint_id, id_key, row_id, name) -> None:
+    """Give a row's shape its new name on every diagram of the blueprint.
+
+    A canvas keeps its own copy of each name, and the next save of the diagram
+    writes that copy to the row. ``id_key`` is where a shape keeps the row's id:
+    ``component_id``, ``trust_zone_id`` or ``dataflow_id``.
+    """
+    dfds = DFD.objects.filter(blueprint_id=blueprint_id).order_by("pk")
+    for dfd in dfds.select_for_update():
+        canvas_data = dfd.canvas_data or {}
+        shapes = [*canvas_data.get("nodes", []), *canvas_data.get("edges", [])]
+        renamed = False
+        for shape in shapes:
+            data = shape.get("data") or {}
+            if data.get(id_key) == row_id and data.get("label") != name:
+                data["label"] = name
+                renamed = True
+        if renamed:
+            dfd.save(update_fields=["canvas_data", "updated_at"])
 
 
 def _authentication_from_edge(edge_data) -> list:

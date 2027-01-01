@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -22,6 +23,7 @@ export function DeleteControlsDialog({
   onDone: (done: Control[]) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   // What could not be deleted stays in the dialog, with why.
   const [remaining, setRemaining] = useState(controls)
   const [reason, setReason] = useState('')
@@ -35,13 +37,13 @@ export function DeleteControlsDialog({
       { controls: remaining, reason: reason.trim() },
       {
         onSuccess: (outcome) => {
-          if (outcome.deleted.length > 0) toast.success(`${numbersOf(outcome.deleted)} deleted`)
+          if (outcome.deleted.length > 0) toast.success(t('deleteControlsDialog.deleted', { numbersOf: numbersOf(outcome.deleted) }))
           if (outcome.kept.length > 0) {
-            toast.success(`${numbersOf(outcome.kept)} deleted. The record is kept.`)
+            toast.success(t('deleteControlsDialog.deletedTheRecordIsKept', { numbersOf: numbersOf(outcome.kept) }))
           }
           if (outcome.waiting.length > 0) {
             toast.info(
-              `${numbersOf(outcome.waiting)}: waiting for approval. Nothing changes until someone approves it.`
+              t('deleteControlsDialog.waitingForApprovalNothingChanges', { numbersOf: numbersOf(outcome.waiting) })
             )
           }
           onDone([...outcome.deleted, ...outcome.kept, ...outcome.waiting])
@@ -53,12 +55,11 @@ export function DeleteControlsDialog({
 
   return (
     <FormDialog
+      values={reason}
       title={
-        remaining.length === 1
-          ? `Delete ${remaining[0].displayNumber}?`
-          : `Delete ${remaining.length} controls?`
+        t('deleteControlsDialog.deleteControls', { count: remaining.length, displayNumber: remaining[0].displayNumber })
       }
-      submitLabel="Delete"
+      submitLabel={t('common:delete')}
       isPending={deleteControls.isPending}
       canSubmit={kept.length === 0 || reason.trim() !== ''}
       error={deleteControls.error}
@@ -68,17 +69,16 @@ export function DeleteControlsDialog({
     >
       {gone.length > 0 && (
         <p className="text-sm">
-          <b>{numbersOf(gone)}</b>: deleted for good, and taken off every threat and requirement.
+          <Trans t={t} i18nKey="deleteControlsDialog.deletedForGoodAndTakenOff" values={{ numbersOf: numbersOf(gone) }} components={{ b: <b /> }} />
         </p>
       )}
       {kept.length > 0 && (
         <>
           <p className="text-sm">
-            <b>{numbersOf(kept)}</b>: has reviewed evidence, so it goes out of use and its record is
-            kept. Someone may have to approve this first.
+            <Trans t={t} i18nKey="deleteControlsDialog.hasReviewedEvidenceSoItGoes" values={{ numbersOf: numbersOf(kept) }} components={{ b: <b /> }} />
           </p>
           <div className="space-y-2">
-            <Label htmlFor="delete-reason">Reason</Label>
+            <Label htmlFor="delete-reason">{t('deleteControlsDialog.reason')}</Label>
             <Textarea
               id="delete-reason"
               value={reason}

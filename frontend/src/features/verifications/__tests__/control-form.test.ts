@@ -37,11 +37,10 @@ describe('the control form', () => {
     expect(countControlDetails(formValues(makeControl({ owner: 4, effectiveness: 0 })))).toBe(2)
   })
 
-  it('names the other threats a change shows on', () => {
+  it('names the threats a change shows on', () => {
     const mitigates = [usedOn(1, 'T1', 'Web'), usedOn(2, 'T2', 'Web'), usedOn(3, 'T1', 'Refunds')]
-    expect(usedByText(mitigates, 1)).toBe('T2 in "Web"; T1 in "Refunds"')
-    expect(usedByText(mitigates.slice(0, 1), 1)).toBe('')
-    expect(usedByText(mitigates.slice(0, 2))).toBe('T1, T2 in "Web"')
+    expect(usedByText(mitigates)).toBe('T1, T2 in "Web"; T1 in "Refunds"')
+    expect(usedByText([])).toBe('')
   })
 })
 

@@ -20,9 +20,9 @@ describe('an external reference', () => {
   })
 
   it('shows what the syncing tool wrote', () => {
-    const day = () => '1 Dec 2026'
+    const day = () => 'Dec 1, 2026'
     expect(syncText({ externalVersion: '3', lastSyncedAt: '2026-12-01' }, day)).toBe(
-      'version 3 · synced 1 Dec 2026'
+      'version 3 · synced Dec 1, 2026'
     )
     expect(syncText({ externalVersion: '', lastSyncedAt: null }, day)).toBe('')
   })

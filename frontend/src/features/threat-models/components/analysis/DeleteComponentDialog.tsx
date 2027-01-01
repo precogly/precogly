@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -20,19 +21,19 @@ export function DeleteComponentDialog({
   component: { id: number; name: string }
   onClose: () => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const deleteComponent = useDeleteComponent()
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {component.name}?</AlertDialogTitle>
+          <AlertDialogTitle>{t('deleteComponentDialog.delete', { name: component.name })}</AlertDialogTitle>
           <AlertDialogDescription>
-            A threat that applies only here goes with it. One that applies to other places too keeps
-            those.
+            {t('deleteComponentDialog.aThreatThatAppliesOnlyHere')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
           <AlertDialogAction
             disabled={deleteComponent.isPending}
             onClick={() =>
@@ -42,7 +43,7 @@ export function DeleteComponentDialog({
               })
             }
           >
-            Delete
+            {t('common:delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

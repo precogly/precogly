@@ -16,6 +16,7 @@ from apps.ai.resolver import organization_for_component
 from apps.controls import services as control_services
 from apps.controls.serializers import ControlSummarySerializer
 from apps.core.actors import actor_of
+from apps.core.params import id_from
 from apps.core.permissions import HasItemAccess, check_write_access
 from apps.organizations.access import level_on
 from apps.organizations.models import AccessLevel
@@ -330,7 +331,7 @@ class ThreatViewSet(viewsets.ModelViewSet):
         severe first. Nothing is added until someone picks it."""
         threat_model = get_object_or_404(
             ThreatModel.objects.visible_to(request.user),
-            pk=request.query_params.get("threat_model") or 0,
+            pk=id_from(request.query_params, "threat_model") or 0,
         )
         found = suggestions.ThreatSuggestions(threat_model).for_all_targets()
         library_ids = {

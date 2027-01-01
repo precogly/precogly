@@ -4,6 +4,9 @@
  * Handles JWT token management and provides typed fetch wrapper.
  */
 
+import i18n from '@/i18n'
+import { currentLanguage } from '@/i18n'
+
 export const API_BASE = '/api'
 
 // Token storage keys
@@ -73,11 +76,11 @@ async function requestNewAccessToken(): Promise<string | null> {
   try {
     response = await fetch(`${API_BASE}/auth/token/refresh/`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': currentLanguage() },
       body: JSON.stringify({ refresh: refreshToken }),
     })
   } catch {
-    throw new ApiError('Could not refresh the session', 0)
+    throw new ApiError(i18n.t('common:api.couldNotRefreshTheSession'), 0)
   }
 
   if (response.ok) {
@@ -89,7 +92,7 @@ async function requestNewAccessToken(): Promise<string | null> {
   }
 
   if (response.status !== 400 && response.status !== 401) {
-    throw new ApiError('Could not refresh the session', response.status)
+    throw new ApiError(i18n.t('common:api.couldNotRefreshTheSession'), response.status)
   }
 
   // Rejected. If another tab refreshed meanwhile, this tab sent the refresh token
@@ -132,6 +135,7 @@ async function fetchWithAuth(
   { announceExpiry = true }: { announceExpiry?: boolean } = {}
 ): Promise<Response> {
   const headers = new Headers(init.headers)
+  headers.set('Accept-Language', currentLanguage())
   const token = getAccessToken()
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
@@ -171,7 +175,7 @@ async function readJsonResponse<T>(response: Response): Promise<T> {
       errorData = await response.text()
     }
     throw new ApiError(
-      `API Error: ${response.status} ${response.statusText}`,
+      i18n.t('common:api.apiError', { status: response.status, statusText: response.statusText }),
       response.status,
       errorData
     )
@@ -305,13 +309,17 @@ export interface LoginCredentials {
   password: string
 }
 
+export interface CurrentUser {
+  pk: number
+  email: string
+  /** A code of `LANGUAGES`: 'en'. */
+  language: string
+}
+
 export interface LoginResponse {
   access: string
   refresh: string
-  user: {
-    pk: number
-    email: string
-  }
+  user: CurrentUser
 }
 
 export interface RegisterInput {
@@ -330,13 +338,13 @@ export async function login(credentials: LoginCredentials): Promise<LoginRespons
 
   const response = await fetch(`${API_BASE}/auth/login/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': currentLanguage() },
     body: JSON.stringify(credentials),
   })
 
   if (!response.ok) {
     const error = await response.json()
-    throw new ApiError('Login failed', response.status, error)
+    throw new ApiError(i18n.t('common:api.loginFailed'), response.status, error)
   }
 
   const data = await response.json()
@@ -358,13 +366,13 @@ export async function register(input: RegisterInput): Promise<LoginResponse> {
 
   const response = await fetch(`${API_BASE}/auth/registration/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'Accept-Language': currentLanguage() },
     body: JSON.stringify(payload),
   })
 
   if (!response.ok) {
     const error = await response.json()
-    throw new ApiError('Registration failed', response.status, error)
+    throw new ApiError(i18n.t('common:api.registrationFailed'), response.status, error)
   }
 
   const data = await response.json()
@@ -384,5 +392,5 @@ export async function logout(): Promise<void> {
 }
 
 export async function getCurrentUser() {
-  return apiFetch<{ pk: number; email: string }>('/auth/user/')
+  return apiFetch<CurrentUser>('/auth/user/')
 }

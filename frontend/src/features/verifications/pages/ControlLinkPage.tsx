@@ -1,16 +1,18 @@
+import { useTranslation } from 'react-i18next'
 import { Navigate, useParams } from 'react-router-dom'
 import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
 import { NotFoundNotice } from '@/components/shared/NotFoundNotice'
 import { VerificationBadge } from '@/components/shared/StatusBadges'
 import { ListState } from '@/features/organization/components/ListState'
 import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
+import { formatDate } from '@/lib/format'
 import { useControlByNumber } from '../api/controls'
 import { ControlFacts } from '../components/controls/ControlFacts'
 import { ControlRequirements } from '../components/controls/ControlRequirements'
-import { formatDay } from '../components/format'
 
 /** /controls/C9 */
 export function ControlLinkPage() {
+  const { t } = useTranslation('verifications')
   const { controlNumber } = useParams()
   const number = Number(/^C?([1-9]\d*)$/i.exec(controlNumber ?? '')?.[1]) || undefined
   const { data: control, error, isLoading } = useControlByNumber(number)
@@ -37,14 +39,14 @@ export function ControlLinkPage() {
         <VerificationBadge verification={control.verification} />
         {control.evidenceFrom && (
           <span className="text-sm text-muted-foreground">
-            evidence from {formatDay(control.evidenceFrom)}
+            {t('controlLinkPage.evidenceFrom', { date: formatDate(control.evidenceFrom) })}
           </span>
         )}
         <CopyLinkButton path={`/controls/${control.displayNumber}`} />
       </div>
       <ControlFacts control={control} />
       <ControlRequirements control={control} itemId={control.portfolioItem} canWrite={false} />
-      <p className="text-sm text-muted-foreground">Read only.</p>
+      <p className="text-sm text-muted-foreground">{t('controlLinkPage.readOnly')}</p>
     </div>
   )
 }

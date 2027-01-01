@@ -44,7 +44,7 @@ Precogly bridges this gap and democratizes threat modeling for every org in the 
 ### Key Features
 
 - One organization per installation, with a tree of OUs for people and a tree of products and systems
-- An advanced DFD editor: nested components, typed zones, boundaries and flows
+- An advanced diagram editor: nested components, typed zones, boundaries and flows
 - Threat analysis with use cases and abuse cases, and versions that are signed
 - Controls that items inherit, verified by evidence that someone else reviews
 - Requirements from requirement sets, threats and tests, and verification plans for pentests
@@ -60,7 +60,7 @@ Precogly bridges this gap and democratizes threat modeling for every org in the 
 - **Threat modeling consultants and trainers** looking for a platform that supports reference images, collaboration and structured threat modeling programs.
 - **Compliance professionals** looking to link threat modeling with security requirements coming from standards like ASVS or laws like CRA and DORA
 
-Precogly is designed for enterprise workflows. Smaller organizations can use the DFD editor and library packs too.
+Precogly is designed for enterprise workflows. Smaller organizations can use the diagram editor and library packs too.
 
 ### How is Precogly different?
 

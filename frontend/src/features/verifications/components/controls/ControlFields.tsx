@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { MoreDetails } from '@/components/shared/MoreDetails'
@@ -24,10 +25,11 @@ export function ControlFields({
   currentOwner?: Person | null
   onChange: (changes: Partial<ControlFormValues>) => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   return (
     <>
       <TextField
-        label="Name"
+        label={t('common:name')}
         required
         maxLength={255}
         hint={nameHint}
@@ -35,7 +37,7 @@ export function ControlFields({
         onChange={(event) => onChange({ name: event.target.value })}
       />
       <div className="space-y-2">
-        <Label htmlFor="control-description">Description</Label>
+        <Label htmlFor="control-description">{t('common:description')}</Label>
         <Textarea
           id="control-description"
           value={values.description}
@@ -43,10 +45,10 @@ export function ControlFields({
         />
       </div>
       <ChoiceField
-        label="Category"
+        label={t('common:category')}
         value={values.category || NONE}
         choices={[
-          { value: NONE, label: 'None' },
+          { value: NONE, label: t('common:none') },
           ...Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
         ]}
         onChange={(value) =>
@@ -54,14 +56,14 @@ export function ControlFields({
         }
       />
       <ChoiceField
-        label="Implementation status"
+        label={t('controlFields.implementationStatus')}
         value={values.status}
         choices={statusChoices(values.status)}
         onChange={(status) => onChange({ status: status as ControlStatus })}
       />
       <MoreDetails filledIn={countControlDetails(values)}>
         <div className="space-y-2">
-          <Label htmlFor="control-owner">Owner</Label>
+          <Label htmlFor="control-owner">{t('common:owner')}</Label>
           <OwnerField
             id="control-owner"
             portfolioItemId={portfolioItemId}
@@ -71,13 +73,13 @@ export function ControlFields({
           />
         </div>
         <TextField
-          label="Implemented by"
-          hint="Teams or vendors, separated by commas"
+          label={t('controlFields.implementedBy')}
+          hint={t('controlFields.teamsOrVendorsSeparatedByCommas')}
           value={values.implementedBy}
           onChange={(event) => onChange({ implementedBy: event.target.value })}
         />
         <TextField
-          label="Effectiveness (%)"
+          label={t('controlFields.effectiveness')}
           type="number"
           min={0}
           max={100}

@@ -1,5 +1,6 @@
 /** What a person may do with one test, and what it came to. */
 
+import i18n from '@/i18n'
 import type { Evidence } from '../../types/evidence'
 import type { PlanTestInput } from '../../types/plan'
 
@@ -34,7 +35,7 @@ export function testActions(test: Evidence, rights: TestRights): TestAction[] {
 export function retestOf(test: Evidence): PlanTestInput {
   return {
     portfolioItem: test.portfolioItem,
-    name: /\bretest$/i.test(test.name) ? test.name : `${test.name} retest`,
+    name: /\bretest$/i.test(test.name) ? test.name : i18n.t('verifications:planTests.retest', { name: test.name }),
     controls: test.targets.flatMap((target) => (target.control ? [target.control] : [])),
     requirements: test.targets.flatMap((target) =>
       target.requirement ? [target.requirement] : []

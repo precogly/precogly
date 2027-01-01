@@ -45,7 +45,7 @@ Most lists are paged, 20 per page, with `count`, `next`, `previous` and `results
 | POST | `auth/login/`, `auth/logout/` | Log in and out |
 | POST | `auth/registration/` | Make an account. Needs the `invitation` token of an invitation link |
 | POST | `auth/registration/verify-email/`, `auth/registration/resend-email/` | Email verification (not required by Precogly) |
-| GET, PUT, PATCH | `auth/user/` | Your profile |
+| GET, PUT, PATCH | `auth/user/` | Your profile, with your `language`. Only `en` for now |
 | POST | `auth/password/change/`, `auth/password/reset/`, `auth/password/reset/confirm/` | Passwords |
 | POST | `auth/token/refresh/`, `auth/token/verify/` | Tokens |
 | GET, POST | `setup/` | Create the organization and first Admin. Closed (`410`) once it exists |
@@ -158,11 +158,11 @@ The same image calls also exist at `reference-images/`, `reference-images/upload
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
-| CRUD | `diagrams/` | DFDs |
-| POST | `diagrams/create_for_threat_model/` | New DFD from a template |
+| CRUD | `diagrams/` | Diagrams |
+| POST | `diagrams/create_for_threat_model/` | New diagram from a template |
 | GET | `diagrams/{id}/delete_preview/` | What a delete would remove |
 | GET | `diagrams/ai-availability/` | Is AI set up |
-| POST | `diagrams/analyze-image/`, `diagrams/generate-dfd/` | DFD from an image |
+| POST | `diagrams/analyze-image/`, `diagrams/generate-dfd/` | Diagram from an image |
 | GET | `dfd-templates/`, `dfd-templates/{id}/`, `dfd-templates/{id}/resolved/` | Templates |
 | CRUD | `components/`, `zones/`, `boundaries/`, `flows/`, `data-assets/` | Model structure |
 | CRUD | `component-data-assets/`, `flow-assets/` | Data on components and flows |

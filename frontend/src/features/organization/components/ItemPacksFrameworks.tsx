@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -33,6 +34,7 @@ import { ItemPacksSwitch } from './ItemPacksSwitch'
 import { ListState } from './ListState'
 
 export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation('organization')
   const rows = useItemFrameworks(item.id)
   const frameworks = useFrameworks()
   const setFramework = useSetItemFramework()
@@ -62,8 +64,8 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
 
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-semibold">Requirements</h3>
-      {rows.data.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}
+      <h3 className="text-sm font-semibold">{t('itemPacksFrameworks.requirements')}</h3>
+      {rows.data.length === 0 && <p className="text-sm text-muted-foreground">{t('itemPacksFrameworks.none')}</p>}
       <ul className="space-y-1">
         {rows.data.map((row) => {
           const isOwn = row.portfolioItem === item.id
@@ -75,7 +77,9 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
               </span>
               <Badge variant="outline">{FRAMEWORK_KIND_LABELS[row.kind]}</Badge>
               <span className="text-muted-foreground">
-                {row.requirementCount} {row.includesAll ? 'requirements' : 'chosen'}
+                {row.includesAll
+                  ? t('itemPacksFrameworks.requirementCount', { count: row.requirementCount })
+                  : t('itemPacksFrameworks.chosenCount', { count: row.requirementCount })}
               </span>
               {isOwn && versions.length > 1 ? (
                 <Select
@@ -86,7 +90,7 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
                     if (from && to) setSwitching({ row, from, to })
                   }}
                 >
-                  <SelectTrigger size="sm" aria-label={`Version of ${row.name}`}>
+                  <SelectTrigger size="sm" aria-label={t('itemPacksFrameworks.versionOf', { name: row.name })}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -102,23 +106,23 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
               )}
               {!isOwn && (
                 <span className="text-muted-foreground">
-                  inherited from {row.portfolioItemName}
+                  {t('itemPacksFrameworks.inheritedFrom', { portfolioItemName: row.portfolioItemName })}
                 </span>
               )}
               {row.newerVersion && (
                 <span className="text-xs text-amber-700 dark:text-amber-300">
-                  Newer version available: {row.newerVersion.packVersion}
+                  {t('itemPacksFrameworks.newerVersionAvailable', { packVersion: row.newerVersion.packVersion })}
                 </span>
               )}
               {isOwn && (
                 <span className="ml-auto flex items-center">
                   <Button variant="ghost" size="sm" onClick={() => setEditing(row)}>
-                    Requirements
+                    {t('itemPacksFrameworks.requirements')}
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Remove ${row.name}`}
+                    aria-label={t('itemPacksFrameworks.remove', { name: row.name })}
                     onClick={() => setRemoving(row)}
                   >
                     <X className="h-4 w-4" />
@@ -131,7 +135,7 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
       </ul>
       <Button variant="outline" size="sm" onClick={() => setEditing('new')}>
         <Plus className="mr-1 h-4 w-4" />
-        Add requirement set
+        {t('itemPacksFrameworks.addRequirementSet')}
       </Button>
 
       {editing && (
@@ -146,7 +150,7 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
       )}
       {switching && (
         <ItemPacksSwitch
-          title={`Switch ${switching.row.name} to ${switching.to.packVersion}?`}
+          title={t('itemPacksFrameworks.switchTo', { name: switching.row.name, packVersion: switching.to.packVersion })}
           from={{ packId: switching.from.sourcePack, frameworkName: switching.from.name }}
           to={{ packId: switching.to.sourcePack, frameworkName: switching.to.name }}
           isPending={setFramework.isPending}
@@ -157,7 +161,7 @@ export function ItemPacksFrameworks({ item }: { item: PortfolioItem }) {
               { portfolioItem: item.id, framework: switching.to.id },
               {
                 onSuccess: (result) => {
-                  toast.success(`Switched to ${switching.to.packVersion}`)
+                  toast.success(t('itemPacksFrameworks.switchedTo', { packVersion: switching.to.packVersion }))
                   setToDecide(result.toDecideAgain)
                   setSwitching(null)
                 },
@@ -192,26 +196,37 @@ function ToDecideDialog({
   requirements: RequirementToDecide[]
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>To decide again</DialogTitle>
+          <DialogTitle>{t('toDecideDialog.toDecideAgain')}</DialogTitle>
           <DialogDescription>
-            These requirements changed or are gone, so their control links did not carry over.
+            {t('toDecideDialog.theseRequirementsChangedOrAreGone')}
           </DialogDescription>
         </DialogHeader>
         <ul className="space-y-1 text-sm">
           {requirements.map((requirement) => (
             <li key={requirement.sectionCode}>
-              <span className="font-medium">{requirement.sectionCode}</span>{' '}
-              {requirement.inNewVersion ? 'has new text' : 'is gone'}, was linked to{' '}
-              {requirement.controls.join(', ')}
+              <Trans
+                t={t}
+                i18nKey={
+                  requirement.inNewVersion
+                    ? 'toDecideDialog.requirementHasNewText'
+                    : 'toDecideDialog.requirementIsGone'
+                }
+                values={{
+                  code: requirement.sectionCode,
+                  controls: requirement.controls.join(', '),
+                }}
+                components={{ code: <span className="font-medium" /> }}
+              />
             </li>
           ))}
         </ul>
         <DialogFooter>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{t('common:close')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

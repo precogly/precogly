@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import i18n from '@/i18n'
 import { rollUpLabel, signOffLabel } from '@/features/portfolio/lib/figures'
 import { criticalityLabel, itemTypeLabel } from '@/features/portfolio/lib/item-display'
 import type { ItemFigures } from '@/features/portfolio/types/figures'
@@ -19,24 +20,30 @@ export interface ItemColumn {
   cell: (item: ItemRowData) => ReactNode
 }
 
-const typeColumn: ItemColumn = { header: 'Type', cell: itemTypeLabel }
+const typeColumn: ItemColumn = { get header() { return i18n.t('portfolio:typeColumn.header') }, cell: itemTypeLabel }
 const owningOrgUnitColumn: ItemColumn = {
-  header: 'Owning OU',
+  get header() {
+    return i18n.t('portfolio:owningOrgUnitColumn.header')
+  },
   cell: (item) => item.owningOrgUnitName,
 }
-const criticalityColumn: ItemColumn = { header: 'Criticality', cell: criticalityLabel }
+const criticalityColumn: ItemColumn = { get header() { return i18n.t('portfolio:criticalityColumn.header') }, cell: criticalityLabel }
 
 const threatModelColumn: ItemColumn = {
-  header: 'Threat models',
+  get header() {
+    return i18n.t('portfolio:threatModelColumn.header')
+  },
   cell: ({ figures }) => {
     if (!figures) return '-'
     if (figures.mainThreatModel) return signOffLabel(figures.mainThreatModel.signOff)
-    return figures.total.threats ? 'No threat model' : '-'
+    return figures.total.threats ? i18n.t('portfolio:itemTableColumns.noThreatModel') : '-'
   },
 }
 
 const controlsColumn: ItemColumn = {
-  header: 'Controls verified',
+  get header() {
+    return i18n.t('portfolio:controlsColumn.header')
+  },
   cell: ({ figures }) => {
     const controls = figures?.total.controls
     if (!figures || !controls?.total) return '-'
@@ -51,12 +58,16 @@ const controlsColumn: ItemColumn = {
 }
 
 const requirementsColumn: ItemColumn = {
-  header: 'Requirements',
+  get header() {
+    return i18n.t('portfolio:requirementsColumn.header')
+  },
   cell: ({ figures }) => {
     const requirements = figures?.total.requirements
     if (!requirements?.total) return '-'
-    const failing = requirements.failing ? ` · ${requirements.failing} failing` : ''
-    return `${requirements.met} met${failing}`
+    const { met, failing } = requirements
+    return failing
+      ? i18n.t('portfolio:itemTableColumns.metAndFailing', { met, failing })
+      : i18n.t('portfolio:itemTableColumns.met', { met })
   },
 }
 

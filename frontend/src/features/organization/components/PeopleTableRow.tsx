@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Pencil, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -22,6 +23,7 @@ export function PeopleTableRow({
   onRenew: (invitation: Invitation) => void
   onCancel: (invitation: Invitation) => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const areas = useShownAreas()
   const account = row.kind === 'invitation' ? undefined : row.account
   const grant =
@@ -34,7 +36,7 @@ export function PeopleTableRow({
       <TableCell className="pl-4">
         <div className="flex items-center gap-2 font-medium">
           {name}
-          {account?.isAdmin && <Badge variant="secondary">Admin</Badge>}
+          {account?.isAdmin && <Badge variant="secondary">{t('peopleTableRow.admin')}</Badge>}
         </div>
         {name !== email && <div className="text-xs text-muted-foreground">{email}</div>}
       </TableCell>
@@ -43,8 +45,8 @@ export function PeopleTableRow({
           <TableCell>
             <div className="flex items-center gap-2">
               {grant.orgUnitName ?? (row.kind === 'invitation' && row.invitation.portfolioItemName)}
-              {grant.isOrgUnitAdmin && <Badge variant="outline">OU admin</Badge>}
-              {!grant.orgUnitName && <Badge variant="outline">Shared item</Badge>}
+              {grant.isOrgUnitAdmin && <Badge variant="outline">{t('peopleTableRow.ouAdmin')}</Badge>}
+              {!grant.orgUnitName && <Badge variant="outline">{t('peopleTableRow.sharedItem')}</Badge>}
             </div>
           </TableCell>
           {areas.map(({ field }) => (
@@ -54,13 +56,13 @@ export function PeopleTableRow({
         </>
       ) : (
         <TableCell colSpan={areas.length + 2} className="text-muted-foreground">
-          Not in any OU yet
+          {t('peopleTableRow.notInAnyOuYet')}
         </TableCell>
       )}
       <TableCell>
         {row.kind === 'invitation' ? (
           <div className="flex items-center gap-2">
-            Invited
+            {t('peopleTableRow.invited')}
             {row.invitation.link && (
               <Button
                 variant="link"
@@ -68,14 +70,14 @@ export function PeopleTableRow({
                 className="px-0"
                 onClick={() => onCopyLink(row.invitation)}
               >
-                Copy link
+                {t('peopleTableRow.copyLink')}
               </Button>
             )}
           </div>
         ) : row.account.isActive ? (
-          'Active'
+          t('peopleTableRow.active')
         ) : (
-          'Deactivated'
+          t('peopleTableRow.deactivated')
         )}
       </TableCell>
       <TableCell>
@@ -84,11 +86,11 @@ export function PeopleTableRow({
             <>
               {row.invitation.link && (
                 <Button variant="ghost" size="sm" onClick={() => onRenew(row.invitation)}>
-                  Renew
+                  {t('peopleTableRow.renew')}
                 </Button>
               )}
               <Button variant="ghost" size="sm" onClick={() => onCancel(row.invitation)}>
-                Cancel
+                {t('common:cancel')}
               </Button>
             </>
           )}
@@ -96,8 +98,8 @@ export function PeopleTableRow({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Add ${name} to an OU`}
-              title="Add to an OU"
+              aria-label={t('peopleTableRow.addToAnOu', { name })}
+              title={t('peopleTableRow.addToOrgUnitButton')}
               onClick={() => onAddToUnit(email)}
             >
               <Plus className="h-4 w-4" />
@@ -106,8 +108,8 @@ export function PeopleTableRow({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Edit ${name}`}
-            title="Edit"
+            aria-label={t('peopleTableRow.edit', { name })}
+            title={t('common:edit')}
             onClick={onEdit}
           >
             <Pencil className="h-4 w-4" />

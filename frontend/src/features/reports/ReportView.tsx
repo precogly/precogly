@@ -1,6 +1,7 @@
 /** The threat model report: of the working copy or a frozen version. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Select,
   SelectContent,
@@ -35,6 +36,7 @@ export function ReportView({ threatModelId, versionNumber }: ReportViewProps) {
 }
 
 function PickedReport({ threatModelId, versionNumber }: ReportViewProps) {
+  const { t } = useTranslation('reports')
   const [reportType, setReportType] = useState<ModelReportType>('executive')
   const [picked, setPicked] = useState<VersionChoice | undefined>(versionNumber)
   const versions = useThreatModelVersions(threatModelId)
@@ -55,7 +57,7 @@ function PickedReport({ threatModelId, versionNumber }: ReportViewProps) {
           setPicked(value === 'working' || value === 'review' ? value : Number(value))
         }
       >
-        <SelectTrigger className="h-8 w-[260px] text-sm" aria-label="Version">
+        <SelectTrigger className="h-8 w-[260px] text-sm" aria-label={t('pickedReport.version')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -71,7 +73,7 @@ function PickedReport({ threatModelId, versionNumber }: ReportViewProps) {
         value={reportType}
         onValueChange={(value) => setReportType(value as ModelReportType)}
       >
-        <SelectTrigger className="h-8 w-[170px] text-sm" aria-label="Report type">
+        <SelectTrigger className="h-8 w-[170px] text-sm" aria-label={t('pickedReport.reportType')}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

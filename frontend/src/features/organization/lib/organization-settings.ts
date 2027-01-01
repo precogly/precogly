@@ -1,5 +1,7 @@
 /** The wording of the organization's settings, from the design. */
 
+import i18n from '@/i18n'
+import { formatDate } from '@/lib/format'
 import type {
   Organization,
   SecondApprover,
@@ -15,42 +17,54 @@ export interface SettingOption<Value> {
 export const SIGNOFF_OPTIONS: SettingOption<ThreatModelSignoff>[] = [
   {
     value: 'team-attests',
-    label: 'Team attests',
-    explanation:
-      'Anyone with Write on Threat Models attests a version. Security can review any version; a review never holds it up. Most organizations.',
+    get label() {
+      return i18n.t('organization:signoffOptions.teamAttests')
+    },
+    get explanation() {
+      return i18n.t('organization:signoffOptions.teamAttestsExplanation')
+    },
   },
   {
     value: 'security-approves',
-    label: 'Security approves',
-    explanation:
-      'A version is submitted, and someone with Approve on Threat Models approves it. Banks and others that need a security gate.',
+    get label() {
+      return i18n.t('organization:signoffOptions.securityApproves')
+    },
+    get explanation() {
+      return i18n.t('organization:signoffOptions.securityApprovesExplanation')
+    },
   },
 ]
 
 export const SECOND_APPROVER_OPTIONS: SettingOption<SecondApprover>[] = [
   {
     value: 'off',
-    label: 'Off',
-    explanation:
-      'Anyone with Approve can approve their own submission. Suits one security engineer.',
+    get label() {
+      return i18n.t('organization:secondApproverOptions.off')
+    },
+    get explanation() {
+      return i18n.t('organization:secondApproverOptions.offExplanation')
+    },
   },
   {
     value: 'admin-override',
-    label: 'On, Admin may override',
-    explanation:
-      'A second person approves; an Admin can approve their own with a written reason. Most organizations.',
+    get label() {
+      return i18n.t('organization:secondApproverOptions.adminOverride')
+    },
+    get explanation() {
+      return i18n.t('organization:secondApproverOptions.adminOverrideExplanation')
+    },
   },
   {
     value: 'strict',
-    label: 'Strict',
-    explanation: 'Always a second person. Banks and other regulated companies.',
+    get label() {
+      return i18n.t('organization:secondApproverOptions.strict')
+    },
+    get explanation() {
+      return i18n.t('organization:secondApproverOptions.strictExplanation')
+    },
   },
 ]
 
-export function shortDate(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-}
-
 export function lastChangeText(lastChange: NonNullable<Organization['lastChange']>): string {
-  return `Last change: ${lastChange.changedBy}, ${shortDate(lastChange.createdAt)}`
+  return i18n.t('organization:organizationSettings.lastChange', { changedBy: lastChange.changedBy, date: formatDate(lastChange.createdAt) })
 }

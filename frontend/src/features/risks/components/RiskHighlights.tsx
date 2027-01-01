@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { SeverityBadge } from '@/components/shared/StatusBadges'
 import type { AssessedRisk } from '../lib/assessments'
 
@@ -9,10 +10,11 @@ export function RiskHighlights({
   aboveTarget: AssessedRisk[]
   accepted: AssessedRisk[]
 }) {
+  const { t } = useTranslation('risks')
   return (
     <dl className="space-y-3 text-sm">
-      <Group label="Above target" risks={aboveTarget} withTarget />
-      <Group label="Accepted" risks={accepted} />
+      <Group label={t('riskHighlights.aboveTarget')} risks={aboveTarget} withTarget />
+      <Group label={t('riskHighlights.accepted')} risks={accepted} />
     </dl>
   )
 }
@@ -26,12 +28,13 @@ function Group({
   risks: AssessedRisk[]
   withTarget?: boolean
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   return (
     <div>
       <dt className="font-medium">{label}</dt>
       <dd>
         {risks.length === 0 ? (
-          <span className="text-muted-foreground">None</span>
+          <span className="text-muted-foreground">{t('common:none')}</span>
         ) : (
           <ul className="space-y-1">
             {risks.map((risk) => (
@@ -40,7 +43,7 @@ function Group({
                 <SeverityBadge severity={risk.residual} />
                 {withTarget && (
                   <>
-                    target <SeverityBadge severity={risk.target} />
+                    {t('group.target')}{' '}<SeverityBadge severity={risk.target} />
                   </>
                 )}
               </li>

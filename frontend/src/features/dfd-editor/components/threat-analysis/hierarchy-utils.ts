@@ -12,6 +12,7 @@
  * not the canvas, so targets off any canvas are listed too.
  */
 
+import i18n from '@/i18n'
 import type { ZoneType } from '@/types/domain'
 import type { TargetType, Threat } from '@/features/threat-models/types/threat'
 import { isActiveThreat } from '@/types/triage'
@@ -54,8 +55,22 @@ export interface AnalysisTreeNode {
   zoneType?: ZoneType
   trustLevel?: number | null
   category?: string
+  /** The name a flow was given, blank when it goes by its two ends. */
+  flowName?: string
+  /** "API to Database" */
+  flowEnds?: string
   /** A component created in the analysis screen, deletable from there. */
   isAnalysisOnly?: boolean
+}
+
+/** What has a Details button. Boundaries are named on the diagram. */
+export type DetailedTreeNode = AnalysisTreeNode & {
+  kind: 'component' | 'zone' | 'flow'
+  backendId: number
+}
+
+export function hasDetails(node: AnalysisTreeNode): node is DetailedTreeNode {
+  return ['component', 'zone', 'flow'].includes(node.kind) && node.backendId !== undefined
 }
 
 export interface AnalysisTreeBlueprint {
@@ -140,9 +155,9 @@ function makeNode(
 export function flowLabel(flow: Pick<AnalysisTreeFlow, 'label' | 'sourceComponentName' | 'destComponentName'>): string {
   if (flow.label) return flow.label
   if (flow.sourceComponentName || flow.destComponentName) {
-    return `${flow.sourceComponentName ?? '?'} to ${flow.destComponentName ?? '?'}`
+    return i18n.t('dfd-editor:hierarchyUtils.to', { sourceComponentName: flow.sourceComponentName ?? '?', destComponentName: flow.destComponentName ?? '?' })
   }
-  return 'Flow'
+  return i18n.t('dfd-editor:hierarchyUtils.flow')
 }
 
 export function boundaryLabel(
@@ -152,7 +167,7 @@ export function boundaryLabel(
   if (boundary.zoneAName || boundary.zoneBName) {
     return `${boundary.zoneAName ?? '?'} | ${boundary.zoneBName ?? '?'}`
   }
-  return 'Boundary'
+  return i18n.t('dfd-editor:hierarchyUtils.boundary')
 }
 
 /** The active threats indexed by target key (`component:5`) and `system`. */
@@ -313,14 +328,15 @@ export function buildAnalysisTree(input: AnalysisTreeInput): AnalysisTree {
 
     const flows = input.flows.filter((row) => row.blueprint === blueprintId)
     if (flows.length > 0) {
-      const group = makeNode(`flows-${blueprintId}`, 'flowsGroup', 'Flows', null, { blueprintId })
+      const group = makeNode(`flows-${blueprintId}`, 'flowsGroup', i18n.t('dfd-editor:hierarchyUtils.flows'), null, { blueprintId })
       for (const flow of flows) {
+        const flowEnds = flowLabel({ ...flow, label: '' })
         group.children.push(
           makeNode(targetTreeKey('flow', flow.id), 'flow', flowLabel(flow), targetSelection('flow', flow.id), {
             secondaryLabel:
-              flow.label && (flow.sourceComponentName || flow.destComponentName)
-                ? `${flow.sourceComponentName ?? '?'} to ${flow.destComponentName ?? '?'}`
-                : undefined,
+              flow.label && (flow.sourceComponentName || flow.destComponentName) ? flowEnds : undefined,
+            flowName: flow.label,
+            flowEnds,
             backendId: flow.id,
             blueprintId,
             directThreatIds: directIds('flow', flow.id),
@@ -332,7 +348,7 @@ export function buildAnalysisTree(input: AnalysisTreeInput): AnalysisTree {
 
     const boundaries = input.boundaries.filter((row) => row.blueprint === blueprintId)
     if (boundaries.length > 0) {
-      const group = makeNode(`boundaries-${blueprintId}`, 'boundariesGroup', 'Boundaries', null, { blueprintId })
+      const group = makeNode(`boundaries-${blueprintId}`, 'boundariesGroup', i18n.t('dfd-editor:hierarchyUtils.boundaries'), null, { blueprintId })
       for (const boundary of boundaries) {
         group.children.push(
           makeNode(
@@ -356,7 +372,7 @@ export function buildAnalysisTree(input: AnalysisTreeInput): AnalysisTree {
     }
   }
 
-  const root = makeNode('system', 'system', 'System', SYSTEM_SELECTION, {
+  const root = makeNode('system', 'system', i18n.t('dfd-editor:hierarchyUtils.system'), SYSTEM_SELECTION, {
     directThreatIds: directIds('system'),
   })
 

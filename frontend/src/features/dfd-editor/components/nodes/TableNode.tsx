@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useReactFlow, type Node, type NodeProps } from '@xyflow/react'
 import {
   ArrowDown,
@@ -98,6 +99,7 @@ function fitToContent(element: HTMLTextAreaElement) {
 }
 
 export const TableNode = memo(function TableNode({ id, data, selected }: NodeProps<TableNodeType>) {
+  const { t } = useTranslation('dfd-editor')
   const { setNodes } = useReactFlow<DiagramNode>()
   const [editing, setEditing] = useState<CellRef | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -337,7 +339,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
   // measurement pass and no offsets to drift.
 
   const gridTemplateColumns = columnWidths.map((width) => `${width}px`).join(' ')
-  const gridTemplateRows = rowHeights.map((height) => `minmax(${height}px, auto)`).join(' ')
+  const gridTemplateRows = rowHeights.map((height) => t('tableNode.minmaxPxAuto', { height })).join(' ')
 
   const singleColumn = data.columnWidths.length <= 1
   const singleRow = data.rows.length <= 1
@@ -381,32 +383,32 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
         onSelect={() => mergeCells(menuRange)}
       >
         <TableCellsMerge />
-        Merge cells
+        {t('tableNode.mergeCells')}
       </ContextMenuItem>
       <ContextMenuItem
         disabled={!rangeContainsMerge(data.rows, menuRange)}
         onSelect={() => unmergeCells(menuRange)}
       >
         <TableCellsSplit />
-        Unmerge cells
+        {t('tableNode.unmergeCells')}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => insertRow(cell.row)}>
         <ArrowUp />
-        Insert row above
+        {t('tableNode.insertRowAbove')}
       </ContextMenuItem>
       <ContextMenuItem onSelect={() => insertRow(cell.row + 1)}>
         <ArrowDown />
-        Insert row below
+        {t('tableNode.insertRowBelow')}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem onSelect={() => insertColumn(cell.col)}>
         <ArrowLeft />
-        Insert column left
+        {t('tableNode.insertColumnLeft')}
       </ContextMenuItem>
       <ContextMenuItem onSelect={() => insertColumn(cell.col + 1)}>
         <ArrowRight />
-        Insert column right
+        {t('tableNode.insertColumnRight')}
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem
@@ -415,7 +417,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
         onSelect={() => removeRow(cell.row)}
       >
         <Trash2 />
-        Delete row
+        {t('tableNode.deleteRow')}
       </ContextMenuItem>
       <ContextMenuItem
         variant="destructive"
@@ -423,7 +425,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
         onSelect={() => removeColumn(cell.col)}
       >
         <Trash2 />
-        Delete column
+        {t('tableNode.deleteColumn')}
       </ContextMenuItem>
     </ContextMenuContent>
     )
@@ -677,7 +679,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
               the container is exactly the table. */}
           <TableActionButton
             onClick={() => insertColumn(data.columnWidths.length)}
-            title="Add column"
+            title={t('tableNode.addColumn')}
             className="top-1/2 -translate-y-1/2"
             style={{ right: -(BUTTON + GAP) }}
           >
@@ -685,7 +687,7 @@ export const TableNode = memo(function TableNode({ id, data, selected }: NodePro
           </TableActionButton>
           <TableActionButton
             onClick={() => insertRow(data.rows.length)}
-            title="Add row"
+            title={t('tableNode.addRow')}
             className="left-1/2 -translate-x-1/2"
             style={{ bottom: -(BUTTON + GAP) }}
           >

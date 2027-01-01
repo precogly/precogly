@@ -43,7 +43,7 @@ class UserAdmin(BaseUserAdmin):
     search_fields = ["email", "name"]
     readonly_fields = ["last_login", "created_at"]
     fieldsets = [
-        (None, {"fields": ["email", "name", "password"]}),
+        (None, {"fields": ["email", "name", "language", "password"]}),
         (
             "Permissions",
             {

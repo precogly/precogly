@@ -12,8 +12,10 @@
  * guest and the signed-in editor. The 2D canvas's x and y become the 3D x
  * and z; y in 3D is height.
  */
+import i18n from '@/i18n'
 import type { DiagramEdge, DiagramNode } from '../../types'
 import { getZoneColorConfig } from '../../types'
+import { canBeEncrypted } from '../../lib/canvas-defaults'
 import { getTrustLevel } from '../../lib/zone-trust-level'
 
 /** World units per canvas pixel. */
@@ -104,7 +106,14 @@ export interface TerrainFlow {
   /** The source and target stand in different trust zones. */
   crossesBoundary: boolean
   encrypted: boolean
+  /** False for energy, signals and the like, which nobody can encrypt. */
+  canBeEncrypted: boolean
   threat?: ThreatSummary
+}
+
+/** Data that leaves its zone unencrypted: drawn red and dashed. */
+export function isUnencryptedCrossing(flow: TerrainFlow): boolean {
+  return flow.crossesBoundary && flow.canBeEncrypted && !flow.encrypted
 }
 
 export interface TerrainLayout {
@@ -222,7 +231,7 @@ export function buildTerrainLayout(
     const isScope = node.type === 'systemScope'
     return {
       id: node.id,
-      label: node.data.label || (isScope ? 'System' : 'Trust zone'),
+      label: node.data.label || (isScope ? i18n.t('dfd-editor:terrainLayout.system') : i18n.t('dfd-editor:terrainLayout.trustZone')),
       kind: isScope ? 'systemScope' : 'trustZone',
       parentId: parent?.id ?? null,
       color: isScope ? '#64748b' : getZoneColorConfig(node.data.zoneColor as string | undefined).borderColor,
@@ -248,7 +257,7 @@ export function buildTerrainLayout(
       const hasChildren = nodes.some((other) => other.parentId === node.id)
       return {
         id: node.id,
-        label: node.data.label || node.type || 'Component',
+        label: node.data.label || node.type || i18n.t('common:component'),
         shape: node.type as ComponentShape,
         x: (position.x + size.width / 2) * TERRAIN_SCALE,
         z: (position.y + size.height / 2) * TERRAIN_SCALE,
@@ -313,6 +322,7 @@ export function buildTerrainLayout(
       apex,
       crossesBoundary: source.zoneId !== target.zoneId,
       encrypted: data.encrypted === true,
+      canBeEncrypted: canBeEncrypted(data),
       threat: threatSummaries.get(edge.id),
     })
   }

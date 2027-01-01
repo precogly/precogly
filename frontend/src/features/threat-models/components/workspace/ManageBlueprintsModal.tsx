@@ -6,6 +6,7 @@
  */
 
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -72,6 +73,7 @@ export function ManageBlueprintsModal({
   initialMode = 'list',
   onDeleted,
 }: ManageBlueprintsModalProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const deleteMutation = useDeleteBlueprint(threatModelId)
   const [blueprintToDelete, setBlueprintToDelete] = useState<Blueprint | null>(null)
   const { data: deletePreview, isLoading: isLoadingPreview } = useBlueprintDeletePreview(
@@ -84,12 +86,12 @@ export function ManageBlueprintsModal({
     const deletedId = blueprintToDelete.id
     deleteMutation.mutate(deletedId, {
       onSuccess: (warnings) => {
-        toast.success(`Blueprint "${blueprintToDelete.name}" deleted`)
+        toast.success(t('manageBlueprintsModal.blueprintDeleted', { name: blueprintToDelete.name }))
         showDeleteWarnings(warnings)
         setBlueprintToDelete(null)
         onDeleted?.(deletedId)
       },
-      onError: (error) => toast.error(error instanceof Error ? error.message : 'Could not delete the blueprint'),
+      onError: (error) => toast.error(error instanceof Error ? error.message : t('manageBlueprintsModal.couldNotDeleteTheBlueprint')),
     })
   }
 
@@ -98,10 +100,9 @@ export function ManageBlueprintsModal({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-2xl" data-testid="manage-blueprints">
           <DialogHeader>
-            <DialogTitle>Manage blueprints</DialogTitle>
+            <DialogTitle>{t('manageBlueprintsModal.manageBlueprints')}</DialogTitle>
             <DialogDescription>
-              A blueprint is one structural view of the system: its components, zones, flows and diagrams.
-              Threats, controls and risks belong to the model, not to a blueprint.
+              {t('manageBlueprintsModal.aBlueprintIsOneStructuralView')}
             </DialogDescription>
           </DialogHeader>
           {/* The content unmounts when the dialog closes, so the body starts in `initialMode` on every open. */}
@@ -117,21 +118,21 @@ export function ManageBlueprintsModal({
       <AlertDialog open={!!blueprintToDelete} onOpenChange={(isOpen) => !isOpen && setBlueprintToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{blueprintToDelete?.name}"?</AlertDialogTitle>
+            <AlertDialogTitle>{t('manageBlueprintsModal.delete', { name: blueprintToDelete?.name })}</AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2 text-sm text-muted-foreground">
                 {isLoadingPreview ? (
                   <div className="flex items-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Checking what goes with it
+                    {t('manageBlueprintsModal.checkingWhatGoesWithIt')}
                   </div>
                 ) : deletePreview?.isLast ? (
-                  <p>The last blueprint of a model cannot be deleted.</p>
+                  <p>{t('manageBlueprintsModal.theLastBlueprintOfAModel')}</p>
                 ) : deletePreview ? (
                   <>
                     {deletePreviewLines(deletePreview).length > 0 ? (
                       <>
-                        <p>This will delete:</p>
+                        <p>{t('manageBlueprintsModal.thisWillDelete')}</p>
                         <ul className="list-disc list-inside">
                           {deletePreviewLines(deletePreview).map((line) => (
                             <li key={line}>{line}</li>
@@ -139,16 +140,16 @@ export function ManageBlueprintsModal({
                         </ul>
                       </>
                     ) : (
-                      <p>The blueprint is empty.</p>
+                      <p>{t('manageBlueprintsModal.theBlueprintIsEmpty')}</p>
                     )}
-                    <p>Threats whose other targets sit in another blueprint stay but lose those targets.</p>
+                    <p>{t('manageBlueprintsModal.threatsWhoseOtherTargetsSitIn')}</p>
                   </>
                 ) : null}
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault()
@@ -157,7 +158,7 @@ export function ManageBlueprintsModal({
               disabled={deleteMutation.isPending || isLoadingPreview || !!deletePreview?.isLast}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleteMutation.isPending ? 'Deleting...' : 'Delete blueprint'}
+              {deleteMutation.isPending ? t('common:deleting') : t('manageBlueprintsModal.deleteBlueprint')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -186,6 +187,7 @@ interface ManageBlueprintsBodyProps {
 }
 
 function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onRequestDelete }: ManageBlueprintsBodyProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const createMutation = useCreateBlueprint(threatModelId)
   const updateMutation = useUpdateBlueprint(threatModelId)
   const { data: components = [] } = useAnalysisComponents(threatModelId)
@@ -254,7 +256,7 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
     }
     const options = {
       onSuccess: () => resetForm(),
-      onError: (error: Error) => toast.error(errorMessage(error, 'Could not save the blueprint')),
+      onError: (error: Error) => toast.error(errorMessage(error, t('manageBlueprintsBody.couldNotSaveTheBlueprint'))),
     }
     if (editingBlueprint) {
       updateMutation.mutate({ blueprintId: editingBlueprint.id, data }, options)
@@ -286,9 +288,10 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
                 <div className="text-sm font-medium truncate">{blueprint.name}</div>
                 <div className="text-xs text-muted-foreground">
                   {contents
-                    ? `${contents.components} component${contents.components === 1 ? '' : 's'}, ${contents.flows} flow${
-                        contents.flows === 1 ? '' : 's'
-                      }`
+                    ? [
+                        t('manageBlueprintsModal.components', { count: contents.components }),
+                        t('manageBlueprintsModal.flows', { count: contents.flows }),
+                      ].join(', ')
                     : ''}
                   {blueprint.description ? ` · ${blueprint.description}` : ''}
                 </div>
@@ -300,7 +303,7 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
                   className="h-7 w-7"
                   disabled={index === 0 || updateMutation.isPending}
                   onClick={() => handleReorder(index, 'up')}
-                  aria-label={`Move ${blueprint.name} up`}
+                  aria-label={t('manageBlueprintsBody.moveUp', { name: blueprint.name })}
                 >
                   <ArrowUp className="h-3.5 w-3.5" />
                 </Button>
@@ -310,13 +313,13 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
                   className="h-7 w-7"
                   disabled={index === ordered.length - 1 || updateMutation.isPending}
                   onClick={() => handleReorder(index, 'down')}
-                  aria-label={`Move ${blueprint.name} down`}
+                  aria-label={t('manageBlueprintsBody.moveDown', { name: blueprint.name })}
                 >
                   <ArrowDown className="h-3.5 w-3.5" />
                 </Button>
                 <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => startEdit(blueprint)}>
                   <Pencil className="h-3 w-3" />
-                  Edit
+                  {t('common:edit')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -324,17 +327,17 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
                   className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-destructive"
                   onClick={() => onRequestDelete(blueprint)}
                   disabled={isLast}
-                  title={isLast ? 'The last blueprint of a model cannot be deleted' : undefined}
+                  title={isLast ? t('manageBlueprintsBody.theLastBlueprintOfAModel') : undefined}
                 >
                   <Trash2 className="h-3 w-3" />
-                  Delete
+                  {t('common:delete')}
                 </Button>
               </div>
             </div>
           )
         })}
         {ordered.length === 0 && (
-          <div className="px-3 py-6 text-center text-sm text-muted-foreground">No blueprints yet</div>
+          <div className="px-3 py-6 text-center text-sm text-muted-foreground">{t('manageBlueprintsBody.noBlueprintsYet')}</div>
         )}
       </div>
 
@@ -342,15 +345,15 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
         <div className="border rounded-md p-4 space-y-3 bg-muted/50">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">
-              {editingBlueprint ? `Edit "${editingBlueprint.name}"` : 'New blueprint'}
+              {editingBlueprint ? t('manageBlueprintsBody.edit', { name: editingBlueprint.name }) : t('manageBlueprintsBody.newBlueprint')}
             </span>
-            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={resetForm} aria-label="Close form">
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={resetForm} aria-label={t('manageBlueprintsBody.closeForm')}>
               <X className="h-4 w-4" />
             </Button>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="blueprint-name" className="text-xs">
-              Name *
+              {t('manageBlueprintsBody.name')}
             </Label>
             <Input
               id="blueprint-name"
@@ -359,7 +362,7 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
                 setForm((current) => ({ ...current, name: event.target.value }))
                 setErrors((current) => ({ ...current, name: undefined }))
               }}
-              placeholder="e.g. Plant network view"
+              placeholder={t('manageBlueprintsBody.eGPlantNetworkView')}
               aria-invalid={Boolean(errors.name)}
               autoFocus
             />
@@ -367,7 +370,7 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="blueprint-description" className="text-xs">
-              Description
+              {t('common:description')}
             </Label>
             <Textarea
               id="blueprint-description"
@@ -377,7 +380,7 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">Model types *</Label>
+            <Label className="text-xs">{t('manageBlueprintsBody.modelTypes')}</Label>
             <MultiSelectCombobox
               options={modelTypeOptions}
               selected={form.modelTypes}
@@ -385,13 +388,13 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
                 setForm((current) => ({ ...current, modelTypes: selected }))
                 setErrors((current) => ({ ...current, modelTypes: undefined }))
               }}
-              placeholder="Choose model types"
+              placeholder={t('manageBlueprintsBody.chooseModelTypes')}
             />
             {errors.modelTypes && <p className="text-xs text-destructive">{errors.modelTypes}</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="blueprint-scope" className="text-xs">
-              Scope description
+              {t('manageBlueprintsBody.scopeDescription')}
             </Label>
             <Textarea
               id="blueprint-scope"
@@ -403,14 +406,14 @@ function ManageBlueprintsBody({ threatModelId, blueprints, initialMode, onReques
           <div className="flex justify-end">
             <Button size="sm" onClick={handleSave} disabled={isSaving}>
               {isSaving && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />}
-              {editingBlueprint ? 'Save' : 'Add blueprint'}
+              {editingBlueprint ? t('common:save') : t('manageBlueprintsBody.addBlueprint')}
             </Button>
           </div>
         </div>
       ) : (
         <Button variant="outline" className="w-full gap-2" onClick={startAdd}>
           <Plus className="h-4 w-4" />
-          Add blueprint
+          {t('manageBlueprintsBody.addBlueprint')}
         </Button>
       )}
     </div>

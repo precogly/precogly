@@ -6,6 +6,7 @@
  */
 
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, Trash2, Pencil, X, Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -55,6 +56,7 @@ interface AssetsModalProps {
 }
 
 export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, selectedBlueprintId }: AssetsModalProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { data: assets = [], isLoading } = useDataAssets(threatModelId)
   const createAssetMutation = useCreateDataAsset()
   const updateAssetMutation = useUpdateDataAsset()
@@ -192,8 +194,8 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Data assets</DialogTitle>
-          <DialogDescription>The primary assets that need protection in this system.</DialogDescription>
+          <DialogTitle>{t('assetsModal.dataAssets')}</DialogTitle>
+          <DialogDescription>{t('assetsModal.thePrimaryAssetsThatNeedProtection')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -205,12 +207,12 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
                   <Loader2 className="h-5 w-5 animate-spin mx-auto text-muted-foreground" />
                 </div>
               ) : assets.length === 0 ? (
-                <div className="p-8 text-center text-sm text-muted-foreground">No data assets defined yet</div>
+                <div className="p-8 text-center text-sm text-muted-foreground">{t('assetsModal.noDataAssetsDefinedYet')}</div>
               ) : showBlueprintChoice ? (
                 groupByBlueprint(assets, blueprints).map((group) => (
                   <div key={group.blueprint?.id ?? 'unassigned'} className="space-y-1">
                     <div className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {group.blueprint?.name ?? 'No blueprint'}
+                      {group.blueprint?.name ?? t('assetsModal.noBlueprint')}
                     </div>
                     {group.items.map(renderAsset)}
                   </div>
@@ -225,20 +227,20 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
           {(isAdding || editingId) && (
             <div className="border rounded-md p-4 space-y-3 bg-muted/50">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">{editingId ? 'Edit asset' : 'New asset'}</span>
+                <span className="text-sm font-medium">{editingId ? t('assetsModal.editAsset') : t('assetsModal.newAsset')}</span>
                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={resetForm}>
                   <X className="h-4 w-4" />
                 </Button>
               </div>
               {showBlueprintChoice && (
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium">Blueprint</label>
+                  <label className="text-xs font-medium">{t('assetsModal.blueprint')}</label>
                   <Select
                     value={formBlueprintId !== null ? String(formBlueprintId) : ''}
                     onValueChange={(value) => setFormBlueprintId(Number(value))}
                   >
-                    <SelectTrigger className="h-8 text-sm" aria-label="Blueprint">
-                      <SelectValue placeholder="Choose a blueprint" />
+                    <SelectTrigger className="h-8 text-sm" aria-label={t('assetsModal.blueprint')}>
+                      <SelectValue placeholder={t('assetsModal.chooseABlueprint')} />
                     </SelectTrigger>
                     <SelectContent>
                       {sortBlueprints(blueprints).map((blueprint) => (
@@ -252,11 +254,11 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
               )}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium">Name</label>
-                  <Input placeholder="e.g., Customer Data" value={formName} onChange={(e) => setFormName(e.target.value)} />
+                  <label className="text-xs font-medium">{t('common:name')}</label>
+                  <Input placeholder={t('assetsModal.eGCustomerData')} value={formName} onChange={(e) => setFormName(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium">Classification</label>
+                  <label className="text-xs font-medium">{t('assetsModal.classification')}</label>
                   <Select value={formClassification} onValueChange={(v) => setFormClassification(v as AssetClassification)}>
                     <SelectTrigger>
                       <SelectValue />
@@ -272,22 +274,22 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
                 </div>
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium">Description</label>
+                <label className="text-xs font-medium">{t('common:description')}</label>
                 <Textarea
-                  placeholder="Describe the asset..."
+                  placeholder={t('assetsModal.describeTheAsset')}
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   rows={2}
                 />
               </div>
               <div className="space-y-1.5">
-                <label className="text-xs font-medium">Data sensitivity</label>
+                <label className="text-xs font-medium">{t('assetsModal.dataSensitivity')}</label>
                 <MultiSelectCombobox
                   options={dataSensitivityOptions}
                   selected={formDataSensitivity}
                   onChange={setFormDataSensitivity}
-                  placeholder="Select or add tags..."
-                  searchPlaceholder="Search or type custom..."
+                  placeholder={t('assetsModal.selectOrAddTags')}
+                  searchPlaceholder={t('assetsModal.searchOrTypeCustom')}
                   allowCustom
                 />
               </div>
@@ -299,7 +301,7 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
                   className="gap-1"
                 >
                   {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                  {editingId ? 'Update' : 'Add'}
+                  {editingId ? t('common:update') : t('common:add')}
                 </Button>
               </div>
             </div>
@@ -309,14 +311,14 @@ export function AssetsModal({ open, onOpenChange, threatModelId, blueprints, sel
           {!isAdding && !editingId && (
             <Button variant="outline" onClick={handleStartAdd} className="w-full gap-2">
               <Plus className="h-4 w-4" />
-              Add data asset
+              {t('assetsModal.addDataAsset')}
             </Button>
           )}
 
           {/* Actions */}
           <div className="flex justify-end pt-2 border-t">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Close
+              {t('common:close')}
             </Button>
           </div>
         </div>

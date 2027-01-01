@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import { useFrameworks } from '@/features/compliance/api/compliance'
@@ -40,6 +41,7 @@ export function RequirementEntryForm({
   tabs?: ReactNode
   onClose: () => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const { organization } = useWorkspace()
   const [form, setForm] = useState({
     sectionCode: entry?.sectionCode ?? '',
@@ -59,6 +61,12 @@ export function RequirementEntryForm({
   // The API takes one item with the requirement.
   const [portfolioItem] = itemsToApplyTo(choice, root?.id, picked)
 
+  const applyChoices = [
+    ['organization', t('requirementEntryForm.theWholeOrganization')],
+    ['some', t('requirementEntryForm.oneItemAndEverythingBelowIt')],
+    ['later', t('requirementEntryForm.decideLater')],
+  ] as const
+
   return (
     <EntryForm
       type="requirements"
@@ -74,26 +82,25 @@ export function RequirementEntryForm({
       onClose={onClose}
     >
       <p className="text-sm">
-        Requirement set: <span className="font-medium">{organization?.name}</span>
-        <span className="text-muted-foreground">, the organization's own</span>
+        <Trans t={t} i18nKey="requirementEntryForm.requirementSetTheOrganizationsOwn" values={{ name: organization?.name }} components={{ span: <span className="font-medium" />, span2: <span className="text-muted-foreground" /> }} />
       </p>
       <TextField
-        label="Section"
-        hint="Must be unique in the set, such as ACC-1."
+        label={t('requirementEntryForm.section')}
+        hint={t('requirementEntryForm.mustBeUniqueInTheSet')}
         value={form.sectionCode}
         onChange={(event) => change({ sectionCode: event.target.value })}
         maxLength={50}
         required
       />
       <TextField
-        label="Name"
+        label={t('common:name')}
         value={form.name}
         onChange={(event) => change({ name: event.target.value })}
         required
       />
       <DescriptionField value={form.description} onChange={(description) => change({ description })} />
       <EntryPicker
-        label="Satisfied by countermeasures"
+        label={t('requirementEntryForm.satisfiedByCountermeasures')}
         options={countermeasures}
         selected={form.countermeasures}
         onChange={(selected) => change({ countermeasures: selected })}
@@ -101,16 +108,10 @@ export function RequirementEntryForm({
       {asksWhere && (
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-medium">
-            Where should the requirements of {organization?.name} apply?
+            {t('requirementEntryForm.whereShouldTheRequirementsOfApply', { name: organization?.name })}
           </legend>
           <RadioGroup value={choice} onValueChange={(value) => setChoice(value as ApplyChoice)}>
-            {(
-              [
-                ['organization', 'The whole organization'],
-                ['some', 'One item and everything below it'],
-                ['later', 'Decide later'],
-              ] as const
-            ).map(([value, label]) => (
+            {applyChoices.map(([value, label]) => (
               <label key={value} className="flex items-center gap-2 text-sm">
                 <RadioGroupItem value={value} />
                 {label}

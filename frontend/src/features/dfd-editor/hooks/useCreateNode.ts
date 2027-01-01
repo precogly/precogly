@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import i18n from '@/i18n'
 import { useReactFlow, type XYPosition } from '@xyflow/react'
 import type { DiagramNode, DiagramNodeType } from '../types'
 import { createDefaultTableData } from '../types/diagram'
@@ -14,19 +15,19 @@ export interface CreateNodeOptions {
 }
 
 const defaultData: Record<DiagramNodeType, Record<string, unknown>> = {
-  humanActor: { label: 'New Human Actor', technology: '' },
-  systemActor: { label: 'New System Actor', technology: '' },
-  process: { label: 'New Process', technology: '' },
-  datastore: { label: 'New Data Store', technology: '' },
+  humanActor: { get label() { return i18n.t('dfd-editor:defaultData.humanActor') }, technology: '' },
+  systemActor: { get label() { return i18n.t('dfd-editor:defaultData.systemActor') }, technology: '' },
+  process: { get label() { return i18n.t('dfd-editor:defaultData.process') }, technology: '' },
+  datastore: { get label() { return i18n.t('dfd-editor:defaultData.datastore') }, technology: '' },
   // A new zone is a trust zone at level 50 (plan F13). Component nodes get no
   // `kind`: the backend derives it from the category or the library row.
-  trustZone: { label: 'New Zone', zoneType: DEFAULT_ZONE_TYPE, trustLevel: NEW_ZONE_TRUST_LEVEL, zoneColor: '#ef4444' },
-  systemScope: { label: 'System Scope' },
-  stickyNote: { label: 'Add a note', noteColor: 'yellow', textSize: 'medium', bold: false, italic: false },
+  trustZone: { get label() { return i18n.t('dfd-editor:defaultData.trustZone') }, zoneType: DEFAULT_ZONE_TYPE, trustLevel: NEW_ZONE_TRUST_LEVEL, zoneColor: '#ef4444' },
+  systemScope: { get label() { return i18n.t('dfd-editor:defaultData.systemScope') } },
+  stickyNote: { get label() { return i18n.t('dfd-editor:defaultData.stickyNote') }, noteColor: 'yellow', textSize: 'medium', bold: false, italic: false },
   // The grid itself is built per node in createNode, not here: this literal is
   // evaluated once at import, so every table created in a session would share
   // one `rows` array.
-  table: { label: 'Table' },
+  table: { get label() { return i18n.t('dfd-editor:defaultData.table') } },
 }
 
 export function useCreateNode(notationStyle: DFDNotationStyle) {

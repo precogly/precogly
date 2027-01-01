@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -33,6 +34,7 @@ export function ConcludeDialog({
   covered: Extract<AssessmentRisks, { frozen: false }>
   onClose: () => void
 }) {
+  const { t } = useTranslation(['risks', 'common'])
   const [form, setForm] = useState({
     conclusion: assessment.conclusion,
     summary: assessment.summary,
@@ -67,17 +69,16 @@ export function ConcludeDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Conclude</DialogTitle>
+          <DialogTitle>{t('concludeDialog.conclude')}</DialogTitle>
           <DialogDescription>
-            Submitting freezes a copy of the assessment and its risks ({covered.risks.length}) as
-            they are now. The risks stay editable.
+            {t('concludeDialog.submittingFreezesACopyOfThe', { count: covered.risks.length })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <p className="flex items-center gap-2 text-sm">
-            Overall risk <SeverityBadge severity={covered.overallLevel} />
+            {t('concludeDialog.overallRisk')}{' '}<SeverityBadge severity={covered.overallLevel} />
             <span className="text-muted-foreground">
-              the highest residual of its risks
+              {t('concludeDialog.theHighestResidualOfItsRisks')}
             </span>
           </p>
           <RiskHighlights
@@ -87,7 +88,7 @@ export function ConcludeDialog({
               .map(fromLive)}
           />
           <fieldset>
-            <legend className="mb-2 text-sm font-medium">Conclusion *</legend>
+            <legend className="mb-2 text-sm font-medium">{t('concludeDialog.conclusion')}</legend>
             <RadioGroup
               className="flex flex-wrap gap-4"
               value={form.conclusion}
@@ -104,44 +105,44 @@ export function ConcludeDialog({
             </RadioGroup>
           </fieldset>
           <TextAreaField
-            label="Summary *"
+            label={t('concludeDialog.summary')}
             value={form.summary}
             onChange={(event) => change({ summary: event.target.value })}
           />
           <TextAreaField
-            label="Recommendations"
-            hint="One per line."
+            label={t('concludeDialog.recommendations')}
+            hint={t('concludeDialog.onePerLine')}
             value={form.recommendations}
             onChange={(event) => change({ recommendations: event.target.value })}
           />
           <TextAreaField
-            label="Assumptions"
-            hint="One per line."
+            label={t('concludeDialog.assumptions')}
+            hint={t('concludeDialog.onePerLine')}
             value={form.assumptions}
             onChange={(event) => change({ assumptions: event.target.value })}
           />
           <TextField
-            label="Next review"
+            label={t('concludeDialog.nextReview')}
             type="date"
             value={form.nextReview}
             onChange={(event) => change({ nextReview: event.target.value })}
           />
           <p className="text-sm text-muted-foreground">
-            Someone with Approve on Risk Assessments approves it.
+            {t('concludeDialog.someoneWithApproveOnRiskAssessments')}
           </p>
           <FormError error={submit.error ?? save.error} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('common:cancel')}
             </Button>
             <Button type="button" variant="outline" disabled={isPending} onClick={saveDraft}>
-              Save draft
+              {t('concludeDialog.saveDraft')}
             </Button>
             <Button
               type="submit"
               disabled={isPending || !form.conclusion || !form.summary.trim()}
             >
-              Submit for approval
+              {t('concludeDialog.submitForApproval')}
             </Button>
           </DialogFooter>
         </form>

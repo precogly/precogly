@@ -7,6 +7,7 @@
  * back in the position the file had them, so a round trip keeps the order.
  */
 
+import i18n from '@/i18n'
 import { PRECOGLY_PROPERTIES, PROPERTY_PREFIX } from './cyclonedx-spec.generated'
 import type { CycloneDxProperty } from './cyclonedx-types'
 
@@ -151,7 +152,7 @@ export function mergeProperties(
 export function known(owner: string, name: string, value: unknown): KnownProperty {
   const valueType = propertyValueType(owner, name)
   if (valueType === null) {
-    throw new Error(`${name} is not registered for ${owner}`)
+    throw new Error(i18n.t('guest-editor:cyclonedxProperties.isNotRegisteredFor', { name, owner }))
   }
   return { name, value, valueType }
 }

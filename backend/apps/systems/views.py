@@ -9,11 +9,13 @@ replace it (precogly/precogly#404).
 
 from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import filters, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.actors import actor_of
+from apps.core.params import id_from
 from apps.core.permissions import HasItemAccess, WritableParentsMixin
 from apps.core.scope import threat_model_id_of
 from apps.references.services import add_references
@@ -44,6 +46,16 @@ from .serializers import (
     ZoneSerializer,
 )
 
+# On the list of every viewset with BlueprintScopedMixin.
+documents_scope = extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter("threat_model", int, description="Only this model's"),
+            OpenApiParameter("blueprint", int, description="Only this blueprint's"),
+        ]
+    )
+)
+
 
 class BlueprintScopedMixin(WritableParentsMixin):
     """Queryset scoping for rows that belong to a blueprint.
@@ -67,11 +79,11 @@ class BlueprintScopedMixin(WritableParentsMixin):
                 )
             }
         )
-        threat_model_id = self.request.query_params.get("threat_model")
-        if threat_model_id:
+        threat_model_id = id_from(self.request.query_params, "threat_model")
+        if threat_model_id is not None:
             queryset = queryset.filter(**{f"{path}__threat_model_id": threat_model_id})
-        blueprint_id = self.request.query_params.get("blueprint")
-        if blueprint_id:
+        blueprint_id = id_from(self.request.query_params, "blueprint")
+        if blueprint_id is not None:
             queryset = queryset.filter(**{f"{path}_id": blueprint_id})
         return queryset
 
@@ -88,6 +100,7 @@ class TellWhatGoesMixin:
     def going_ids(self, instance):
         raise NotImplementedError
 
+    @extend_schema(responses={200: dict})
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -129,6 +142,25 @@ class RecomputeCrossingsMixin:
             recompute_crossings(blueprint)
 
 
+class RenamesOnDiagramsMixin:
+    """A new name shows on the diagrams too, or their next save undoes it."""
+
+    name_field = "name"
+    # Where a shape on a canvas keeps the id of its row.
+    canvas_id_key: str
+
+    def perform_update(self, serializer):
+        from apps.diagrams.services import rename_on_diagrams
+
+        before = getattr(serializer.instance, self.name_field)
+        with transaction.atomic():
+            super().perform_update(serializer)
+            row = serializer.instance
+            name = getattr(row, self.name_field)
+            if name != before:
+                rename_on_diagrams(row.blueprint_id, self.canvas_id_key, row.pk, name)
+
+
 def zone_subtree_ids(zone):
     """The zone and every zone nested under it (children cascade with it)."""
     ids = {zone.id}
@@ -143,14 +175,18 @@ def zone_subtree_ids(zone):
     return ids
 
 
+@documents_scope
 class ZoneViewSet(
     TellWhatGoesMixin,
     MarksEditsMixin,
+    RenamesOnDiagramsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for Zone CRUD operations."""
+
+    canvas_id_key = "trust_zone_id"
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Zone.objects.none()
@@ -167,6 +203,7 @@ class ZoneViewSet(
         return {"zone_ids": zone_subtree_ids(instance)}
 
 
+@documents_scope
 class BoundaryViewSet(
     TellWhatGoesMixin,
     MarksEditsMixin,
@@ -193,6 +230,13 @@ class BoundaryViewSet(
         return {"boundary_ids": [instance.id]}
 
 
+@extend_schema(
+    parameters=[
+        OpenApiParameter(
+            "threat_model", int, description="Only what its portfolio item uses"
+        )
+    ]
+)
 class ComponentLibraryViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for ComponentLibrary (shared component templates)."""
 
@@ -213,14 +257,18 @@ class ComponentLibraryViewSet(viewsets.ReadOnlyModelViewSet):
         return components if packs is None else components.filter(source_pack__in=packs)
 
 
+@documents_scope
 class OrgsystemComponentViewSet(
     TellWhatGoesMixin,
     MarksEditsMixin,
+    RenamesOnDiagramsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for OrgsystemComponent CRUD operations."""
+
+    canvas_id_key = "component_id"
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = OrgsystemComponent.objects.none()
@@ -260,6 +308,7 @@ class OrgsystemComponentViewSet(
                 flag_threats_after_type_change(serializer.instance, "component")
 
 
+@documents_scope
 class DataAssetViewSet(MarksEditsMixin, BlueprintScopedMixin, viewsets.ModelViewSet):
     """ViewSet for DataAsset CRUD operations."""
 
@@ -276,14 +325,19 @@ class DataAssetViewSet(MarksEditsMixin, BlueprintScopedMixin, viewsets.ModelView
         return self.scope_queryset(DataAsset.objects.all())
 
 
+@documents_scope
 class FlowViewSet(
     TellWhatGoesMixin,
     MarksEditsMixin,
+    RenamesOnDiagramsMixin,
     RecomputeCrossingsMixin,
     BlueprintScopedMixin,
     viewsets.ModelViewSet,
 ):
     """ViewSet for Flow CRUD operations."""
+
+    name_field = "label"
+    canvas_id_key = "dataflow_id"
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = Flow.objects.none()
@@ -312,6 +366,7 @@ class FlowViewSet(
                 flag_threats_after_type_change(flow, "flow")
 
 
+@documents_scope
 class ComponentDataAssetViewSet(
     MarksEditsMixin, BlueprintScopedMixin, viewsets.ModelViewSet
 ):
@@ -333,6 +388,7 @@ class ComponentDataAssetViewSet(
         )
 
 
+@documents_scope
 class FlowAssetViewSet(MarksEditsMixin, BlueprintScopedMixin, viewsets.ModelViewSet):
     """ViewSet for FlowAsset CRUD operations."""
 

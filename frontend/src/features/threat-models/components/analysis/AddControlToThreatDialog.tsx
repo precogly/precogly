@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { FormDialog } from '@/features/organization/components/FormDialog'
@@ -44,6 +45,7 @@ function AddControlForm({
   itemName: string
   onClose: () => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [tab, setTab] = useState<Tab>('existing')
   const [pickedControls, setPickedControls] = useState<number[]>([])
   const [countermeasure, setCountermeasure] = useState<LibraryCountermeasure | null>(null)
@@ -81,7 +83,7 @@ function AddControlForm({
       for (const input of inputs) {
         names.push((await linkControl.mutateAsync(input)).control.displayNumber)
       }
-      toast.success(`${names.join(', ')} added to ${threat.displayNumber}`)
+      toast.success(t('addControlForm.addedTo', { names: names.join(', '), displayNumber: threat.displayNumber }))
       onClose()
     } catch {
       // The form shows it. What was added before it stays.
@@ -120,17 +122,16 @@ function AddControlForm({
 
   const submitLabel =
     tab === 'existing'
-      ? pickedControls.length > 1
-        ? `Add ${pickedControls.length} controls`
-        : 'Add control'
+      ? t('addControlForm.addControls', { count: pickedControls.length })
       : existing
-        ? `${isStopped(existing.status) ? 'Bring back and add' : 'Add'} ${existing.displayNumber}`
-        : 'Create and add'
+        ? `${isStopped(existing.status) ? t('addControlForm.bringBackAndAdd') : t('common:add')} ${existing.displayNumber}`
+        : t('addControlForm.createAndAdd')
   const makesControl = tab === 'custom' || (tab === 'library' && countermeasure !== null && !existing)
 
   return (
     <FormDialog
-      title={`Add control to ${threat.displayNumber}`}
+      values={{ pickedControls, countermeasure, libraryValues, customValues, targets }}
+      title={t('addControlForm.addControlTo', { displayNumber: threat.displayNumber })}
       description={threat.name}
       submitLabel={submitLabel}
       isPending={linkControl.isPending}
@@ -150,10 +151,10 @@ function AddControlForm({
       >
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="existing" className="min-w-0">
-            <span className="truncate">Already on {itemName}</span>
+            <span className="truncate">{t('addControlForm.alreadyOn', { itemName })}</span>
           </TabsTrigger>
-          <TabsTrigger value="library">From library</TabsTrigger>
-          <TabsTrigger value="custom">Custom</TabsTrigger>
+          <TabsTrigger value="library">{t('addControlForm.fromLibrary')}</TabsTrigger>
+          <TabsTrigger value="custom">{t('addControlForm.custom')}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -181,8 +182,15 @@ function AddControlForm({
       {tab === 'library' && existing && (
         <p className="text-sm">
           {alreadyLinked
-            ? `${threat.displayNumber} already has ${existing.displayNumber}. `
-            : `${existing.itemName} already has ${existing.displayNumber} ${existing.name} for this. `}
+            ? t('addControlForm.threatAlreadyHas', {
+                threat: threat.displayNumber,
+                control: existing.displayNumber,
+              })
+            : t('addControlForm.itemAlreadyHas', {
+                item: existing.itemName,
+                control: existing.displayNumber,
+                name: existing.name,
+              })}{' '}
           <button
             type="button"
             className="text-primary hover:underline"
@@ -191,7 +199,7 @@ function AddControlForm({
               setLibraryValues((current) => ({ ...current, name: '' }))
             }}
           >
-            Create a separate control
+            {t('addControlForm.createASeparateControl')}
           </button>
         </p>
       )}
@@ -200,7 +208,7 @@ function AddControlForm({
         <ControlFields
           key={tab}
           values={values}
-          nameHint={separate && tab === 'library' ? `Another name than "${countermeasure?.name}"` : undefined}
+          nameHint={separate && tab === 'library' ? t('addControlForm.anotherNameThan', { name: countermeasure?.name }) : undefined}
           portfolioItemId={itemId}
           onChange={(changes) => setValues((current) => ({ ...current, ...changes }))}
         />
@@ -212,8 +220,7 @@ function AddControlForm({
 
       {makesControl && (
         <p className="text-xs text-muted-foreground">
-          Creates a control on {itemName}, shared by all its threat models and the items below it. It
-          counts as Verified only once evidence is accepted.
+          {t('addControlForm.createsAControlOnSharedBy', { itemName })}
         </p>
       )}
     </FormDialog>

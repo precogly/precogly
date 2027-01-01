@@ -22,6 +22,7 @@ This release is built around one organization per installation. Threat models, r
 ### Organization and access
 
 - One organization, with an OU tree and a portfolio tree of products and systems. You name the types of both before you add anything.
+- Import and export the OU tree and the portfolio tree as CSV. Add an OU or item right under a row.
 - Three areas: Threat Models, Risk Assessments, Verifications. Levels are Invisible, Read, Write and Approve, set per person on an OU. Presets: Engineer, Security, GRC, Auditor.
 - The first screen of a new installation creates the organization and its first Admin. Others need an invitation: nobody can sign up without one.
 - A setup guide lists the first steps. You tick them yourself and can hide the list.
@@ -42,6 +43,12 @@ This release is built around one organization per installation. Threat models, r
 - Versions: the working copy stays editable. A version is attested by the team, or submitted and approved, as the organization chooses.
 - Severity is one box: Critical, High, Medium, Low, Negligible or Not rated.
 - Library threats are suggested. You add them; nothing is added for you.
+- Threat Analysis: shorter threat and control cards, in the style of the guest editor. Change triage and severity right on the card.
+- Threat Analysis: components, zones, flows, threats and controls each have a **Details** button. Rename a component, zone or flow there, and the diagram gets the new name too.
+- Forms ask before they close over changes you haven't saved, and keep their buttons in view while you scroll.
+- The Django admin at `/admin/` is off by default. See [The Django admin](getting-started/configuration.md#the-django-admin) to turn it on.
+- Threat Analysis: an Exposed threat says why, the open threat stays open when you switch views, and **Remove** on a control only takes it off the threat.
+- Fixed: the threats in a control's details open the threat, not only its threat model.
 
 ### Controls, requirements and verification
 
@@ -77,7 +84,12 @@ This release is built around one organization per installation. Threat models, r
 
 ### Also
 
-- A 3D view of the data flow diagram.
+- "Data Flow Diagram" and "DFD" are now "Diagram" on screen, since a diagram can show other flows too. Diagrams you already have keep their names.
+- Flows that carry no data, such as energy and signals, no longer show as unencrypted.
+- Dates and numbers look the same for everyone, whatever the browser: Nov 15, 2026.
+- Precogly is ready for other languages: all words on screen sit in language files, `frontend/src/features/<feature>/locales/en.json`. English is still the only one. Messages from the server are not translatable yet.
+- API: an id that isn't a number is refused with a `400` instead of a server error, and every action is described in the schema at `/api/schema/`.
+- A 3D view of the diagram.
 - Light, dark and automatic appearance.
 
 ---

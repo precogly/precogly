@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { percentage } from '@/features/portfolio/lib/figures'
 import type { Figures, RequirementFigures } from '@/features/portfolio/types/figures'
 import { FigureCard } from './FigureCard'
@@ -8,14 +10,15 @@ interface FigureCardProps {
 }
 
 export function ThreatsCard({ figures: { threats }, to, note }: FigureCardProps & { note?: string }) {
+  const { t } = useTranslation('portfolio')
   return (
     <FigureCard
-      title="Threats mitigated"
+      title={t('threatsCard.threatsMitigated')}
       to={to}
       value={threats ? `${threats.mitigated} / ${threats.total}` : '-'}
       detail={
         threats &&
-        [`${threats.setAside} set aside (${threats.setAsideHigh} High)`, note]
+        [t('threatsCard.setAsideHigh', { setAside: threats.setAside, setAsideHigh: threats.setAsideHigh }), note]
           .filter(Boolean)
           .join(' · ')
       }
@@ -24,14 +27,20 @@ export function ThreatsCard({ figures: { threats }, to, note }: FigureCardProps 
 }
 
 export function ControlsCard({ figures: { controls }, to }: FigureCardProps) {
+  const { t } = useTranslation('portfolio')
   return (
     <FigureCard
-      title="Controls verified"
+      title={t('controlsCard.controlsVerified')}
       to={to}
       value={controls ? percentage(controls.verified, controls.total) : '-'}
       detail={
         controls &&
-        `${controls.verified} / ${controls.total} · ${controls.failing} failing · ${controls.notChecked} not checked`
+        t('controlsCard.verifiedOfTotal', {
+          verified: controls.verified,
+          total: controls.total,
+          failing: controls.failing,
+          notChecked: controls.notChecked,
+        })
       }
     />
   )
@@ -42,9 +51,10 @@ export function RequirementsCard({
   to,
   frameworkCount,
 }: FigureCardProps & { frameworkCount?: number }) {
+  const { t } = useTranslation('portfolio')
   return (
     <FigureCard
-      title="Requirements met"
+      title={t('requirementsCard.requirementsMet')}
       to={to}
       value={requirements ? percentage(requirements.met, requirements.total) : '-'}
       detail={requirements && requirementsDetail(requirements, frameworkCount)}
@@ -55,7 +65,7 @@ export function RequirementsCard({
 /** The Portfolio says how many requirement sets; an item says what is missing. */
 function requirementsDetail(requirements: RequirementFigures, frameworkCount?: number) {
   if (frameworkCount) {
-    return `across ${frameworkCount} ${frameworkCount === 1 ? 'requirement set' : 'requirement sets'}`
+    return i18n.t('portfolio:figureCards.acrossRequirementSets', { count: frameworkCount })
   }
-  return `${requirements.met} / ${requirements.total} · ${requirements.failing} failing · ${requirements.noControl} no control · ${requirements.notChecked} not checked`
+  return i18n.t('portfolio:figureCards.failingNoControlNotChecked', { met: requirements.met, total: requirements.total, failing: requirements.failing, noControl: requirements.noControl, notChecked: requirements.notChecked })
 }

@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -105,6 +106,7 @@ function ModelTabs({
   canEdit: boolean
   onOpenDetails: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -126,16 +128,16 @@ function ModelTabs({
       <div className="border-b bg-muted/30 px-6">
         <TabsList className="h-12 gap-4 bg-transparent p-0">
           <TabsTrigger value="overview" className={TAB_CLASS}>
-            Overview
+            {t('modelTabs.overview')}
           </TabsTrigger>
           <TabsTrigger value="threat-analysis" className={TAB_CLASS}>
-            Threat Analysis
+            {t('modelTabs.threatAnalysis')}
             {overview && (
               <span className="text-xs text-muted-foreground">{overview.threatCounts.total}</span>
             )}
           </TabsTrigger>
           <TabsTrigger value="reports" className={TAB_CLASS}>
-            Reports
+            {t('modelTabs.reports')}
           </TabsTrigger>
         </TabsList>
       </div>

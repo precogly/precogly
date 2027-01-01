@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { toast } from 'sonner'
 import { useCreatePortfolioItem, useUpdatePortfolioItem } from '@/features/portfolio/api/portfolio'
 import {
@@ -14,7 +16,11 @@ import {
   showsSupportDates,
   type ItemForm,
 } from '@/features/organization/lib/item-form'
-import { parentChoices, typesUnderParent } from '@/features/organization/lib/tree-choices'
+import {
+  firstTypeUnder,
+  parentChoices,
+  typesUnderParent,
+} from '@/features/organization/lib/tree-choices'
 import type { NodeType, OrgUnit } from '@/features/organization/types/organization'
 import { treeRows } from '@/lib/tree'
 import { ChoiceField, NONE, type Choice } from './ChoiceField'
@@ -24,14 +30,15 @@ import { TextField } from './TextField'
 
 function labelledChoices(labels: Record<string, string>): Choice[] {
   return [
-    { value: NONE, label: 'Not set' },
+    { value: NONE, label: i18n.t('organization:portfolioItemFormDialog.notSet') },
     ...Object.entries(labels).map(([value, label]) => ({ value, label })),
   ]
 }
 
-/** Adds an item, or edits `item`. The root item has no parent and no type. */
+/** Adds an item, under `parent` if given, or edits `item`. The root item has no parent and no type. */
 export function PortfolioItemFormDialog({
   item,
+  parent: givenParent,
   items,
   types,
   units,
@@ -39,12 +46,14 @@ export function PortfolioItemFormDialog({
   onClose,
 }: {
   item?: PortfolioItem
+  parent?: PortfolioItem
   items: PortfolioItem[]
   types: NodeType[]
   units: OrgUnit[]
   onAdded: (item: PortfolioItem) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const createItem = useCreatePortfolioItem()
   const updateItem = useUpdatePortfolioItem()
   const saving = item ? updateItem : createItem
@@ -54,8 +63,14 @@ export function PortfolioItemFormDialog({
     items.find((other) => other.id === itemId)?.owningOrgUnit ?? null
 
   const [form, setForm] = useState<ItemForm>(() => {
-    const initial = itemFormFrom(item, rootId)
-    return item ? initial : { ...initial, owningOrgUnit: ownerOf(rootId) }
+    const parentId = givenParent?.id ?? rootId
+    const initial = itemFormFrom(item, parentId)
+    if (item) return initial
+    return {
+      ...initial,
+      owningOrgUnit: ownerOf(parentId),
+      ...(givenParent && { type: firstTypeUnder(types, items, parentId) }),
+    }
   })
   // A new item follows its parent's owner until someone picks another.
   const [ownerPicked, setOwnerPicked] = useState(false)
@@ -78,7 +93,7 @@ export function PortfolioItemFormDialog({
         { id: item.id, data: input },
         {
           onSuccess: () => {
-            toast.success('Item saved')
+            toast.success(t('portfolioItemFormDialog.itemSaved'))
             onClose()
           },
         }
@@ -87,7 +102,7 @@ export function PortfolioItemFormDialog({
     }
     createItem.mutate(input, {
       onSuccess: (added) => {
-        toast.success(`Added ${added.name}`)
+        toast.success(t('portfolioItemFormDialog.added', { name: added.name }))
         onAdded(added)
       },
     })
@@ -97,8 +112,9 @@ export function PortfolioItemFormDialog({
 
   return (
     <FormDialog
-      title={item ? `Edit ${item.name}` : 'Add portfolio item'}
-      submitLabel={item ? 'Save' : 'Add item'}
+      values={form}
+      title={item ? t('portfolioItemFormDialog.edit', { name: item.name }) : t('portfolioItemFormDialog.addPortfolioItem')}
+      submitLabel={item ? t('common:save') : t('portfolioItemFormDialog.addItem')}
       isPending={saving.isPending}
       canSubmit={Boolean(form.name.trim()) && (isRoot || form.type !== null)}
       error={saving.error}
@@ -107,7 +123,7 @@ export function PortfolioItemFormDialog({
       onClose={onClose}
     >
       <TextField
-        label="Name"
+        label={t('common:name')}
         value={form.name}
         onChange={(event) => change({ name: event.target.value })}
         maxLength={255}
@@ -116,9 +132,9 @@ export function PortfolioItemFormDialog({
       {!isRoot && (
         <>
           <ChoiceField
-            label="Type"
+            label={t('common:type')}
             value={form.type === null ? '' : String(form.type)}
-            placeholder="Choose a type"
+            placeholder={t('portfolioItemFormDialog.chooseAType')}
             choices={typesUnderParent(types, items, form.parent).map((type) => ({
               value: String(type.id),
               label: type.name,
@@ -126,7 +142,7 @@ export function PortfolioItemFormDialog({
             onChange={(value) => change({ type: Number(value) })}
           />
           <ChoiceField
-            label="Parent"
+            label={t('portfolioItemFormDialog.parent')}
             value={String(form.parent)}
             choices={parents.map(({ node, depth }) => ({
               value: String(node.id),
@@ -138,7 +154,7 @@ export function PortfolioItemFormDialog({
         </>
       )}
       <ChoiceField
-        label="Owning OU"
+        label={t('portfolioItemFormDialog.owningOu')}
         value={String(form.owningOrgUnit)}
         choices={treeRows(units).map(({ node, depth }) => ({
           value: String(node.id),
@@ -151,7 +167,7 @@ export function PortfolioItemFormDialog({
         }}
       />
       <ChoiceField
-        label="Criticality"
+        label={t('portfolioItemFormDialog.criticality')}
         value={form.criticality || NONE}
         choices={labelledChoices(CRITICALITY_LABELS)}
         onChange={(value) =>
@@ -159,7 +175,7 @@ export function PortfolioItemFormDialog({
         }
       />
       <ChoiceField
-        label="Lifecycle"
+        label={t('portfolioItemFormDialog.lifecycle')}
         value={form.lifecycleState || NONE}
         choices={labelledChoices(LIFECYCLE_LABELS)}
         onChange={(value) =>
@@ -168,8 +184,8 @@ export function PortfolioItemFormDialog({
       />
       {!isRoot && (
         <TextField
-          label="Version (optional)"
-          placeholder="4.2.1 or 2026 Q1"
+          label={t('portfolioItemFormDialog.versionOptional')}
+          placeholder={t('portfolioItemFormDialog.versionExample')}
           value={form.version}
           onChange={(event) => change({ version: event.target.value })}
           maxLength={100}
@@ -178,13 +194,13 @@ export function PortfolioItemFormDialog({
       {!isRoot && showsSupportDates(form, item) && (
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
-            label="Date of placing on the market (optional)"
+            label={t('portfolioItemFormDialog.dateOfPlacingOnTheMarket')}
             type="date"
             value={form.placedOnMarketOn}
             onChange={(event) => change({ placedOnMarketOn: event.target.value })}
           />
           <TextField
-            label="End of support date (optional)"
+            label={t('portfolioItemFormDialog.endOfSupportDateOptional')}
             type="date"
             min={form.placedOnMarketOn || undefined}
             value={form.supportEndsOn}

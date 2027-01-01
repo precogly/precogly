@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BookOpen, Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -31,6 +32,7 @@ interface UseCasesCardProps {
 }
 
 export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { data: useCases = [], isLoading } = useUseCases(threatModelId)
   const deleteMutation = useDeleteUseCase(threatModelId)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -51,10 +53,10 @@ export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
     if (!useCaseToDelete) return
     deleteMutation.mutate(useCaseToDelete.id, {
       onSuccess: () => {
-        toast.success('Use case deleted')
+        toast.success(t('useCasesCard.useCaseDeleted'))
         setUseCaseToDelete(null)
       },
-      onError: (error) => toast.error(error instanceof Error ? error.message : 'Could not delete the use case'),
+      onError: (error) => toast.error(error instanceof Error ? error.message : t('useCasesCard.couldNotDeleteTheUseCase')),
     })
   }
 
@@ -64,12 +66,12 @@ export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-medium flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-muted-foreground" />
-            Use cases
+            {t('useCasesCard.useCases')}
           </CardTitle>
           {canEdit && (
             <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={openCreate}>
               <Plus className="h-3 w-3" />
-              Use case
+              {t('useCasesCard.useCase')}
             </Button>
           )}
         </div>
@@ -78,21 +80,21 @@ export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
         {isLoading ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading use cases
+            {t('useCasesCard.loadingUseCases')}
           </div>
         ) : useCases.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {canEdit
-              ? 'Describe what the system is for. Then ask how each use case can be abused.'
-              : 'No use cases.'}
+              ? t('useCasesCard.describeWhatTheSystemIsFor')
+              : t('useCasesCard.noUseCases')}
           </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-xs">Use case</TableHead>
-                <TableHead className="text-xs text-right">Abuse cases</TableHead>
-                <TableHead className="text-xs">Gaps</TableHead>
+                <TableHead className="text-xs">{t('useCasesCard.useCase')}</TableHead>
+                <TableHead className="text-xs text-right">{t('useCasesCard.abuseCases')}</TableHead>
+                <TableHead className="text-xs">{t('useCasesCard.gaps')}</TableHead>
                 {canEdit && <TableHead className="w-16" />}
               </TableRow>
             </TableHeader>
@@ -123,7 +125,7 @@ export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
                           size="icon"
                           className="h-7 w-7"
                           onClick={() => openEdit(useCase)}
-                          aria-label={`Edit ${useCase.name}`}
+                          aria-label={t('useCasesCard.edit', { name: useCase.name })}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
@@ -132,7 +134,7 @@ export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
                           size="icon"
                           className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={() => setUseCaseToDelete(useCase)}
-                          aria-label={`Delete ${useCase.name}`}
+                          aria-label={t('useCasesCard.delete', { name: useCase.name })}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -156,13 +158,13 @@ export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
       <AlertDialog open={!!useCaseToDelete} onOpenChange={(open) => !open && setUseCaseToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete "{useCaseToDelete?.name}"?</AlertDialogTitle>
+            <AlertDialogTitle>{t('useCasesCard.deleteTitle', { name: useCaseToDelete?.name })}</AlertDialogTitle>
             <AlertDialogDescription>
-              The use case is removed from this model and from its exports. Its abuse cases are kept.
+              {t('useCasesCard.theUseCaseIsRemovedFrom')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteMutation.isPending}>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault()
@@ -171,7 +173,7 @@ export function UseCasesCard({ threatModelId, canEdit }: UseCasesCardProps) {
               disabled={deleteMutation.isPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+              {deleteMutation.isPending ? t('common:deleting') : t('common:delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

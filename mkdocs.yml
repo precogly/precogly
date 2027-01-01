@@ -45,7 +45,7 @@ nav:
       - Organization and Portfolio: concepts/org-hierarchy.md
       - Roles and Permissions: concepts/roles-and-permissions.md
       - Library Packs: concepts/library-packs.md
-      - DFD Editor: concepts/dfd-editor.md
+      - Diagram Editor: concepts/dfd-editor.md
       - Threat Analysis: concepts/threat-analysis.md
       - Use Cases and Abuse Cases: concepts/use-cases-and-abuse-cases.md
       - Threat Model as Code: concepts/threat-model-as-code.md

@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ScopeSelector } from '@/features/portfolio/components/ScopeSelector'
@@ -8,9 +9,9 @@ import { PlansView } from './plans/PlansView'
 import { RequirementsView } from './requirements/RequirementsView'
 
 const VIEWS = [
-  { id: 'requirements', label: 'Requirements', Content: RequirementsView },
-  { id: 'controls', label: 'Controls', Content: ControlsView },
-  { id: 'plans', label: 'Plans', Content: PlansView },
+  { id: 'requirements', get label() { return i18n.t('verifications:views.requirements') }, Content: RequirementsView },
+  { id: 'controls', get label() { return i18n.t('verifications:views.controls') }, Content: ControlsView },
+  { id: 'plans', get label() { return i18n.t('verifications:views.plans') }, Content: PlansView },
 ]
 
 export function ItemVerificationsTab({ item, view, rowId }: ItemTabProps) {

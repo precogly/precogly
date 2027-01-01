@@ -46,6 +46,21 @@ class DFDSerializer(serializers.ModelSerializer):
         ]
 
 
+class DFDCreateSerializer(DFDSerializer):
+    """What creating one takes, for the API schema: one of the two ids. The view
+    reads them itself."""
+
+    blueprint_id = serializers.IntegerField(write_only=True, required=False)
+    threat_model_id = serializers.IntegerField(
+        write_only=True,
+        required=False,
+        help_text="Its default blueprint gets the diagram",
+    )
+
+    class Meta(DFDSerializer.Meta):
+        fields = [*DFDSerializer.Meta.fields, "blueprint_id", "threat_model_id"]
+
+
 class DFDListSerializer(serializers.ModelSerializer):
     """Lightweight serializer for DFD listing."""
 

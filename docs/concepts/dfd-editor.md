@@ -1,12 +1,12 @@
-# DFD Editor
+# Diagram Editor
 
-The DFD editor is where you visually model your system: place components, draw flows, define zones, and mark boundaries.
+The diagram editor is where you visually model your system: place components, draw flows, define zones, and mark boundaries. In threat modeling this is often called a data flow diagram (DFD). Precogly's diagrams can also show other flows, such as signals, energy and physical goods.
 
-![A completed DFD showing a food delivery app with zones, nested components, and flows](../assets/images/dfd-food-app-diagram.png)
+![A completed diagram showing a food delivery app with zones, nested components, and flows](../assets/images/dfd-food-app-diagram.png)
 
 ## Toolbar
 
-![DFD editor showing the current toolbar and an AWS serverless diagram](../assets/images/dfd-component-types.png)
+![Diagram editor showing the current toolbar and an AWS serverless diagram](../assets/images/dfd-component-types.png)
 
 | Button | What it does |
 |--------|-------------|
@@ -21,7 +21,7 @@ The DFD editor is where you visually model your system: place components, draw f
 | **Show flows** | Filter the canvas by flow type; see the physical view below |
 | **DFD3 / Yourdon** | Switch the notation used to render diagram nodes |
 | **Templates** | Insert pre-built diagrams from library packs |
-| **Generate** | Build a DFD from an architecture image with a configured AI provider |
+| **Generate** | Build a diagram from an architecture image with a configured AI provider |
 | **Analyze Threats** | Save and navigate to threat analysis |
 | **Export Image** | Download the current diagram as PNG or SVG |
 
@@ -31,14 +31,14 @@ Click any component button to place it on the canvas. Its editing panel opens on
 
 Use the notation selector in the toolbar to switch between **DFD3** and **Yourdon** symbols. Changing the notation changes how nodes are displayed; it does not replace the components or flows in the diagram.
 
-## Generate a DFD from an image
+## Generate a diagram from an image
 
-When an [AI provider](../guides/ai-features.md#set-up-an-ai-provider) is configured, click **Generate** to turn an existing architecture diagram into an editable DFD:
+When an [AI provider](../guides/ai-features.md#set-up-an-ai-provider) is configured, click **Generate** to turn an existing architecture diagram into an editable one:
 
 1. Enter an application name and optional context.
 2. Upload a JPEG, PNG, or WebP architecture image.
 3. Review the detected components, flows, zones, and optional clarifying questions.
-4. Click **Generate DFD** and review the resulting diagram before using it for threat analysis.
+4. Click **Generate diagram** and review the resulting diagram before using it for threat analysis.
 
 If AI is not configured, **Generate** directs you to the AI provider settings page.
 
@@ -72,7 +72,7 @@ Changing a component's technology keeps the component, its flows, and its threat
 | ----- | ----- | ------- |
 | Label and description | Panel | Shown on the edge |
 | Type | Panel | `data` (default), `message`, `event`, `control`, `signal`, `energy`, `physical`, `process`, or `financial`. Edges are drawn differently per type, with a small type chip for every type except `data` |
-| Protocol and Encrypted | Panel | Shown for the data-like types only: `data`, `message`, `event` |
+| Protocol and Encrypted | Panel | Shown for the data-like types only: `data`, `message`, `event`. Other types show no lock on the diagram, and reports say "Not applicable" |
 | Authentication | Panel | A list of methods (`oauth2`, `mtls`, `jwt`, and the rest of the CycloneDX list, or a custom name). Two quick choices: **Authenticated, method not specified** (Precogly's `unspecified` placeholder) and **None**. Use the real method where it is known |
 | Data assets | Panel | The data assets the flow carries, with classification tags (PII, PHI, Financial, ...). Available on every flow type |
 | Crosses boundary | Panel | Worked out by Precogly from the boundaries you drew; see [Zones and Boundaries](zones-and-boundaries.md) |
@@ -96,21 +96,21 @@ Click **Templates** to browse pre-built diagrams from the library packs set on t
 
 ![An AWS Serverless template inserted into the editor](../assets/images/dfd-insert-template.png)
 
-## Blueprints, DFDs and the primary DFD
+## Blueprints, diagrams and the primary diagram
 
 A **blueprint** is one structural view of the system: its components, zones, boundaries, flows, data assets, assumptions, out-of-scope items, and diagrams. Every threat model has one blueprint, created with the model and named after it, and most users never see the word. Threats belong to the model, not to a blueprint, so a threat can target things in several blueprints.
 
 A model with one blueprint looks as it always did. **Add blueprint** sits in the model's menu. Once a model has two or more, a **Blueprint** switcher appears in the model header and in the editor; it changes which diagrams, components, and zones are shown. **Manage blueprints** lets you rename, describe, reorder, and delete them; model types and a scope description sit under Advanced. The last blueprint cannot be deleted, and deleting one shows a preview of what goes with it, including the threats that would lose their only target.
 
-Each blueprint can have more than one DFD. The first DFD you create in a blueprint is automatically marked **primary**: this is the diagram whose components, flows, zones, and boundaries sync to the model and drive threat analysis. Additional DFDs are **secondary** and are useful for reference diagrams, alternate views, or draft explorations; they save canvas data but do not generate analysis artifacts. There is one primary DFD per blueprint.
+Each blueprint can have more than one diagram. The first one you create in a blueprint is automatically marked **primary**: this is the one whose components, flows, zones, and boundaries sync to the model and drive threat analysis. Additional diagrams are **secondary** and are useful for reference diagrams, alternate views, or draft explorations; they save canvas data but do not generate analysis artifacts. There is one primary diagram per blueprint.
 
-![DFD carousel showing a primary and secondary DFD alongside summary cards](../assets/images/dfd-multiple-dfds-carousel.png)
+![Diagrams of a model, a primary and a secondary one, alongside summary cards](../assets/images/dfd-multiple-dfds-carousel.png)
 
-You can manage DFDs from the **Overview** tab of the workspace:
+You can manage diagrams from the **Overview** tab of the workspace:
 
-- **Create**: click the **+** button in the DFD carousel (or **Create First DFD** if none exist).
-- **Edit**: click a DFD card to open it in the editor.
-- **Delete**: open the DFD in the editor and click **Delete**. If you delete the primary DFD, the next oldest DFD in that blueprint is promoted to primary.
+- **Create**: click **New diagram**.
+- **Edit**: click **Open** for the primary one, or the name of a reference diagram.
+- **Delete**: open the diagram in the editor and click **Delete**. If you delete the primary one, the next oldest diagram in that blueprint is promoted to primary.
 
 ### Library threats
 

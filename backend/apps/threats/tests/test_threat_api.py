@@ -442,7 +442,11 @@ def test_removing_a_control_nothing_else_needs_can_delete_it(setup):
 def test_a_control_is_deleted_only_when_asked(setup):
     link = add_control(setup, setup.add_threat(), new_control={"name": "Rate limit"})
     told = setup.call("delete", f"threat-control-links/{link['id']}/")
-    assert not told["control_deleted"]
+    assert told == {
+        "control_deleted": False,
+        "stays_because": "Nothing uses it now. It stays on Wallet API until someone "
+        "deletes it.",
+    }
     assert Control.objects.filter(pk=link["control"]["id"]).exists()
 
 

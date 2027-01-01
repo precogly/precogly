@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -30,13 +31,16 @@ interface LinkThreatDialogProps {
 }
 
 export function LinkThreatDialog({ threatModelId, abuseCase, threats, open, onOpenChange }: LinkThreatDialogProps) {
+  const { t } = useTranslation('dfd-editor')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add an existing threat</DialogTitle>
+          <DialogTitle>{t('linkThreatDialog.addAnExistingThreat')}</DialogTitle>
           <DialogDescription>
-            Pick a threat of this model that comes from {abuseCase ? `"${abuseCase.name}"` : 'this abuse case'}.
+            {abuseCase
+              ? t('linkThreatDialog.pickAThreatFrom', { name: abuseCase.name })
+              : t('linkThreatDialog.pickAThreat')}
           </DialogDescription>
         </DialogHeader>
         {abuseCase && (
@@ -64,6 +68,7 @@ function LinkThreatForm({
   threats: Threat[]
   onClose: () => void
 }) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [query, setQuery] = useState('')
   const [pickedId, setPickedId] = useState<number | null>(null)
   const linkThreat = useLinkAbuseCaseThreat(threatModelId)
@@ -80,10 +85,10 @@ function LinkThreatForm({
       { abuseCaseId: abuseCase.id, threatId: pickedId },
       {
         onSuccess: () => {
-          toast.success('Threat added')
+          toast.success(t('linkThreatForm.threatAdded'))
           onClose()
         },
-        onError: (error) => toast.error(errorMessages(error, 'Could not add the threat')[0]),
+        onError: (error) => toast.error(errorMessages(error, t('linkThreatForm.couldNotAddTheThreat'))[0]),
       }
     )
   }
@@ -93,17 +98,17 @@ function LinkThreatForm({
       <div className="relative">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search by T number or name"
+          placeholder={t('linkThreatForm.searchByTNumberOrName')}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           className="pl-9"
-          aria-label="Search threats"
+          aria-label={t('linkThreatForm.searchThreats')}
         />
       </div>
       <ScrollArea className="h-[260px] rounded-md border">
         {linkable.length === 0 ? (
           <p className="p-4 text-center text-sm text-muted-foreground">
-            {query ? 'No threat matches' : 'This model has no other threats.'}
+            {query ? t('linkThreatForm.noThreatMatches') : t('linkThreatForm.thisModelHasNoOtherThreats')}
           </p>
         ) : (
           <div className="space-y-1 p-2">
@@ -126,15 +131,15 @@ function LinkThreatForm({
       </ScrollArea>
       <DialogFooter>
         <Button variant="outline" onClick={onClose}>
-          Cancel
+          {t('common:cancel')}
         </Button>
         <Button onClick={handleLink} disabled={pickedId === null || linkThreat.isPending}>
           {linkThreat.isPending ? (
             <>
-              <Loader2 className="mr-1 h-3 w-3 animate-spin" /> Adding
+              <Loader2 className="mr-1 h-3 w-3 animate-spin" />{' '}{t('linkThreatForm.adding')}
             </>
           ) : (
-            'Add threat'
+            t('linkThreatForm.addThreat')
           )}
         </Button>
       </DialogFooter>

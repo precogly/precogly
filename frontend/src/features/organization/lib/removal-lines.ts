@@ -1,28 +1,39 @@
-import { counted } from '@/features/libraries/lib/pack-types'
+import i18n from '@/i18n'
 import type { ItemRemovalPreview } from '@/features/libraries/types/packs'
 
 export type RemovableKind = 'components' | 'requirements' | 'taxonomy'
 
 const WHAT_STAYS: Record<RemovableKind, string> = {
-  components:
-    'Its components, templates, threats and controls are no longer offered. Those already in use stay.',
-  taxonomy: 'Its categories are no longer offered. Categories already on threats stay.',
-  requirements: 'Evidence, opt-outs and control links are kept, and count again if you put it back.',
+  get components() {
+    return i18n.t('organization:removal.componentsStay')
+  },
+  get taxonomy() {
+    return i18n.t('organization:removal.taxonomyStays')
+  },
+  get requirements() {
+    return i18n.t('organization:removal.requirementsStay')
+  },
 }
 
 /** What removing does, in sentences. */
 export function removalLines(kind: RemovableKind, preview: ItemRemovalPreview): string[] {
   const { name, itemName, itemsBelow, stillAppliesFrom } = preview
   if (stillAppliesFrom) {
-    return [`${name} is also set on ${stillAppliesFrom}, so it still applies to ${itemName}.`]
+    return [i18n.t('organization:removal.stillApplies', { name, stillAppliesFrom, itemName })]
   }
-  const where = itemsBelow > 0 ? `${itemName} and ${counted(itemsBelow, 'item')} below` : itemName
-  const lines = [`${name} stops applying to ${where}.`]
+  const lines = [
+    itemsBelow > 0
+      ? i18n.t('organization:removal.stopsApplyingWithItemsBelow', {
+          count: itemsBelow,
+          name,
+          itemName,
+        })
+      : i18n.t('organization:removal.stopsApplying', { name, itemName }),
+  ]
   if (kind === 'requirements' && preview.requirementsWithWork > 0) {
-    const count = preview.requirementsWithWork
     lines.push(
-      `${counted(count, 'requirement')} ${count === 1 ? 'is Failing or has' : 'are Failing or have'} evidence or an opt-out.`
+      i18n.t('organization:removal.requirementsWithWork', { count: preview.requirementsWithWork })
     )
   }
-  return [...lines, WHAT_STAYS[kind], 'Nothing is deleted.']
+  return [...lines, WHAT_STAYS[kind], i18n.t('organization:removal.nothingIsDeleted')]
 }

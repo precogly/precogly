@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MoreDetails } from '@/components/shared/MoreDetails'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,8 +20,8 @@ import { THREAT_ACCESS_LEVELS, THREAT_INTENTS } from '@/types/domain'
 import { useDataAssets } from '../../api/data-assets'
 import { useThreatPersonas, useThreatSources } from '../../api/personas'
 import {
-  IMPACT_LABELS,
-  LIKELIHOOD_LABELS,
+  impactLabels,
+  likelihoodLabels,
   countDetails,
   type ThreatFormValues,
 } from './threat-form'
@@ -45,6 +46,7 @@ export function MoreThreatDetails(props: DetailsProps) {
 }
 
 function DetailFields({ threatModelId, portfolioItemId, values, onChange }: DetailsProps) {
+  const { t } = useTranslation('threat-models')
   const { data: personas = [] } = useThreatPersonas(threatModelId)
   const { data: dataAssets = [] } = useDataAssets(threatModelId)
   const { data: threatSources = [] } = useThreatSources()
@@ -52,31 +54,31 @@ function DetailFields({ threatModelId, portfolioItemId, values, onChange }: Deta
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Likelihood" id="threat-likelihood">
+        <Field label={t('detailFields.likelihood')} id="threat-likelihood">
           <OptionalSelect
             id="threat-likelihood"
             value={values.likelihood === null ? '' : String(values.likelihood)}
-            options={LIKELIHOOD_LABELS.map((label, index) => ({ value: String(index + 1), label }))}
+            options={likelihoodLabels().map((label, index) => ({ value: String(index + 1), label }))}
             onChange={(score) => onChange({ likelihood: score ? Number(score) : null })}
           />
         </Field>
-        <Field label="Impact" id="threat-impact">
+        <Field label={t('detailFields.impact')} id="threat-impact">
           <OptionalSelect
             id="threat-impact"
             value={values.impact === null ? '' : String(values.impact)}
-            options={IMPACT_LABELS.map((label, index) => ({ value: String(index + 1), label }))}
+            options={impactLabels().map((label, index) => ({ value: String(index + 1), label }))}
             onChange={(score) => onChange({ impact: score ? Number(score) : null })}
           />
         </Field>
       </div>
-      <Field label="What the impact is" id="threat-impact-description">
+      <Field label={t('detailFields.whatTheImpactIs')} id="threat-impact-description">
         <Input
           id="threat-impact-description"
           value={values.impactDescription}
           onChange={(event) => onChange({ impactDescription: event.target.value })}
         />
       </Field>
-      <Field label="Attacker" id="threat-attacker">
+      <Field label={t('detailFields.attacker')} id="threat-attacker">
         <ActorPicker
           id="threat-attacker"
           threatModelId={threatModelId}
@@ -86,7 +88,7 @@ function DetailFields({ threatModelId, portfolioItemId, values, onChange }: Deta
         />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Intent" id="threat-intent">
+        <Field label={t('detailFields.intent')} id="threat-intent">
           <OptionalSelect
             id="threat-intent"
             value={values.intent}
@@ -94,7 +96,7 @@ function DetailFields({ threatModelId, portfolioItemId, values, onChange }: Deta
             onChange={(intent) => onChange({ intent })}
           />
         </Field>
-        <Field label="Access needed" id="threat-access">
+        <Field label={t('detailFields.accessNeeded')} id="threat-access">
           <OptionalSelect
             id="threat-access"
             value={values.accessLevel}
@@ -104,7 +106,7 @@ function DetailFields({ threatModelId, portfolioItemId, values, onChange }: Deta
         </Field>
       </div>
       <PickSeveral
-        label="Data at stake"
+        label={t('detailFields.dataAtStake')}
         rows={dataAssets}
         picked={values.dataAtStake}
         onChange={(dataAtStake) => onChange({ dataAtStake })}
@@ -117,7 +119,7 @@ function DetailFields({ threatModelId, portfolioItemId, values, onChange }: Deta
         />
       )}
       <PickSeveral
-        label="Threat sources"
+        label={t('detailFields.threatSources')}
         rows={threatSources}
         picked={values.threatSourceIds}
         onChange={(threatSourceIds) => onChange({ threatSourceIds })}
@@ -139,10 +141,11 @@ function ObjectivesField({
   picked: number[]
   onChange: (ids: number[]) => void
 }) {
+  const { t } = useTranslation('threat-models')
   const { data: objectives = [] } = useBusinessObjectives(portfolioItemId)
   return (
     <PickSeveral<BusinessObjective>
-      label="Business objectives"
+      label={t('objectivesField.businessObjectives')}
       rows={objectives}
       picked={picked}
       onChange={onChange}
@@ -162,6 +165,7 @@ function PickSeveral<Row extends { id: number; name: string }>({
   picked: number[]
   onChange: (ids: number[]) => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   if (rows.length === 0) return null
   return (
     <Field label={label}>
@@ -169,9 +173,9 @@ function PickSeveral<Row extends { id: number; name: string }>({
         options={rows.map((row) => ({ value: String(row.id), label: row.name }))}
         selected={picked.map(String)}
         onChange={(ids) => onChange(ids.map(Number))}
-        placeholder="Pick"
-        searchPlaceholder="Search"
-        emptyMessage="Nothing matches"
+        placeholder={t('pickSeveral.pick')}
+        searchPlaceholder={t('common:search')}
+        emptyMessage={t('pickSeveral.nothingMatches')}
       />
     </Field>
   )
@@ -197,6 +201,7 @@ function OptionalSelect<Choice extends string>({
   options: Array<{ value: Choice; label: string }>
   onChange: (value: Choice | '') => void
 }) {
+  const { t } = useTranslation('threat-models')
   return (
     <Select
       value={value || NOT_SET}
@@ -206,7 +211,7 @@ function OptionalSelect<Choice extends string>({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NOT_SET}>Not set</SelectItem>
+        <SelectItem value={NOT_SET}>{t('optionalSelect.notSet')}</SelectItem>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}

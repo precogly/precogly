@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle2, Circle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -24,10 +25,11 @@ interface CompletionStatusCardProps {
 }
 
 export function CompletionStatusCard({ completionStatus }: CompletionStatusCardProps) {
+  const { t } = useTranslation('threat-models')
   const [crossCheckOpen, setCrossCheckOpen] = useState(false)
 
   if (!completionStatus) {
-    return <p className="text-sm text-muted-foreground">No completion data yet.</p>
+    return <p className="text-sm text-muted-foreground">{t('completionStatusCard.noCompletionDataYet')}</p>
   }
 
   return (
@@ -37,7 +39,7 @@ export function CompletionStatusCard({ completionStatus }: CompletionStatusCardP
         {/* Left: System Definition */}
         <div>
           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-            System Definition
+            {t('completionStatusCard.systemDefinition')}
           </h4>
           <div className="space-y-2">
             {completionStatus.systemDefinition.map((item) => (
@@ -49,7 +51,7 @@ export function CompletionStatusCard({ completionStatus }: CompletionStatusCardP
         {/* Right: Coverage */}
         <div>
           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-            Coverage
+            {t('completionStatusCard.coverage')}
           </h4>
           <div className="space-y-3">
             {completionStatus.coverage.map((item) => (
@@ -116,6 +118,7 @@ function PackCrossCheckSummary({
   signals: QualitySignal[]
   onViewDetails: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const flaggedCount = signals.reduce(
     (count, s) => count + (s.status === 'warning' ? s.flaggedItems.length : 0),
     0,
@@ -127,19 +130,19 @@ function PackCrossCheckSummary({
         {flaggedCount === 0 ? (
           <>
             <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
-            <span className="text-sm text-green-700 dark:text-green-300">All entries match the item's library packs</span>
+            <span className="text-sm text-green-700 dark:text-green-300">{t('packCrossCheckSummary.allEntriesMatchTheItemsLibrary')}</span>
           </>
         ) : (
           <>
             <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 dark:text-amber-400" />
             <span className="text-sm text-amber-700 dark:text-amber-300">
-              {flaggedCount} {flaggedCount === 1 ? 'item' : 'items'} flagged
+              {t('packCrossCheckSummary.itemsFlagged', { count: flaggedCount })}
             </span>
           </>
         )}
       </div>
       <Button variant="ghost" size="sm" onClick={onViewDetails}>
-        View Details
+        {t('packCrossCheckSummary.viewDetails')}
       </Button>
     </div>
   )
@@ -154,13 +157,14 @@ function PackCrossCheckModal({
   onOpenChange: (open: boolean) => void
   signals: QualitySignal[]
 }) {
+  const { t } = useTranslation('threat-models')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Pack Cross-Check</DialogTitle>
+          <DialogTitle>{t('packCrossCheckModal.packCrossCheck')}</DialogTitle>
           <DialogDescription>
-            Entries cross-checked against the item's library packs
+            {t('packCrossCheckModal.entriesCrossCheckedAgainstTheItems')}
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[60vh]">
@@ -176,6 +180,7 @@ function PackCrossCheckModal({
 }
 
 function QualitySignalRow({ signal }: { signal: QualitySignal }) {
+  const { t } = useTranslation('threat-models')
   const isOk = signal.status === 'ok'
 
   return (
@@ -200,7 +205,7 @@ function QualitySignalRow({ signal }: { signal: QualitySignal }) {
           ))}
           {signal.flaggedItems.length > 5 && (
             <li className="text-xs text-muted-foreground italic">
-              +{signal.flaggedItems.length - 5} more
+              {t('qualitySignalRow.more', { count: signal.flaggedItems.length - 5 })}
             </li>
           )}
         </ul>

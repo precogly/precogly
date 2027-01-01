@@ -7,7 +7,7 @@ One Precogly installation serves **one organization**. Inside it there are two t
 | **OU tree** | Who are the people? | Engineering > Payments |
 | **Portfolio tree** | What do we build and run? | Online shop > Checkout > Payment API |
 
-Both are edited under **Settings** by an Admin.
+Both are edited under **Settings** by an Admin. The **+** on a row adds something under it. To add many at once, [import a CSV file](../guides/importing-exporting.md#ou-tree-and-portfolio-tree-as-csv).
 
 ## OU tree
 

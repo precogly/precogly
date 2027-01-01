@@ -1,5 +1,7 @@
 /** Threats, their controls and what the library suggests. backend/apps/threats/views.py */
 
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { skipToken, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
@@ -83,20 +85,21 @@ function codes(requirements: LeftRequirement[]) {
 /** What a triage or a delete did, or did not do, to the threat's requirement. */
 export function announceRequirements(outcome: TriageOutcome) {
   if (outcome.requirementSaved) {
-    toast.success(`Requirement ${outcome.requirementSaved.code} was added for this threat.`)
+    toast.success(i18n.t('threat-models:threats.requirementWasAddedForThisThreat', { code: outcome.requirementSaved.code }))
   }
   if (outcome.requirementsClosed?.length) {
-    toast.info(`${codes(outcome.requirementsClosed)} is closed. Reopen it if it applies again.`)
+    toast.info(i18n.t('threat-models:threats.isClosedReopenItIfIt', { codes: codes(outcome.requirementsClosed) }))
   }
   if (outcome.requirementsLeftOpen?.length) {
-    toast.info(`${codes(outcome.requirementsLeftOpen)} stays open. Close it if nobody needs it any more.`)
+    toast.info(i18n.t('threat-models:threats.staysOpenCloseItIfNobody', { codes: codes(outcome.requirementsLeftOpen) }))
   }
 }
 
 export function useCreateThreat() {
+  const { t } = useTranslation('threat-models')
   return useThreatMutation((data: CreateThreatInput) => api.post<Threat>('/threats/', data), (threat) => {
     if (threat.requirement) {
-      toast.success(`Requirement ${threat.requirement.code} was added for this threat.`)
+      toast.success(t('useCreateThreat.requirementWasAddedForThisThreat', { code: threat.requirement.code }))
     }
   })
 }
@@ -229,19 +232,9 @@ export function useUpdateControlLink() {
   )
 }
 
-/** Asks why the control would stay. Empty when nothing else needs it. */
-export function useControlRemoval() {
-  return useMutation({
-    mutationFn: (id: number) =>
-      api.get<{ staysBecause: string }>(`/threat-control-links/${id}/removal/`),
-  })
-}
-
-/** Takes a control off a threat, and deletes it when asked and nothing else needs it. */
+/** Takes a control off a threat. The control itself stays. */
 export function useRemoveControl() {
-  return useThreatMutation(({ id, deleteControl }: { id: number; deleteControl: boolean }) =>
-    api.delete<{ controlDeleted: boolean; staysBecause: string }>(
-      `/threat-control-links/${id}/?delete_control=${deleteControl}`
-    )
+  return useThreatMutation((id: number) =>
+    api.delete<{ staysBecause: string }>(`/threat-control-links/${id}/`)
   )
 }

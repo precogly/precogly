@@ -12,6 +12,14 @@ The **Threat Analysis** tab of a threat model is where you record what can go wr
 
 A threat is the same record in every view.
 
+## Components, zones and flows
+
+Select one in the tree and click **Details** to rename it. The new name shows on the diagram too. A flow without a name goes by its two ends, such as "API to Database".
+
+A component's details also have its [external references](external-references.md) and **Copy link**.
+
+If someone has the diagram open while you rename, their next save can bring the old name back.
+
 ## Numbers
 
 A threat has a number such as `T7`, unique in its model and never reused. A control has a number such as `C12`, unique in the organization. Search for `T7` to find a threat. Use **Copy link** to share one.
@@ -24,6 +32,8 @@ Click **Add** in the threat list:
 - **Custom**: write your own.
 
 Precogly never adds a threat by itself.
+
+Click a threat to open its card and see its controls. Change its triage and severity on the card. **Details** has the rest: edit it there, add [external references](external-references.md), or copy its link.
 
 A threat can have several targets, for example an API and the flow into it. It shows under each, and counts once.
 
@@ -53,7 +63,7 @@ Accept, Delegate and Eliminate **set the threat aside**. Give a rationale: a ver
 
 ## Status
 
-A threat that is not set aside has a status, worked out from its controls:
+A threat that is not set aside has a status, worked out from its controls. Open an Exposed threat to see why:
 
 | Status | Meaning |
 | --- | --- |
@@ -71,8 +81,8 @@ Add a control from a threat:
 - **From library**
 - **Custom**
 
-Change its implementation status on the card. Click **Edit** for the rest, or its name for comments and history. Once a control is Implemented, the card also shows its **Verification**: click **Add evidence**, or **Review evidence** when some is waiting and you can approve it. An inherited control is changed on the item it belongs to.
+Change its implementation status on the card. Click **Details**, or its name, for the rest: edit it there, link requirements, add evidence, and see comments and history. Once a control is Implemented, the card also shows its **Verification**: click **Add evidence**, or **Review evidence** when some is waiting and you can approve it. An inherited control is changed on the item it belongs to.
 
-To take a control off a threat, click **Remove**. If nothing else needs the control, Precogly asks whether to delete it. If another threat, a requirement or a risk uses it, or it has evidence, it only comes off this threat.
+To take a control off a threat, click **Remove**. The control stays on its item. To delete it, open its **Details**.
 
 A control belongs to the portfolio item, so one control can cover threats in several models. To verify it, add evidence. See [Requirements and Compliance](../guides/compliance-mapping.md#controls).

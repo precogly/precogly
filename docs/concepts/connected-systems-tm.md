@@ -8,7 +8,7 @@ An item can have several threat models. One can be marked as the **Main** model.
 
 ## Boxes for other systems on a diagram
 
-A **System Scope** box on a DFD stands for a system or subsystem. Components drawn inside it belong to it. A box drawn inside another box is a subsystem.
+A **System Scope** box on a diagram stands for a system or subsystem. Components drawn inside it belong to it. A box drawn inside another box is a subsystem.
 
 In the box's panel you can choose a **Linked portfolio item**. This says "this box is that item in our portfolio". Drawing or deleting a box never creates or deletes portfolio items.
 

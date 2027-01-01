@@ -1,12 +1,12 @@
 # Zones and Boundaries
 
-Zones group the components of a system by where they sit: a network segment, a physical site, a tenant, a trust level. Boundaries join two zones and record what a crossing has to satisfy. Both follow the CycloneDX 2.0 TM-BOM vocabulary, so what you draw in the DFD editor is what the export contains.
+Zones group the components of a system by where they sit: a network segment, a physical site, a tenant, a trust level. Boundaries join two zones and record what a crossing has to satisfy. Both follow the CycloneDX 2.0 TM-BOM vocabulary, so what you draw in the diagram editor is what the export contains.
 
 ## Zones
 
-A zone is a container node in the DFD editor. Drag components into it to assign them. Zones can be nested to model layered architectures, for example a Database Tier zone inside an Internal zone, or Purdue levels 0 to 3 inside an OT Network zone.
+A zone is a container node in the diagram editor. Drag components into it to assign them. Zones can be nested to model layered architectures, for example a Database Tier zone inside an Internal zone, or Purdue levels 0 to 3 inside an OT Network zone.
 
-![DFD editor showing zones with components inside them](../assets/images/zone-protections-dfd-zones.png)
+![Diagram editor showing zones with components inside them](../assets/images/zone-protections-dfd-zones.png)
 
 Select a zone to edit it in the side panel:
 
@@ -52,7 +52,7 @@ A level that is not set is exported as absent. Nothing guesses a level for you: 
 
 ## Boundaries
 
-A boundary joins two zones. Create one in boundary mode in the DFD editor: click **Boundary**, click the first zone, then the second. Two boundaries between the same two zones are allowed, for example a `network` boundary and a `trust` boundary on the same pair.
+A boundary joins two zones. Create one in boundary mode in the diagram editor: click **Boundary**, click the first zone, then the second. Two boundaries between the same two zones are allowed, for example a `network` boundary and a `trust` boundary on the same pair.
 
 A new boundary starts with nothing recorded and appears as a red dashed line. (The line turns blue while the boundary is selected and its panel is open.)
 
@@ -108,7 +108,7 @@ A flow crosses a boundary when a boundary exists whose two zones hold the flow's
 
 Two ends in different zones is not enough on its own: with nested zones that is true even when no boundary is drawn. Draw the boundary, and the flows that cross it are marked.
 
-Flows have their own type and their own authentication list, with the same `none` rule. See [DFD Editor](dfd-editor.md).
+Flows have their own type and their own authentication list, with the same `none` rule. See [Diagram Editor](dfd-editor.md).
 
 ## Zones and boundaries in threat analysis
 

@@ -1,5 +1,6 @@
 /** backend/apps/controls/serializers.py */
 
+import i18n from '@/i18n'
 import type { Person } from '@/features/organization/types/organization'
 import type { ControlStatus, ControlSummary, Owned } from '@/types/verification'
 
@@ -128,19 +129,39 @@ export interface DecideInput {
 export type MaybeWaiting<Row> = Row & { waitingForApproval?: ChangeRequest }
 
 export const CHANGE_LABELS: Record<ChangeKind, string> = {
-  reject: 'Delete the control',
-  decommission: 'Delete the control',
-  'unlink-requirement': 'Remove from the requirement',
-  'close-requirement': 'Close the requirement',
+  get reject() {
+    return i18n.t('verifications:changeLabels.reject')
+  },
+  get decommission() {
+    return i18n.t('verifications:changeLabels.decommission')
+  },
+  get 'unlink-requirement'() {
+    return i18n.t('verifications:changeLabels.unlinkRequirement')
+  },
+  get 'close-requirement'() {
+    return i18n.t('verifications:changeLabels.closeRequirement')
+  },
 }
 
 export const CATEGORY_LABELS: Record<ControlCategory, string> = {
-  preventive: 'Preventive',
-  detective: 'Detective',
-  corrective: 'Corrective',
-  compensating: 'Compensating',
-  deterrent: 'Deterrent',
-  recovery: 'Recovery',
+  get preventive() {
+    return i18n.t('verifications:categoryLabels.preventive')
+  },
+  get detective() {
+    return i18n.t('verifications:categoryLabels.detective')
+  },
+  get corrective() {
+    return i18n.t('verifications:categoryLabels.corrective')
+  },
+  get compensating() {
+    return i18n.t('verifications:categoryLabels.compensating')
+  },
+  get deterrent() {
+    return i18n.t('verifications:categoryLabels.deterrent')
+  },
+  get recovery() {
+    return i18n.t('verifications:categoryLabels.recovery')
+  },
 }
 
 export const STOPPED_STATUSES: ControlStatus[] = ['rejected', 'decommissioned']

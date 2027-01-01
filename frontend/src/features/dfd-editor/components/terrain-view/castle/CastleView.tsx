@@ -9,6 +9,7 @@
  * that stands still is joined, so a large diagram stays smooth.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import {
@@ -18,6 +19,7 @@ import {
   type TerrainFlow,
   type TerrainZone,
   type Vec3,
+  isUnencryptedCrossing,
 } from '../terrain-layout'
 import { ICON_SIZE, SELECTED_COLOR, flowColor, setPointer, useIconTexture } from '../scene-helpers'
 import { Controls, Label, LabelLayer } from '../scene-parts'
@@ -496,6 +498,7 @@ function RoadMarking({
   showLabel: boolean
   picking: Picking
 }) {
+  const { t } = useTranslation('dfd-editor')
   const M = castleMaterials()
   const { flow } = road
   const emphasized = selected || hovered
@@ -504,7 +507,7 @@ function RoadMarking({
       ribbon(road, {
         width: emphasized ? 0.2 : 0.11,
         lift: 0.03 + index * 0.0004,
-        dashed: flow.crossesBoundary && !flow.encrypted,
+        dashed: isUnencryptedCrossing(flow),
       }),
     [road, emphasized, index, flow]
   )
@@ -537,7 +540,7 @@ function RoadMarking({
       <Label
         position={[x, y + 0.85, z]}
         tone={live.threat || emphasized ? 'default' : 'muted'}
-        text={live.label || 'Data flow'}
+        text={live.label || t('roadMarking.dataFlow')}
         threat={live.threat}
         hidden={!(live.threat || emphasized || (showLabel && live.label))}
       />

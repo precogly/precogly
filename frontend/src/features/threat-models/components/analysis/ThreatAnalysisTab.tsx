@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -13,38 +16,56 @@ import type { ThreatAnalysis } from '../../types/threat'
 import { ComponentAnalysis } from './ComponentAnalysis'
 import { ThreatTable } from './ThreatTable'
 import { UseCaseAnalysis } from './UseCaseAnalysis'
+import { placeOf, chosenUseCase, type KeptSelection } from './kept-selection'
 
 const VIEWS = [
-  { value: 'components', label: 'Component View' },
-  { value: 'use-cases', label: 'By Use Case' },
-  { value: 'table', label: 'Table View' },
+  { value: 'components', get label() { return i18n.t('threat-models:views.components') } },
+  { value: 'use-cases', get label() { return i18n.t('threat-models:views.useCases') } },
+  { value: 'table', get label() { return i18n.t('threat-models:views.table') } },
 ]
 
 /** What a shared link points at. */
 export type LinkedSelection = { threat: string } | { component: number } | null
 
-export function ThreatAnalysisTab({
-  threatModel,
-  canEdit,
-  view = 'components',
-  selection,
-}: {
+interface ThreatAnalysisTabProps {
   threatModel: ThreatModel
   canEdit: boolean
   view: string | undefined
   selection: LinkedSelection
-}) {
+}
+
+export function ThreatAnalysisTab(props: ThreatAnalysisTabProps) {
+  const threatModelId = String(props.threatModel.id)
+  const { data: analysis, error } = useThreatAnalysis(threatModelId)
+  if (!analysis) return <ListState error={error} />
+  return <AnalysisViews key={threatModelId} {...props} analysis={analysis} />
+}
+
+function AnalysisViews({
+  threatModel,
+  canEdit,
+  view = 'components',
+  selection,
+  analysis,
+}: ThreatAnalysisTabProps & { analysis: ThreatAnalysis }) {
+  const { t } = useTranslation('threat-models')
   const navigate = useNavigate()
   const location = useLocation()
   const threatModelId = String(threatModel.id)
-  const { data: analysis, error } = useThreatAnalysis(threatModelId)
-
-  if (!analysis) return <ListState error={error} />
 
   // "Analyze Threats" in the diagram editor passes what was selected there.
   const canvasElementId = (location.state as { analysisCanvasElementId?: string } | null)
     ?.analysisCanvasElementId
   const start = startingPoint(analysis, selection, canvasElementId)
+  // Following a link starts anew, also the same link again. The tabs of the
+  // views are no such link, and keep what is selected.
+  const link = selection || canvasElementId ? location.key : null
+  const [followed, setFollowed] = useState(link)
+  const [kept, setKept] = useState<KeptSelection>({ ...start, useCase: null })
+  if (link !== null && link !== followed) {
+    setFollowed(link)
+    setKept({ ...start, useCase: null })
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 p-3">
@@ -63,7 +84,7 @@ export function ThreatAnalysisTab({
       </Tabs>
       {start.missing && (
         <p role="status" className="rounded-md border bg-muted px-3 py-2 text-sm">
-          {start.missing} is no longer in this threat model.
+          {t('threatAnalysisTab.isNoLongerInThisThreat', { missing: start.missing })}
         </p>
       )}
       <div className="min-h-0 flex-1">
@@ -72,23 +93,29 @@ export function ThreatAnalysisTab({
             threatModelId={threatModelId}
             threats={analysis.threats}
             canEdit={canEdit}
+            selection={chosenUseCase(kept, analysis.threats)}
+            openId={kept.threatId}
+            onSelect={(useCase, threatId) =>
+              setKept({ useCase, threatId, place: threatId === null ? kept.place : null })
+            }
           />
         ) : view === 'table' ? (
           <ThreatTable
             threats={analysis.threats}
+            openId={kept.threatId}
             onOpen={(threat) =>
               navigate(`/threat-models/${threatModelId}/threats/${threat.displayNumber}`)
             }
           />
         ) : (
           <ComponentAnalysis
-            // Another link, another starting point.
-            key={JSON.stringify([selection, canvasElementId])}
+            key={followed}
             threatModel={threatModel}
             analysis={analysis}
             canEdit={canEdit}
-            startPlace={start.place}
-            startThreatId={start.threatId}
+            place={placeOf(kept, analysis.threats)}
+            openId={kept.threatId}
+            onSelect={(place, threatId) => setKept({ ...kept, place, threatId })}
           />
         )}
       </div>
@@ -113,7 +140,7 @@ function startingPoint(
     const isThere = Object.values(analysis.nodeComponentMap).some(
       ({ componentId }) => componentId === selection.component
     )
-    if (!isThere) return { ...nowhere, missing: 'This component' }
+    if (!isThere) return { ...nowhere, missing: i18n.t('threat-models:threatAnalysisTab.thisComponent') }
     return { place: targetSelection('component', selection.component), threatId: null }
   }
   if (canvasElementId) {

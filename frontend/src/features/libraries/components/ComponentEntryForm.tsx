@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChoiceField, NONE } from '@/features/organization/components/ChoiceField'
 import { TextField } from '@/features/organization/components/TextField'
 import {
@@ -20,6 +21,7 @@ export function ComponentEntryForm({
   tabs?: ReactNode
   onClose: () => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const [form, setForm] = useState({
     name: entry?.name ?? '',
     description: entry?.description ?? '',
@@ -41,14 +43,14 @@ export function ComponentEntryForm({
       onClose={onClose}
     >
       <TextField
-        label="Name"
+        label={t('common:name')}
         value={form.name}
         onChange={(event) => change({ name: event.target.value })}
         required
       />
       <DescriptionField value={form.description} onChange={(description) => change({ description })} />
       <ChoiceField
-        label="Category"
+        label={t('common:category')}
         value={form.category}
         choices={Object.entries(COMPONENT_CATEGORY_LABELS).map(([value, label]) => ({
           value,
@@ -57,24 +59,24 @@ export function ComponentEntryForm({
         onChange={(value) => change({ category: value as ComponentCategory })}
       />
       <TextField
-        label="Component type"
-        hint="Such as database, compute or auth."
+        label={t('componentEntryForm.componentType')}
+        hint={t('componentEntryForm.suchAsDatabaseComputeOrAuth')}
         value={form.componentType}
         onChange={(event) => change({ componentType: event.target.value })}
         maxLength={100}
         required
       />
       <ChoiceField
-        label="Kind"
+        label={t('componentEntryForm.kind')}
         value={form.kind || NONE}
         choices={[
-          { value: NONE, label: 'From the category' },
+          { value: NONE, label: t('componentEntryForm.fromTheCategory') },
           ...COMPONENT_KINDS.map((kind) => ({ value: kind, label: kind })),
         ]}
         onChange={(value) => change({ kind: value === NONE ? '' : value })}
       />
       <TextField
-        label="Provider"
+        label={t('componentEntryForm.provider')}
         value={form.provider}
         onChange={(event) => change({ provider: event.target.value })}
         maxLength={100}

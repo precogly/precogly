@@ -9,6 +9,8 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { DollarSign, Coins, Gauge } from 'lucide-react'
 import { useAIUsageSummary } from '@/features/ai/api/usage'
 import type {
@@ -34,41 +36,32 @@ import {
 } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { formatCurrency, formatMonth, formatNumber } from '@/lib/format'
 
 const WINDOW_OPTIONS: { value: UsageWindow; label: string }[] = [
-  { value: 'this_month', label: 'This month' },
-  { value: 'last_month', label: 'Last month' },
-  { value: 'last_30_days', label: 'Last 30 days' },
-  { value: 'all_time', label: 'All time' },
+  { value: 'this_month', get label() { return i18n.t('ai:windowOptions.thisMonth') } },
+  { value: 'last_month', get label() { return i18n.t('ai:windowOptions.lastMonth') } },
+  { value: 'last_30_days', get label() { return i18n.t('ai:windowOptions.last30Days') } },
+  { value: 'all_time', get label() { return i18n.t('ai:windowOptions.allTime') } },
 ]
 
 // Compact for headline/table figures ("2.16M"); full grouping reads as false
 // precision on six-figure token counts.
-const compactTokens = new Intl.NumberFormat('en-US', {
-  notation: 'compact',
-  maximumFractionDigits: 2,
-})
-
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const compactTokens = (tokens: number) =>
+  formatNumber(tokens, { notation: 'compact', maximumFractionDigits: 2 })
 
 function formatCost(cost: number | null): string {
   // A null sum means the whole group was self-hosted (unpriced), not free.
-  return cost === null ? '—' : usd.format(cost)
+  return cost === null ? '—' : formatCurrency(cost, 'USD')
 }
 
 // Hover tooltips want the exact figure, not the compact headline form: the
 // point of hovering a bar is to read the real count, and sub-cent per-month
 // costs would round away at the default two decimals.
-const exactTokens = new Intl.NumberFormat('en-US')
-const preciseUsd = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-})
-
 function exactCost(cost: number | null): string {
-  return cost === null ? '—' : preciseUsd.format(cost)
+  return cost === null
+    ? '—'
+    : formatCurrency(cost, 'USD', { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 }
 
 // Feature labels are slugs on the wire ("suggest_threats"); title-case them for
@@ -81,6 +74,7 @@ function formatFeature(feature: string): string {
 }
 
 export function AIUsageReport({ organizationId }: { organizationId: number }) {
+  const { t } = useTranslation('ai')
   const [window, setWindow] = useState<UsageWindow>('this_month')
   const { data, isLoading, isError } = useAIUsageSummary(organizationId, window)
   const windowLabel = WINDOW_OPTIONS.find((o) => o.value === window)!.label
@@ -89,9 +83,9 @@ export function AIUsageReport({ organizationId }: { organizationId: number }) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-semibold">AI Usage</h2>
+          <h2 className="text-lg font-semibold">{t('aiUsageReport.aiUsage')}</h2>
           <p className="text-sm text-muted-foreground">
-            Token usage and cost across this organization's AI features.
+            {t('aiUsageReport.tokenUsageAndCostAcrossThis')}
           </p>
         </div>
         <Select value={window} onValueChange={(v) => setWindow(v as UsageWindow)}>
@@ -111,7 +105,7 @@ export function AIUsageReport({ organizationId }: { organizationId: number }) {
       {isError ? (
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground">
-            Could not load AI usage. Please try again.
+            {t('aiUsageReport.couldNotLoadAiUsagePlease')}
           </CardContent>
         </Card>
       ) : (
@@ -134,6 +128,7 @@ function UsageContent({
   isLoading: boolean
   windowLabel: string
 }) {
+  const { t } = useTranslation('ai')
   // Loading and empty both resolve after the KPI row so the layout doesn't jump.
   const isEmpty = !isLoading && data && data.totals.calls === 0
 
@@ -144,7 +139,7 @@ function UsageContent({
       {isEmpty ? (
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground">
-            No AI usage yet this period.
+            {t('usageContent.noAiUsageYetThisPeriod')}
           </CardContent>
         </Card>
       ) : (
@@ -172,28 +167,29 @@ function KpiCards({
   isLoading: boolean
   windowLabel: string
 }) {
+  const { t } = useTranslation('ai')
   const totals = data?.totals
   const cards = [
     {
-      title: 'Total cost',
+      title: t('kpiCards.totalCost'),
       icon: DollarSign,
       iconClass: 'text-green-600 dark:text-green-400',
       value: totals ? formatCost(totals.cost) : '—',
-      subtitle: 'managed providers only',
+      subtitle: t('kpiCards.managedProvidersOnly'),
     },
     {
-      title: 'Total tokens',
+      title: t('kpiCards.totalTokens'),
       icon: Coins,
       iconClass: 'text-blue-600 dark:text-blue-400',
-      value: totals ? compactTokens.format(totals.tokens) : '0',
+      value: totals ? compactTokens(totals.tokens) : '0',
       subtitle: windowLabel.toLowerCase(),
     },
     {
-      title: 'Avg tokens / call',
+      title: t('kpiCards.avgTokensCall'),
       icon: Gauge,
       iconClass: 'text-purple-600 dark:text-purple-400',
-      value: totals ? totals.avgTokensPerCall.toLocaleString() : '0',
-      subtitle: totals ? `${totals.calls.toLocaleString()} calls` : '0 calls',
+      value: totals ? formatNumber(totals.avgTokensPerCall) : '0',
+      subtitle: t('kpiCards.calls', { calls: formatNumber(totals?.calls ?? 0) }),
     },
   ]
 
@@ -234,7 +230,7 @@ function buildTrendBuckets(trend: TrendPoint[]) {
     const point = byMonth.get(key)
     buckets.push({
       key,
-      label: d.toLocaleString('en-US', { month: 'short' }),
+      label: formatMonth(d),
       tokens: point?.tokens ?? 0,
       cost: point?.cost ?? null,
     })
@@ -243,6 +239,7 @@ function buildTrendBuckets(trend: TrendPoint[]) {
 }
 
 function TrendChart({ trend }: { trend: TrendPoint[] }) {
+  const { t } = useTranslation('ai')
   // Cost only means anything once a managed (priced) adapter has been used;
   // until then the toggle would just draw an empty chart, so hide it.
   const hasCost = trend.some((point) => point.cost !== null)
@@ -256,7 +253,7 @@ function TrendChart({ trend }: { trend: TrendPoint[] }) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-sm font-medium">Usage over time</CardTitle>
+        <CardTitle className="text-sm font-medium">{t('trendChart.usageOverTime')}</CardTitle>
         {hasCost && (
           <div className="flex gap-1">
             <Button
@@ -265,7 +262,7 @@ function TrendChart({ trend }: { trend: TrendPoint[] }) {
               className="h-7 px-2 text-xs"
               onClick={() => setMetric('tokens')}
             >
-              Tokens
+              {t('trendChart.tokens')}
             </Button>
             <Button
               variant={active === 'cost' ? 'secondary' : 'ghost'}
@@ -273,7 +270,7 @@ function TrendChart({ trend }: { trend: TrendPoint[] }) {
               className="h-7 px-2 text-xs"
               onClick={() => setMetric('cost')}
             >
-              Cost
+              {t('trendChart.cost')}
             </Button>
           </div>
         )}
@@ -291,7 +288,7 @@ function TrendChart({ trend }: { trend: TrendPoint[] }) {
             const isUnpricedActivity = value === 0 && bucket.tokens > 0
             const exact =
               active === 'tokens'
-                ? `${exactTokens.format(bucket.tokens)} tokens`
+                ? t('trendChart.tokenCount', { tokens: formatNumber(bucket.tokens) })
                 : exactCost(bucket.cost)
             return (
               <div
@@ -358,13 +355,14 @@ function BreakdownCard({
 }
 
 function FeatureBreakdown({ data }: { data: AIUsageSummary }) {
+  const { t } = useTranslation('ai')
   return (
-    <BreakdownCard title="By feature" columns={['Feature', 'Tokens', 'Cost']}>
+    <BreakdownCard title={t('featureBreakdown.byFeature')} columns={[t('featureBreakdown.feature'), t('featureBreakdown.tokens'), t('featureBreakdown.cost')]}>
       {data.byFeature.map((row) => (
         <TableRow key={row.feature}>
           <TableCell className="font-medium">{formatFeature(row.feature)}</TableCell>
           <TableCell className="text-right text-muted-foreground">
-            {compactTokens.format(row.tokens)}
+            {compactTokens(row.tokens)}
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
             {formatCost(row.cost)}
@@ -376,15 +374,16 @@ function FeatureBreakdown({ data }: { data: AIUsageSummary }) {
 }
 
 function UserBreakdown({ data }: { data: AIUsageSummary }) {
+  const { t } = useTranslation('ai')
   return (
-    <BreakdownCard title="By user" columns={['User', 'Tokens', 'Cost']}>
+    <BreakdownCard title={t('userBreakdown.byUser')} columns={[t('userBreakdown.user'), t('userBreakdown.tokens'), t('userBreakdown.cost')]}>
       {data.byUser.map((row, i) => (
         <TableRow key={row.userId ?? `deleted-${i}`}>
           <TableCell className="font-medium max-w-[180px] truncate">
-            {row.email ?? 'Deleted user'}
+            {row.email ?? t('userBreakdown.deletedUser')}
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
-            {compactTokens.format(row.tokens)}
+            {compactTokens(row.tokens)}
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
             {formatCost(row.cost)}
@@ -396,8 +395,9 @@ function UserBreakdown({ data }: { data: AIUsageSummary }) {
 }
 
 function ModelBreakdown({ data }: { data: AIUsageSummary }) {
+  const { t } = useTranslation('ai')
   return (
-    <BreakdownCard title="By model / provider" columns={['Model', 'Tokens', 'Cost']}>
+    <BreakdownCard title={t('modelBreakdown.byModelProvider')} columns={[t('modelBreakdown.model'), t('modelBreakdown.tokens'), t('modelBreakdown.cost')]}>
       {data.byModel.map((row) => (
         <TableRow key={`${row.providerType}:${row.model}`}>
           <TableCell className="font-medium">
@@ -406,12 +406,12 @@ function ModelBreakdown({ data }: { data: AIUsageSummary }) {
               {/* No dollar cost is our only signal that a provider is
                   self-hosted; managed adapters ship a price book. */}
               <Badge className="bg-gray-100 text-gray-800 font-normal dark:bg-gray-950 dark:text-gray-300">
-                {row.cost === null ? 'self-hosted' : 'managed'}
+                {row.cost === null ? t('modelBreakdown.selfHosted') : t('modelBreakdown.managed')}
               </Badge>
             </div>
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
-            {compactTokens.format(row.tokens)}
+            {compactTokens(row.tokens)}
           </TableCell>
           <TableCell className="text-right text-muted-foreground">
             {formatCost(row.cost)}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   Package,
   Loader2,
@@ -38,6 +39,7 @@ export function CatalogPackCard({
   /** Names the source in the Library repo badge's tooltip. */
   catalogSource?: CatalogSourceInfo | null
 }) {
+  const { t } = useTranslation('libraries')
   // Imported earlier, but no copy of its files is offered any more.
   const sourceUnavailable = pack.isInDatabase && !pack.relativePath
   return (
@@ -56,7 +58,7 @@ export function CatalogPackCard({
             <div className="mt-1 flex items-center gap-1">
               {pack.isDemo && (
                 <Badge variant="outline" className="text-xs" data-testid="demo-pack-badge">
-                  Demo
+                  {t('catalogPackCard.demo')}
                 </Badge>
               )}
               {pack.source && (
@@ -64,13 +66,13 @@ export function CatalogPackCard({
                   data-testid="pack-source-badge"
                   title={
                     pack.source === 'catalog' && catalogSource
-                      ? `From ${catalogSource.name}, release ${catalogSource.release}`
+                      ? t('catalogPackCard.fromRelease', { name: catalogSource.name, release: catalogSource.release })
                       : pack.source === 'bundled'
-                        ? 'Bundled with this Precogly server'
+                        ? t('catalogPackCard.bundledWithThisPrecoglyServer')
                         : undefined
                   }
                 >
-                  <PackBadge packName={pack.source === 'catalog' ? 'Library repo' : 'Bundled'} />
+                  <PackBadge packName={pack.source === 'catalog' ? t('catalogPackCard.libraryRepo') : t('catalogPackCard.bundled')} />
                 </span>
               )}
             </div>
@@ -79,18 +81,18 @@ export function CatalogPackCard({
       </div>
 
       <p className="text-sm text-muted-foreground line-clamp-3">
-        {pack.description || 'No description available'}
+        {pack.description || t('catalogPackCard.noDescriptionAvailable')}
       </p>
 
       {sourceUnavailable && (
         <p className="text-xs text-muted-foreground" data-testid="source-not-available">
-          Source not available. The pack's data stays in use; its files are not on this server.
+          {t('catalogPackCard.sourceNotAvailableThePacksData')}
         </p>
       )}
 
       {pack.isImported && (
         <p className="text-xs text-muted-foreground" data-testid="imported-versions">
-          Imported: {pack.importedVersions.join(', ')}
+          {t('catalogPackCard.imported', { importedVersions: pack.importedVersions.join(', ') })}
         </p>
       )}
 
@@ -102,14 +104,14 @@ export function CatalogPackCard({
             onClick={() => onShowFullVersion(fullVersionPack)}
             data-testid="full-version-link"
           >
-            Full version: {fullVersionPack.name}
+            {t('catalogPackCard.fullVersion', { name: fullVersionPack.name })}
           </button>
         </p>
       )}
 
       {pack.dependsOn.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Needs: {pack.dependsOn.map((d) => d.name).join(', ')}
+          {t('catalogPackCard.needs', { map: pack.dependsOn.map((d) => d.name).join(', ') })}
         </p>
       )}
 
@@ -119,10 +121,10 @@ export function CatalogPackCard({
             size="sm"
             variant="ghost"
             onClick={() => onPreview(pack)}
-            title="Preview pack contents"
+            title={t('catalogPackCard.previewPackContents')}
           >
             <Eye className="h-4 w-4 mr-1" />
-            Preview
+            {t('catalogPackCard.preview')}
           </Button>
           {canImport && onValidate && (
             <Button
@@ -130,27 +132,27 @@ export function CatalogPackCard({
               variant="ghost"
               onClick={() => onValidate(pack)}
               disabled={isValidating}
-              title="Validate pack references"
+              title={t('catalogPackCard.validatePackReferences')}
             >
               {isValidating ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-1" />
               ) : (
                 <ShieldCheck className="h-4 w-4 mr-1" />
               )}
-              Validate
+              {t('catalogPackCard.validate')}
             </Button>
           )}
         </div>
         <div className="flex items-center gap-2">
           {pack.isNewer && (
             <Badge variant="outline" className="text-amber-700 border-amber-600 dark:text-amber-300" data-testid="newer-version-badge">
-              Newer version
+              {t('catalogPackCard.newerVersion')}
             </Badge>
           )}
           {pack.isInDatabase ? (
             <Badge variant="outline" className="text-green-600 border-green-600 dark:text-green-400">
               <Check className="mr-1 h-3 w-3" />
-              Imported
+              {t('catalogPackCard.importedBadge')}
             </Badge>
           ) : canImport ? (
             <Button size="sm" onClick={() => onImport(pack)} disabled={isImporting} data-testid="import-button">
@@ -159,7 +161,7 @@ export function CatalogPackCard({
               ) : (
                 <Download className="mr-2 h-3 w-3" />
               )}
-              {isImporting ? 'Importing...' : pack.isImported ? `Import ${pack.version}` : 'Import'}
+              {isImporting ? t('catalogPackCard.importing') : pack.isImported ? t('catalogPackCard.import', { version: pack.version }) : t('catalogPackCard.importButton')}
             </Button>
           ) : null}
         </div>

@@ -1,16 +1,14 @@
-/** "data-protection-impact" reads "Data protection impact". */
+import i18n from '@/i18n'
+
+/** The words for a domain, an assessment type or a level. A code from an opened file that
+ *  Precogly doesn't know is made readable: "data-act-impact" reads "Data act impact". */
 export function wordLabel(value: string): string {
+  const key = value.replace(/-(\w)/g, (_match, letter: string) => letter.toUpperCase())
+  if (i18n.exists(`risks:codes.${key}`)) return i18n.t(`risks:codes.${key}` as 'risks:codes.security')
   const words = value.replaceAll('-', ' ')
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-export function formatDay(value: string | null | undefined): string {
-  if (!value) return ''
-  // A date without a time is that day here, not midnight in UTC.
-  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value)
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
-}
-
 export function changedCount(count: number): string {
-  return `${count} ${count === 1 ? 'risk' : 'risks'} changed since`
+  return i18n.t('risks:labels.risksChangedSince', { count })
 }

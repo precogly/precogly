@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import type { NodeType } from '@/features/organization/types/organization'
 import { parentChoices, type TypedNode } from '@/features/organization/lib/tree-choices'
@@ -25,6 +26,7 @@ export function MoveDialog({
   }
   onClose: () => void
 }) {
+  const { t } = useTranslation('organization')
   const [parentId, setParentId] = useState(String(node.parent))
   const choices = parentChoices(nodes, types, node).map(({ node: parent, depth }) => ({
     value: String(parent.id),
@@ -37,7 +39,7 @@ export function MoveDialog({
       { id: node.id, data: { parent: Number(parentId) } },
       {
         onSuccess: () => {
-          toast.success(`Moved ${node.name}`)
+          toast.success(t('moveDialog.moved', { name: node.name }))
           onClose()
         },
       }
@@ -45,16 +47,17 @@ export function MoveDialog({
 
   return (
     <FormDialog
-      title={`Move ${node.name}`}
-      description="What is below it moves with it."
-      submitLabel="Move"
+      values={parentId}
+      title={t('moveDialog.move', { name: node.name })}
+      description={t('moveDialog.whatIsBelowItMovesWith')}
+      submitLabel={t('moveDialog.moveButton')}
       isPending={move.isPending}
       canSubmit={parentId !== String(node.parent)}
       error={move.error}
       onSubmit={submit}
       onClose={onClose}
     >
-      <ChoiceField label="New parent" value={parentId} choices={choices} onChange={setParentId} />
+      <ChoiceField label={t('moveDialog.newParent')} value={parentId} choices={choices} onChange={setParentId} />
     </FormDialog>
   )
 }

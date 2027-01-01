@@ -1,0 +1,317 @@
+{
+  "componentCategoryLabels": {
+    "process": "Process",
+    "datastore": "Data store",
+    "externalHumanActor": "External person",
+    "externalSystemActor": "External system"
+  },
+  "controlCategoryLabels": {
+    "preventive": "Preventive",
+    "detective": "Detective",
+    "corrective": "Corrective",
+    "compensating": "Compensating",
+    "deterrent": "Deterrent",
+    "recovery": "Recovery"
+  },
+  "entryForm": {
+    "everyItemCanUseItLike": "Every item can use it, like a pack's entry.",
+    "saved": "Saved {{name}}"
+  },
+  "componentEntryForm": {
+    "componentType": "Component type",
+    "suchAsDatabaseComputeOrAuth": "Such as database, compute or auth.",
+    "kind": "Kind",
+    "fromTheCategory": "From the category",
+    "provider": "Provider"
+  },
+  "entryPicker": {
+    "moreSearchToNarrowTheList_one": "{{count}} more. Search to narrow the list.",
+    "moreSearchToNarrowTheList_other": "{{count}} more. Search to narrow the list.",
+    "nothingFound": "Nothing found."
+  },
+  "countermeasureEntryForm": {
+    "notSet": "Not set",
+    "stopsThreats": "Stops threats",
+    "satisfiesRequirements": "Satisfies requirements"
+  },
+  "whereToApply": {
+    "taxonomy": "Taxonomy",
+    "requirements": "{{requirementCount}} requirements"
+  },
+  "requirementEntryForm": {
+    "requirementSetTheOrganizationsOwn": "Requirement set: <span>{{name}}</span><span2>, the organization's own</span2>",
+    "section": "Section",
+    "mustBeUniqueInTheSet": "Must be unique in the set, such as ACC-1.",
+    "satisfiedByCountermeasures": "Satisfied by countermeasures",
+    "whereShouldTheRequirementsOfApply": "Where should the requirements of {{name}} apply?",
+    "theWholeOrganization": "The whole organization",
+    "oneItemAndEverythingBelowIt": "One item and everything below it",
+    "decideLater": "Decide later"
+  },
+  "threatEntryForm": {
+    "appliesToComponents": "Applies to components",
+    "severityItStartsWith": "Severity it starts with",
+    "categoriesSuchAsStrideOrCwe": "Categories, such as STRIDE or CWE"
+  },
+  "forms": {
+    "components": "Component",
+    "threats": "Threat",
+    "countermeasures": "Control",
+    "requirements": "Requirement"
+  },
+  "addEntryDialog": {
+    "addToSLibrary": "Add to {{name}}'s library"
+  },
+  "previewPackDialog": {
+    "loadingPackPreview": "Loading Pack Preview",
+    "downloadingPack": "Downloading pack...",
+    "pleaseWaitWhileWeLoadThe": "Please wait while we load the pack details.",
+    "by": "by {{author}}",
+    "source": "Source:",
+    "packPreview": "Pack Preview",
+    "unableToLoadPackDetails": "Unable to load pack details.",
+    "failedToLoadPackPreview": "Failed to load pack preview."
+  },
+  "previewTabs": {
+    "taxonomyEntries": "Taxonomy Entries",
+    "countermeasures": "Countermeasures",
+    "requirements": "Requirements",
+    "noComponentsInThisPack": "No components in this pack",
+    "noThreatsInThisPack": "No threats in this pack",
+    "noCountermeasuresInThisPack": "No countermeasures in this pack",
+    "noRequirementsInThisPack": "No requirements in this pack"
+  },
+  "groups": {
+    "taxonomyHeading": "Taxonomies",
+    "requirementsHeading": "Requirement sets"
+  },
+  "linkedPackChoices": {
+    "alreadyImported": "already imported",
+    "youCanAddTheOthersLater": "You can add the others later. Their links switch on by themselves."
+  },
+  "importPackDialog": {
+    "import": "Import {{name}} {{version}}",
+    "importNamed": "Import {{name}}",
+    "itIsKeptBesideTheVersion": "It is kept beside the version you have. Nothing changes until an item is switched to it.",
+    "nothingChangesUntilItIsSet": "Nothing changes until it is set on an item.",
+    "downloadedFrom": "Downloaded from",
+    "release": ", release {{release}}.",
+    "needed": "Needed",
+    "alreadyImported": "already imported",
+    "comesAlong": "comes along",
+    "notAvailable": "not available"
+  },
+  "validationWarningsDialog": {
+    "couldNotBeImported": "{{dependencyName}} could not be imported",
+    "validationIssuesFound": "Validation Issues Found",
+    "neededPacksAreNotImportedYet_one": "{{count}} needed pack is not imported yet. Import brings them in first, and warnings about them go away then.",
+    "neededPacksAreNotImportedYet_other": "{{count}} needed packs are not imported yet. Import brings them in first, and warnings about them go away then.",
+    "errors": "Errors ({{errorCount}})",
+    "file": "File: {{file}}",
+    "reference": "| Reference: {{reference}}",
+    "warnings": "Warnings ({{warningCount}})",
+    "fileField": "File: {{file}} | Field: {{field}}",
+    "fix": "Fix: {{suggestion}}",
+    "importAnyway": "Import Anyway"
+  },
+  "catalogPackCard": {
+    "demo": "Demo",
+    "fromRelease": "From {{name}}, release {{release}}",
+    "bundledWithThisPrecoglyServer": "Bundled with this Precogly server",
+    "libraryRepo": "Library repo",
+    "bundled": "Bundled",
+    "noDescriptionAvailable": "No description available",
+    "sourceNotAvailableThePacksData": "Source not available. The pack's data stays in use; its files are not on this server.",
+    "imported": "Imported: {{importedVersions}}",
+    "fullVersion": "Full version: {{name}}",
+    "needs": "Needs: {{map}}",
+    "previewPackContents": "Preview pack contents",
+    "preview": "Preview",
+    "validatePackReferences": "Validate pack references",
+    "validate": "Validate",
+    "newerVersion": "Newer version",
+    "importedBadge": "Imported",
+    "importing": "Importing...",
+    "import": "Import {{version}}",
+    "importButton": "Import"
+  },
+  "packsLoadingNotice": {
+    "loadingLibraryPacksFrom": "Loading library packs from <link>{{packLibraryUrl}}</link>"
+  },
+  "catalogView": {
+    "andMorePacks_one": "{{name}} and {{count}} more pack",
+    "andMorePacks_other": "{{name}} and {{count}} more packs",
+    "importedWithWarningS_one": "Imported {{importedWhat}} with {{count}} warning(s)",
+    "importedWithWarningS_other": "Imported {{importedWhat}} with {{count}} warning(s)",
+    "imported": "Imported {{importedWhat}}",
+    "importFailed": "Import failed",
+    "packs": "{{name}}, packs/{{relativePath}}",
+    "validationPassedNoIssuesFound": "Validation passed: no issues found",
+    "validationRequestFailed": "Validation request failed",
+    "thePackLibraryCouldNotBe": "The pack library could not be reached. Imported packs still work, and you can upload a pack as a file.",
+    "dismiss": "Dismiss",
+    "youAreUsingDemoContentImport": "You are using demo content. Import the full packs for real work.",
+    "searchPacks": "Search packs...",
+    "noPacksFound": "No packs found",
+    "tryAdjustingYourSearchOrFilters": "Try adjusting your search or filters.",
+    "noLibraryPacksAreAvailableYet": "No library packs are available yet.",
+    "importedWithWarnings_one": "Imported with {{count}} warning(s)",
+    "importedWithWarnings_other": "Imported with {{count}} warning(s)",
+    "importedNamed": "Imported {{packName}}",
+    "fullPacksComeFrom": "Full packs come from <source>{{name}}</source>, release {{release}}.",
+    "fullPacksComeFromGitHub": "Full packs come from <source>{{name}}</source> on GitHub, release {{release}}.",
+    "firstWarningAndMore_one": "{{warning}} (+{{count}} more)",
+    "firstWarningAndMore_other": "{{warning}} (+{{count}} more)"
+  },
+  "entryList": {
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "deleteTitle": "Delete {{name}}?",
+    "thisCantBeUndone": "This can't be undone."
+  },
+  "byHandEntries": {
+    "countermeasures": "Countermeasures",
+    "requirements": "Requirements"
+  },
+  "packContents": {
+    "listWithAnd": "{{first}} and {{last}}",
+    "components_one": "{{count}} component",
+    "components_other": "{{count}} components",
+    "threats_one": "{{count}} threat",
+    "threats_other": "{{count}} threats",
+    "countermeasures_one": "{{count}} countermeasure",
+    "countermeasures_other": "{{count}} countermeasures",
+    "requirementSets_one": "{{count}} requirement set",
+    "requirementSets_other": "{{count}} requirement sets",
+    "requirements_one": "{{count}} requirement",
+    "requirements_other": "{{count}} requirements",
+    "taxonomies_one": "{{count}} taxonomy",
+    "taxonomies_other": "{{count}} taxonomies",
+    "entries_one": "{{count}} entry",
+    "entries_other": "{{count}} entries",
+    "templates_one": "{{count}} template",
+    "templates_other": "{{count}} templates",
+    "diagramTemplates_one": "{{count}} diagram template",
+    "diagramTemplates_other": "{{count}} diagram templates",
+    "with": "{{what}} with {{contents}}",
+    "usePreview": "Use Preview to see what this pack contains.",
+    "plain": "{{contents}}.",
+    "componentsWithThreats": "{{contents}}. The components go into the palette, and their threats are suggested when you use them.",
+    "threatsAlone": "{{contents}}. Its threats are suggested for matching components.",
+    "componentsAlone": "{{contents}}. The components go into the palette. This pack has no threats of its own.",
+    "requirementsApply": "{{contents}}. They apply to the items you set them on.",
+    "taxonomyCategories": "{{contents}}. They become the categories of threats on the items you set it on."
+  },
+  "sourceLabels": {
+    "uploaded": "Uploaded",
+    "byHand": "Added by hand"
+  },
+  "importedPackRow": {
+    "version": "Version",
+    "usedBy": "Used by",
+    "contents": "Contents",
+    "noVersions": "No versions",
+    "newest": "Newest",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "setOn": "Set on {{itemNames}}",
+    "nothing": "Nothing",
+    "linksThatSwitchOnWhenYou": "Links that switch on when you import: {{map}}",
+    "whatsInIt": "What's in it"
+  },
+  "removalSummary": {
+    "itCantBeRemovedInUse": "It can't be removed. In use by:",
+    "nothingUsesIt": "Nothing uses it. You can import it again while the catalog or your file still has it.",
+    "nothingUsesItDeletes": "Nothing uses it. This deletes its {{contents}}. You can import it again while the catalog or your file still has it."
+  },
+  "removeVersionDialog": {
+    "remove": "Remove {{name}} {{version}}?",
+    "otherVersionsOfThePackStay": "Other versions of the pack stay.",
+    "removed": "Removed {{name}} {{version}}"
+  },
+  "importedView": {
+    "noPacksImported": "No packs imported",
+    "importAPackFromTheCatalog": "Import a pack from the Catalog to get components, requirements and taxonomies."
+  },
+  "uploadedContents": {
+    "neededAndComesAlongFromThe": "Needed, and comes along from the catalog: {{dependenciesToImport}}"
+  },
+  "uploadPackDialog": {
+    "uploadPack": "Upload pack",
+    "aTarGzFileInThe": "A .tar.gz file in the library-packs format. It stays on this installation.",
+    "importAnyway": "Import anyway",
+    "import": "Import",
+    "imported": "Imported {{packName}} {{version}}",
+    "packFile": "Pack file"
+  },
+  "whereToApplyDialog": {
+    "whereShouldTheseApply_one": "Where should {{name}} apply?",
+    "whereShouldTheseApply_other": "Where should these apply?"
+  },
+  "choices": {
+    "applied": "Applied {{map}}",
+    "theRestWasApplied": "The rest was applied",
+    "theWholeOrganization": "The whole organization",
+    "setOnTheRootItemEvery": "Set on the root item, {{name}}. Every item below gets it.",
+    "someItems": "Some items",
+    "eachCoversTheItemsBelowIt": "Each covers the items below it.",
+    "decideLater": "Decide later",
+    "nothingChangesUntilItIsSet": "Nothing changes until it is set on an item.",
+    "anotherVersionIsSetOnSwitch": "Another version is set on {{otherVersionOn}}. Switch it there."
+  },
+  "libraries": {
+    "libraries": "Libraries",
+    "libraryPacksAndTheEntriesYour": "Library packs, and the entries your organization adds.",
+    "catalog": "Catalog",
+    "imported": "Imported",
+    "uploadPack": "Upload pack"
+  },
+  "packTypes": {
+    "components": "Components",
+    "requirements": "Requirements",
+    "taxonomies": "Taxonomies"
+  },
+  "packLabel": {
+    "componentsThreatsAndControls": "Components, threats and controls",
+    "componentsAndThreats": "Components and threats",
+    "componentsAndControls": "Components and controls",
+    "threatsAndControls": "Threats and controls",
+    "componentsOnly": "Components only",
+    "threatsOnly": "Threats only",
+    "controlsOnly": "Controls only",
+    "diagramTemplatesOnly": "Diagram templates only"
+  },
+  "packList": {
+    "importVersion": "Import {{version}}",
+    "importVersionAndMore_one": "Import {{version}} and {{count}} more pack",
+    "importVersionAndMore_other": "Import {{version}} and {{count}} more packs",
+    "importPacks_one": "Import {{count}} packs",
+    "importPacks_other": "Import {{count}} packs",
+    "import": "Import",
+    "statusAll": "All statuses",
+    "statusImported": "Imported",
+    "statusNotImported": "Not imported",
+    "statusNewerVersion": "Newer version",
+    "alreadyImported": "Already imported: {{names}}",
+    "importedPacks": "Imported: {{names}}",
+    "failedPack": "Failed: {{name}}",
+    "notImportedPacks": "Not imported: {{names}}",
+    "noResponse": "The import did not finish. Some packs may have been imported. Reload to check."
+  },
+  "versionChangeList": {
+    "added_one": "{{count}} added",
+    "added_other": "{{count}} added",
+    "changed_one": "{{count}} changed",
+    "changed_other": "{{count}} changed",
+    "removed_one": "{{count}} removed",
+    "removed_other": "{{count}} removed"
+  },
+  "packPreview": {
+    "countermeasures": "Countermeasures",
+    "requirementSets": "Requirement sets",
+    "requirements": "{{requirementCount}} requirements",
+    "templates": "Templates",
+    "taxonomies": "Taxonomies",
+    "entries": "{{name}} {{version}}, {{entryCount}} entries"
+  }
+}

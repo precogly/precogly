@@ -41,6 +41,10 @@ class UserManager(BaseUserManager):
         return self.create_user(email, password, **fields)
 
 
+def languages():
+    return settings.LANGUAGES
+
+
 class User(AbstractBaseUser, PermissionsMixin, TimestampedModel):
     """A sign-in account.
 
@@ -50,6 +54,8 @@ class User(AbstractBaseUser, PermissionsMixin, TimestampedModel):
 
     email = models.EmailField(max_length=254, unique=True)
     name = models.CharField(max_length=255, blank=True, default="")
+    # A function, so that adding a language needs no migration.
+    language = models.CharField(max_length=10, choices=languages, default="en")
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(
         default=False, help_text="Can sign in to the Django admin site"

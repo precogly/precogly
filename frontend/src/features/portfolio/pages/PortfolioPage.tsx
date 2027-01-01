@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
@@ -30,6 +31,7 @@ import type { PortfolioFigures } from '@/features/portfolio/types/figures'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 
 export function PortfolioPage() {
+  const { t } = useTranslation('portfolio')
   const [params, setParams] = useSearchParams()
   const search = params.get('q') ?? ''
   const itemsQuery = usePortfolioItems()
@@ -62,7 +64,7 @@ export function PortfolioPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Portfolio</h1>
+      <h1 className="text-2xl font-bold">{t('portfolioPage.portfolio')}</h1>
 
       <SetupChecklistCard />
 
@@ -73,7 +75,7 @@ export function PortfolioPage() {
           )}
           {!isLoading && (
             <span className="text-sm text-muted-foreground">
-              {items.length} {items.length === 1 ? 'item' : 'items'}
+              {t('portfolioPage.items', { count: items.length })}
             </span>
           )}
         </div>
@@ -82,8 +84,8 @@ export function PortfolioPage() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               className="pl-9"
-              placeholder="Find an item"
-              aria-label="Find an item"
+              placeholder={t('portfolioPage.findAnItem')}
+              aria-label={t('portfolioPage.findAnItem')}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -103,7 +105,7 @@ export function PortfolioPage() {
           ) : failure ? (
             <p className="text-sm text-destructive">{errorMessage(failure)}</p>
           ) : items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No items in this scope.</p>
+            <p className="text-sm text-muted-foreground">{t('portfolioPage.noItemsInThisScope')}</p>
           ) : (
             <ItemTable items={rows} columns={PORTFOLIO_COLUMNS} search={search} />
           )}
@@ -135,6 +137,7 @@ function PortfolioCards({
   figures: PortfolioFigures
   items: PortfolioItem[]
 }) {
+  const { t } = useTranslation('portfolio')
   const itemIds = items.map((item) => item.id)
   const totals = scopeTotals(figures, itemIds)
   const waiting = scopeWaiting(figures.waitingForMe, itemIds)
@@ -146,7 +149,7 @@ function PortfolioCards({
       <ThreatsCard figures={totals} />
       <ControlsCard figures={totals} />
       <RequirementsCard figures={totals} frameworkCount={frameworkCount} />
-      <FigureCard title="Waiting for my review" value={waiting.count} detail={waiting.detail} />
+      <FigureCard title={t('portfolioCards.waitingForMyReview')} value={waiting.count} detail={waiting.detail} />
     </div>
   )
 }

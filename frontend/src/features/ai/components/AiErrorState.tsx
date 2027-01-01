@@ -17,6 +17,7 @@
  * was doing and how to try again.
  */
 
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -42,15 +43,16 @@ function extractProviderMessage(error: unknown): string | undefined {
 }
 
 export function AiErrorState({ error, fallbackMessage, onRetry }: AiErrorStateProps) {
+  const { t } = useTranslation(['ai', 'common'])
   const navigate = useNavigate()
   const status = error instanceof ApiError ? error.status : undefined
 
   if (status === 400) {
     return (
       <div className="space-y-2 p-4 py-10 text-center text-sm">
-        <p className="text-muted-foreground">AI isn't configured for this organization.</p>
+        <p className="text-muted-foreground">{t('aiErrorState.aiIsntConfiguredForThisOrganization')}</p>
         <Button size="sm" variant="outline" onClick={() => navigate(AI_PROVIDER_SETTINGS_PATH)}>
-          Set up a provider
+          {t('aiErrorState.setUpAProvider')}
         </Button>
       </div>
     )
@@ -66,7 +68,7 @@ export function AiErrorState({ error, fallbackMessage, onRetry }: AiErrorStatePr
       </div>
       <Button size="sm" variant="outline" className="gap-1.5" onClick={onRetry}>
         <RefreshCw className="h-3.5 w-3.5" />
-        Try again
+        {t('common:tryAgain')}
       </Button>
     </div>
   )

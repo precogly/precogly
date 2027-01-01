@@ -1,6 +1,7 @@
 /** "Attest as v4", or "Submit for review" where the organization asks for approval. */
 
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -9,9 +10,10 @@ import { FormDialog } from '@/features/organization/components/FormDialog'
 import { ListState } from '@/features/organization/components/ListState'
 import { useBeforeSigning, useSignVersion } from '@/features/threat-models/api/versions'
 import type { BeforeSigning, ThreatModel } from '@/features/threat-models/types/core'
+import { formatDate } from '@/lib/format'
 import { ChangeGroups } from './ChangeGroups'
 import { ChecksList, SetAsideTable } from './ChecksList'
-import { formatDay, isBlocked } from './labels'
+import { isBlocked } from './labels'
 
 export function SignDialog({
   threatModel,
@@ -22,6 +24,7 @@ export function SignDialog({
   needsApproval: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const { data, error: loadError } = useBeforeSigning(threatModel.id)
   const sign = useSignVersion(threatModel.id, needsApproval ? 'submit' : 'attest')
   const [note, setNote] = useState('')
@@ -35,19 +38,20 @@ export function SignDialog({
   const submit = () =>
     sign.mutate(note.trim(), {
       onSuccess: () => {
-        toast.success(needsApproval ? 'Submitted for review' : `Attested as v${nextNumber}`)
+        toast.success(needsApproval ? t('signDialog.submittedForReview') : t('signDialog.attestedAsV', { nextNumber }))
         onClose()
       },
     })
 
   return (
     <FormDialog
-      title={needsApproval ? 'Submit for review' : `Attest as v${nextNumber}`}
-      submitLabel={needsApproval ? 'Submit for review' : 'Attest'}
+      values={{ note, confirmed }}
+      title={needsApproval ? t('signDialog.submitForReview') : t('signDialog.attestAsV', { nextNumber })}
+      submitLabel={needsApproval ? t('signDialog.submitForReview') : t('signDialog.attest')}
       isPending={sign.isPending}
       canSubmit={!!data && !blocked && confirmed}
       error={sign.error}
-      className="max-h-[90vh] overflow-y-auto sm:max-w-3xl"
+      className="sm:max-w-3xl"
       onSubmit={submit}
       onClose={onClose}
     >
@@ -57,17 +61,17 @@ export function SignDialog({
         <>
           <Comparison data={data} />
           <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Checks</h3>
+            <h3 className="text-sm font-semibold">{t('signDialog.checks')}</h3>
             {blocked && (
               <p role="alert" className="text-sm text-destructive">
-                Give the reason for each set-aside threat that has none, then try again.
+                {t('signDialog.giveTheReasonForEachSet')}
               </p>
             )}
             <ChecksList threatModelId={threatModel.id} checks={data.checks} />
           </div>
           <SetAsideTable threats={data.setAside} />
           <div className="space-y-2">
-            <Label htmlFor={noteId}>Note (optional)</Label>
+            <Label htmlFor={noteId}>{t('signDialog.noteOptional')}</Label>
             <Textarea id={noteId} value={note} onChange={(event) => setNote(event.target.value)} rows={2} />
           </div>
           <div className="flex items-start gap-2">
@@ -77,8 +81,7 @@ export function SignDialog({
               onCheckedChange={(checked) => setConfirmed(checked === true)}
             />
             <Label htmlFor={confirmId} className="leading-snug">
-              I confirm this threat model describes {threatModel.portfolioItemName} as it is today, to
-              the best of my knowledge.
+              {t('signDialog.iConfirmThisThreatModelDescribes', { portfolioItemName: threatModel.portfolioItemName })}
             </Label>
           </div>
         </>
@@ -88,13 +91,14 @@ export function SignDialog({
 }
 
 function Comparison({ data }: { data: BeforeSigning }) {
+  const { t } = useTranslation('threat-models')
   const last = data.lastVersion
   return (
     <div className="space-y-2">
       <h3 className="text-sm font-semibold">
         {last
-          ? `Changes since v${last.number} · ${formatDay(last.signedAt)} · ${last.signedBy ?? ''}`
-          : 'This is the first version'}
+          ? t('comparison.changesSinceV', { number: last.number, date: formatDate(last.signedAt), signedBy: last.signedBy ?? '' })
+          : t('comparison.thisIsTheFirstVersion')}
       </h3>
       <ChangeGroups groups={data.changes} />
     </div>

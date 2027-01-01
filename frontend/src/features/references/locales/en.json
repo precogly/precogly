@@ -1,0 +1,39 @@
+{
+  "relationLabels": {
+    "sameAs": "Same record",
+    "related": "Related"
+  },
+  "referenceText": {
+    "version": "version {{externalVersion}}",
+    "synced": "synced {{date}}"
+  },
+  "relations": {
+    "sameAs": "Same record",
+    "sameAsNote": "kept in both tools",
+    "related": "Related",
+    "relatedNote": "such as a ticket or a page"
+  },
+  "referenceFormDialog": {
+    "editExternalReference": "Edit external reference",
+    "addExternalReference": "Add external reference",
+    "aRecordInAnotherToolSuch": "A record in another tool, such as Jira, a GRC tool or a CMDB.",
+    "relation": "Relation",
+    "source": "Source",
+    "aShortNameForTheOther": "A short name for the other tool. Use the same name every time.",
+    "id": "ID",
+    "sec12": "SEC-12",
+    "notNeededWhenYouOnlyHave": "Not needed when you only have a link.",
+    "link": "Link"
+  },
+  "externalReferences": {
+    "externalReferences": "External references",
+    "reference": "Reference",
+    "theExternalReferencesDidNotLoad": "The external references did not load.",
+    "removeThisExternalReference": "Remove this external reference?",
+    "itselfDoesNotChange": "{{referenceLabel}} itself does not change."
+  },
+  "referenceRow": {
+    "edit": "Edit {{label}}",
+    "remove": "Remove {{label}}"
+  }
+}

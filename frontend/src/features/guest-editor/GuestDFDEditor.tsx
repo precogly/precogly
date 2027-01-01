@@ -1,4 +1,6 @@
+import { canvasLabels } from '@/lib/canvas-labels'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ReactFlow,
   Background,
@@ -49,6 +51,7 @@ import {
 } from '@/features/dfd-editor/components/terrain-view'
 
 function GuestDFDEditorContent() {
+  const { t } = useTranslation('guest-editor')
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
 
   // Consume diagram state from layout via outlet context
@@ -469,6 +472,7 @@ function GuestDFDEditorContent() {
       <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={handleDragOver} onDrop={handleDrop}>
           <DFDNotationProvider notationStyle={notationStyle}>
             <ReactFlow
+              ariaLabelConfig={canvasLabels()}
               className="dfd-canvas"
               nodes={nodes}
               edges={edges}
@@ -532,7 +536,7 @@ function GuestDFDEditorContent() {
                 return targetType ? (
                   <GuestThreatSection
                     target={{ id: currentSelectedNode.id, type: targetType }}
-                    targetName={currentSelectedNode.data.label || currentSelectedNode.type || 'Node'}
+                    targetName={currentSelectedNode.data.label || currentSelectedNode.type || t('guestDfdEditorContent.node')}
                   />
                 ) : undefined
               })()}

@@ -1,5 +1,6 @@
 /** The portfolio tree. backend/apps/systems/portfolio_serializers.py */
 
+import i18n from '@/i18n'
 import type {
   AccessLevels,
   AccessPreset,
@@ -116,16 +117,30 @@ export interface ItemSharing {
 }
 
 export const CRITICALITY_LABELS: Record<ItemCriticality, string> = {
-  critical: 'Critical',
-  high: 'High',
-  moderate: 'Medium',
-  low: 'Low',
+  get critical() {
+    return i18n.t('portfolio:criticalityLabels.critical')
+  },
+  get high() {
+    return i18n.t('portfolio:criticalityLabels.high')
+  },
+  get moderate() {
+    return i18n.t('portfolio:criticalityLabels.moderate')
+  },
+  get low() {
+    return i18n.t('portfolio:criticalityLabels.low')
+  },
 }
 
 export const LIFECYCLE_LABELS: Record<ItemLifecycleState, string> = {
-  development: 'Development',
-  production: 'Production',
-  decommissioned: 'Decommissioned',
+  get development() {
+    return i18n.t('portfolio:lifecycleLabels.development')
+  },
+  get production() {
+    return i18n.t('portfolio:lifecycleLabels.production')
+  },
+  get decommissioned() {
+    return i18n.t('portfolio:lifecycleLabels.decommissioned')
+  },
 }
 
 /** What each tab of an item gets. The view and row come from the URL:

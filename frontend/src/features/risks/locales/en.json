@@ -1,0 +1,416 @@
+{
+  "riskStatusLabels": {
+    "identified": "Identified",
+    "assessed": "Assessed",
+    "treated": "Treated",
+    "monitored": "Monitored",
+    "retired": "Retired"
+  },
+  "methodLabels": {
+    "qualitativeMatrix": "Matrix",
+    "owaspRiskRating": "OWASP Risk Rating",
+    "manual": "Manual"
+  },
+  "strategyLabels": {
+    "reduce": "Reduce",
+    "share": "Share",
+    "avoid": "Avoid",
+    "accept": "Accept"
+  },
+  "costLabels": {
+    "trivial": "Trivial",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "extreme": "Extreme"
+  },
+  "priorityLabels": {
+    "none": "None",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "threatStatusLabels": {
+    "exposed": "Exposed",
+    "beingAddressed": "Being addressed",
+    "mitigated": "Mitigated"
+  },
+  "assessmentStatusLabels": {
+    "draft": "Draft",
+    "inProgress": "In progress",
+    "completed": "Waiting for approval",
+    "approved": "Approved",
+    "superseded": "Superseded"
+  },
+  "cadenceLabels": {
+    "initial": "Initial",
+    "periodic": "Periodic",
+    "continuous": "Continuous",
+    "triggered": "Triggered",
+    "adHoc": "Ad hoc"
+  },
+  "conclusionLabels": {
+    "acceptable": "Acceptable",
+    "unacceptable": "Unacceptable",
+    "inconclusive": "Inconclusive"
+  },
+  "approvalMethodLabels": {
+    "secondPerson": "Second person",
+    "self": "Self-approved",
+    "adminOverride": "Admin override"
+  },
+  "download": {
+    "downloadFailed": "Download failed"
+  },
+  "labels": {
+    "risksChangedSince_one": "{{count}} risk changed since",
+    "risksChangedSince_other": "{{count}} risks changed since"
+  },
+  "checkList": {
+    "search": "Search {{label}}"
+  },
+  "assessmentFormDialog": {
+    "editAssessment": "Edit assessment",
+    "newAssessment": "New assessment",
+    "start": "Start",
+    "name": "Name *",
+    "type": "Type *",
+    "noTypes": "No types.",
+    "cadence": "Cadence *",
+    "date": "Date *",
+    "scope": "Scope",
+    "assessors": "Assessors",
+    "nobodyCanReachThisItemYet": "Nobody can reach this item yet.",
+    "whatTriggeredItOptional": "What triggered it (optional)",
+    "noControls": "No controls.",
+    "noThreats": "No threats.",
+    "threatModelVersions": "Threat model versions",
+    "noVersions": "No versions."
+  },
+  "riskHighlights": {
+    "aboveTarget": "Above target",
+    "accepted": "Accepted"
+  },
+  "group": {
+    "target": "target"
+  },
+  "concludeDialog": {
+    "conclude": "Conclude",
+    "submittingFreezesACopyOfThe_one": "Submitting freezes a copy of the assessment and its risks ({{count}}) as they are now. The risks stay editable.",
+    "submittingFreezesACopyOfThe_other": "Submitting freezes a copy of the assessment and its risks ({{count}}) as they are now. The risks stay editable.",
+    "overallRisk": "Overall risk",
+    "theHighestResidualOfItsRisks": "the highest residual of its risks",
+    "conclusion": "Conclusion *",
+    "summary": "Summary *",
+    "recommendations": "Recommendations",
+    "onePerLine": "One per line.",
+    "assumptions": "Assumptions",
+    "nextReview": "Next review",
+    "someoneWithApproveOnRiskAssessments": "Someone with Approve on Risk Assessments approves it.",
+    "saveDraft": "Save draft",
+    "submitForApproval": "Submit for approval"
+  },
+  "approveDialog": {
+    "approve": "Approve \"{{name}}\"",
+    "approveButton": "Approve",
+    "youSubmittedThisSoSomeoneElse": "You submitted this, so someone else has to approve it.",
+    "whyAreYouApprovingYourOwn": "Why are you approving your own submission? *",
+    "asAnAdminYouCanApprove": "As an Admin you can approve it with a reason. It is recorded.",
+    "comment": "Comment",
+    "acceptResidualRisk": "I accept the residual risk for {{itemName}}.",
+    "acceptResidualRiskUntil": "I accept the residual risk for {{itemName}} until the next review on {{date}}."
+  },
+  "requestChangesDialog": {
+    "requestChanges": "Request changes",
+    "theFrozenCopyIsDroppedAnd": "The frozen copy is dropped and the assessment is open again.",
+    "whatHasToChange": "What has to change *"
+  },
+  "changeLabels": {
+    "changed": "Changed",
+    "retired": "Retired",
+    "added": "Added"
+  },
+  "changedSinceList": {
+    "residualChanged": "residual <before/> to <after/>"
+  },
+  "withoutThreatModel": {
+    "noThreatModelSoNoThreats": "No threat model, so no threats were considered: {{itemNames}}"
+  },
+  "frozenAssessment": {
+    "overall": "Overall:",
+    "conclusion": "· Conclusion: {{conclusion}}",
+    "recommendations": "Recommendations",
+    "assumptions": "Assumptions",
+    "nextReview": "Next review {{date}}",
+    "risksAsSubmitted": "Risks, as submitted",
+    "risk": "Risk",
+    "inherent": "Inherent",
+    "residual": "Residual",
+    "target": "Target",
+    "response": "Response",
+    "threats": "Threats: {{namesOf}}",
+    "leftOut": "Left out",
+    "signOff": "Sign-off",
+    "submittedBy": "Submitted by",
+    "approver": "Approver",
+    "someoneWithApproveOnRiskAssessments": "Someone with Approve on Risk Assessments",
+    "approvedBy": "Approved by",
+    "how": "How",
+    "comment": "Comment"
+  },
+  "beforeAfterMatrix": {
+    "beforeAndAfterControls": "Before and after controls",
+    "inherent": "Inherent",
+    "residual": "Residual",
+    "likelihoodImpact": "likelihood ↑ · impact →"
+  },
+  "grid": {
+    "heatMap": "{{title}} heat map"
+  },
+  "responseSummary": {
+    "noneYet": "None yet"
+  },
+  "riskTable": {
+    "in_one": "{{count}} in {{models}}",
+    "in_other": "{{count}} in {{models}}",
+    "risk": "Risk",
+    "threatens": "Threatens",
+    "method": "Method",
+    "inherent": "Inherent",
+    "residual": "Residual",
+    "target": "Target",
+    "response": "Response",
+    "retired": "Retired",
+    "none": "none"
+  },
+  "openAssessmentRisks": {
+    "risksInThisAssessment": "Risks in this assessment",
+    "noRisksToReviewYet": "No risks to review yet.",
+    "leaveOut": "Leave out",
+    "leftOut": "Left out",
+    "takeBack": "Take back"
+  },
+  "leaveOutDialog": {
+    "leaveOut": "Leave out \"{{name}}\"",
+    "leaveOutButton": "Leave out",
+    "reason": "Reason *"
+  },
+  "assessmentContent": {
+    "assessments": "Assessments",
+    "cycloneDx": "CycloneDX",
+    "deleteTheAssessment": "Delete the assessment",
+    "conclude": "Conclude",
+    "requestChanges": "Request changes",
+    "approve": "Approve",
+    "assessors": "assessors {{map}}",
+    "triggeredBy": "triggered by {{map}}",
+    "askedForChanges": "{{name}} asked for changes: {{decisionComment}}",
+    "deleteThisAssessment": "Delete this assessment?",
+    "theRisksStayOnlyThisAssessment": "The risks stay. Only this assessment is deleted."
+  },
+  "assessmentList": {
+    "assessment": "Assessment",
+    "hasNoRiskAssessmentYet": "{{name}} has no risk assessment yet.",
+    "cadence": "Cadence",
+    "risks": "Risks",
+    "overall": "Overall",
+    "conclusion": "Conclusion"
+  },
+  "assessmentRow": {
+    "approved": "approved {{date}}",
+    "nextReview": "next review {{date}}"
+  },
+  "changesSinceApproval": {
+    "changedSince": "Changed since {{date}}",
+    "theNextAssessmentStartsFromThe": "The next assessment starts from the current risks."
+  },
+  "residualControls": {
+    "residualWorkedOutNotTyped": "Residual: worked out, not typed",
+    "ratedByHandSoItIs": "Rated by hand, so it is never recomputed: {{rationale}}",
+    "noControlCountsYetSoThe": "No control counts yet, so the residual is the same as the inherent risk.",
+    "evidenceFrom": "evidence from {{date}}",
+    "theWeakestCounts": "The weakest counts: {{percent}}",
+    "itLowersTheLikelihoodTheImpact": "It lowers the likelihood; the impact does not change. A control that is not implemented yet, or is failing, counts as 0%."
+  },
+  "ratingFields": {
+    "notSet": "Not set"
+  },
+  "matrixFields": {
+    "inherentLikelihood": "Inherent likelihood",
+    "inherentImpact": "Inherent impact",
+    "inherent": "Inherent:"
+  },
+  "owaspFields": {
+    "choose0To9": "Choose 0 to 9",
+    "inherent": "Inherent:",
+    "likelihoodImpact": "likelihood {{likelihood}} ({{likelihoodBand}}), impact {{impact}} ({{impactBand}})",
+    "chooseAllSixteenFactorsToRate": "Choose all sixteen factors to rate it."
+  },
+  "manualFields": {
+    "inherent": "Inherent",
+    "residual": "Residual",
+    "whyIsItRatedByHand": "Why is it rated by hand? *",
+    "aManualRatingIsNeverRecomputed": "A manual rating is never recomputed."
+  },
+  "riskFormDialog": {
+    "editRisk": "Edit risk",
+    "newRisk": "New risk",
+    "addRisk": "Add risk",
+    "name": "Name *",
+    "statement": "Statement *",
+    "whatHappensToTheBusinessThe": "What happens to the business: the source, the event and the impact.",
+    "domains": "Domains",
+    "noDomains": "No domains.",
+    "threatens": "Threatens",
+    "noBusinessObjectivesYetAddThem": "No business objectives yet. Add them under Details on the item.",
+    "threatsFromTheThreatModelsOf": "Threats from the threat models of {{name}} and the items below it",
+    "noThreatsToLink": "No threats to link.",
+    "method": "Method",
+    "startedFromTheWorstLinkedThreat": "Started from {{startedFrom}}, the worst linked threat. Change it if the risk differs.",
+    "targetOptional": "Target (optional)"
+  },
+  "responseFormDialog": {
+    "notSet": "Not set",
+    "editResponse": "Edit response",
+    "addAResponse": "Add a response",
+    "addResponse": "Add response",
+    "response": "Response",
+    "why": "Why *",
+    "whatWeDo": "What we do",
+    "sayWhyTheRiskIsAccepted": "Say why the risk is accepted.",
+    "noControlsOnThisItemOr": "No controls on this item or below it yet.",
+    "targetDate": "Target date",
+    "cost": "Cost",
+    "effectiveness": "Effectiveness %",
+    "aNoteOnlyItDoesNot": "A note only. It does not change the residual risk."
+  },
+  "riskResponses": {
+    "responses": "Responses",
+    "response": "Response",
+    "noResponseYetReduceAcceptShare": "No response yet: reduce, accept, share or avoid this risk.",
+    "editTheResponse": "Edit the response",
+    "deleteTheResponse": "Delete the response",
+    "by": "by {{date}}",
+    "deleteThisResponse": "Delete this response?",
+    "theResponseIsRemovedFromThe": "The \"{{strategy}}\" response is removed from the risk."
+  },
+  "riskContent": {
+    "risks": "Risks",
+    "deleteTheRisk": "Delete the risk",
+    "inherent": "Inherent",
+    "beforeAnyControl": "Before any control",
+    "residual": "Residual",
+    "whatIsLeftToday": "What is left today",
+    "target": "Target",
+    "noTargetSet": "No target set",
+    "theResidualIsAboveIt": "The residual is above it",
+    "atTarget": "At target",
+    "statement": "Statement",
+    "threatens": "Threatens",
+    "domains": "Domains",
+    "method": "Method",
+    "activity": "Activity",
+    "deleteThisRisk": "Delete this risk?",
+    "aRiskThatIsPartOf": "A risk that is part of a submitted assessment can't be deleted. Retire it instead, under Edit."
+  },
+  "changedSinceNotice": {
+    "changedSinceTheAssessmentApprovedOn": "Changed since the assessment approved on {{date}}",
+    "residualChanged": "residual <before/> now <after/>"
+  },
+  "ratingCard": {
+    "likelihood": "likelihood {{wordLabel}}",
+    "impact": "impact {{wordLabel}}"
+  },
+  "linkedThreats": {
+    "linkedThreats": "Linked threats",
+    "noThreatsLinked": "No threats linked.",
+    "moreInThreatModelsYouCant": "{{hiddenThreats}} more in threat models you can't read."
+  },
+  "riskList": {
+    "showRetired": "show retired",
+    "risk": "Risk",
+    "hasNoRisksYetRisksCan": "{{name}} has no risks yet. Risks can be written at any time; an assessment reviews them on a date and ends with a conclusion."
+  },
+  "itemRiskAssessmentsTab": {
+    "risks": "Risks",
+    "assessments": "Assessments",
+    "riskAssessments": "Risk assessments"
+  },
+  "registerTable": {
+    "risk": "Risk",
+    "item": "Item",
+    "threatens": "Threatens",
+    "inherent": "Inherent",
+    "residual": "Residual",
+    "target": "Target",
+    "response": "Response",
+    "lastAssessed": "Last assessed",
+    "was": "was {{severity}}",
+    "next": "next {{date}}",
+    "never": "Never"
+  },
+  "riskRegister": {
+    "riskRegister": "Risk Register",
+    "anyone": "anyone",
+    "residual": "Residual",
+    "all": "all",
+    "aboveTargetOnly": "above target only",
+    "exportCsv": "Export CSV",
+    "noRisksToShow": "No risks to show.",
+    "me": "me"
+  },
+  "likelihoodLevels": {
+    "veryLow": "Very low",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "certain": "Certain"
+  },
+  "impactLevels": {
+    "negligible": "Negligible",
+    "low": "Low",
+    "moderate": "Moderate",
+    "major": "Major",
+    "catastrophic": "Catastrophic"
+  },
+  "codes": {
+    "security": "Security",
+    "privacy": "Privacy",
+    "operational": "Operational",
+    "financial": "Financial",
+    "regulatory": "Regulatory",
+    "strategic": "Strategic",
+    "reputation": "Reputation",
+    "safety": "Safety",
+    "environmental": "Environmental",
+    "supplyChain": "Supply chain",
+    "technical": "Technical",
+    "project": "Project",
+    "ethical": "Ethical",
+    "societal": "Societal",
+    "humanRights": "Human rights",
+    "fairness": "Fairness",
+    "health": "Health",
+    "legal": "Legal",
+    "compliance": "Compliance",
+    "dataProtectionImpact": "Data protection impact",
+    "fundamentalRightsImpact": "Fundamental rights impact",
+    "aiImpact": "Ai impact",
+    "businessImpact": "Business impact",
+    "thirdParty": "Third party",
+    "threat": "Threat",
+    "vulnerability": "Vulnerability",
+    "modelRisk": "Model risk",
+    "fraud": "Fraud",
+    "veryLow": "Very low",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "negligible": "Negligible",
+    "moderate": "Moderate",
+    "major": "Major",
+    "certain": "Certain",
+    "catastrophic": "Catastrophic"
+  }
+}

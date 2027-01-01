@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -21,64 +23,65 @@ interface StepInfo {
 /** ``firstModels`` is where the first product or system keeps its threat models. */
 const stepsFor = (firstModels: string): Record<SetupStep, StepInfo> => ({
   'library-pack': {
-    title: 'Choose your components, requirements and taxonomies',
-    why: 'Components suggest threats and controls while you draw. Taxonomies are optional.',
+    title: i18n.t('portfolio:setupChecklistCard.chooseYourComponentsRequirementsAnd'),
+    why: i18n.t('portfolio:setupChecklistCard.componentsSuggestThreatsAndControls'),
     href: '/libraries',
   },
   'portfolio-types': {
-    title: 'Define your portfolio types',
-    why: 'Your own words for what you build and run, such as Product and System.',
+    title: i18n.t('portfolio:setupChecklistCard.defineYourPortfolioTypes'),
+    why: i18n.t('portfolio:setupChecklistCard.yourOwnWordsForWhatYou'),
     href: '/settings/portfolio',
   },
   'first-item': {
-    title: 'Add a product or system',
-    why: 'Every threat model belongs to one. Start with one you know well.',
+    title: i18n.t('portfolio:setupChecklistCard.addAProductOrSystem'),
+    why: i18n.t('portfolio:setupChecklistCard.everyThreatModelBelongsToOne'),
     href: '/settings/portfolio',
   },
   'first-diagram': {
-    title: 'Draw its first threat model',
-    why: 'Threats attach to the parts of the diagram.',
+    title: i18n.t('portfolio:setupChecklistCard.drawItsFirstThreatModel'),
+    why: i18n.t('portfolio:setupChecklistCard.threatsAttachToThePartsOf'),
     href: firstModels,
   },
   'threat-and-control': {
-    title: 'Add a threat and a control',
-    why: 'So you see how a threat goes from exposed to mitigated.',
+    title: i18n.t('portfolio:setupChecklistCard.addAThreatAndAControl'),
+    why: i18n.t('portfolio:setupChecklistCard.soYouSeeHowAThreat'),
     href: firstModels,
   },
   'org-unit-types': {
-    title: 'Define your OU types',
-    why: 'Your own words for the parts of your organization, such as Department and Team.',
+    title: i18n.t('portfolio:setupChecklistCard.defineYourOuTypes'),
+    why: i18n.t('portfolio:setupChecklistCard.yourOwnWordsForTheParts'),
     href: '/settings/org-units',
   },
   'org-units': {
-    title: 'Build your OU tree',
-    why: 'People get access through their department or team.',
+    title: i18n.t('portfolio:setupChecklistCard.buildYourOuTree'),
+    why: i18n.t('portfolio:setupChecklistCard.peopleGetAccessThroughTheir'),
     href: '/settings/org-units',
   },
   portfolio: {
-    title: 'Add the rest of your portfolio',
-    why: 'Controls and requirement sets set on a product count for every system below it.',
+    title: i18n.t('portfolio:setupChecklistCard.addTheRestOfYourPortfolio'),
+    why: i18n.t('portfolio:setupChecklistCard.controlsAndRequirementSetsSetOn'),
     href: '/settings/portfolio',
   },
   settings: {
-    title: 'Choose sign-off and approval settings',
-    why: 'Decide who signs a threat model, and whether you use Risk Assessments.',
+    title: i18n.t('portfolio:setupChecklistCard.chooseSignOffAndApprovalSettings'),
+    why: i18n.t('portfolio:setupChecklistCard.decideWhoSignsAThreatModel'),
     href: '/settings/organization',
   },
   email: {
-    title: 'Set up email',
-    why: 'Precogly then sends invitations for you. Without it, you copy the links.',
+    title: i18n.t('portfolio:setupChecklistCard.setUpEmail'),
+    why: i18n.t('portfolio:setupChecklistCard.precoglyThenSendsInvitationsForYou'),
     href: '/settings/organization',
   },
   people: {
-    title: 'Invite your team, including a second Admin',
-    why: 'With two Admins, nobody is locked out when one leaves.',
+    title: i18n.t('portfolio:setupChecklistCard.inviteYourTeamIncludingASecond'),
+    why: i18n.t('portfolio:setupChecklistCard.withTwoAdminsNobodyIsLocked'),
     href: '/settings/people',
   },
 })
 
 /** For Admins, who share one list. They tick the steps, nothing ticks by itself. */
 export function SetupChecklistCard() {
+  const { t } = useTranslation('portfolio')
   const { isAdmin, organization } = useWorkspace()
   const { data: checklist } = useSetupChecklist(isAdmin)
   const { data: items = [] } = usePortfolioItems()
@@ -96,7 +99,7 @@ export function SetupChecklistCard() {
 
   const hide = () => {
     update({ hidden: true })
-    toast('Setup guide hidden. Bring it back from the menu under your name.')
+    toast(t('setupChecklistCard.setupGuideHiddenBringItBack'))
   }
 
   return (
@@ -104,13 +107,13 @@ export function SetupChecklistCard() {
       <CardHeader>
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle>Set up {organization?.name ?? 'your organization'}</CardTitle>
+            <CardTitle>{t('setupChecklistCard.setUp', { name: organization?.name ?? t('setupChecklistCard.yourOrganization') })}</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
-              {doneCount} of {checklist.steps.length} done · tick each step yourself, in any order
+              {t('setupChecklistCard.ofDoneTickEachStepYourself', { doneCount, count: checklist.steps.length })}
             </p>
           </div>
           <Button variant="ghost" size="sm" disabled={updateChecklist.isPending} onClick={hide}>
-            Hide
+            {t('setupChecklistCard.hide')}
           </Button>
         </div>
       </CardHeader>
@@ -133,8 +136,8 @@ export function SetupChecklistCard() {
                   <span className="text-muted-foreground">{why}</span>
                 </div>
                 <Button variant="outline" size="sm" asChild>
-                  <Link to={href} aria-label={`Open: ${title}`}>
-                    Open
+                  <Link to={href} aria-label={t('setupChecklistCard.open', { title })}>
+                    {t('setupChecklistCard.openButton')}
                   </Link>
                 </Button>
               </li>

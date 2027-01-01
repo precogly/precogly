@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { AlertCircle } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -7,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
  * the request named no client or redirect URI that Precogly trusts.
  */
 export function OAuthError() {
+  const { t } = useTranslation('oauth')
   const [searchParams] = useSearchParams()
   // Both values come from the query string, so a crafted link controls them. React
   // renders them as text, so they cannot inject markup. They appear in small print under
@@ -19,11 +21,9 @@ export function OAuthError() {
       <Card className="w-full max-w-md">
         <CardContent className="pt-6 text-center">
           <AlertCircle className="h-12 w-12 text-destructive mx-auto" />
-          <h2 className="mt-4 text-xl font-semibold">This connection request isn't valid</h2>
+          <h2 className="mt-4 text-xl font-semibold">{t('oAuthError.thisConnectionRequestIsntValid')}</h2>
           <p className="mt-2 text-muted-foreground">
-            Your MCP client sent a request Precogly can't accept, so it can't be connected.
-            Remove the server from the client and add it again, or ask whoever set the
-            client up.
+            {t('oAuthError.yourMcpClientSentARequest')}
           </p>
           {(code || description) && (
             <p className="mt-4 text-xs text-muted-foreground break-words">

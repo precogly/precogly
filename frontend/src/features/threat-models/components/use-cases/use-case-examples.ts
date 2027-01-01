@@ -6,46 +6,101 @@
  * feature in the use case's own terms, not the attacker's wider operation.
  */
 
+import i18n from '@/i18n'
+
 export const USE_CASE_EXAMPLES = {
-  name: 'e.g. Place an order',
-  description: 'e.g. A signed-in customer buys the items in their cart and pays by card.',
-  mainFlow: ['e.g. Add items to the cart', 'e.g. Enter payment details', 'e.g. Submit the order'],
-  preconditions: ['e.g. The customer is signed in', 'e.g. The cart is not empty'],
-  postconditions: ['e.g. The order is stored and the card is charged', 'e.g. The customer gets a confirmation email'],
-  successCriteria: ["e.g. The order shows in the customer's order history"],
+  get name() {
+    return i18n.t('threat-models:useCaseExamples.name')
+  },
+  get description() {
+    return i18n.t('threat-models:useCaseExamples.description')
+  },
+  get mainFlow() {
+    return [
+      i18n.t('threat-models:useCaseExamples.mainFlow.item1'),
+      i18n.t('threat-models:useCaseExamples.mainFlow.item2'),
+      i18n.t('threat-models:useCaseExamples.mainFlow.item3'),
+    ]
+  },
+  get preconditions() {
+    return [
+      i18n.t('threat-models:useCaseExamples.preconditions.item1'),
+      i18n.t('threat-models:useCaseExamples.preconditions.item2'),
+    ]
+  },
+  get postconditions() {
+    return [
+      i18n.t('threat-models:useCaseExamples.postconditions.item1'),
+      i18n.t('threat-models:useCaseExamples.postconditions.item2'),
+    ]
+  },
+  get successCriteria() {
+    return [
+      i18n.t('threat-models:useCaseExamples.successCriteria.item1'),
+    ]
+  },
   alternativeFlow: {
-    name: 'e.g. Pay with a saved card',
-    condition: 'e.g. The customer has a saved card',
-    description: 'e.g. Skips entering payment details',
-    steps: ['e.g. Pick the saved card', 'e.g. Submit the order'],
+    get name() {
+      return i18n.t('threat-models:useCaseExamples.alternativeFlow')
+    },
+    get condition() {
+      return i18n.t('threat-models:useCaseExamples.alternativeFlowCondition')
+    },
+    get description() {
+      return i18n.t('threat-models:useCaseExamples.alternativeFlowDescription')
+    },
+    get steps() {
+      return [
+        i18n.t('threat-models:useCaseExamples.alternativeFlowSteps.item1'),
+        i18n.t('threat-models:useCaseExamples.alternativeFlowSteps.item2'),
+      ]
+    },
   },
   exception: {
-    name: 'e.g. Card declined',
-    condition: 'e.g. The payment provider declines the card',
-    description: 'e.g. The order cannot be paid',
-    handling: 'e.g. Show the decline reason and keep the cart',
+    get name() {
+      return i18n.t('threat-models:useCaseExamples.exception')
+    },
+    get condition() {
+      return i18n.t('threat-models:useCaseExamples.exceptionCondition')
+    },
+    get description() {
+      return i18n.t('threat-models:useCaseExamples.exceptionDescription')
+    },
+    get handling() {
+      return i18n.t('threat-models:useCaseExamples.exceptionHandling')
+    },
   },
 }
 
 export const ABUSE_CASE_EXAMPLES = {
-  name: 'e.g. Card testing at checkout',
-  description: 'e.g. A fraudster tests stolen card numbers by placing small orders until one goes through.',
-  preconditions: ['e.g. The actor has card numbers that are not theirs'],
-  mainFlow: [
-    'e.g. Add a low-value item to the cart',
-    "e.g. Enter card details that are not the actor's",
-    'e.g. Submit, and repeat at a volume no real customer would',
-  ],
-  detectionOpportunities: [
-    'e.g. Many declined payments from one account or address',
-    'e.g. Many small orders in a short time',
-  ],
+  get name() {
+    return i18n.t('threat-models:abuseCaseExamples.name')
+  },
+  get description() {
+    return i18n.t('threat-models:abuseCaseExamples.description')
+  },
+  get preconditions() {
+    return [
+      i18n.t('threat-models:abuseCaseExamples.preconditions.item1'),
+    ]
+  },
+  get mainFlow() {
+    return [
+      i18n.t('threat-models:abuseCaseExamples.mainFlow.item1'),
+      i18n.t('threat-models:abuseCaseExamples.mainFlow.item2'),
+      i18n.t('threat-models:abuseCaseExamples.mainFlow.item3'),
+    ]
+  },
+  get detectionOpportunities() {
+    return [
+      i18n.t('threat-models:abuseCaseExamples.detectionOpportunities.item1'),
+      i18n.t('threat-models:abuseCaseExamples.detectionOpportunities.item2'),
+    ]
+  },
 }
 
 /** What an abuse case is, and how it relates to threats. */
-export const ABUSE_CASE_HELP =
-  "An abuse case is how an attacker misuses this use case, step by step, in the use case's own terms. " +
-  'Link the threats it leads to; you rate those and add countermeasures.'
+export const abuseCaseHelp = () => i18n.t('threat-models:abuseCaseExamples.whatItIs')
 
 /** The placeholder for row `index`: its own example, else the last one's hint. */
 export function placeholderFor(placeholders: string[] | undefined, index: number, fallback?: string): string | undefined {

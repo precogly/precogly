@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -14,12 +15,13 @@ import { useDeleteThreat } from '../../api/threats'
 import type { Threat } from '../../types/threat'
 
 export function DeleteThreatDialog({ threat, onClose }: { threat: Threat; onClose: () => void }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const deleteThreat = useDeleteThreat()
   const keeps = [
-    threat.controls.length > 0 && 'Its controls stay on the item.',
+    threat.controls.length > 0 && t('deleteThreatDialog.itsControlsStayOnTheItem'),
     threat.requirement &&
       !threat.requirement.isClosed &&
-      `${threat.requirement.code} stays open until someone closes it.`,
+      t('deleteThreatDialog.staysOpenUntilSomeoneClosesIt', { code: threat.requirement.code }),
   ].filter(Boolean)
 
   return (
@@ -27,15 +29,14 @@ export function DeleteThreatDialog({ threat, onClose }: { threat: Threat; onClos
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Delete {threat.displayNumber} {threat.name}?
+            {t('deleteThreatDialog.delete', { displayNumber: threat.displayNumber, name: threat.name })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            It goes from every place it applies to, and its number isn&apos;t used again.{' '}
-            {keeps.join(' ')}
+            {t('deleteThreatDialog.itGoesFromEveryPlaceIt', { keeps: keeps.join(' ') })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
           <AlertDialogAction
             disabled={deleteThreat.isPending}
             onClick={() =>
@@ -44,7 +45,7 @@ export function DeleteThreatDialog({ threat, onClose }: { threat: Threat; onClos
               })
             }
           >
-            Delete
+            {t('common:delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

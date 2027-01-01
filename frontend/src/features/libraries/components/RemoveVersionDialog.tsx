@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -20,10 +21,11 @@ import { contentSummaryLine } from './content-summary'
 
 /** What uses a version, or what goes with it when nothing does. */
 export function RemovalSummary({ check }: { check: RemovalCheck }) {
+  const { t } = useTranslation('libraries')
   if (check.usedBy.length > 0) {
     return (
       <div className="space-y-1 text-sm" role="alert">
-        <p className="font-medium text-destructive">It can't be removed. In use by:</p>
+        <p className="font-medium text-destructive">{t('removalSummary.itCantBeRemovedInUse')}</p>
         <ul className="list-disc pl-5">
           {check.usedBy.map((use) => (
             <li key={use}>{use}</li>
@@ -35,8 +37,9 @@ export function RemovalSummary({ check }: { check: RemovalCheck }) {
   const contents = contentSummaryLine(check.toDelete as PackContentSummary)
   return (
     <p className="text-sm">
-      Nothing uses it.{contents && ` This deletes its ${contents}.`} You can import it again while
-      the catalog or your file still has it.
+      {contents
+        ? t('removalSummary.nothingUsesItDeletes', { contents })
+        : t('removalSummary.nothingUsesIt')}
     </p>
   )
 }
@@ -48,23 +51,24 @@ export function RemoveVersionDialog({
   pack: LibraryPackListItem
   onClose: () => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const check = useRemovalCheck(pack.id)
   const remove = useRemovePackVersion()
-  const title = `Remove ${pack.name} ${pack.version}?`
+  const title = t('removeVersionDialog.remove', { name: pack.name, version: pack.version })
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>Other versions of the pack stay.</DialogDescription>
+          <DialogDescription>{t('removeVersionDialog.otherVersionsOfThePackStay')}</DialogDescription>
         </DialogHeader>
         {check.isLoading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
         {check.data && <RemovalSummary check={check.data} />}
         <FormError error={remove.error ?? check.error} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            {check.data?.usedBy.length ? 'Close' : 'Cancel'}
+            {check.data?.usedBy.length ? t('common:close') : t('common:cancel')}
           </Button>
           {check.data?.usedBy.length === 0 && (
             <Button
@@ -74,7 +78,7 @@ export function RemoveVersionDialog({
                 // Not mutate's callbacks: removing the last pack unmounts this.
                 remove.mutateAsync(pack.id).then(
                   () => {
-                    toast.success(`Removed ${pack.name} ${pack.version}`)
+                    toast.success(t('removeVersionDialog.removed', { name: pack.name, version: pack.version }))
                     onClose()
                   },
                   () => {}
@@ -82,7 +86,7 @@ export function RemoveVersionDialog({
               }
             >
               {remove.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Remove
+              {t('common:remove')}
             </Button>
           )}
         </DialogFooter>

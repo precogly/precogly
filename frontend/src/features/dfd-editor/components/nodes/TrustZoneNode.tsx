@@ -1,4 +1,5 @@
 import { memo, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Handle, Position, NodeResizer, type Node, type NodeProps } from '@xyflow/react'
 import { Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -21,11 +22,12 @@ export const TrustZoneNode = memo(function TrustZoneNode({
   data,
   selected,
 }: NodeProps<TrustZoneNodeType>) {
+  const { t } = useTranslation('dfd-editor')
   const isNewlyInserted = data.isNewlyInserted
   const [showLockAnimation, setShowLockAnimation] = useState(false)
 
   const zoneType = getZoneType(data)
-  const zoneTypeLabel = ZONE_TYPES.find((entry) => entry.value === zoneType)?.label ?? 'Zone'
+  const zoneTypeLabel = ZONE_TYPES.find((entry) => entry.value === zoneType)?.label ?? t('trustZoneNode.zone')
   const displayedTrustLevel = getDisplayedTrustLevel(data)
   const { color: displayColor, borderColor: displayBorderColor } = getZoneColorConfig(data.zoneColor)
 
@@ -100,10 +102,10 @@ export const TrustZoneNode = memo(function TrustZoneNode({
           <div
             className="absolute -top-3 right-3 rounded border bg-white px-2 py-0.5 text-xs text-gray-900 diagram-dark:bg-card diagram-dark:text-foreground"
             style={{ borderColor: displayBorderColor }}
-            title={`Trust level ${displayedTrustLevel}`}
+            title={t('trustZoneNode.trustLevel', { displayedTrustLevel })}
             data-testid="zone-trust-level"
           >
-            TL: {displayedTrustLevel}
+            {t('trustZoneNode.tl', { displayedTrustLevel })}
           </div>
         )}
       </div>

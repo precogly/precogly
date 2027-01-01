@@ -11,6 +11,7 @@
  */
 
 import { useState, useCallback, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Upload, X, ArrowLeft, Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -52,6 +53,7 @@ export function GenerateDFDDialog({
   threatModelId,
   onInsert,
 }: GenerateDFDDialogProps) {
+  const { t } = useTranslation(['ai', 'common'])
   // Step state machine
   const [step, setStep] = useState<Step>('form')
 
@@ -76,14 +78,13 @@ export function GenerateDFDDialog({
 
   const validateFile = useCallback((file: File): string | null => {
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      return 'Only JPEG, PNG, and WebP images are accepted'
+      return t('generateDfdDialog.onlyJpegPngAndWebPImages')
     }
     if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-      return `Image must be smaller than ${MAX_SIZE_MB} MB`
+      return t('generateDfdDialog.imageMustBeSmallerThanMb', { maxSizeMb: MAX_SIZE_MB })
     }
     return null
-  }, [])
-
+  }, [t])
   const handleFileSelect = useCallback(
     (file: File) => {
       const error = validateFile(file)
@@ -245,17 +246,17 @@ export function GenerateDFDDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <OwlMark className="h-5 w-5" />
-            Generate DFD with AI
+            {t('generateDfdDialog.generateADiagramWithAi')}
           </DialogTitle>
           <DialogDescription>
-            Upload an architecture diagram and let AI create a Data Flow Diagram for you.
+            {t('generateDfdDialog.uploadAnArchitectureDiagramAndLet')}
           </DialogDescription>
         </DialogHeader>
 
         {/* Step indicators */}
         <div className="flex items-center gap-2 mb-4">
           <Badge variant={step === 'form' ? 'default' : 'secondary'}>
-            1. Upload
+            {t('generateDfdDialog.stepUpload')}
           </Badge>
           <Badge
             variant={
@@ -266,10 +267,10 @@ export function GenerateDFDDialog({
                 : 'outline'
             }
           >
-            2. Review
+            {t('generateDfdDialog.stepReview')}
           </Badge>
           <Badge variant={step === 'generating' ? 'default' : 'outline'}>
-            3. Generate
+            {t('generateDfdDialog.stepGenerate')}
           </Badge>
         </div>
 
@@ -278,30 +279,30 @@ export function GenerateDFDDialog({
           <div className="space-y-4">
             {/* App name */}
             <div className="space-y-2">
-              <Label htmlFor="app-name">Application Name *</Label>
+              <Label htmlFor="app-name">{t('generateDfdDialog.applicationName')}</Label>
               <Input
                 id="app-name"
                 value={appName}
                 onChange={(e) => setAppName(e.target.value)}
-                placeholder="e.g. Customer Portal"
+                placeholder={t('generateDfdDialog.eGCustomerPortal')}
               />
             </div>
 
             {/* Description */}
             <div className="space-y-2">
-              <Label htmlFor="app-desc">Description (optional)</Label>
+              <Label htmlFor="app-desc">{t('generateDfdDialog.descriptionOptional')}</Label>
               <Textarea
                 id="app-desc"
                 value={appDescription}
                 onChange={(e) => setAppDescription(e.target.value)}
-                placeholder="Brief context about the application, its purpose, and key integrations..."
+                placeholder={t('generateDfdDialog.briefContextAboutTheApplicationIts')}
                 rows={3}
               />
             </div>
 
             {/* Image upload */}
             <div className="space-y-2">
-              <Label>Architecture Diagram *</Label>
+              <Label>{t('generateDfdDialog.architectureDiagram')}</Label>
               {!selectedFile ? (
                 <div
                   onDragOver={handleDragOver}
@@ -315,7 +316,7 @@ export function GenerateDFDDialog({
                 >
                   <Upload className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground mb-2">
-                    Drag and drop an architecture diagram, or click to select
+                    {t('generateDfdDialog.dragAndDropAnArchitectureDiagram')}
                   </p>
                   <input
                     ref={fileInputRef}
@@ -327,11 +328,11 @@ export function GenerateDFDDialog({
                   />
                   <label htmlFor="dfd-image-upload">
                     <Button variant="outline" size="sm" asChild>
-                      <span>Select Image</span>
+                      <span>{t('generateDfdDialog.selectImage')}</span>
                     </Button>
                   </label>
                   <p className="text-xs text-muted-foreground mt-2">
-                    JPEG, PNG, or WebP &middot; Max {MAX_SIZE_MB} MB
+                    {t('generateDfdDialog.jpegPngOrWebPMaxMb', { maxSizeMb: MAX_SIZE_MB })}
                   </p>
                 </div>
               ) : (
@@ -339,7 +340,7 @@ export function GenerateDFDDialog({
                   {preview && (
                     <img
                       src={preview}
-                      alt="Architecture diagram preview"
+                      alt={t('generateDfdDialog.architectureDiagramPreview')}
                       className="w-full h-48 object-contain bg-muted"
                     />
                   )}
@@ -365,7 +366,7 @@ export function GenerateDFDDialog({
             {analyzeMutation.isError && (
               <AiErrorState
                 error={analyzeMutation.error}
-                fallbackMessage="Something went wrong analyzing the diagram."
+                fallbackMessage={t('generateDfdDialog.somethingWentWrongAnalyzingThe')}
                 onRetry={handleAnalyze}
               />
             )}
@@ -376,7 +377,7 @@ export function GenerateDFDDialog({
                 variant="outline"
                 onClick={() => handleOpenChange(false)}
               >
-                Cancel
+                {t('common:cancel')}
               </Button>
               <Button
                 onClick={handleAnalyze}
@@ -389,12 +390,12 @@ export function GenerateDFDDialog({
                 {analyzeMutation.isPending ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Analyzing...
+                    {t('generateDfdDialog.analyzing')}
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4 mr-2" />
-                    Analyze Diagram
+                    {t('generateDfdDialog.analyzeDiagram')}
                   </>
                 )}
               </Button>
@@ -408,7 +409,7 @@ export function GenerateDFDDialog({
             {/* Extracted components */}
             <div>
               <h3 className="text-sm font-medium mb-2">
-                Extracted Components ({analysis.components.length})
+                {t('generateDfdDialog.extractedComponents', { count: analysis.components.length })}
               </h3>
               <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto">
                 {analysis.components.map((comp, index) => (
@@ -441,11 +442,11 @@ export function GenerateDFDDialog({
 
             {/* Summary stats */}
             <div className="flex gap-4 text-sm text-muted-foreground">
-              <span>{analysis.flows?.length ?? 0} flows</span>
-              <span>{analysis.zones?.length ?? 0} zones</span>
-              <span>{analysis.boundaries?.length ?? 0} boundaries</span>
+              <span>{t('generateDfdDialog.flows', { count: analysis.flows?.length ?? 0 })}</span>
+              <span>{t('generateDfdDialog.zones', { count: analysis.zones?.length ?? 0 })}</span>
+              <span>{t('generateDfdDialog.boundaries', { count: analysis.boundaries?.length ?? 0 })}</span>
               {analysis.systemScope?.name && (
-                <span>Scope: {analysis.systemScope.name}</span>
+                <span>{t('generateDfdDialog.scope', { name: analysis.systemScope.name })}</span>
               )}
             </div>
 
@@ -453,7 +454,7 @@ export function GenerateDFDDialog({
             {answers.length > 0 && (
               <div className="space-y-3">
                 <h3 className="text-sm font-medium">
-                  Clarifying Questions (optional)
+                  {t('generateDfdDialog.clarifyingQuestionsOptional')}
                 </h3>
                 {answers.map((qa, index) => (
                   <div key={index} className="space-y-1">
@@ -463,7 +464,7 @@ export function GenerateDFDDialog({
                     <Textarea
                       value={qa.answer}
                       onChange={(e) => updateAnswer(index, e.target.value)}
-                      placeholder="Skip or provide details..."
+                      placeholder={t('generateDfdDialog.skipOrProvideDetails')}
                       rows={2}
                     />
                   </div>
@@ -478,18 +479,18 @@ export function GenerateDFDDialog({
                 onClick={() => setStep('form')}
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Back
+                {t('common:back')}
               </Button>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
                   onClick={() => handleOpenChange(false)}
                 >
-                  Cancel
+                  {t('common:cancel')}
                 </Button>
                 <Button onClick={handleGenerate}>
                   <Sparkles className="h-4 w-4 mr-2" />
-                  Generate DFD
+                  {t('generateDfdDialog.generateDiagram')}
                 </Button>
               </div>
             </div>
@@ -502,7 +503,7 @@ export function GenerateDFDDialog({
             {generateMutation.isError ? (
               <AiErrorState
                 error={generateMutation.error}
-                fallbackMessage="Something went wrong generating the DFD."
+                fallbackMessage={t('generateDfdDialog.somethingWentWrongGeneratingThe')}
                 onRetry={handleRetryGenerate}
               />
             ) : (
@@ -510,10 +511,10 @@ export function GenerateDFDDialog({
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 <div>
                   <p className="font-medium">
-                    Generating your Data Flow Diagram...
+                    {t('generateDfdDialog.generatingYourDiagram')}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    This may take a moment while the AI builds the layout.
+                    {t('generateDfdDialog.thisMayTakeAMomentWhile')}
                   </p>
                 </div>
               </div>

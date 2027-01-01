@@ -13,7 +13,7 @@ const FLOW_COLORS = {
 }
 
 export function flowColor(flow: TerrainFlow): string {
-  if (!flow.crossesBoundary) return FLOW_COLORS.internal
+  if (!flow.crossesBoundary || !flow.canBeEncrypted) return FLOW_COLORS.internal
   return flow.encrypted ? FLOW_COLORS.crossingEncrypted : FLOW_COLORS.crossingPlain
 }
 

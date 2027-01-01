@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/checkbox'
 
 export function OrgUnitAdminField({
@@ -9,20 +10,20 @@ export function OrgUnitAdminField({
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
+  const { t } = useTranslation('organization')
   return (
     <label className="flex items-start gap-3 text-sm">
       <Checkbox
-        aria-label="Admin of this OU"
+        aria-label={t('orgUnitAdminField.adminOfThisOu')}
         checked={checked}
         onCheckedChange={(value) => onChange(value === true)}
         className="mt-0.5"
       />
       <span>
-        <span className="font-medium">Admin of this OU</span>
+        <span className="font-medium">{t('orgUnitAdminField.adminOfThisOu')}</span>
         <span className="text-muted-foreground">
           {' '}
-          · Adds and removes people in {orgUnitName} and the OUs below, and shares their items. Gives
-          at most their own levels.
+          {t('orgUnitAdminField.addsAndRemovesPeopleInAnd', { orgUnitName })}
         </span>
       </span>
     </label>

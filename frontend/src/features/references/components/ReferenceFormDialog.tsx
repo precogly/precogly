@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { ChoiceField } from '@/features/organization/components/ChoiceField'
 import { FormDialog } from '@/features/organization/components/FormDialog'
 import { TextField } from '@/features/organization/components/TextField'
@@ -12,8 +14,8 @@ import type {
 } from '../types'
 
 const RELATIONS = [
-  { value: 'same-as', label: 'Same record', note: 'kept in both tools' },
-  { value: 'related', label: 'Related', note: 'such as a ticket or a page' },
+  { value: 'same-as', get label() { return i18n.t('references:relations.sameAs') }, get note() { return i18n.t('references:relations.sameAsNote') } },
+  { value: 'related', get label() { return i18n.t('references:relations.related') }, get note() { return i18n.t('references:relations.relatedNote') } },
 ]
 
 export function ReferenceFormDialog({
@@ -26,6 +28,7 @@ export function ReferenceFormDialog({
   reference?: ExternalReference
   onClose: () => void
 }) {
+  const { t } = useTranslation(['references', 'common'])
   const [values, setValues] = useState<ExternalReferenceInput>({
     relation: reference?.relation ?? 'related',
     source: reference?.source ?? '',
@@ -38,9 +41,10 @@ export function ReferenceFormDialog({
 
   return (
     <FormDialog
-      title={reference ? 'Edit external reference' : 'Add external reference'}
-      description="A record in another tool, such as Jira, a GRC tool or a CMDB."
-      submitLabel={reference ? 'Save' : 'Add'}
+      values={values}
+      title={reference ? t('referenceFormDialog.editExternalReference') : t('referenceFormDialog.addExternalReference')}
+      description={t('referenceFormDialog.aRecordInAnotherToolSuch')}
+      submitLabel={reference ? t('common:save') : t('common:add')}
       isPending={save.isPending}
       canSubmit={canSaveReference(values)}
       error={save.error}
@@ -59,31 +63,31 @@ export function ReferenceFormDialog({
       onClose={onClose}
     >
       <ChoiceField
-        label="Relation"
+        label={t('referenceFormDialog.relation')}
         value={values.relation}
         choices={RELATIONS}
         onChange={(relation) => change({ relation: relation as ReferenceRelation })}
       />
       <TextField
-        label="Source"
+        label={t('referenceFormDialog.source')}
         placeholder="jira-acme"
         maxLength={100}
-        hint="A short name for the other tool. Use the same name every time."
+        hint={t('referenceFormDialog.aShortNameForTheOther')}
         value={values.source}
         onChange={(event) => change({ source: event.target.value })}
       />
       <TextField
-        label="ID"
-        placeholder="SEC-12"
+        label={t('referenceFormDialog.id')}
+        placeholder={t('referenceFormDialog.sec12')}
         maxLength={500}
         hint={
-          values.relation === 'related' ? 'Not needed when you only have a link.' : undefined
+          values.relation === 'related' ? t('referenceFormDialog.notNeededWhenYouOnlyHave') : undefined
         }
         value={values.externalId}
         onChange={(event) => change({ externalId: event.target.value })}
       />
       <TextField
-        label="Link"
+        label={t('referenceFormDialog.link')}
         type="url"
         placeholder="https://"
         maxLength={2000}

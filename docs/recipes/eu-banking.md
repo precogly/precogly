@@ -4,7 +4,7 @@ A bank often answers to DORA, PSD2, GDPR and PCI DSS at once. The goal here is o
 
 ## Which packs
 
-Import from **Libraries** the requirement packs you need, for example `dora`, `gdpr`, `pci-dss` and `nist-csf`. The `banking` pack adds components, threats and DFD templates. Add STRIDE for threat categories.
+Import from **Libraries** the requirement packs you need, for example `dora`, `gdpr`, `pci-dss` and `nist-csf`. The `banking` pack adds components, threats and diagram templates. Add STRIDE for threat categories.
 
 The catalog may not hold every requirement set. You can upload your own [pack](../contributing/creating-library-packs.md) or type requirements in by hand.
 

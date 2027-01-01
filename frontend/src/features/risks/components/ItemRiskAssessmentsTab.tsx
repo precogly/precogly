@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import type { ItemTabProps } from '@/features/portfolio/types/portfolio'
@@ -9,6 +10,7 @@ import { RiskDetailView } from './RiskDetailView'
 import { RiskList } from './RiskList'
 
 export function ItemRiskAssessmentsTab({ item, view, rowId }: ItemTabProps) {
+  const { t } = useTranslation('risks')
   const shown = riskTabView(view, rowId)
   const { data: risks } = useRisks(item.id)
   const { data: assessments } = useAssessments(item.id)
@@ -27,10 +29,10 @@ export function ItemRiskAssessmentsTab({ item, view, rowId }: ItemTabProps) {
   }
 
   const lists = [
-    { id: 'risks', label: 'Risks', count: risks?.length, path: riskListPath(item.id) },
+    { id: 'risks', label: t('itemRiskAssessmentsTab.risks'), count: risks?.length, path: riskListPath(item.id) },
     {
       id: 'assessments',
-      label: 'Assessments',
+      label: t('itemRiskAssessmentsTab.assessments'),
       count: assessments?.length,
       path: assessmentListPath(item.id),
     },
@@ -38,7 +40,7 @@ export function ItemRiskAssessmentsTab({ item, view, rowId }: ItemTabProps) {
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Risk assessments" className="flex gap-2">
+      <nav aria-label={t('itemRiskAssessmentsTab.riskAssessments')} className="flex gap-2">
         {lists.map((list) => (
           <Button
             key={list.id}

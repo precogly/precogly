@@ -3,6 +3,7 @@
 from collections import Counter
 
 from django.db.models import Prefetch
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers, viewsets
 
 from apps.controls.views import ItemRowsMixin
@@ -75,6 +76,9 @@ class BusinessObjectiveSerializer(OwnedSerializerMixin, serializers.ModelSeriali
         }
 
 
+@extend_schema(
+    parameters=[OpenApiParameter("portfolio_item", int, description="Its item")]
+)
 class BusinessObjectiveViewSet(ItemRowsMixin, viewsets.ModelViewSet):
     """With ``portfolio_item``: the item's own objectives and those of the items
     above it, which apply to it too."""

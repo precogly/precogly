@@ -4,9 +4,13 @@
  * falling back to blob downloads and <input type="file"> for older browsers.
  */
 
+import i18n from '@/i18n'
+
 const CDX_FILE_TYPES: FilePickerAcceptType[] = [
   {
-    description: 'CycloneDX JSON',
+    get description() {
+      return i18n.t('guest-editor:cdxFileTypes.description')
+    },
     accept: { 'application/json': ['.cdx.json', '.json'] },
   },
 ]
@@ -94,7 +98,7 @@ export function openFileViaInput(): Promise<string> {
     input.addEventListener('change', () => {
       const file = input.files?.[0]
       if (!file) {
-        reject(new Error('No file selected'))
+        reject(new Error(i18n.t('guest-editor:fileSystemAccess.noFileSelected')))
         return
       }
 
@@ -102,12 +106,12 @@ export function openFileViaInput(): Promise<string> {
       reader.onload = () => {
         resolve(reader.result as string)
       }
-      reader.onerror = () => reject(new Error('Failed to read file'))
+      reader.onerror = () => reject(new Error(i18n.t('guest-editor:fileSystemAccess.failedToReadFile')))
       reader.readAsText(file)
     })
 
     input.addEventListener('cancel', () => {
-      reject(new Error('File selection cancelled'))
+      reject(new Error(i18n.t('guest-editor:fileSystemAccess.fileSelectionCancelled')))
     })
 
     document.body.appendChild(input)

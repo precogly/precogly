@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { ExternalReference, ExternalReferenceInput, ReferenceSubject } from '../types'
 
 /** `portfolio_item=3`: query strings are not converted to snake_case. */
@@ -11,14 +12,14 @@ export function referenceLabel(reference: Pick<ExternalReference, 'source' | 'ex
   return [reference.source, reference.externalId].filter(Boolean).join(' ') || reference.url
 }
 
-/** What the syncing tool wrote: "version 3 · synced 1 Dec 2026". */
+/** What the syncing tool wrote: "version 3 · synced Dec 1, 2026". */
 export function syncText(
   reference: Pick<ExternalReference, 'externalVersion' | 'lastSyncedAt'>,
-  formatDay: (value: string) => string
+  formatDate: (value: string) => string
 ): string {
   return [
-    reference.externalVersion && `version ${reference.externalVersion}`,
-    reference.lastSyncedAt && `synced ${formatDay(reference.lastSyncedAt)}`,
+    reference.externalVersion && i18n.t('references:referenceText.version', { externalVersion: reference.externalVersion }),
+    reference.lastSyncedAt && i18n.t('references:referenceText.synced', { date: formatDate(reference.lastSyncedAt) }),
   ]
     .filter(Boolean)
     .join(' · ')

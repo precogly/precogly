@@ -1,24 +1,32 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useCreateOrgUnit, useUpdateOrgUnit } from '@/features/organization/api/organizations'
-import { parentChoices, typesUnderParent } from '@/features/organization/lib/tree-choices'
+import {
+  firstTypeUnder,
+  parentChoices,
+  typesUnderParent,
+} from '@/features/organization/lib/tree-choices'
 import type { NodeType, OrgUnit } from '@/features/organization/types/organization'
 import { ChoiceField, NONE } from './ChoiceField'
 import { FormDialog } from './FormDialog'
 import { TextField } from './TextField'
 
-/** Adds an OU, or edits `unit`. The root OU has only a name and a code. */
+/** Adds an OU, under `parent` if given, or edits `unit`. The root OU has only a name and a code. */
 export function OrgUnitFormDialog({
   unit,
+  parent,
   units,
   types,
   onClose,
 }: {
   unit?: OrgUnit
+  parent?: OrgUnit
   units: OrgUnit[]
   types: NodeType[]
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const createOrgUnit = useCreateOrgUnit()
   const updateOrgUnit = useUpdateOrgUnit()
   const saving = unit ? updateOrgUnit : createOrgUnit
@@ -27,12 +35,16 @@ export function OrgUnitFormDialog({
 
   const [name, setName] = useState(unit?.name ?? '')
   const [code, setCode] = useState(unit?.code ?? '')
-  const [parentId, setParentId] = useState<number | null>(unit ? unit.parent : (rootId ?? null))
-  const [typeId, setTypeId] = useState<number | null>(unit?.type ?? null)
+  const [parentId, setParentId] = useState<number | null>(
+    unit ? unit.parent : (parent?.id ?? rootId ?? null)
+  )
+  const [typeId, setTypeId] = useState<number | null>(
+    parent ? firstTypeUnder(types, units, parent.id) : (unit?.type ?? null)
+  )
 
   const allowedTypes = typesUnderParent(types, units, parentId)
   const typeChoices = [
-    { value: NONE, label: 'No type' },
+    { value: NONE, label: t('orgUnitFormDialog.noType') },
     ...allowedTypes.map((type) => ({ value: String(type.id), label: type.name })),
   ]
   const parents = parentChoices(units, types, unit ? { id: unit.id, type: null } : undefined)
@@ -49,7 +61,7 @@ export function OrgUnitFormDialog({
     const place = { parent: parentId, type: typeId }
     const done = {
       onSuccess: () => {
-        toast.success(unit ? 'OU saved' : `Added ${details.name}`)
+        toast.success(unit ? t('orgUnitFormDialog.ouSaved') : t('orgUnitFormDialog.added', { name: details.name }))
         onClose()
       },
     }
@@ -62,8 +74,9 @@ export function OrgUnitFormDialog({
 
   return (
     <FormDialog
-      title={unit ? `Edit ${unit.name}` : 'Add OU'}
-      submitLabel={unit ? 'Save' : 'Add OU'}
+      values={{ name, code, parentId, typeId }}
+      title={unit ? t('orgUnitFormDialog.edit', { name: unit.name }) : t('orgUnitFormDialog.addOu')}
+      submitLabel={unit ? t('common:save') : t('orgUnitFormDialog.addOu')}
       isPending={saving.isPending}
       canSubmit={Boolean(name.trim())}
       error={saving.error}
@@ -71,7 +84,7 @@ export function OrgUnitFormDialog({
       onClose={onClose}
     >
       <TextField
-        label="Name"
+        label={t('common:name')}
         value={name}
         onChange={(event) => setName(event.target.value)}
         maxLength={255}
@@ -80,13 +93,13 @@ export function OrgUnitFormDialog({
       {!isRoot && (
         <>
           <ChoiceField
-            label="Type"
+            label={t('common:type')}
             value={typeId === null ? NONE : String(typeId)}
             choices={typeChoices}
             onChange={(value) => setTypeId(value === NONE ? null : Number(value))}
           />
           <ChoiceField
-            label="Parent"
+            label={t('orgUnitFormDialog.parent')}
             value={String(parentId)}
             choices={parents.map(({ node, depth }) => ({
               value: String(node.id),
@@ -98,8 +111,8 @@ export function OrgUnitFormDialog({
         </>
       )}
       <TextField
-        label="Code"
-        hint="Optional"
+        label={t('orgUnitFormDialog.code')}
+        hint={t('common:optional')}
         value={code}
         onChange={(event) => setCode(event.target.value)}
       />

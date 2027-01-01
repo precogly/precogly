@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -11,12 +13,13 @@ import { CopyLinkButton } from '@/components/shared/CopyLinkButton'
 import { NotFoundNotice } from '@/components/shared/NotFoundNotice'
 import { VerificationBadge } from '@/components/shared/StatusBadges'
 import { ListState } from '@/features/organization/components/ListState'
+import { useDiscardPrompt } from '@/features/organization/components/use-discard-prompt'
 import { usePortfolioItem } from '@/features/portfolio/api/portfolio'
 import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { ApiError } from '@/lib/api'
+import { formatDate } from '@/lib/format'
 import { useControl } from '../../api/controls'
 import { CHANGE_LABELS, type Control } from '../../types/control'
-import { formatDay } from '../format'
 import { ControlActions } from './ControlActions'
 import { ControlFacts } from './ControlFacts'
 import { ControlOptOut } from './ControlOptOut'
@@ -33,18 +36,26 @@ export function ControlDrawer({
   viewedFromItemId?: number
   onClose: () => void
 }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const { data: control, error } = useControl(controlId, viewedFromItemId)
+  const [hasDraft, setHasDraft] = useState(false)
+  const { requestClose, prompt } = useDiscardPrompt(hasDraft, onClose)
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="top-0 right-0 left-auto block h-dvh max-h-dvh w-full max-w-full translate-x-0 translate-y-0 space-y-5 rounded-none sm:max-w-2xl">
+    <Dialog open onOpenChange={(open) => !open && requestClose()}>
+      <DialogContent className="block space-y-5 sm:max-w-3xl">
         {control ? (
-          <DrawerBody control={control} viewedFromItemId={viewedFromItemId} onClose={onClose} />
+          <DrawerBody
+            control={control}
+            viewedFromItemId={viewedFromItemId}
+            onDraftChange={setHasDraft}
+            onClose={onClose}
+          />
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Control</DialogTitle>
-              <DialogDescription className="sr-only">One control</DialogDescription>
+              <DialogTitle>{t('common:control')}</DialogTitle>
+              <DialogDescription className="sr-only">{t('controlDrawer.oneControl')}</DialogDescription>
             </DialogHeader>
             {error instanceof ApiError && error.status === 404 ? (
               <NotFoundNotice />
@@ -53,6 +64,7 @@ export function ControlDrawer({
             )}
           </>
         )}
+        {prompt}
       </DialogContent>
     </Dialog>
   )
@@ -61,12 +73,15 @@ export function ControlDrawer({
 function DrawerBody({
   control,
   viewedFromItemId,
+  onDraftChange,
   onClose,
 }: {
   control: Control
   viewedFromItemId?: number
+  onDraftChange: (hasDraft: boolean) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('verifications')
   const elsewhere = viewedFromItemId !== undefined && viewedFromItemId !== control.portfolioItem
   const { data: viewedItem } = usePortfolioItem(elsewhere ? viewedFromItemId : undefined)
   const { data: owningItem } = usePortfolioItem(control.portfolioItem)
@@ -86,17 +101,17 @@ function DrawerBody({
           {control.displayNumber} {control.name}
         </DialogTitle>
         <DialogDescription className="sr-only">
-          Control on {control.itemName}
+          {t('drawerBody.controlOn', { itemName: control.itemName })}
         </DialogDescription>
         <div className="flex flex-wrap items-center gap-2">
           <VerificationBadge verification={control.verification} />
           {control.evidenceFrom && (
             <span className="text-sm text-muted-foreground">
-              evidence from {formatDay(control.evidenceFrom)}
+              {t('drawerBody.evidenceFrom', { date: formatDate(control.evidenceFrom) })}
             </span>
           )}
           {control.awaitingReview > 0 && control.canSeeProof && (
-            <Badge variant="secondary">Evidence awaiting review</Badge>
+            <Badge variant="secondary">{t('drawerBody.evidenceAwaitingReview')}</Badge>
           )}
           {!readOnly && control.canEdit && (
             <ControlActions control={control} canDelete={canWrite} onDeleted={onClose} />
@@ -106,7 +121,7 @@ function DrawerBody({
       </DialogHeader>
       {control.waitingChange && (
         <p className="rounded-md bg-muted p-3 text-sm">
-          {CHANGE_LABELS[control.waitingChange.change]}: waiting for approval.
+          {t('drawerBody.waitingForApproval', { change: CHANGE_LABELS[control.waitingChange.change] })}
         </p>
       )}
       {inherited && viewedItem && <ControlOptOut control={control} item={viewedItem} />}
@@ -115,7 +130,7 @@ function DrawerBody({
           className="text-sm text-primary underline-offset-4 hover:underline"
           to={`/portfolio/${owningItem.id}/verifications/controls/${control.id}`}
         >
-          Open on {control.itemName}
+          {t('drawerBody.openOn', { itemName: control.itemName })}
         </Link>
       )}
       <ControlFacts control={control} />
@@ -129,6 +144,7 @@ function DrawerBody({
         canWrite={requirementsLevel === 'write' || requirementsLevel === 'approve'}
       />
       <ControlProof
+        onDraftChange={onDraftChange}
         control={control}
         canWrite={canWrite}
         canApprove={!readOnly && level === 'approve'}

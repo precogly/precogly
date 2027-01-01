@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -33,6 +34,7 @@ export function EditTypesDialog({
   }
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const [drafts, setDrafts] = useState<TypeDraft[]>(() =>
     types.length === 0
       ? suggestedNames.map((name) => ({ key: name, id: null, name, canNest: false }))
@@ -60,7 +62,7 @@ export function EditTypesDialog({
       drafts.map(({ id, name, canNest }) => ({ id, name: name.trim(), canNest })),
       {
         onSuccess: () => {
-          toast.success('Types saved')
+          toast.success(t('editTypesDialog.typesSaved'))
           onClose()
         },
       }
@@ -68,12 +70,12 @@ export function EditTypesDialog({
 
   return (
     <FormDialog
+      values={drafts}
       title={title}
       description={
-        (types.length === 0 ? 'A suggestion. Use the names your organization uses. ' : '') +
-        "In order, from the top. A child's type comes later in the list than its parent's."
+        types.length === 0 ? t('editTypesDialog.suggestionInOrder') : t('editTypesDialog.inOrder')
       }
-      submitLabel="Save"
+      submitLabel={t('common:save')}
       isPending={save.isPending}
       canSubmit={
         drafts.every((draft) => draft.name.trim()) && (types.length > 0 || drafts.length > 0)
@@ -88,7 +90,7 @@ export function EditTypesDialog({
           <li key={draft.key} className="flex items-center gap-2">
             <span className="w-5 text-sm text-muted-foreground">{index + 1}</span>
             <Input
-              aria-label={`Type ${index + 1}`}
+              aria-label={t('editTypesDialog.type', { index: index + 1 })}
               value={draft.name}
               maxLength={100}
               onChange={(event) => change(draft.key, { name: event.target.value })}
@@ -98,13 +100,13 @@ export function EditTypesDialog({
                 checked={draft.canNest}
                 onCheckedChange={(checked) => change(draft.key, { canNest: checked === true })}
               />
-              Can contain the same type
+              {t('editTypesDialog.canContainTheSameType')}
             </label>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Move type ${index + 1} up`}
+              aria-label={t('editTypesDialog.moveTypeUp', { index: index + 1 })}
               disabled={index === 0}
               onClick={() => setDrafts((current) => movedBy(current, index, -1))}
             >
@@ -114,7 +116,7 @@ export function EditTypesDialog({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Move type ${index + 1} down`}
+              aria-label={t('editTypesDialog.moveTypeDown', { index: index + 1 })}
               disabled={index === drafts.length - 1}
               onClick={() => setDrafts((current) => movedBy(current, index, 1))}
             >
@@ -124,7 +126,7 @@ export function EditTypesDialog({
               type="button"
               variant="ghost"
               size="icon"
-              aria-label={`Remove type ${index + 1}`}
+              aria-label={t('editTypesDialog.removeType', { index: index + 1 })}
               onClick={() =>
                 setDrafts((current) => current.filter((other) => other.key !== draft.key))
               }
@@ -136,7 +138,7 @@ export function EditTypesDialog({
       </ol>
       <Button type="button" variant="outline" size="sm" onClick={add}>
         <Plus className="mr-1 h-4 w-4" />
-        Type
+        {t('common:type')}
       </Button>
     </FormDialog>
   )

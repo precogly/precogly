@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  firstTypeUnder,
   movedBy,
   nearestTypeId,
   parentChoices,
@@ -28,6 +29,14 @@ describe('tree choices', () => {
   it('offers only types allowed under the parent', () => {
     expect(typesUnderParent(types, nodes, 10).map((type) => type.id)).toEqual([1, 2])
     expect(typesUnderParent(types, nodes, 13).map((type) => type.id)).toEqual([2])
+  })
+
+  it('starts a new node on the next type down', () => {
+    expect(firstTypeUnder(types, nodes, 10)).toBe(1)
+    expect(firstTypeUnder(types, nodes, 11)).toBe(2)
+    // The last type: under itself if it can nest, else nothing.
+    expect(firstTypeUnder(types, nodes, 12)).toBe(2)
+    expect(firstTypeUnder([types[0]], nodes, 11)).toBeNull()
   })
 
   it('never offers a node or what is below it as its parent', () => {

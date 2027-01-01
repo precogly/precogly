@@ -1,11 +1,13 @@
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { SeverityBadge } from '@/components/shared/StatusBadges'
 import { ListState } from '@/features/organization/components/ListState'
 import { ChoiceField, NONE } from '@/features/organization/components/ChoiceField'
 import { SEVERITIES, SEVERITY_LABELS, type Severity } from '@/types/severity'
 import { useOwaspFactors } from '../api/risks'
 import {
-  IMPACT_LABELS,
-  LIKELIHOOD_LABELS,
+  impactLabels,
+  likelihoodLabels,
   matrixLevel,
   owaspScore,
   owaspValues,
@@ -14,12 +16,12 @@ import {
 import { TextAreaField } from './TextAreaField'
 
 const scaleChoices = (labels: string[]) => [
-  { value: NONE, label: 'Not set' },
+  { value: NONE, label: i18n.t('risks:ratingFields.notSet') },
   ...labels.map((label, index) => ({ value: String(index + 1), label })),
 ]
 
-const levelChoices = [
-  { value: NONE, label: 'Not set' },
+const levelChoices = () => [
+  { value: NONE, label: i18n.t('risks:ratingFields.notSet') },
   ...SEVERITIES.map((severity) => ({ value: severity, label: SEVERITY_LABELS[severity] })),
 ]
 
@@ -36,7 +38,7 @@ export function LevelField({
     <ChoiceField
       label={label}
       value={value || NONE}
-      choices={levelChoices}
+      choices={levelChoices()}
       onChange={(next) => onChange(next === NONE ? '' : (next as Severity))}
     />
   )
@@ -51,24 +53,25 @@ export function MatrixFields({
   impact: number | null
   onChange: (likelihood: number | null, impact: number | null) => void
 }) {
+  const { t } = useTranslation('risks')
   const numberOf = (value: string) => (value === NONE ? null : Number(value))
   const level = matrixLevel(likelihood, impact)
   return (
     <div className="grid grid-cols-2 gap-3">
       <ChoiceField
-        label="Inherent likelihood"
+        label={t('matrixFields.inherentLikelihood')}
         value={likelihood === null ? NONE : String(likelihood)}
-        choices={scaleChoices(LIKELIHOOD_LABELS)}
+        choices={scaleChoices(likelihoodLabels())}
         onChange={(value) => onChange(numberOf(value), impact)}
       />
       <ChoiceField
-        label="Inherent impact"
+        label={t('matrixFields.inherentImpact')}
         value={impact === null ? NONE : String(impact)}
-        choices={scaleChoices(IMPACT_LABELS)}
+        choices={scaleChoices(impactLabels())}
         onChange={(value) => onChange(likelihood, numberOf(value))}
       />
       <p className="col-span-2 flex items-center gap-2 text-sm">
-        Inherent: <SeverityBadge severity={level} />
+        {t('matrixFields.inherent')}{' '}<SeverityBadge severity={level} />
         {level && <span className="text-muted-foreground">{likelihood! * impact!}</span>}
       </p>
     </div>
@@ -82,6 +85,7 @@ export function OwaspFields({
   vector: string
   onChange: (vector: string) => void
 }) {
+  const { t } = useTranslation('risks')
   const { data: groups, error } = useOwaspFactors()
   if (!groups) return <ListState error={error} />
   const values = owaspValues(vector)
@@ -97,7 +101,7 @@ export function OwaspFields({
               <ChoiceField
                 key={factor.name}
                 label={factor.label}
-                placeholder="Choose 0 to 9"
+                placeholder={t('owaspFields.choose0To9')}
                 value={String(values[factor.abbreviation] ?? '')}
                 choices={factor.options.map((option) => ({
                   value: String(option.value),
@@ -114,11 +118,11 @@ export function OwaspFields({
         </fieldset>
       ))}
       <p className="flex flex-wrap items-center gap-2 text-sm" role="status">
-        Inherent: <SeverityBadge severity={score?.level ?? ''} />
+        {t('owaspFields.inherent')}{' '}<SeverityBadge severity={score?.level ?? ''} />
         <span className="text-muted-foreground">
           {score
-            ? `likelihood ${score.likelihood} (${score.likelihoodBand}), impact ${score.impact} (${score.impactBand})`
-            : 'Choose all sixteen factors to rate it.'}
+            ? t('owaspFields.likelihoodImpact', { likelihood: score.likelihood, likelihoodBand: score.likelihoodBand, impact: score.impact, impactBand: score.impactBand })
+            : t('owaspFields.chooseAllSixteenFactorsToRate')}
         </span>
       </p>
     </div>
@@ -140,23 +144,24 @@ export function ManualFields({
     rationale?: string
   }) => void
 }) {
+  const { t } = useTranslation('risks')
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <LevelField
-          label="Inherent"
+          label={t('manualFields.inherent')}
           value={inherent}
           onChange={(manualInherentLevel) => onChange({ manualInherentLevel })}
         />
         <LevelField
-          label="Residual"
+          label={t('manualFields.residual')}
           value={residual}
           onChange={(manualResidualLevel) => onChange({ manualResidualLevel })}
         />
       </div>
       <TextAreaField
-        label="Why is it rated by hand? *"
-        hint="A manual rating is never recomputed."
+        label={t('manualFields.whyIsItRatedByHand')}
+        hint={t('manualFields.aManualRatingIsNeverRecomputed')}
         value={rationale}
         onChange={(event) => onChange({ rationale: event.target.value })}
       />

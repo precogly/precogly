@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Shield } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { PasswordRules } from '@/components/PasswordRules'
@@ -12,6 +13,7 @@ import { errorMessage } from '@/lib/error-message'
 
 /** The first screen of a new install. Whoever fills it in becomes its first Admin. */
 export function Setup({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation(['auth', 'common'])
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
@@ -45,11 +47,11 @@ export function Setup({ onDone }: { onDone: () => void }) {
         <CardHeader className="text-center">
           <div className="flex items-center justify-center gap-2 text-primary mb-4">
             <Shield className="h-8 w-8" />
-            <span className="text-2xl font-bold">Precogly</span>
+            <span className="text-2xl font-bold">{t('setup.precogly')}</span>
           </div>
-          <CardTitle>Welcome to Precogly</CardTitle>
+          <CardTitle>{t('setup.welcomeToPrecogly')}</CardTitle>
           <CardDescription>
-            Create your account and your organization. You will be its first Admin.
+            {t('setup.createYourAccountAndYourOrganization')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -62,13 +64,13 @@ export function Setup({ onDone }: { onDone: () => void }) {
                 <p>{problem}</p>
                 {isClosed && (
                   <Button type="button" variant="outline" size="sm" onClick={onDone}>
-                    Go to sign in
+                    {t('setup.goToSignIn')}
                   </Button>
                 )}
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="admin-email">Your email</Label>
+              <Label htmlFor="admin-email">{t('setup.yourEmail')}</Label>
               <Input
                 id="admin-email"
                 type="email"
@@ -78,10 +80,10 @@ export function Setup({ onDone }: { onDone: () => void }) {
                 autoFocus
                 required
               />
-              <p className="text-xs text-muted-foreground">You sign in with it.</p>
+              <p className="text-xs text-muted-foreground">{t('setup.youSignInWithIt')}</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="admin-name">Your name</Label>
+              <Label htmlFor="admin-name">{t('setup.yourName')}</Label>
               <Input
                 id="admin-name"
                 value={name}
@@ -92,7 +94,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="admin-password">Password</Label>
+              <Label htmlFor="admin-password">{t('setup.password')}</Label>
               <Input
                 id="admin-password"
                 type="password"
@@ -104,7 +106,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
               <PasswordRules />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="organization-name">Organization name</Label>
+              <Label htmlFor="organization-name">{t('setup.organizationName')}</Label>
               <Input
                 id="organization-name"
                 value={organizationName}
@@ -116,7 +118,7 @@ export function Setup({ onDone }: { onDone: () => void }) {
             </div>
             <Button type="submit" className="w-full" disabled={isSaving}>
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create
+              {t('common:create')}
             </Button>
           </form>
         </CardContent>

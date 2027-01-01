@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Plus, Search, FileText } from 'lucide-react'
 import {
   Dialog,
@@ -26,10 +28,10 @@ import { useThreatModel } from '@/features/threat-models/api/threat-models'
 import { COMPONENT_KINDS, type ComponentKind } from '@/types/domain'
 
 const COMPONENT_CATEGORIES = [
-  { value: 'process', label: 'Process' },
-  { value: 'datastore', label: 'Data Store' },
-  { value: 'external_human_actor', label: 'External Human Actor' },
-  { value: 'external_system_actor', label: 'External System Actor' },
+  { value: 'process', get label() { return i18n.t('dfd-editor:componentCategories.process') } },
+  { value: 'datastore', get label() { return i18n.t('dfd-editor:componentCategories.datastore') } },
+  { value: 'external_human_actor', get label() { return i18n.t('dfd-editor:componentCategories.externalHumanActor') } },
+  { value: 'external_system_actor', get label() { return i18n.t('dfd-editor:componentCategories.externalSystemActor') } },
 ]
 
 interface AddCustomComponentDialogProps {
@@ -48,6 +50,7 @@ export function AddCustomComponentDialog({
   blueprintId: selectedBlueprintId,
   onSuccess,
 }: AddCustomComponentDialogProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [activeTab, setActiveTab] = useState<'library' | 'custom'>('library')
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLibraryId, setSelectedLibraryId] = useState<number | null>(null)
@@ -133,13 +136,13 @@ export function AddCustomComponentDialog({
 
   const kindSelect = (id: string) => (
     <div className="space-y-2">
-      <Label htmlFor={id}>Kind</Label>
+      <Label htmlFor={id}>{t('addCustomComponentDialog.kind')}</Label>
       <Select value={selectedKind} onValueChange={setSelectedKind}>
         <SelectTrigger id={id}>
-          <SelectValue placeholder="Default from the category" />
+          <SelectValue placeholder={t('addCustomComponentDialog.defaultFromTheCategory')} />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="default">Default from the category</SelectItem>
+          <SelectItem value="default">{t('addCustomComponentDialog.defaultFromTheCategory')}</SelectItem>
           {COMPONENT_KINDS.map((kind) => (
             <SelectItem key={kind.value} value={kind.value}>
               {kind.label}
@@ -156,23 +159,23 @@ export function AddCustomComponentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Add Component for Analysis</DialogTitle>
+          <DialogTitle>{t('addCustomComponentDialog.addComponentForAnalysis')}</DialogTitle>
           <DialogDescription>
-            Add a component that exists outside the DFD canvas for threat analysis.
+            {t('addCustomComponentDialog.addAComponentThatExistsOutside')}
           </DialogDescription>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'library' | 'custom')}>
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="library">From Library</TabsTrigger>
-            <TabsTrigger value="custom">Custom Component</TabsTrigger>
+            <TabsTrigger value="library">{t('addCustomComponentDialog.fromLibrary')}</TabsTrigger>
+            <TabsTrigger value="custom">{t('addCustomComponentDialog.customComponent')}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="library" className="space-y-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search components..."
+                placeholder={t('addCustomComponentDialog.searchComponents')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
@@ -181,10 +184,10 @@ export function AddCustomComponentDialog({
 
             <ScrollArea className="h-[300px] border rounded-md">
               {isLoading ? (
-                <div className="p-4 text-center text-muted-foreground">Loading components...</div>
+                <div className="p-4 text-center text-muted-foreground">{t('addCustomComponentDialog.loadingComponents')}</div>
               ) : filteredLibrary.length === 0 ? (
                 <div className="p-4 text-center text-muted-foreground">
-                  {searchQuery ? 'No components match your search' : 'No components available in library'}
+                  {searchQuery ? t('addCustomComponentDialog.noComponentsMatchYourSearch') : t('addCustomComponentDialog.noComponentsAvailableInLibrary')}
                 </div>
               ) : (
                 <div className="p-2 space-y-1">
@@ -220,10 +223,10 @@ export function AddCustomComponentDialog({
 
             {selectedLibraryItem && (
               <div className="p-3 bg-muted/50 rounded-md">
-                <Label className="text-xs text-muted-foreground">Selected Component</Label>
+                <Label className="text-xs text-muted-foreground">{t('addCustomComponentDialog.selectedComponent')}</Label>
                 <p className="font-medium">{selectedLibraryItem.name}</p>
                 <p className="text-sm text-muted-foreground capitalize">
-                  Category: {selectedLibraryItem.category.replace('_', ' ')}
+                  {t('addCustomComponentDialog.category', { replaceValue: selectedLibraryItem.category.replace('_', ' ') })}
                 </p>
               </div>
             )}
@@ -232,16 +235,21 @@ export function AddCustomComponentDialog({
 
             {/* Trust Zone selector for library tab */}
             <div className="space-y-2">
-              <Label htmlFor="library-trust-zone">Trust Zone</Label>
+              <Label htmlFor="library-trust-zone">{t('addCustomComponentDialog.trustZone')}</Label>
               <Select value={selectedZone} onValueChange={setSelectedZone}>
                 <SelectTrigger id="library-trust-zone">
-                  <SelectValue placeholder="None (no trust zone)" />
+                  <SelectValue placeholder={t('addCustomComponentDialog.noneNoTrustZone')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">{t('common:none')}</SelectItem>
                   {trustZones?.map((zone) => (
                     <SelectItem key={zone.id} value={String(zone.id)}>
-                      {zone.name}{zone.trustLevel !== null ? ` (Trust Level: ${zone.trustLevel})` : ''}
+                      {zone.trustLevel !== null
+                        ? t('addCustomComponentDialog.zoneWithTrustLevel', {
+                            name: zone.name,
+                            trustLevel: zone.trustLevel,
+                          })
+                        : zone.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -251,20 +259,20 @@ export function AddCustomComponentDialog({
 
           <TabsContent value="custom" className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="custom-component-name">Component Name *</Label>
+              <Label htmlFor="custom-component-name">{t('addCustomComponentDialog.componentName')}</Label>
               <Input
                 id="custom-component-name"
-                placeholder="Enter component name..."
+                placeholder={t('addCustomComponentDialog.enterComponentName')}
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="custom-component-category">Category *</Label>
+              <Label htmlFor="custom-component-category">{t('addCustomComponentDialog.categoryRequired')}</Label>
               <Select value={customCategory} onValueChange={setCustomCategory}>
                 <SelectTrigger id="custom-component-category">
-                  <SelectValue placeholder="Select category..." />
+                  <SelectValue placeholder={t('addCustomComponentDialog.selectCategory')} />
                 </SelectTrigger>
                 <SelectContent>
                   {COMPONENT_CATEGORIES.map((cat) => (
@@ -280,16 +288,21 @@ export function AddCustomComponentDialog({
 
             {/* Trust Zone selector for custom tab */}
             <div className="space-y-2">
-              <Label htmlFor="custom-trust-zone">Trust Zone</Label>
+              <Label htmlFor="custom-trust-zone">{t('addCustomComponentDialog.trustZone')}</Label>
               <Select value={selectedZone} onValueChange={setSelectedZone}>
                 <SelectTrigger id="custom-trust-zone">
-                  <SelectValue placeholder="None (no trust zone)" />
+                  <SelectValue placeholder={t('addCustomComponentDialog.noneNoTrustZone')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">{t('common:none')}</SelectItem>
                   {trustZones?.map((zone) => (
                     <SelectItem key={zone.id} value={String(zone.id)}>
-                      {zone.name}{zone.trustLevel !== null ? ` (Trust Level: ${zone.trustLevel})` : ''}
+                      {zone.trustLevel !== null
+                        ? t('addCustomComponentDialog.zoneWithTrustLevel', {
+                            name: zone.name,
+                            trustLevel: zone.trustLevel,
+                          })
+                        : zone.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -299,8 +312,7 @@ export function AddCustomComponentDialog({
             <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-md text-sm text-muted-foreground">
               <FileText className="h-4 w-4 shrink-0" />
               <p>
-                Custom components are for analysis only and won't appear on the DFD canvas.
-                Threats can be added manually after creation.
+                {t('addCustomComponentDialog.customComponentsAreForAnalysisOnly')}
               </p>
             </div>
           </TabsContent>
@@ -308,7 +320,7 @@ export function AddCustomComponentDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common:cancel')}
           </Button>
           {activeTab === 'library' ? (
             <Button
@@ -316,7 +328,7 @@ export function AddCustomComponentDialog({
               disabled={!selectedLibraryId || isSubmitting}
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add Component
+              {t('addCustomComponentDialog.addComponent')}
             </Button>
           ) : (
             <Button
@@ -324,7 +336,7 @@ export function AddCustomComponentDialog({
               disabled={!customName.trim() || !customCategory || isSubmitting}
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add Custom Component
+              {t('addCustomComponentDialog.addCustomComponent')}
             </Button>
           )}
         </DialogFooter>

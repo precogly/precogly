@@ -1,6 +1,7 @@
 /** The sections of each type of threat model report. */
 
-import { formatDay } from '@/features/portfolio/lib/figures'
+import i18n from '@/i18n'
+import { canBeEncrypted } from '@/features/dfd-editor/lib/canvas-defaults'
 import { REVIEW_KIND_LABELS } from '@/features/portfolio/types/sign-off'
 import { THREAT_STATUS_LABELS } from '@/features/risks/types/risk'
 import type {
@@ -9,6 +10,7 @@ import type {
   ReportBlueprint,
   ReportControl,
   ReportDiagram,
+  ReportFlow,
   ReportThreat,
 } from '@/features/reports/types/model-report'
 import {
@@ -28,14 +30,27 @@ import {
   VERIFICATION_LABELS,
   type ControlStatus,
 } from '@/types/verification'
+import { formatDate } from '@/lib/format'
 import { table, tablePart, type ReportBlock, type ReportPart } from './blocks'
 import { versionLabel } from './version-label'
+
+const RELATION_LABELS: Record<string, string> = {
+  get 'related-to'() {
+    return i18n.t('reports:relationLabels.relatedTo')
+  },
+  get 'depends-on'() {
+    return i18n.t('reports:relationLabels.dependsOn')
+  },
+  get 'superseded-by'() {
+    return i18n.t('reports:relationLabels.supersededBy')
+  },
+}
 
 const labelIn = <Value extends string>(list: readonly LabeledValue<Value>[], value: string) =>
   list.find((entry) => entry.value === value)?.label ?? value
 
 const severityLabel = (severity: string) =>
-  SEVERITY_LABELS[severity as Severity] ?? (severity || 'Not rated')
+  SEVERITY_LABELS[severity as Severity] ?? (severity || i18n.t('reports:modelReportParts.notRated'))
 
 const severityRank = (severity: string) => {
   const rank = SEVERITIES.indexOf(severity as Severity)
@@ -49,18 +64,22 @@ const statusLabel = (threat: ReportThreat) =>
       threat.triageStatus)
 
 const whereOf = (threat: ReportThreat) =>
-  [...(threat.wholeSystem ? ['Whole system'] : []), ...threat.targets].join(', ')
+  [...(threat.wholeSystem ? [i18n.t('reports:modelReportParts.wholeSystem')] : []), ...threat.targets].join(', ')
 
-const yesNo = (value: boolean | null) => (value === null ? 'Not recorded' : value ? 'Yes' : 'No')
+const yesNo = (value: boolean | null) => (value === null ? i18n.t('reports:modelReportParts.notRecorded') : value ? i18n.t('common:yes') : i18n.t('common:no'))
+
+/** Energy, signals and the like carry nothing to encrypt. */
+const encryptionOf = (flow: ReportFlow) =>
+  canBeEncrypted({ flowType: flow.type }) ? yesNo(flow.encrypted) : i18n.t('reports:modelReportParts.notApplicable')
 
 const controlLabel = (control: ReportControl) =>
   [control.now?.displayNumber, control.name].filter(Boolean).join(' ')
 
 const verificationOf = (control: ReportControl) => {
-  if (!control.now) return 'Deleted since'
+  if (!control.now) return i18n.t('reports:modelReportParts.deletedSince')
   const label = VERIFICATION_LABELS[control.now.verification]
-  const from = formatDay(control.now.evidenceFrom)
-  return from ? `${label}, evidence from ${from}` : label
+  const from = formatDate(control.now.evidenceFrom)
+  return from ? i18n.t('reports:modelReportParts.evidenceFrom', { label, from }) : label
 }
 
 const everywhere = <Row>(report: ModelReport, rows: (blueprint: ReportBlueprint) => Row[]) =>
@@ -96,31 +115,31 @@ function summary(report: ModelReport): ReportPart {
     .filter(Boolean)
   const reviews = (report.version?.reviews ?? []).map(
     (review) =>
-      `${review.reviewer?.name || review.reviewer?.email}, ${formatDay(review.createdAt)}: ${REVIEW_KIND_LABELS[review.kind]}${review.comment ? `. ${review.comment}` : ''}`
+      `${review.reviewer?.name || review.reviewer?.email}, ${formatDate(review.createdAt)}: ${REVIEW_KIND_LABELS[review.kind]}${review.comment ? `. ${review.comment}` : ''}`
   )
   return {
-    title: 'Summary',
+    title: i18n.t('reports:modelReportParts.summary'),
     blocks: [
       {
         kind: 'facts',
         facts: [
-          ['Portfolio item', report.portfolioItem.name],
-          ['Version', versionLabel(report.version)],
-          ['Description', report.description],
+          [i18n.t('reports:modelReportParts.portfolioItem'), report.portfolioItem.name],
+          [i18n.t('reports:modelReportParts.version'), versionLabel(report.version)],
+          [i18n.t('common:description'), report.description],
           [
-            'Methodologies',
+            i18n.t('reports:modelReportParts.methodologies'),
             report.methodologies.map((name) => labelIn(METHODOLOGIES, name)).join(', '),
           ],
           [
-            'Threats',
-            `${count('exposed')} exposed · ${count('being-addressed')} being addressed · ${count('mitigated')} mitigated · ${count(null)} set aside`,
+            i18n.t('common:threats'),
+            i18n.t('reports:modelReportParts.exposedBeingAddressedMitigatedSet', { exposed: count('exposed'), beingAddressed: count('being-addressed'), mitigated: count('mitigated'), count: count(null) }),
           ],
-          ['Severity of threats not set aside', bySeverity.join(' · ')],
+          [i18n.t('reports:modelReportParts.severityOfThreatsNotSetAside'), bySeverity.join(' · ')],
           [
-            `Controls as of ${formatDay(report.generatedAt)}`,
-            `${verified('verified')} verified · ${verified('failing')} failing · ${verified('not-checked')} not checked`,
+            i18n.t('reports:modelReportParts.controlsAsOf', { date: formatDate(report.generatedAt) }),
+            i18n.t('reports:modelReportParts.verifiedFailingNotChecked', { verified: verified('verified'), failing: verified('failing'), notChecked: verified('not-checked') }),
           ],
-          ['Reviews', reviews.join('\n')],
+          [i18n.t('reports:modelReportParts.reviews'), reviews.join('\n')],
         ],
       },
     ],
@@ -129,15 +148,15 @@ function summary(report: ModelReport): ReportPart {
 
 function businessObjectives(report: ModelReport): ReportPart {
   return tablePart(
-    'Business objectives',
-    ['Objective', 'Description', 'Criticality', 'Owner'],
+    i18n.t('reports:modelReportParts.businessObjectives'),
+    [i18n.t('reports:modelReportParts.objective'), i18n.t('common:description'), i18n.t('reports:modelReportParts.criticality'), i18n.t('common:owner')],
     report.businessObjectives.map((row) => [
       row.name,
       row.description,
       row.criticality,
       row.owner,
     ]),
-    'No business objectives.'
+    i18n.t('reports:modelReportParts.noBusinessObjectives')
   )
 }
 
@@ -149,7 +168,7 @@ function scope(report: ModelReport): ReportPart {
   if (outOfScope.length) {
     blocks.push(
       table(
-        ['Out of scope', 'Reason'],
+        [i18n.t('reports:modelReportParts.outOfScope'), i18n.t('reports:modelReportParts.reason')],
         outOfScope.map((row) => [row.name, row.reason])
       )
     )
@@ -158,13 +177,13 @@ function scope(report: ModelReport): ReportPart {
   if (related.length) {
     blocks.push(
       table(
-        ['Related model', 'Relationship'],
-        related.map((row) => [row.name, row.relationType.replace(/_/g, ' ')])
+        [i18n.t('reports:modelReportParts.relatedModel'), i18n.t('reports:modelReportParts.relationship')],
+        related.map((row) => [row.name, RELATION_LABELS[row.relationType] ?? row.relationType])
       )
     )
   }
-  if (!blocks.length) blocks.push({ kind: 'text', text: 'No scope is written.' })
-  return { title: 'Scope', blocks }
+  if (!blocks.length) blocks.push({ kind: 'text', text: i18n.t('reports:modelReportParts.noScopeIsWritten') })
+  return { title: i18n.t('reports:modelReportParts.scope'), blocks }
 }
 
 /** Each shape and the threats on it, matched by the refId of the shape, else its label. */
@@ -199,24 +218,24 @@ function diagrams(report: ModelReport): ReportPart {
       blocks.push({
         kind: 'diagram',
         key: `${blueprint.refId}:${diagram.refId || index}`,
-        name: diagram.isPrimary ? `${diagram.name} (primary)` : diagram.name,
+        name: diagram.isPrimary ? i18n.t('reports:modelReportParts.primary', { name: diagram.name }) : diagram.name,
         canvasData: diagram.canvasData,
       })
       const rows = threatsOnShapes(diagram.canvasData, blueprint, report.threats)
-      if (rows.length) blocks.push(table(['Shape', 'Threats'], rows, `On ${diagram.name}`))
+      if (rows.length) blocks.push(table([i18n.t('reports:modelReportParts.shape'), i18n.t('common:threats')], rows, i18n.t('reports:modelReportParts.on', { name: diagram.name })))
     })
   }
-  if (!blocks.length) blocks.push({ kind: 'text', text: 'No diagrams.' })
+  if (!blocks.length) blocks.push({ kind: 'text', text: i18n.t('reports:modelReportParts.noDiagrams') })
   if (report.referenceImages.length) {
     blocks.push(
       table(
-        ['Reference image', 'Description'],
+        [i18n.t('reports:modelReportParts.referenceImage'), i18n.t('common:description')],
         report.referenceImages.map((image) => [image.filename, image.description]),
-        `Reference images as of ${formatDay(report.generatedAt)}`
+        i18n.t('reports:modelReportParts.referenceImagesAsOf', { date: formatDate(report.generatedAt) })
       )
     )
   }
-  return { title: 'Diagrams', blocks }
+  return { title: i18n.t('reports:modelReportParts.diagrams'), blocks }
 }
 
 function boundaryRows(report: ModelReport) {
@@ -224,48 +243,48 @@ function boundaryRows(report: ModelReport) {
     boundary.name,
     labelIn(BOUNDARY_TYPES, boundary.type),
     boundary.zones.join(', '),
-    boundary.authentication.join(', ') || 'Not recorded',
-    boundary.authorization.join(', ') || 'Not recorded',
+    boundary.authentication.join(', ') || i18n.t('reports:modelReportParts.notRecorded'),
+    boundary.authorization.join(', ') || i18n.t('reports:modelReportParts.notRecorded'),
     [
-      boundary.dataValidation && 'Data validation',
-      boundary.logging && 'Logging',
-      boundary.monitoring && 'Monitoring',
-      boundary.rateLimit && `Rate limit: ${boundary.rateLimit}`,
+      boundary.dataValidation && i18n.t('reports:modelReportParts.dataValidation'),
+      boundary.logging && i18n.t('reports:modelReportParts.logging'),
+      boundary.monitoring && i18n.t('reports:modelReportParts.monitoring'),
+      boundary.rateLimit && i18n.t('reports:modelReportParts.rateLimit', { rateLimit: boundary.rateLimit }),
     ]
       .filter(Boolean)
       .join(', '),
   ])
 }
 
-const BOUNDARY_COLUMNS = [
-  'Boundary',
-  'Type',
-  'Between',
-  'Authentication',
-  'Authorization',
-  'Other',
+const boundaryColumns = () => [
+  i18n.t('reports:boundaryColumns.boundary'),
+  i18n.t('reports:boundaryColumns.type'),
+  i18n.t('reports:boundaryColumns.between'),
+  i18n.t('reports:boundaryColumns.authentication'),
+  i18n.t('reports:boundaryColumns.authorization'),
+  i18n.t('reports:boundaryColumns.other'),
 ]
 
 const boundaries = (report: ModelReport) =>
-  tablePart('Boundaries', BOUNDARY_COLUMNS, boundaryRows(report), 'No boundaries.')
+  tablePart(i18n.t('reports:modelReportParts.boundaries'), boundaryColumns(), boundaryRows(report), i18n.t('reports:modelReportParts.noBoundaries'))
 
 function architecture(report: ModelReport): ReportPart[] {
   return [
     tablePart(
-      'Zones',
-      ['Zone', 'Type', 'Trust level', 'Description'],
+      i18n.t('reports:modelReportParts.zones'),
+      [i18n.t('reports:modelReportParts.zone'), i18n.t('common:type'), i18n.t('reports:modelReportParts.trustLevel'), i18n.t('common:description')],
       everywhere(report, (blueprint) => blueprint.zones).map((zone) => [
         zone.name,
         labelIn(ZONE_TYPES, zone.type),
         String(zone.trustLevel ?? ''),
         zone.description,
       ]),
-      'No zones.'
+      i18n.t('reports:modelReportParts.noZones')
     ),
     boundaries(report),
     tablePart(
-      'Components',
-      ['Component', 'Kind', 'Technology', 'Zone', 'Data stored', 'Description'],
+      i18n.t('common:components'),
+      [i18n.t('common:component'), i18n.t('reports:modelReportParts.kind'), i18n.t('reports:modelReportParts.technology'), i18n.t('reports:modelReportParts.zone'), i18n.t('reports:modelReportParts.dataStored'), i18n.t('common:description')],
       everywhere(report, (blueprint) => blueprint.components).map((component) => [
         component.name,
         labelIn(COMPONENT_KINDS, component.kind),
@@ -274,36 +293,36 @@ function architecture(report: ModelReport): ReportPart[] {
         component.stores.join(', '),
         component.description,
       ]),
-      'No components.'
+      i18n.t('reports:modelReportParts.noComponents')
     ),
     tablePart(
-      'Flows',
-      ['Flow', 'Type', 'From and to', 'Protocols', 'Encrypted', 'Authentication', 'Data'],
+      i18n.t('reports:modelReportParts.flows'),
+      [i18n.t('reports:modelReportParts.flow'), i18n.t('common:type'), i18n.t('reports:modelReportParts.fromAndTo'), i18n.t('reports:modelReportParts.protocols'), i18n.t('reports:modelReportParts.encrypted'), i18n.t('reports:modelReportParts.authentication'), i18n.t('reports:modelReportParts.data')],
       everywhere(report, (blueprint) => blueprint.flows).map((flow) => [
         flow.name,
         labelIn(FLOW_TYPES, flow.type),
         `${flow.source} ${flow.bidirectional ? '↔' : '→'} ${flow.destination}`,
         [flow.protocols.join(', '), flow.port].filter(Boolean).join(':'),
-        yesNo(flow.encrypted),
-        flow.authentication.join(', ') || 'Not recorded',
+        encryptionOf(flow),
+        flow.authentication.join(', ') || i18n.t('reports:modelReportParts.notRecorded'),
         flow.data.join(', '),
       ]),
-      'No flows.'
+      i18n.t('reports:modelReportParts.noFlows')
     ),
     tablePart(
-      'Data assets',
-      ['Data', 'Classification', 'Regulations', 'C / I / A', 'Stored in', 'Description'],
+      i18n.t('reports:modelReportParts.dataAssets'),
+      [i18n.t('reports:modelReportParts.data'), i18n.t('reports:modelReportParts.classification'), i18n.t('reports:modelReportParts.regulations'), 'C / I / A', i18n.t('reports:modelReportParts.storedIn'), i18n.t('common:description')],
       everywhere(report, (blueprint) => blueprint.dataAssets).map((asset) => [
         asset.name,
         asset.classification,
         asset.regulations.join(', '),
         [asset.confidentiality, asset.integrity, asset.availability].filter(Boolean).join(' / '),
         asset.storedIn
-          .map((row) => `${row.component} (encrypted: ${yesNo(row.encrypted).toLowerCase()})`)
+          .map((row) => i18n.t('reports:modelReportParts.componentEncrypted', { component: row.component, yesNo: yesNo(row.encrypted).toLowerCase() }))
           .join('\n'),
         asset.description,
       ]),
-      'No data assets.'
+      i18n.t('reports:modelReportParts.noDataAssets')
     ),
   ]
 }
@@ -313,7 +332,7 @@ function threatPart(title: string, report: ModelReport, threats: ReportThreat[])
   const blocks: ReportBlock[] = [
     threats.length
       ? table(
-          ['Threat', 'Where', 'Severity', 'Status', 'Controls', 'Details'],
+          [i18n.t('common:threat'), i18n.t('reports:modelReportParts.where'), i18n.t('common:severity'), i18n.t('common:status'), i18n.t('common:controls'), i18n.t('common:details')],
           threats.map((threat) => [
             `${threat.displayNumber} ${threat.name}`,
             whereOf(threat),
@@ -326,21 +345,21 @@ function threatPart(title: string, report: ModelReport, threats: ReportThreat[])
             [
               threat.description,
               threat.taxonomies.map((row) => `${row.taxonomy} ${row.id}`.trim()).join(', '),
-              threat.likelihood && `Likelihood: ${threat.likelihood}`,
-              threat.impact && `Impact: ${threat.impact}`,
+              threat.likelihood && i18n.t('reports:modelReportParts.likelihood', { likelihood: threat.likelihood }),
+              threat.impact && i18n.t('reports:modelReportParts.impact', { impact: threat.impact }),
               threat.impactDescription,
-              threat.actor && `Attacker: ${threat.actor}`,
-              threat.intent && `Intent: ${threat.intent}`,
-              threat.accessLevel && `Access: ${threat.accessLevel}`,
-              threat.dataAtStake.length && `Data at stake: ${threat.dataAtStake.join(', ')}`,
+              threat.actor && i18n.t('reports:modelReportParts.attacker', { actor: threat.actor }),
+              threat.intent && i18n.t('reports:modelReportParts.intent', { intent: threat.intent }),
+              threat.accessLevel && i18n.t('reports:modelReportParts.access', { accessLevel: threat.accessLevel }),
+              threat.dataAtStake.length && i18n.t('reports:modelReportParts.dataAtStake', { dataAtStake: threat.dataAtStake.join(', ') }),
               threat.businessObjectives.length &&
-                `Objectives: ${threat.businessObjectives.join(', ')}`,
+                i18n.t('reports:modelReportParts.objectives', { businessObjectives: threat.businessObjectives.join(', ') }),
             ]
               .filter(Boolean)
               .join('\n'),
           ])
         )
-      : { kind: 'text', text: 'No threats.' },
+      : { kind: 'text', text: i18n.t('reports:modelReportParts.noThreats') },
   ]
   const vulnerabilities = threats.flatMap((threat) =>
     threat.vulnerabilities.map((row) => [
@@ -352,7 +371,7 @@ function threatPart(title: string, report: ModelReport, threats: ReportThreat[])
   )
   if (vulnerabilities.length) {
     blocks.push(
-      table(['Threat', 'Vulnerability', 'Description', 'Link'], vulnerabilities, 'Vulnerabilities')
+      table([i18n.t('common:threat'), i18n.t('reports:modelReportParts.vulnerability'), i18n.t('common:description'), i18n.t('reports:modelReportParts.link')], vulnerabilities, i18n.t('reports:modelReportParts.vulnerabilities'))
     )
   }
   return { title, blocks }
@@ -360,8 +379,8 @@ function threatPart(title: string, report: ModelReport, threats: ReportThreat[])
 
 function setAside(report: ModelReport): ReportPart {
   return tablePart(
-    'Threats set aside',
-    ['Threat', 'Severity', 'Decision', 'Reason'],
+    i18n.t('reports:modelReportParts.threatsSetAside'),
+    [i18n.t('common:threat'), i18n.t('common:severity'), i18n.t('reports:modelReportParts.decision'), i18n.t('reports:modelReportParts.reason')],
     report.threats
       .filter((threat) => threat.status === null)
       .map((threat) => [
@@ -370,7 +389,7 @@ function setAside(report: ModelReport): ReportPart {
         statusLabel(threat),
         threat.decisionRationale,
       ]),
-    'No threats are set aside.'
+    i18n.t('reports:modelReportParts.noThreatsAreSetAside')
   )
 }
 
@@ -378,17 +397,17 @@ function controls(report: ModelReport): ReportPart {
   const threatNumbers = new Map(
     report.threats.map((threat) => [threat.refId, threat.displayNumber])
   )
-  const asOf = `as of ${formatDay(report.generatedAt)}`
+  const asOf = i18n.t('reports:modelReportParts.asOf', { date: formatDate(report.generatedAt) })
   return tablePart(
-    'Controls',
+    i18n.t('common:controls'),
     [
-      'Control',
-      'Implementation status',
-      `Verification ${asOf}`,
-      'Owner',
-      'Threats',
-      'Description',
-      'External references',
+      i18n.t('common:control'),
+      i18n.t('reports:modelReportParts.implementationStatus'),
+      i18n.t('reports:modelReportParts.verification', { asOf }),
+      i18n.t('common:owner'),
+      i18n.t('common:threats'),
+      i18n.t('common:description'),
+      i18n.t('reports:modelReportParts.externalReferences'),
     ],
     report.controls.map((control) => [
       controlLabel(control),
@@ -406,21 +425,21 @@ function controls(report: ModelReport): ReportPart {
           }
         : '',
     ]),
-    'No controls.'
+    i18n.t('reports:modelReportParts.noControls')
   )
 }
 
 function requirements(report: ModelReport): ReportPart {
   return tablePart(
-    'Requirements',
-    ['Requirement', 'Priority', 'Description', 'Acceptance criteria'],
+    i18n.t('reports:modelReportParts.requirements'),
+    [i18n.t('reports:modelReportParts.requirement'), i18n.t('common:priority'), i18n.t('common:description'), i18n.t('reports:modelReportParts.acceptanceCriteria')],
     report.requirements.map((row) => [
       row.name,
       row.priority,
       row.description,
       row.acceptanceCriteria.join('\n'),
     ]),
-    'No requirements.'
+    i18n.t('reports:modelReportParts.noRequirements')
   )
 }
 
@@ -430,29 +449,29 @@ const stepsText = (steps: string[]) =>
 function cases(report: ModelReport): ReportPart[] {
   return [
     tablePart(
-      'Use cases',
-      ['Use case', 'Description', 'Steps'],
+      i18n.t('reports:modelReportParts.useCases'),
+      [i18n.t('reports:modelReportParts.useCase'), i18n.t('common:description'), i18n.t('reports:modelReportParts.steps')],
       report.useCases.map((row) => [row.name, row.description, stepsText(row.steps)]),
-      'No use cases.'
+      i18n.t('reports:modelReportParts.noUseCases')
     ),
     tablePart(
-      'Abuse cases',
-      ['Abuse case', 'Targets', 'Description', 'Steps'],
+      i18n.t('reports:modelReportParts.abuseCases'),
+      [i18n.t('reports:modelReportParts.abuseCase'), i18n.t('reports:modelReportParts.targets'), i18n.t('common:description'), i18n.t('reports:modelReportParts.steps')],
       report.abuseCases.map((row) => [
         row.name,
         row.targets.join(', '),
         row.description,
         stepsText(row.steps),
       ]),
-      'No abuse cases.'
+      i18n.t('reports:modelReportParts.noAbuseCases')
     ),
   ]
 }
 
 function assumptions(report: ModelReport): ReportPart {
   return tablePart(
-    'Assumptions',
-    ['Assumption', 'Validity', 'Topic', 'Impact if wrong', 'Owner', 'Components'],
+    i18n.t('reports:modelReportParts.assumptions'),
+    [i18n.t('reports:modelReportParts.assumption'), i18n.t('reports:modelReportParts.validity'), i18n.t('reports:modelReportParts.topic'), i18n.t('reports:modelReportParts.impactIfWrong'), i18n.t('common:owner'), i18n.t('common:components')],
     everywhere(report, (blueprint) => blueprint.assumptions).map((row) => [
       row.description,
       labelIn(ASSUMPTION_VALIDITY, row.validity),
@@ -461,7 +480,7 @@ function assumptions(report: ModelReport): ReportPart {
       row.owner,
       row.components.join(', '),
     ]),
-    'No assumptions.'
+    i18n.t('reports:modelReportParts.noAssumptions')
   )
 }
 
@@ -473,8 +492,8 @@ function entryPoints(report: ModelReport): ReportPart {
       .map((component) => component.name)
   )
   return tablePart(
-    'Entry points',
-    ['From', 'To', 'Flow', 'Protocols', 'Encrypted', 'Authentication'],
+    i18n.t('reports:modelReportParts.entryPoints'),
+    [i18n.t('reports:modelReportParts.from'), i18n.t('reports:modelReportParts.to'), i18n.t('reports:modelReportParts.flow'), i18n.t('reports:modelReportParts.protocols'), i18n.t('reports:modelReportParts.encrypted'), i18n.t('reports:modelReportParts.authentication')],
     everywhere(report, (blueprint) => blueprint.flows)
       .filter(
         (flow) => outside.has(flow.source) || (flow.bidirectional && outside.has(flow.destination))
@@ -488,16 +507,16 @@ function entryPoints(report: ModelReport): ReportPart {
           to,
           flow.name,
           flow.protocols.join(', '),
-          yesNo(flow.encrypted),
-          flow.authentication.join(', ') || 'Not recorded',
+          encryptionOf(flow),
+          flow.authentication.join(', ') || i18n.t('reports:modelReportParts.notRecorded'),
         ]
       }),
-    'No flows come from outside.'
+    i18n.t('reports:modelReportParts.noFlowsComeFromOutside')
   )
 }
 
 function exposed(report: ModelReport): ReportPart {
-  const kinds = new Map<string, string>([['Whole system', 'System']])
+  const kinds = new Map<string, string>([[i18n.t('reports:modelReportParts.wholeSystem'), i18n.t('reports:modelReportParts.system')]])
   for (const blueprint of report.blueprints) {
     blueprint.components.forEach((row) => kinds.set(row.name, 'Component'))
     blueprint.flows.forEach((row) => kinds.set(row.name, 'Flow'))
@@ -507,14 +526,14 @@ function exposed(report: ModelReport): ReportPart {
   const found = new Map<string, ReportThreat[]>()
   for (const threat of report.threats) {
     if (threat.status !== 'exposed') continue
-    const targets = threat.wholeSystem ? ['Whole system', ...threat.targets] : threat.targets
+    const targets = threat.wholeSystem ? [i18n.t('reports:modelReportParts.wholeSystem'), ...threat.targets] : threat.targets
     targets.forEach((target) => found.set(target, [...(found.get(target) ?? []), threat]))
   }
   const worst = (threats: ReportThreat[]) =>
     Math.min(...threats.map((threat) => severityRank(threat.severity)))
   return tablePart(
-    'Exposed components and flows',
-    ['Name', 'Kind', 'Highest severity', 'Exposed threats'],
+    i18n.t('reports:modelReportParts.exposedComponentsAndFlows'),
+    [i18n.t('common:name'), i18n.t('reports:modelReportParts.kind'), i18n.t('reports:modelReportParts.highestSeverity'), i18n.t('reports:modelReportParts.exposedThreats')],
     [...found]
       .sort(([, first], [, second]) => worst(first) - worst(second))
       .map(([name, threats]) => [
@@ -523,7 +542,7 @@ function exposed(report: ModelReport): ReportPart {
         severityLabel(SEVERITIES[worst(threats)] ?? ''),
         threats.map((threat) => `${threat.displayNumber} ${threat.name}`).join('\n'),
       ]),
-    'Nothing is exposed.'
+    i18n.t('reports:modelReportParts.nothingIsExposed')
   )
 }
 
@@ -533,7 +552,7 @@ const PARTS: Record<ModelReportType, (report: ModelReport) => ReportPart[]> = {
     businessObjectives(report),
     scope(report),
     threatPart(
-      'Exposed threats',
+      i18n.t('reports:modelReportParts.exposedThreats'),
       report,
       openThreats(report).filter((threat) => threat.status === 'exposed')
     ),
@@ -544,7 +563,7 @@ const PARTS: Record<ModelReportType, (report: ModelReport) => ReportPart[]> = {
     diagrams(report),
     ...architecture(report),
     threatPart(
-      'Threats',
+      i18n.t('common:threats'),
       report,
       report.threats.filter((threat) => threat.status !== null)
     ),
@@ -564,7 +583,7 @@ const PARTS: Record<ModelReportType, (report: ModelReport) => ReportPart[]> = {
     entryPoints(report),
     exposed(report),
     boundaries(report),
-    threatPart('Open threats', report, openThreats(report)),
+    threatPart(i18n.t('reports:modelReportParts.openThreats'), report, openThreats(report)),
     assumptions(report),
   ],
 }

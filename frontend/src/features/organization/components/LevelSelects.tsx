@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   EVERY_LEVEL,
   isWithin,
@@ -23,6 +24,7 @@ export function LevelSelects({
   highest?: AccessLevels
   onChange: (levels: AccessLevels) => void
 }) {
+  const { t } = useTranslation('organization')
   const areas = useShownAreas()
   const preset = presetOf(levels)
   const presetChoices = (Object.keys(PRESET_LEVELS) as NamedPreset[])
@@ -33,7 +35,7 @@ export function LevelSelects({
   return (
     <>
       <ChoiceField
-        label="Preset"
+        label={t('levelSelects.preset')}
         value={preset}
         choices={presetChoices}
         onChange={(name) => name !== 'custom' && onChange(PRESET_LEVELS[name as NamedPreset])}

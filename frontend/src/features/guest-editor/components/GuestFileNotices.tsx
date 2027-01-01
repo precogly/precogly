@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, ChevronDown, ChevronRight, Info, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -10,15 +11,12 @@ interface GuestFileNoticesProps {
   hiddenElementCount: number
 }
 
-function plural(count: number, singular: string, pluralForm: string): string {
-  return count === 1 ? singular : pluralForm
-}
-
 /**
  * The notices under the header: the import warnings panel and the standing
  * notes about content the file carries that this editor does not show (G8).
  */
 export function GuestFileNotices({ warnings, onDismissWarnings, hiddenBlueprintCount, hiddenElementCount }: GuestFileNoticesProps) {
+  const { t } = useTranslation('guest-editor')
   const [expanded, setExpanded] = useState(true)
   const hasWarnings = warnings.length > 0
   if (!hasWarnings && hiddenBlueprintCount === 0 && hiddenElementCount === 0) return null
@@ -31,8 +29,7 @@ export function GuestFileNotices({ warnings, onDismissWarnings, hiddenBlueprintC
             <p className="flex items-center gap-2">
               <Info className="h-4 w-4 shrink-0" />
               <span>
-                This file has {hiddenBlueprintCount} more {plural(hiddenBlueprintCount, 'blueprint', 'blueprints')}.{' '}
-                {plural(hiddenBlueprintCount, 'It is', 'They are')} not shown here and {plural(hiddenBlueprintCount, 'is', 'are')} kept when you save.
+                {t('fileNotices.hiddenBlueprints', { count: hiddenBlueprintCount })}
               </span>
             </p>
           )}
@@ -40,8 +37,7 @@ export function GuestFileNotices({ warnings, onDismissWarnings, hiddenBlueprintC
             <p className="flex items-center gap-2">
               <Info className="h-4 w-4 shrink-0" />
               <span>
-                {hiddenElementCount} {plural(hiddenElementCount, 'element', 'elements')} of the blueprint{' '}
-                {plural(hiddenElementCount, 'is', 'are')} not on the diagram. {plural(hiddenElementCount, 'It is', 'They are')} kept when you save.
+                {t('fileNotices.hiddenElements', { count: hiddenElementCount })}
               </span>
             </p>
           )}
@@ -58,9 +54,9 @@ export function GuestFileNotices({ warnings, onDismissWarnings, hiddenBlueprintC
             >
               {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
               <AlertTriangle className="h-4 w-4" />
-              Some of this file could not be read as it was ({warnings.length})
+              {t('fileNotices.couldNotBeReadAsItWas', { count: warnings.length })}
             </button>
-            <Button variant="ghost" size="icon" className="h-6 w-6 ml-auto" onClick={onDismissWarnings} aria-label="Dismiss file warnings">
+            <Button variant="ghost" size="icon" className="h-6 w-6 ml-auto" onClick={onDismissWarnings} aria-label={t('fileNotices.dismiss')}>
               <X className="h-4 w-4" />
             </Button>
           </div>

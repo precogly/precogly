@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useReactFlow, useStoreApi } from '@xyflow/react'
 import { toast } from 'sonner'
 import {
@@ -22,6 +23,7 @@ interface ExportImageDialogProps {
 }
 
 export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageDialogProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [format, setFormat] = useState<'png' | 'svg'>('png')
   const [transparent, setTransparent] = useState(false)
   const [selectedOnly, setSelectedOnly] = useState(false)
@@ -85,7 +87,7 @@ export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageD
       onOpenChange(false)
     } catch (error) {
       console.error('Image export failed:', error)
-      toast.error('Image export failed')
+      toast.error(t('exportImageDialog.imageExportFailed'))
     } finally {
       const { triggerNodeChanges, triggerEdgeChanges } = store.getState()
       if (selectedNodeIds.size > 0) {
@@ -102,8 +104,8 @@ export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageD
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Export Image</DialogTitle>
-          <DialogDescription>Download the diagram cropped to its content.</DialogDescription>
+          <DialogTitle>{t('exportImageDialog.exportImage')}</DialogTitle>
+          <DialogDescription>{t('exportImageDialog.downloadTheDiagramCroppedToIts')}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -114,11 +116,11 @@ export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageD
           >
             <div className="flex items-center gap-2">
               <RadioGroupItem value="png" id="export-format-png" />
-              <Label htmlFor="export-format-png">PNG</Label>
+              <Label htmlFor="export-format-png">{t('exportImageDialog.png')}</Label>
             </div>
             <div className="flex items-center gap-2">
               <RadioGroupItem value="svg" id="export-format-svg" />
-              <Label htmlFor="export-format-svg">SVG</Label>
+              <Label htmlFor="export-format-svg">{t('exportImageDialog.svg')}</Label>
             </div>
           </RadioGroup>
 
@@ -128,7 +130,7 @@ export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageD
               checked={transparent}
               onCheckedChange={(checked) => setTransparent(checked === true)}
             />
-            <Label htmlFor="export-transparent">Transparent background</Label>
+            <Label htmlFor="export-transparent">{t('exportImageDialog.transparentBackground')}</Label>
           </div>
 
           <div className="flex items-center gap-2">
@@ -142,22 +144,22 @@ export function ExportImageDialog({ open, onOpenChange, onExport }: ExportImageD
               htmlFor="export-selected-only"
               className={hasSelection ? undefined : 'text-muted-foreground'}
             >
-              Export only selected elements
+              {t('exportImageDialog.exportOnlySelectedElements')}
             </Label>
           </div>
           {!hasSelection && (
             <p className="text-xs text-muted-foreground">
-              Select elements on the canvas first to export a subset.
+              {t('exportImageDialog.selectElementsOnTheCanvasFirst')}
             </p>
           )}
         </div>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={exporting}>
-            Cancel
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleExport} disabled={exporting || !hasNodes}>
-            {exporting ? 'Exporting…' : 'Export'}
+            {exporting ? t('exportImageDialog.exporting') : t('exportImageDialog.export')}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Info, Package, Search, WifiOff, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -29,7 +30,7 @@ import { useWorkspace } from '@/contexts/WorkspaceContext'
 import type { UnifiedPack } from './unified-pack'
 import { byPackType } from '../lib/pack-types'
 import {
-  NO_RESPONSE_MESSAGE,
+  noResponseMessage,
   PACK_STATUS_LABELS,
   buildUnifiedPacks,
   catalogSourceInfo,
@@ -47,6 +48,7 @@ import {
 } from './pack-list-helpers'
 
 export function CatalogView({ onImported }: { onImported: (result: ImportResult) => void }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const { canImportPacks } = useWorkspace()
   const [search, setSearch] = useState('')
   const [searchInput, setSearchInput] = useState('')
@@ -119,24 +121,28 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
       const dependencyCount = result.dependenciesImported?.length ?? 0
       const importedWhat =
         dependencyCount > 0
-          ? `${pack.name} and ${dependencyCount} more ${dependencyCount === 1 ? 'pack' : 'packs'}`
+          ? t('catalogView.andMorePacks', { count: dependencyCount, name: pack.name })
           : pack.name
       onImported(result)
       if (result.warnings && result.warnings.length > 0) {
         toast.warning(
-          `Imported ${importedWhat} with ${result.warnings.length} warning(s)`,
+          t('catalogView.importedWithWarningS', { importedWhat, count: result.warnings.length }),
           {
             description:
-              result.warnings[0] +
-              (result.warnings.length > 1 ? ` (+${result.warnings.length - 1} more)` : ''),
+              result.warnings.length > 1
+                ? t('catalogView.firstWarningAndMore', {
+                    warning: result.warnings[0],
+                    count: result.warnings.length - 1,
+                  })
+                : result.warnings[0],
           }
         )
       } else {
-        toast.success(`Imported ${importedWhat}`)
+        toast.success(t('catalogView.imported', { importedWhat }))
       }
     } catch (error: unknown) {
       if (isNoUsableResponse(error)) {
-        toast.error(NO_RESPONSE_MESSAGE)
+        toast.error(noResponseMessage())
         return
       }
       const apiError = error as ApiError
@@ -150,7 +156,7 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
           (line): line is string => line !== null
         )
         if (apiError.status === 502 || !failureBody.validation) {
-          toast.error(failureBody.error ?? 'Import failed', { description: summaryLines.join(' ') })
+          toast.error(failureBody.error ?? t('catalogView.importFailed'), { description: summaryLines.join(' ') })
           return
         }
         setValidationResult(failureBody.validation)
@@ -175,7 +181,7 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
         return
       }
       const message = (errorData.error ?? errorData.message) as string | undefined
-      toast.error(message || 'Import failed')
+      toast.error(message || t('catalogView.importFailed'))
     } finally {
       setImportingSlug(null)
     }
@@ -192,7 +198,7 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
     setPreviewIsCatalogPack(pack.source === 'catalog')
     setPreviewSourceLink(
       pack.source === 'catalog' && catalogSource
-        ? { label: `${catalogSource.name}, packs/${pack.relativePath}`, url: packSourceUrl(catalogSource, pack.relativePath) }
+        ? { label: t('catalogView.packs', { name: catalogSource.name, relativePath: pack.relativePath }), url: packSourceUrl(catalogSource, pack.relativePath) }
         : null,
     )
     setPreviewDialogOpen(true)
@@ -209,11 +215,11 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
         setFailedImport(null)
         setValidationDialogOpen(true)
       } else {
-        toast.success('Validation passed: no issues found')
+        toast.success(t('catalogView.validationPassedNoIssuesFound'))
       }
     } catch (error: unknown) {
       const message = error instanceof ApiError ? (error.data as { error?: string } | undefined)?.error : undefined
-      toast.error(message ?? 'Validation request failed')
+      toast.error(message ?? t('catalogView.validationRequestFailed'))
     } finally {
       setValidatingSlug(null)
     }
@@ -227,13 +233,13 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
         <Alert data-testid="catalog-unreachable-notice">
           <WifiOff />
           <AlertDescription className="flex items-start justify-between gap-2">
-            <span>The pack library could not be reached. Imported packs still work, and you can upload a pack as a file.</span>
+            <span>{t('catalogView.thePackLibraryCouldNotBe')}</span>
             <Button
               size="sm"
               variant="ghost"
               className="h-6 w-6 p-0"
               onClick={() => setCatalogNoticeDismissed(true)}
-              aria-label="Dismiss"
+              aria-label={t('catalogView.dismiss')}
             >
               <X className="h-4 w-4" />
             </Button>
@@ -244,26 +250,33 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
       {showDemoNotice && (
         <Alert data-testid="demo-content-notice">
           <Info />
-          <AlertDescription>You are using demo content. Import the full packs for real work.</AlertDescription>
+          <AlertDescription>{t('catalogView.youAreUsingDemoContentImport')}</AlertDescription>
         </Alert>
       )}
 
       {catalogSource && (
         <p className="text-sm text-muted-foreground" data-testid="catalog-source-line">
-          Full packs come from{' '}
-          {catalogSource.releaseUrl ? (
-            <a
-              href={catalogSource.releaseUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium underline underline-offset-2"
-            >
-              {catalogSource.name}
-            </a>
-          ) : (
-            <span className="font-medium">{catalogSource.name}</span>
-          )}
-          {catalogSource.onGitHub ? ' on GitHub' : ''}, release {catalogSource.release}.
+          <Trans
+            t={t}
+            i18nKey={
+              catalogSource.onGitHub
+                ? 'catalogView.fullPacksComeFromGitHub'
+                : 'catalogView.fullPacksComeFrom'
+            }
+            values={{ name: catalogSource.name, release: catalogSource.release }}
+            components={{
+              source: catalogSource.releaseUrl ? (
+                <a
+                  href={catalogSource.releaseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium underline underline-offset-2"
+                />
+              ) : (
+                <span className="font-medium" />
+              ),
+            }}
+          />
         </p>
       )}
 
@@ -272,7 +285,7 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search packs..."
+            placeholder={t('catalogView.searchPacks')}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="pl-9"
@@ -280,7 +293,7 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
         </div>
         <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as PackStatusFilter)}>
           <SelectTrigger className="w-[170px]" data-testid="pack-status-filter">
-            <SelectValue placeholder="Status" />
+            <SelectValue placeholder={t('common:status')} />
           </SelectTrigger>
           <SelectContent>
             {Object.entries(PACK_STATUS_LABELS).map(([key, label]) => (
@@ -323,11 +336,11 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
       ) : (
         <div className="text-center py-12">
           <Package className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium mb-2">No packs found</h3>
+          <h3 className="text-lg font-medium mb-2">{t('catalogView.noPacksFound')}</h3>
           <p className="text-muted-foreground">
             {search || statusFilter !== 'all'
-              ? 'Try adjusting your search or filters.'
-              : 'No library packs are available yet.'}
+              ? t('catalogView.tryAdjustingYourSearchOrFilters')
+              : t('catalogView.noLibraryPacksAreAvailableYet')}
           </p>
         </div>
       )}
@@ -380,14 +393,14 @@ export function CatalogView({ onImported }: { onImported: (result: ImportResult)
                   onImported(result)
                   if (result.warnings && result.warnings.length > 0) {
                     toast.warning(
-                      `Imported with ${result.warnings.length} warning(s)`,
+                      t('catalogView.importedWithWarnings', { count: result.warnings.length }),
                       { description: result.warnings[0] }
                     )
                   } else {
-                    toast.success(`Imported ${result.packName}`)
+                    toast.success(t('catalogView.importedNamed', { packName: result.packName }))
                   }
                 } catch {
-                  toast.error('Import failed')
+                  toast.error(t('catalogView.importFailed'))
                 }
               }
             : undefined

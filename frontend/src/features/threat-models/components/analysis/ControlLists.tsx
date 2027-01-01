@@ -1,4 +1,5 @@
 import { useDeferredValue, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -6,21 +7,22 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { ControlStatusBadge, VerificationBadge } from '@/components/shared/StatusBadges'
-import { formatDay } from '@/features/verifications/components/format'
 import type { Control } from '@/features/verifications/types/control'
 import { errorMessage } from '@/lib/error-message'
 import { cn } from '@/lib/utils'
+import { formatDate } from '@/lib/format'
 import type { ControlSummary } from '@/types/verification'
 import { useCountermeasureLibrary, useDismissSuggestion } from '../../api/threats'
 import type { LibraryCountermeasure, SuggestedControl, Threat } from '../../types/threat'
 import { controlFor, linkableControls, satisfiesText } from './controls-for-threat'
 
-/** "Verified · evidence from 12 Nov 2026" */
+/** "Verified · evidence from Nov 12, 2026" */
 export function ControlVerification({ control }: { control: ControlSummary }) {
+  const { t } = useTranslation('threat-models')
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
       <VerificationBadge verification={control.verification} />
-      {control.evidenceFrom && `evidence from ${formatDay(control.evidenceFrom)}`}
+      {control.evidenceFrom && t('controlVerification.evidenceFrom', { date: formatDate(control.evidenceFrom) })}
     </span>
   )
 }
@@ -83,27 +85,28 @@ export function LinkableControlList({
   picked: number[]
   onPick: (ids: number[]) => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [search, setSearch] = useState('')
   const rows = linkableControls(controls, linkedIds, suggestions, search)
   return (
     <SearchList
-      label={`Search ${itemName}'s controls`}
+      label={t('linkableControlList.searchSControls', { itemName })}
       value={search}
       onSearch={setSearch}
       isLoading={isLoading}
       isEmpty={rows.length === 0}
       emptyText={
-        search ? 'No control matches.' : 'No other controls yet. Add one from the library, or write your own.'
+        search ? t('linkableControlList.noControlMatches') : t('linkableControlList.noOtherControlsYetAddOne')
       }
     >
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead className="w-8" />
-            <TableHead>Control</TableHead>
-            <TableHead>Item</TableHead>
-            <TableHead>Implementation status</TableHead>
-            <TableHead>Verification</TableHead>
+            <TableHead>{t('common:control')}</TableHead>
+            <TableHead>{t('linkableControlList.item')}</TableHead>
+            <TableHead>{t('linkableControlList.implementationStatus')}</TableHead>
+            <TableHead>{t('linkableControlList.verification')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -125,7 +128,7 @@ export function LinkableControlList({
                   {control.displayNumber} {control.name}
                   {suggested && (
                     <Badge variant="outline" className="ml-2">
-                      suggested
+                      {t('linkableControlList.suggested')}
                     </Badge>
                   )}
                 </label>
@@ -133,7 +136,7 @@ export function LinkableControlList({
               <TableCell className="whitespace-normal">
                 {control.itemName}
                 {control.portfolioItem !== itemId && (
-                  <span className="ml-1 text-xs text-muted-foreground">inherited</span>
+                  <span className="ml-1 text-xs text-muted-foreground">{t('linkableControlList.inherited')}</span>
                 )}
               </TableCell>
               <TableCell>
@@ -165,6 +168,7 @@ export function CountermeasureList({
   picked: LibraryCountermeasure | null
   onPick: (countermeasure: LibraryCountermeasure) => void
 }) {
+  const { t } = useTranslation('threat-models')
   const [typed, setTyped] = useState('')
   const search = useDeferredValue(typed.trim())
   const library = useCountermeasureLibrary(String(threat.threatModel), search)
@@ -174,15 +178,15 @@ export function CountermeasureList({
 
   return (
     <SearchList
-      label="Search all the item's packs"
+      label={t('countermeasureList.searchAllTheItemsPacks')}
       value={typed}
       onSearch={setTyped}
       isLoading={search !== '' && library.isLoading}
       isEmpty={rows.length === 0}
       emptyText={
         search
-          ? "Nothing in the item's packs matches."
-          : 'The library suggests nothing more for this threat. Search, or write your own under Custom.'
+          ? t('countermeasureList.nothingInTheItemsPacksMatches')
+          : t('countermeasureList.theLibrarySuggestsNothingMoreFor')
       }
     >
       <ul className="divide-y">
@@ -206,7 +210,7 @@ export function CountermeasureList({
                 {[
                   countermeasure.sourcePackName,
                   satisfiesText(countermeasure),
-                  existing && `already ${existing.displayNumber}`,
+                  existing && t('countermeasureList.already', { displayNumber: existing.displayNumber }),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -221,7 +225,7 @@ export function CountermeasureList({
                       )
                     }
                   >
-                    · Not relevant
+                    {t('countermeasureList.notRelevant')}
                   </button>
                 )}
               </p>

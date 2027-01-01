@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -9,6 +10,7 @@ import { FormDialog } from '@/features/organization/components/FormDialog'
 import { usePortfolioItems } from '@/features/portfolio/api/portfolio'
 import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { errorMessage } from '@/lib/error-message'
+import { formatDate } from '@/lib/format'
 import {
   useDecide,
   useOptOuts,
@@ -18,7 +20,7 @@ import {
 } from '../api/approvals'
 import { CHANGE_LABELS, type ChangeRequest, type OptOut } from '../types/control'
 import { approvalRight, type ApprovalRight } from './approval-rights'
-import { formatDay, personName } from './format'
+import { personName } from './format'
 
 interface WaitingRow {
   kind: DecisionKind
@@ -35,6 +37,7 @@ export function WaitingApprovals({
   item: PortfolioItem
   includeChildren: boolean
 }) {
+  const { t } = useTranslation('verifications')
   const { user } = useAuth()
   const { organization, isAdmin } = useWorkspace()
   const { data: changes = [] } = useWaitingChanges(item.id, includeChildren)
@@ -84,7 +87,7 @@ export function WaitingApprovals({
         toRow(
           'opt-outs',
           optOut,
-          `Opt ${optOut.itemName} out of ${optOut.controlLabel || optOut.requirementLabel}`,
+          t('waitingApprovals.optOutOf', { itemName: optOut.itemName, controlLabel: optOut.controlLabel || optOut.requirementLabel }),
           optOut.portfolioItem
         )
       ),
@@ -93,8 +96,8 @@ export function WaitingApprovals({
   if (rows.length === 0) return null
 
   return (
-    <section className="space-y-2 rounded-md border p-3" aria-label="Waiting for approval">
-      <h2 className="font-semibold">Waiting for approval</h2>
+    <section className="space-y-2 rounded-md border p-3" aria-label={t('waitingApprovals.waitingForApproval')}>
+      <h2 className="font-semibold">{t('waitingApprovals.waitingForApproval')}</h2>
       <ul className="divide-y">
         {rows.map((row) => (
           <WaitingRowItem key={`${row.kind}-${row.decision.id}`} row={row} />
@@ -105,6 +108,7 @@ export function WaitingApprovals({
 }
 
 function WaitingRowItem({ row }: { row: WaitingRow }) {
+  const { t } = useTranslation('verifications')
   const [deciding, setDeciding] = useState<boolean | null>(null)
   const withdraw = useWithdraw(row.kind)
   const { decision } = row
@@ -114,18 +118,18 @@ function WaitingRowItem({ row }: { row: WaitingRow }) {
       <div>
         <p className="font-medium">{row.title}</p>
         <p className="text-muted-foreground">
-          {personName(decision.submittedBy)}, {formatDay(decision.submittedAt)}: {decision.reason}
+          {personName(decision.submittedBy)}, {formatDate(decision.submittedAt)}: {decision.reason}
         </p>
       </div>
       <div className="flex gap-2">
         {row.right && row.right !== 'none' && (
           <Button size="sm" onClick={() => setDeciding(true)}>
-            Approve
+            {t('waitingRowItem.approve')}
           </Button>
         )}
         {row.right && (
           <Button size="sm" variant="outline" onClick={() => setDeciding(false)}>
-            Reject request
+            {t('waitingRowItem.rejectRequest')}
           </Button>
         )}
         {row.isMine && (
@@ -135,12 +139,12 @@ function WaitingRowItem({ row }: { row: WaitingRow }) {
             disabled={withdraw.isPending}
             onClick={() =>
               withdraw.mutate(decision.id, {
-                onSuccess: () => toast.success('Request taken back'),
+                onSuccess: () => toast.success(t('waitingRowItem.requestTakenBack')),
                 onError: (error) => toast.error(errorMessage(error)),
               })
             }
           >
-            Take back
+            {t('waitingRowItem.takeBack')}
           </Button>
         )}
       </div>
@@ -160,15 +164,17 @@ function DecisionDialog({
   approve: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation('verifications')
   const [text, setText] = useState('')
   const decide = useDecide(row.kind)
   const needsReason = approve && row.right === 'override'
 
   return (
     <FormDialog
-      title={approve ? 'Approve' : 'Reject request'}
+      values={text}
+      title={approve ? t('decisionDialog.approve') : t('decisionDialog.rejectRequest')}
       description={row.title}
-      submitLabel={approve ? 'Approve' : 'Reject request'}
+      submitLabel={approve ? t('decisionDialog.approve') : t('decisionDialog.rejectRequest')}
       isPending={decide.isPending}
       canSubmit={!needsReason || text.trim() !== ''}
       error={decide.error}
@@ -181,7 +187,7 @@ function DecisionDialog({
           },
           {
             onSuccess: () => {
-              toast.success(approve ? 'Approved' : 'Request rejected')
+              toast.success(approve ? t('decisionDialog.approved') : t('decisionDialog.requestRejected'))
               onClose()
             },
           }
@@ -192,8 +198,8 @@ function DecisionDialog({
       <div className="space-y-2">
         <Label htmlFor="decision-text">
           {needsReason
-            ? 'You asked for this. As an Admin you can approve it with a reason.'
-            : 'Comment (optional)'}
+            ? t('decisionDialog.youAskedForThisAsAn')
+            : t('decisionDialog.commentOptional')}
         </Label>
         <Textarea id="decision-text" value={text} onChange={(event) => setText(event.target.value)} />
       </div>

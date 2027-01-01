@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -13,9 +14,8 @@ import { PLAN_TYPE_LABELS, type Plan, type PlanType } from '../../types/plan'
 import { TestPicker } from './TestPicker'
 import { NOTHING_PICKED, useTestPicker } from './use-test-picker'
 
-const testCount = (count: number) => (count === 1 ? '1 test' : `${count} tests`)
-
 function usePlanFields(portfolioItemId: number, plan?: Plan) {
+  const { t } = useTranslation(['verifications', 'common'])
   const { user } = useAuth()
   const { data: people = [] } = useItemPeople(portfolioItemId)
   const [name, setName] = useState(plan?.name ?? '')
@@ -40,7 +40,7 @@ function usePlanFields(portfolioItemId: number, plan?: Plan) {
     fields: (
       <>
         <TextField
-          label="Name"
+          label={t('common:name')}
           value={name}
           required
           maxLength={255}
@@ -48,15 +48,15 @@ function usePlanFields(portfolioItemId: number, plan?: Plan) {
         />
         <div className="grid gap-3 sm:grid-cols-3">
           <ChoiceField
-            label="Type"
+            label={t('common:type')}
             value={type}
             choices={Object.entries(PLAN_TYPE_LABELS).map(([value, label]) => ({ value, label }))}
             onChange={(value) => setType(value as PlanType)}
           />
           <ChoiceField
-            label="Owner"
+            label={t('common:owner')}
             value={owner}
-            placeholder="Choose a person"
+            placeholder={t('usePlanFields.chooseAPerson')}
             choices={candidates.map((person) => ({
               value: String(person.id),
               label: person.name || person.email,
@@ -64,14 +64,14 @@ function usePlanFields(portfolioItemId: number, plan?: Plan) {
             onChange={setOwner}
           />
           <TextField
-            label="Due"
+            label={t('usePlanFields.due')}
             type="date"
             value={dueDate}
             onChange={(event) => setDueDate(event.target.value)}
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="plan-description">Description</Label>
+          <Label htmlFor="plan-description">{t('common:description')}</Label>
           <Textarea
             id="plan-description"
             value={description}
@@ -92,6 +92,7 @@ export function NewPlanDialog({
   onCreated: (planId: number) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('verifications')
   const form = usePlanFields(item.id)
   const [picked, setPicked] = useState(NOTHING_PICKED)
   const picker = useTestPicker(item.id, picked)
@@ -99,19 +100,20 @@ export function NewPlanDialog({
 
   return (
     <FormDialog
-      title="New plan"
-      description={`Covers ${item.name} and the items below it.`}
-      submitLabel={`Create plan with ${testCount(picker.tests.length)}`}
+      values={{ plan: form.values, ...picked, ticked: [...picked.ticked] }}
+      title={t('newPlanDialog.newPlan')}
+      description={t('newPlanDialog.coversAndTheItemsBelowIt', { name: item.name })}
+      submitLabel={t('newPlanDialog.createPlanWith', { count: picker.tests.length })}
       isPending={create.isPending}
       canSubmit={form.name.trim() !== ''}
       error={create.error}
-      className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"
+      className="sm:max-w-3xl"
       onSubmit={() =>
         create.mutate(
           { portfolioItem: item.id, ...form.values, newTests: picker.tests },
           {
             onSuccess: (plan) => {
-              toast.success('Plan created')
+              toast.success(t('newPlanDialog.planCreated'))
               onCreated(plan.id)
             },
           }
@@ -126,13 +128,15 @@ export function NewPlanDialog({
 }
 
 export function EditPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+  const { t } = useTranslation(['verifications', 'common'])
   const form = usePlanFields(plan.portfolioItem, plan)
   const update = useUpdatePlan(plan.id)
 
   return (
     <FormDialog
-      title="Edit plan"
-      submitLabel="Save"
+      values={form.values}
+      title={t('editPlanDialog.editPlan')}
+      submitLabel={t('common:save')}
       isPending={update.isPending}
       canSubmit={form.name.trim() !== ''}
       error={update.error}
@@ -140,7 +144,7 @@ export function EditPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
       onSubmit={() =>
         update.mutate(form.values, {
           onSuccess: () => {
-            toast.success('Plan saved')
+            toast.success(t('editPlanDialog.planSaved'))
             onClose()
           },
         })
@@ -153,25 +157,27 @@ export function EditPlanDialog({ plan, onClose }: { plan: Plan; onClose: () => v
 }
 
 export function AddTestDialog({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+  const { t } = useTranslation('verifications')
   const [picked, setPicked] = useState(NOTHING_PICKED)
   const picker = useTestPicker(plan.portfolioItem, picked)
   const addTests = useAddTests()
 
   return (
     <FormDialog
-      title="Add tests"
-      description="Each tick becomes one test. To retest something, tick it again."
-      submitLabel={`Add ${testCount(picker.tests.length)}`}
+      values={{ ...picked, ticked: [...picked.ticked] }}
+      title={t('addTestDialog.addTests')}
+      description={t('addTestDialog.eachTickBecomesOneTestTo')}
+      submitLabel={t('addTestDialog.add', { count: picker.tests.length })}
       isPending={addTests.isPending}
       canSubmit={picker.tests.length > 0}
       error={addTests.error}
-      className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"
+      className="sm:max-w-3xl"
       onSubmit={() =>
         addTests.mutate(
           { planId: plan.id, tests: picker.tests },
           {
             onSuccess: () => {
-              toast.success(picker.tests.length === 1 ? 'Test added' : 'Tests added')
+              toast.success(t('addTestDialog.testsAdded', { count: picker.tests.length }))
               onClose()
             },
           }

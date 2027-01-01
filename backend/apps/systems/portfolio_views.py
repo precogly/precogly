@@ -1,9 +1,12 @@
 """The portfolio tree, its types, and which OUs can reach which items."""
 
+from functools import cached_property
+
 from django.db import transaction
 from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -24,8 +27,23 @@ from apps.organizations.access import (
     record_access_change,
 )
 from apps.organizations.managing import Manager, ManagesAccess
-from apps.organizations.models import AccessChange, Organization
+from apps.organizations.models import (
+    AccessChange,
+    Organization,
+    OrgUnit,
+    OrgUnitType,
+)
 from apps.organizations.serializers import PersonSerializer
+from apps.organizations.tree_csv import (
+    STANDARD_OU_TYPES,
+    TreeCsvMixin,
+    example_nodes,
+    key_of,
+    names_in,
+    nodes_by_key,
+    nodes_by_names,
+    path_text,
+)
 from apps.organizations.trees import lock_trees
 from apps.organizations.views import NodeTypesView, TreeNodeMixin
 from apps.packs.placement import check_move_keeps_one_version, frameworks_of_item
@@ -61,7 +79,7 @@ class PortfolioItemTypesView(NodeTypesView):
         )
     ]
 )
-class PortfolioItemViewSet(TreeNodeMixin, viewsets.ModelViewSet):
+class PortfolioItemViewSet(TreeCsvMixin, TreeNodeMixin, viewsets.ModelViewSet):
     """Portfolio items: everyone reads those they can reach, Admins edit them.
 
     The Admin setting opens Settings, not the items themselves. So an Admin
@@ -74,6 +92,67 @@ class PortfolioItemViewSet(TreeNodeMixin, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsAdminOrReadOnly]
     pagination_class = None
     node_model = PortfolioItem
+    type_model = PortfolioItemType
+    csv_name = "portfolio-tree"
+    csv_columns = ("path", "type", "owning_ou", "criticality", "description")
+    csv_types = ("Product line", "Product", "System")
+
+    @cached_property
+    def _example_units(self) -> list:
+        return [names for names, _type in example_nodes(OrgUnitType, STANDARD_OU_TYPES)]
+
+    def csv_example_cells(self, names):
+        """Owned by the OUs of the other example, so the two files fit together."""
+        *chain, second = self._example_units
+        is_second = names[0].endswith(" B")
+        unit = second if is_second else chain[min(len(names), len(chain)) - 1]
+        return [path_text(unit), "High" if len(names) == 2 else "", ""]
+
+    @cached_property
+    def _unit_paths(self) -> dict:
+        return {
+            unit.pk: path_text(names) for names, unit in nodes_by_names(OrgUnit).items()
+        }
+
+    @cached_property
+    def _units(self) -> dict:
+        units = nodes_by_key(OrgUnit)
+        # The organization is "/", or its name when no OU below it has that name.
+        units.setdefault(key_of((units[()].name,)), units[()])
+        return units
+
+    def csv_cells(self, item):
+        return [
+            self._unit_paths[item.owning_org_unit_id],
+            item.get_criticality_display(),
+            item.description,
+        ]
+
+    def csv_values(self, cells):
+        values = {}
+        if cells.get("description"):
+            values["description"] = cells["description"]
+        if cells.get("owning_ou"):
+            unit = self._units.get(key_of(names_in(cells["owning_ou"])))
+            if unit is None:
+                raise ValidationError(
+                    _("There is no OU %(path)s. Import the OU tree first.")
+                    % {"path": cells["owning_ou"]}
+                )
+            values["owning_org_unit"] = unit.pk
+        if cells.get("criticality"):
+            choices = {
+                word.casefold(): value
+                for value, label in PortfolioItem.Criticality.choices
+                for word in (value, label)
+            }
+            if cells["criticality"].casefold() not in choices:
+                raise ValidationError(
+                    _("Criticality is one of: %(choices)s.")
+                    % {"choices": ", ".join(PortfolioItem.Criticality.labels)}
+                )
+            values["criticality"] = choices[cells["criticality"].casefold()]
+        return values
 
     def _manages(self) -> bool:
         asked = self.request.query_params.get("manage") in ("true", "1")
@@ -93,6 +172,9 @@ class PortfolioItemViewSet(TreeNodeMixin, viewsets.ModelViewSet):
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
+        if self.action == "import_csv":
+            # It shows no items, and this would be looked up for every row.
+            return context
         context["levels"] = levels_by_item(self.request.user)
         context["manager"] = Manager(self.request.user)
         context["nodes"] = {

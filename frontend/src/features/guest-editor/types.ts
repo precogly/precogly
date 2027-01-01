@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { STRIDECategory, AssumptionValidity } from '@/types/domain'
 import { ASSUMPTION_VALIDITY } from '@/types/domain'
 import { SEVERITIES, SEVERITY_LABELS, type Severity } from '@/types/severity'
@@ -28,7 +29,9 @@ export type GuestRatingLevel = Severity | ''
 
 export const GUEST_RATING_LEVELS: { value: Severity; label: string }[] = SEVERITIES.map((value) => ({
   value,
-  label: SEVERITY_LABELS[value],
+  get label() {
+    return SEVERITY_LABELS[value]
+  },
 }))
 
 /** Keys and values an opened file carried that the guest editor does not model. */
@@ -87,18 +90,18 @@ export interface GuestCountermeasure {
 }
 
 export const GUEST_CONTROL_FUNCTIONS = [
-  { value: 'preventive' as const, label: 'Preventive', description: 'Stops an attack or fault from occurring. E.g. input validation, access control, encryption at rest.' },
-  { value: 'detective' as const, label: 'Detective', description: 'Identifies an attack or fault during or after the fact. E.g. audit logging, intrusion detection, anomaly alerting.' },
-  { value: 'corrective' as const, label: 'Corrective', description: 'Limits damage and fixes the problem once detected. E.g. applying a patch, revoking a compromised token.' },
-  { value: 'deterrent' as const, label: 'Deterrent', description: 'Discourages a threat actor from attempting an attack. E.g. warning banners, visible monitoring, legal notices.' },
-  { value: 'recovery' as const, label: 'Recovery', description: 'Restores systems or data to normal after an incident. E.g. restoring from backup, failover, disaster-recovery procedures.' },
-  { value: 'compensating' as const, label: 'Compensating', description: 'Alternative control when the primary is not feasible. E.g. enforced manual review where automated gating is unavailable.' },
+  { value: 'preventive' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.preventive') }, get description() { return i18n.t('guest-editor:guestControlFunctions.preventiveDescription') } },
+  { value: 'detective' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.detective') }, get description() { return i18n.t('guest-editor:guestControlFunctions.detectiveDescription') } },
+  { value: 'corrective' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.corrective') }, get description() { return i18n.t('guest-editor:guestControlFunctions.correctiveDescription') } },
+  { value: 'deterrent' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.deterrent') }, get description() { return i18n.t('guest-editor:guestControlFunctions.deterrentDescription') } },
+  { value: 'recovery' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.recovery') }, get description() { return i18n.t('guest-editor:guestControlFunctions.recoveryDescription') } },
+  { value: 'compensating' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.compensating') }, get description() { return i18n.t('guest-editor:guestControlFunctions.compensatingDescription') } },
 ] as const
 
 export const GUEST_CONTROL_NATURES = [
-  { value: 'technical' as const, label: 'Technical', description: 'Implemented in software, firmware, or hardware and enforced by the system. E.g. firewall rules, cryptographic controls, ACLs.' },
-  { value: 'administrative' as const, label: 'Administrative / Procedural', description: 'Implemented through policies, processes, and human behaviour. E.g. secure-coding standards, code-review steps, security training.' },
-  { value: 'physical' as const, label: 'Physical', description: 'Implemented through physical-world barriers and safeguards. E.g. locked server rooms, badge readers, tamper-evident seals.' },
+  { value: 'technical' as const, get label() { return i18n.t('guest-editor:guestControlNatures.technical') }, get description() { return i18n.t('guest-editor:guestControlNatures.technicalDescription') } },
+  { value: 'administrative' as const, get label() { return i18n.t('guest-editor:guestControlNatures.administrative') }, get description() { return i18n.t('guest-editor:guestControlNatures.administrativeDescription') } },
+  { value: 'physical' as const, get label() { return i18n.t('guest-editor:guestControlNatures.physical') }, get description() { return i18n.t('guest-editor:guestControlNatures.physicalDescription') } },
 ] as const
 
 // --- System Context types ---
@@ -243,28 +246,32 @@ export function emptyKeptContent(): GuestKeptContent {
 }
 
 export const GUEST_CRITICALITY_OPTIONS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
+  { value: 'low', get label() { return i18n.t('guest-editor:guestCriticalityOptions.low') } },
+  { value: 'medium', get label() { return i18n.t('guest-editor:guestCriticalityOptions.medium') } },
+  { value: 'high', get label() { return i18n.t('guest-editor:guestCriticalityOptions.high') } },
+  { value: 'critical', get label() { return i18n.t('guest-editor:guestCriticalityOptions.critical') } },
 ] as const
 
 export const GUEST_CIA_LEVELS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
+  { value: 'low', get label() { return i18n.t('guest-editor:guestCiaLevels.low') } },
+  { value: 'medium', get label() { return i18n.t('guest-editor:guestCiaLevels.medium') } },
+  { value: 'high', get label() { return i18n.t('guest-editor:guestCiaLevels.high') } },
 ] as const
 
 /** The spec's assumption validity vocabulary (plan 11.9). */
 export const GUEST_ASSUMPTION_VALIDITY = ASSUMPTION_VALIDITY
 
 export const GUEST_THREAT_STATUS_OPTIONS = [
-  { value: 'open', label: 'Open', description: 'Not yet triaged. Needs a decision' },
-  { value: 'accept', label: 'Accept', description: 'Risk is tolerable. No action needed' },
-  { value: 'mitigate', label: 'Mitigate', description: 'Reduce risk with controls' },
-  { value: 'delegate', label: 'Delegate', description: 'Transfer risk to another party' },
-  { value: 'eliminate', label: 'Eliminate', description: 'Remove the threat source entirely' },
+  { value: 'open', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.open') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.openDescription') } },
+  { value: 'accept', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.accept') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.acceptDescription') } },
+  { value: 'mitigate', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.mitigate') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.mitigateDescription') } },
+  { value: 'delegate', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.delegate') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.delegateDescription') } },
+  { value: 'eliminate', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.eliminate') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.eliminateDescription') } },
 ] as const
+
+export function threatStatusLabel(status: ThreatStatus): string {
+  return GUEST_THREAT_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status
+}
 
 export const RATIONALE_REQUIRED_STATUSES: ThreatStatus[] = ['accept', 'delegate', 'eliminate']
 
@@ -297,10 +304,10 @@ export function getThreatWarning(
     RATIONALE_REQUIRED_STATUSES.includes(threat.status) &&
     !threat.decisionRationale?.trim()
   ) {
-    return `Decision rationale recommended for "${threat.status}" status`
+    return i18n.t('guest-editor:types.decisionRationaleRecommendedFor', { status: threat.status })
   }
   if (threat.status === 'mitigate' && countermeasureCount === 0) {
-    return 'Status is "mitigate" but no controls defined'
+    return i18n.t('guest-editor:types.statusIsMitigateButNoControls')
   }
   return null
 }

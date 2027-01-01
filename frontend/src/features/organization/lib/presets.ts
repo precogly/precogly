@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type {
   AccessArea,
   AccessLevel,
@@ -16,24 +17,40 @@ export const PRESET_LEVELS: Record<NamedPreset, AccessLevels> = {
 }
 
 export const PRESET_LABELS: Record<AccessPreset, string> = {
-  engineer: 'Engineer',
-  security: 'Security',
+  get engineer() {
+    return i18n.t('organization:presetLabels.engineer')
+  },
+  get security() {
+    return i18n.t('organization:presetLabels.security')
+  },
   grc: 'GRC',
-  auditor: 'Auditor',
-  custom: 'custom',
+  get auditor() {
+    return i18n.t('organization:presetLabels.auditor')
+  },
+  get custom() {
+    return i18n.t('organization:presetLabels.custom')
+  },
 }
 
 export const LEVEL_LABELS: Record<AccessLevel, string> = {
-  invisible: 'Invisible',
-  read: 'Read',
-  write: 'Write',
-  approve: 'Approve',
+  get invisible() {
+    return i18n.t('organization:levelLabels.invisible')
+  },
+  get read() {
+    return i18n.t('organization:levelLabels.read')
+  },
+  get write() {
+    return i18n.t('organization:levelLabels.write')
+  },
+  get approve() {
+    return i18n.t('organization:levelLabels.approve')
+  },
 }
 
 export const AREAS: Array<{ area: AccessArea; field: keyof AccessLevels; label: string }> = [
-  { area: 'threat_models', field: 'threatModelsLevel', label: 'Threat Models' },
-  { area: 'risk_assessments', field: 'riskAssessmentsLevel', label: 'Risk Assessments' },
-  { area: 'verifications', field: 'verificationsLevel', label: 'Verifications' },
+  { area: 'threat_models', field: 'threatModelsLevel', get label() { return i18n.t('organization:areas.threatModelsLevel') } },
+  { area: 'risk_assessments', field: 'riskAssessmentsLevel', get label() { return i18n.t('organization:areas.riskAssessmentsLevel') } },
+  { area: 'verifications', field: 'verificationsLevel', get label() { return i18n.t('organization:areas.verificationsLevel') } },
 ]
 
 function levels(

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { VerificationBadge } from '@/components/shared/StatusBadges'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -24,6 +25,7 @@ export function TestPicker({
   picked: PickedTests
   onChange: (picked: PickedTests) => void
 }) {
+  const { t } = useTranslation('verifications')
   const [search, setSearch] = useState('')
   const [notVerifiedOnly, setNotVerifiedOnly] = useState(false)
   const [opened, setOpened] = useState(new Set<string>())
@@ -59,7 +61,7 @@ export function TestPicker({
         <span>{control.label}</span>
         <VerificationBadge verification={control.verification} />
         {!control.testable && (
-          <span className="text-muted-foreground">tested on {control.itemName}</span>
+          <span className="text-muted-foreground">{t('testPicker.testedOn', { itemName: control.itemName })}</span>
         )}
       </Label>
     )
@@ -67,11 +69,11 @@ export function TestPicker({
 
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 text-sm font-medium">What to test</legend>
+      <legend className="mb-2 text-sm font-medium">{t('testPicker.whatToTest')}</legend>
       <div className="flex flex-wrap items-center gap-3">
         <Input
-          aria-label="Find a requirement or control"
-          placeholder="Find a requirement or control"
+          aria-label={t('testPicker.findARequirementOrControl')}
+          placeholder={t('testPicker.findARequirementOrControl')}
           className="max-w-xs"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -81,7 +83,7 @@ export function TestPicker({
             checked={notVerifiedOnly}
             onCheckedChange={(checked) => setNotVerifiedOnly(checked === true)}
           />
-          Not verified only
+          {t('testPicker.notVerifiedOnly')}
         </Label>
       </div>
       <div className="max-h-72 space-y-2 overflow-y-auto rounded-md border p-2 text-sm">
@@ -94,7 +96,11 @@ export function TestPicker({
               <div className="flex items-start gap-2">
                 <button
                   type="button"
-                  aria-label={`${isOpen ? 'Hide' : 'Show'} the controls of ${row.label}`}
+                  aria-label={
+                    isOpen
+                      ? t('testPicker.hideControlsOf', { label: row.label })
+                      : t('testPicker.showControlsOf', { label: row.label })
+                  }
                   aria-expanded={isOpen}
                   onClick={() => toggleOpen(row.key)}
                 >
@@ -119,14 +125,14 @@ export function TestPicker({
         })}
         {loose.length > 0 && (
           <div className="space-y-1">
-            <p className="font-medium">Controls with no requirement ({loose.length})</p>
+            <p className="font-medium">{t('testPicker.controlsWithNoRequirement', { count: loose.length })}</p>
             <div className="ml-6 space-y-1">{loose.map(controlLine)}</div>
           </div>
         )}
       </div>
       <TextField
-        label="Exploratory test (optional)"
-        placeholder="Say what to explore"
+        label={t('testPicker.exploratoryTestOptional')}
+        placeholder={t('testPicker.sayWhatToExplore')}
         maxLength={255}
         value={picked.exploratory}
         onChange={(event) => onChange({ ...picked, exploratory: event.target.value })}

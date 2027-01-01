@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import {
   useRemovalPreview,
   useRemoveItemFramework,
@@ -19,6 +20,7 @@ export function ItemPacksRemove({
   itemName: string
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const isRequirements = kind === 'requirements'
   const preview = useRemovalPreview(isRequirements ? 'item-frameworks' : 'item-packs', row.id)
   const removePack = useRemoveItemPack()
@@ -27,9 +29,9 @@ export function ItemPacksRemove({
 
   return (
     <ConfirmDialog
-      title={`Remove ${row.name} from ${itemName}?`}
-      description="It stays in Precogly, and other items keep using it."
-      confirmLabel="Remove"
+      title={t('itemPacksRemove.removeFrom', { name: row.name, itemName })}
+      description={t('itemPacksRemove.itStaysInPrecoglyAndOther')}
+      confirmLabel={t('common:remove')}
       canConfirm={preview.data !== undefined && !preview.data.refusal}
       isPending={remove.isPending}
       error={remove.error ?? preview.error}

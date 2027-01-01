@@ -71,6 +71,7 @@ from .serializers import (
     OrgUnitSerializer,
 )
 from .setup import rename_organization
+from .tree_csv import STANDARD_OU_TYPES, TreeCsvMixin
 from .trees import check_place, check_type_changes, ids_below, lock_trees
 
 SETTING_FIELDS = (
@@ -312,7 +313,7 @@ class TreeNodeMixin:
         raise NotImplementedError
 
 
-class OrgUnitViewSet(TreeNodeMixin, viewsets.ModelViewSet):
+class OrgUnitViewSet(TreeCsvMixin, TreeNodeMixin, viewsets.ModelViewSet):
     """The OU tree. Admins see all of it; others see their OUs and those below."""
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
@@ -321,6 +322,20 @@ class OrgUnitViewSet(TreeNodeMixin, viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsAdminOrReadOnly]
     pagination_class = None
     node_model = OrgUnit
+    type_model = OrgUnitType
+    csv_name = "ou-tree"
+    csv_columns = ("path", "type", "code")
+    csv_types = STANDARD_OU_TYPES
+
+    def csv_example_cells(self, names):
+        # A code for the ones at the top: DA for Department A.
+        return [names[0][0].upper() + names[0][-1] if len(names) == 1 else ""]
+
+    def csv_cells(self, unit):
+        return [unit.code]
+
+    def csv_values(self, cells):
+        return {"code": cells["code"]} if cells.get("code") else {}
 
     def get_queryset(self):
         units = OrgUnit.objects.select_related("type", "parent").annotate(

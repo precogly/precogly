@@ -1,6 +1,7 @@
 /** Item path, version picker and the actions on a threat model. */
 
 import { Fragment, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ export function ModelHeader({
   canApprove: boolean
   onOpenDetails: () => void
 }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { organization } = useWorkspace()
   const [dialog, setDialog] = useState<'note' | 'sign' | null>(null)
   const needsApproval = organization?.threatModelSignoff === 'security-approves'
@@ -45,29 +47,29 @@ export function ModelHeader({
         <div className="flex flex-wrap items-center gap-2">
           {canApprove && signOff?.waitingVersion?.state === 'in-review' && (
             <Button asChild variant="outline" size="sm" className="h-7 text-xs">
-              <Link to={`/threat-models/${threatModel.id}/versions/review`}>Review submitted copy</Link>
+              <Link to={`/threat-models/${threatModel.id}/versions/review`}>{t('modelHeader.reviewSubmittedCopy')}</Link>
             </Button>
           )}
           {lastNumber && signOff?.changedSince && (
             <Button asChild variant="ghost" size="sm" className="h-7 text-xs">
               <Link to={`/threat-models/${threatModel.id}/versions/${lastNumber}?compare=working`}>
-                Compare with v{lastNumber}
+                {t('modelHeader.compareWithV', { lastNumber })}
               </Link>
             </Button>
           )}
           {canEdit && (
             <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => setDialog('note')}>
               <Plus className="h-3 w-3" />
-              Note
+              {t('modelHeader.note')}
             </Button>
           )}
           <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onOpenDetails}>
-            Details
+            {t('common:details')}
           </Button>
           <ExportButton threatModelId={threatModel.id} />
           {canEdit && (
             <Button size="sm" className="h-7 text-xs" onClick={() => setDialog('sign')}>
-              {needsApproval ? 'Submit for review' : `Attest as v${(lastNumber ?? 0) + 1}`}
+              {needsApproval ? t('modelHeader.submitForReview') : t('modelHeader.attestAsV', { lastNumber: (lastNumber ?? 0) + 1 })}
             </Button>
           )}
         </div>
@@ -81,11 +83,12 @@ export function ModelHeader({
 }
 
 function ItemPath({ threatModel }: { threatModel: ThreatModel }) {
+  const { t } = useTranslation('threat-models')
   const { data: item } = usePortfolioItem(threatModel.portfolioItem)
   const itemPath = `/portfolio/${threatModel.portfolioItem}/threat-models`
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
+    <nav aria-label={t('itemPath.breadcrumb')} className="flex items-center gap-1 text-xs text-muted-foreground">
       <ChevronLeft className="h-3 w-3" />
       {item?.path?.map((ancestor) => (
         <Fragment key={ancestor.id}>

@@ -1,4 +1,6 @@
 import { memo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { useReactFlow } from '@xyflow/react'
 import { X, Trash2, Cog, Database, User, Server, Shield, Box, Table, ShieldCheck, ArrowRight, Link, Lock, LockOpen, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -77,14 +79,14 @@ const nodeTypeConfig: Record<
   DiagramNodeType,
   { label: string; icon: React.ComponentType<{ className?: string }>; color: string }
 > = {
-  process: { label: 'Process', icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
-  datastore: { label: 'Data Store', icon: Database, color: 'text-purple-600 dark:text-purple-400' },
-  humanActor: { label: 'Human Actor', icon: User, color: 'text-green-600 dark:text-green-400' },
-  systemActor: { label: 'System Actor', icon: Server, color: 'text-slate-600 dark:text-muted-foreground' },
-  trustZone: { label: 'Zone', icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
-  systemScope: { label: 'System Scope', icon: Box, color: 'text-gray-600 dark:text-muted-foreground' },
-  stickyNote: { label: 'Sticky Note', icon: Box, color: 'text-amber-700 dark:text-amber-300' },
-  table: { label: 'Table', icon: Table, color: 'text-sky-700 dark:text-sky-300' },
+  process: { get label() { return i18n.t('dfd-editor:nodeTypeConfig.process') }, icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
+  datastore: { get label() { return i18n.t('dfd-editor:nodeTypeConfig.datastore') }, icon: Database, color: 'text-purple-600 dark:text-purple-400' },
+  humanActor: { get label() { return i18n.t('dfd-editor:nodeTypeConfig.humanActor') }, icon: User, color: 'text-green-600 dark:text-green-400' },
+  systemActor: { get label() { return i18n.t('dfd-editor:nodeTypeConfig.systemActor') }, icon: Server, color: 'text-slate-600 dark:text-muted-foreground' },
+  trustZone: { get label() { return i18n.t('dfd-editor:nodeTypeConfig.trustZone') }, icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
+  systemScope: { get label() { return i18n.t('dfd-editor:nodeTypeConfig.systemScope') }, icon: Box, color: 'text-gray-600 dark:text-muted-foreground' },
+  stickyNote: { get label() { return i18n.t('dfd-editor:nodeTypeConfig.stickyNote') }, icon: Box, color: 'text-amber-700 dark:text-amber-300' },
+  table: { get label() { return i18n.t('dfd-editor:nodeTypeConfig.table') }, icon: Table, color: 'text-sky-700 dark:text-sky-300' },
 }
 
 /** The "use the default" item of the kind select; Radix Select refuses an empty value. */
@@ -106,6 +108,7 @@ function ComponentKindSection({
   node: DiagramNode
   updateNodeData: (updates: Partial<DiagramNode['data']>) => void
 }) {
+  const { t } = useTranslation('dfd-editor')
   const chosenKind = (node.data as { kind?: ComponentKind }).kind
   const defaultKind = kindForNodeType(node.type)
   const defaultKindLabel = COMPONENT_KINDS.find((entry) => entry.value === defaultKind)?.label ?? defaultKind
@@ -117,7 +120,7 @@ function ComponentKindSection({
       <AdvancedSection>
         <div className="space-y-1">
           <Label htmlFor="node-kind" className="text-sm font-normal">
-            Kind
+            {t('componentKindSection.kind')}
           </Label>
           <Select
             value={chosenKind ?? DEFAULT_KIND_CHOICE}
@@ -130,7 +133,7 @@ function ComponentKindSection({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={DEFAULT_KIND_CHOICE}>
-                <span className="text-muted-foreground">Default ({defaultKindLabel})</span>
+                <span className="text-muted-foreground">{t('componentKindSection.default', { defaultKindLabel })}</span>
               </SelectItem>
               {COMPONENT_KINDS.map((entry) => (
                 <SelectItem key={entry.value} value={entry.value}>
@@ -140,8 +143,13 @@ function ComponentKindSection({
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            The asset type in exports. Defaults from the component's category
-            {chosenKind ? '' : ` (currently ${COMPONENT_KINDS.find((entry) => entry.value === effectiveKind)?.label ?? effectiveKind})`}.
+            {chosenKind
+              ? t('componentKindSection.assetTypeHelp')
+              : t('componentKindSection.assetTypeHelpWithCurrent', {
+                  kind:
+                    COMPONENT_KINDS.find((entry) => entry.value === effectiveKind)?.label ??
+                    effectiveKind,
+                })}
           </p>
         </div>
       </AdvancedSection>
@@ -161,13 +169,14 @@ function LinkedPortfolioItemField({
   node: DiagramNode
   updateNodeData: (updates: Partial<DiagramNode['data']>) => void
 }) {
+  const { t } = useTranslation('dfd-editor')
   const { data: items = [], isLoading } = usePortfolioItems()
   const linkedItemId = (node.data as { portfolioItemId?: number }).portfolioItemId
   const linkedItemMissing = linkedItemId !== undefined && !items.some((item) => item.id === linkedItemId)
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="node-portfolio-item">Linked portfolio item (optional)</Label>
+      <Label htmlFor="node-portfolio-item">{t('linkedPortfolioItemField.linkedPortfolioItemOptional')}</Label>
       <Select
         value={linkedItemId !== undefined ? String(linkedItemId) : NO_ITEM_CHOICE}
         onValueChange={(value) =>
@@ -175,14 +184,14 @@ function LinkedPortfolioItemField({
         }
       >
         <SelectTrigger id="node-portfolio-item" data-testid="linked-item-select">
-          <SelectValue placeholder={isLoading ? 'Loading items...' : 'Not linked'} />
+          <SelectValue placeholder={isLoading ? t('linkedPortfolioItemField.loadingItems') : t('linkedPortfolioItemField.notLinked')} />
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={NO_ITEM_CHOICE}>
-            <span className="text-muted-foreground">Not linked</span>
+            <span className="text-muted-foreground">{t('linkedPortfolioItemField.notLinked')}</span>
           </SelectItem>
           {linkedItemMissing && linkedItemId !== undefined && (
-            <SelectItem value={String(linkedItemId)}>Item #{linkedItemId}</SelectItem>
+            <SelectItem value={String(linkedItemId)}>{t('linkedPortfolioItemField.item', { linkedItemId })}</SelectItem>
           )}
           {items.map((item) => (
             <SelectItem key={item.id} value={String(item.id)}>
@@ -192,7 +201,7 @@ function LinkedPortfolioItemField({
         </SelectContent>
       </Select>
       <p className="text-xs text-muted-foreground">
-        Drawing or deleting this scope does not add or remove portfolio items. It only links to one.
+        {t('linkedPortfolioItemField.drawingOrDeletingThisScopeDoes')}
       </p>
     </div>
   )
@@ -208,6 +217,7 @@ function DataAssetsSection({
   componentId: number | undefined
   threatModelId: string | undefined
 }) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [linkingAsset, setLinkingAsset] = useState(false)
   const [selectedAssetId, setSelectedAssetId] = useState<string>('')
 
@@ -247,7 +257,7 @@ function DataAssetsSection({
       <div className="space-y-2">
         <Label className="flex items-center gap-1.5">
           <Database className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
-          Data Assets
+          {t('dataAssetsSection.dataAssets')}
           {componentDataAssets.length > 0 && (
             <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
               {componentDataAssets.length}
@@ -267,7 +277,7 @@ function DataAssetsSection({
                   <div className="font-medium text-sm truncate">{cda.dataAssetName}</div>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <Badge variant="outline" className="text-[10px] h-4 px-1">
-                      {cda.dataState === 'at_rest' ? 'At Rest' : 'Processed'}
+                      {cda.dataState === 'at_rest' ? t('dataAssetsSection.atRest') : t('dataAssetsSection.processed')}
                     </Badge>
                   </div>
                 </div>
@@ -280,7 +290,7 @@ function DataAssetsSection({
                         data: { encrypted: !!checked },
                       })
                     }
-                    title="Encrypted"
+                    title={t('dataAssetsSection.encrypted')}
                   />
                   {cda.encrypted ? (
                     <Lock className="h-3 w-3 text-green-600 dark:text-green-400" />
@@ -306,12 +316,12 @@ function DataAssetsSection({
           <div className="space-y-2">
             <Select value={selectedAssetId} onValueChange={setSelectedAssetId}>
               <SelectTrigger className="h-8 text-sm">
-                <SelectValue placeholder="Select a data asset..." />
+                <SelectValue placeholder={t('dataAssetsSection.selectADataAsset')} />
               </SelectTrigger>
               <SelectContent>
                 {availableAssets.length === 0 ? (
                   <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                    No available assets
+                    {t('dataAssetsSection.noAvailableAssets')}
                   </div>
                 ) : (
                   availableAssets.map((asset) => (
@@ -329,7 +339,7 @@ function DataAssetsSection({
                 disabled={!selectedAssetId || createMutation.isPending}
                 onClick={handleLinkAsset}
               >
-                Link
+                {t('dataAssetsSection.link')}
               </Button>
               <Button
                 variant="ghost"
@@ -340,7 +350,7 @@ function DataAssetsSection({
                   setSelectedAssetId('')
                 }}
               >
-                Cancel
+                {t('common:cancel')}
               </Button>
             </div>
           </div>
@@ -352,7 +362,7 @@ function DataAssetsSection({
             onClick={() => setLinkingAsset(true)}
           >
             <Link className="h-3 w-3" />
-            Link Asset
+            {t('dataAssetsSection.linkAsset')}
           </Button>
         )}
       </div>
@@ -366,6 +376,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
   threatModelId,
   renderExtra,
 }: NodeEditPanelProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const { setNodes, getNodes, getEdges, setEdges } = useReactFlow()
 
   const typeConfig = nodeTypeConfig[node.type as DiagramNodeType]
@@ -380,7 +391,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
   // level is shown for trust and network zones and may be "not set".
   const zoneType = node.type === 'trustZone' ? getZoneType(node.data) : null
   const zoneTypeLabel = zoneType
-    ? ZONE_TYPES.find((entry) => entry.value === zoneType)?.label ?? 'Zone'
+    ? ZONE_TYPES.find((entry) => entry.value === zoneType)?.label ?? t('nodeEditPanel.zone')
     : null
   const trustLevel = getTrustLevel(node.data)
 
@@ -459,7 +470,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2 min-w-0">
           <Icon className={`h-5 w-5 shrink-0 ${typeConfig?.color}`} />
-          <span className="font-medium">{typeConfig?.label || 'Node'}</span>
+          <span className="font-medium">{typeConfig?.label || t('nodeEditPanel.node')}</span>
           {zoneTypeLabel && (
             <Badge variant="outline" className="text-[10px] h-5 px-1.5 truncate" title={zoneTypeLabel}>
               {zoneTypeLabel}
@@ -476,34 +487,34 @@ export const NodeEditPanel = memo(function NodeEditPanel({
         {/* Common fields */}
         {node.type === 'stickyNote' ? (
           <div className="space-y-2">
-            <Label htmlFor="node-label">Message</Label>
+            <Label htmlFor="node-label">{t('nodeEditPanel.message')}</Label>
             <Textarea
               id="node-label"
               value={node.data.label || ''}
               onChange={(e) => updateNodeData({ label: e.target.value })}
-              placeholder="Enter note text..."
+              placeholder={t('nodeEditPanel.enterNoteText')}
               rows={3}
             />
           </div>
         ) : (
           <>
             <div className="space-y-2">
-              <Label htmlFor="node-label">Name</Label>
+              <Label htmlFor="node-label">{t('common:name')}</Label>
               <Input
                 id="node-label"
                 value={node.data.label || ''}
                 onChange={(e) => updateNodeData({ label: e.target.value })}
-                placeholder={node.type === 'trustZone' ? 'e.g., Production VPC, DMZ...' : 'Enter name...'}
+                placeholder={node.type === 'trustZone' ? t('nodeEditPanel.eGProductionVpcDmz') : t('nodeEditPanel.enterName')}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="node-description">Description</Label>
+              <Label htmlFor="node-description">{t('common:description')}</Label>
               <Textarea
                 id="node-description"
                 value={node.data.description || ''}
                 onChange={(e) => updateNodeData({ description: e.target.value })}
-                placeholder="Enter description..."
+                placeholder={t('nodeEditPanel.enterDescription')}
                 rows={3}
               />
             </div>
@@ -515,34 +526,34 @@ export const NodeEditPanel = memo(function NodeEditPanel({
         {node.type === 'stickyNote' && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <Label>Note Color</Label>
+              <Label>{t('nodeEditPanel.noteColor')}</Label>
               <Select value={(node.data as { noteColor?: string }).noteColor || 'yellow'} onValueChange={(value) => updateNodeData({ noteColor: value })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="yellow">Yellow</SelectItem>
-                  <SelectItem value="blue">Blue</SelectItem>
-                  <SelectItem value="green">Green</SelectItem>
-                  <SelectItem value="pink">Pink</SelectItem>
-                  <SelectItem value="orange">Orange</SelectItem>
+                  <SelectItem value="yellow">{t('nodeEditPanel.yellow')}</SelectItem>
+                  <SelectItem value="blue">{t('nodeEditPanel.blue')}</SelectItem>
+                  <SelectItem value="green">{t('nodeEditPanel.green')}</SelectItem>
+                  <SelectItem value="pink">{t('nodeEditPanel.pink')}</SelectItem>
+                  <SelectItem value="orange">{t('nodeEditPanel.orange')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Text Size</Label>
+              <Label>{t('nodeEditPanel.textSize')}</Label>
               <Select
                 value={(node.data as { textSize?: StickyNoteTextSize }).textSize || 'medium'}
                 onValueChange={(value) => updateNodeData({ textSize: value as StickyNoteTextSize })}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="small">Small</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="large">Large</SelectItem>
+                  <SelectItem value="small">{t('nodeEditPanel.small')}</SelectItem>
+                  <SelectItem value="medium">{t('nodeEditPanel.medium')}</SelectItem>
+                  <SelectItem value="large">{t('nodeEditPanel.large')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(node.data as { bold?: boolean }).bold} onCheckedChange={(checked) => updateNodeData({ bold: checked === true })} />Bold text</label>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(node.data as { italic?: boolean }).italic} onCheckedChange={(checked) => updateNodeData({ italic: checked === true })} />Italic text</label>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(node.data as { bold?: boolean }).bold} onCheckedChange={(checked) => updateNodeData({ bold: checked === true })} />{t('nodeEditPanel.boldText')}</label>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(node.data as { italic?: boolean }).italic} onCheckedChange={(checked) => updateNodeData({ italic: checked === true })} />{t('nodeEditPanel.italicText')}</label>
           </div>
         )}
 
@@ -557,7 +568,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
         {(node.type === 'process' || node.type === 'datastore') && (
           <>
             <div className="space-y-2">
-              <Label>Technology</Label>
+              <Label>{t('nodeEditPanel.technology')}</Label>
               {threatModelId ? (
                 <TechnologyCombobox
                   value={(node.data as { technology?: string }).technology || ''}
@@ -565,8 +576,8 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                   filterNodeType={node.type as 'process' | 'datastore'}
                   placeholder={
                     node.type === 'datastore'
-                      ? 'Select storage/database...'
-                      : 'Select compute/backend...'
+                      ? t('nodeEditPanel.selectStorageDatabase')
+                      : t('nodeEditPanel.selectComputeBackend')
                   }
                   threatModelId={threatModelId}
                 />
@@ -576,8 +587,8 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                   onChange={(e) => updateNodeData({ technology: e.target.value })}
                   placeholder={
                     node.type === 'datastore'
-                      ? 'e.g., PostgreSQL, Redis...'
-                      : 'e.g., Node.js, Python...'
+                      ? t('nodeEditPanel.eGPostgreSqlRedis')
+                      : t('nodeEditPanel.eGNodeJsPython')
                   }
                 />
               )}
@@ -585,28 +596,28 @@ export const NodeEditPanel = memo(function NodeEditPanel({
 
             {node.type === 'datastore' && (
               <div className="space-y-2">
-                <Label htmlFor="node-storeType">Store Type</Label>
+                <Label htmlFor="node-storeType">{t('nodeEditPanel.storeType')}</Label>
                 <Select
                   value={(node.data as { dataStoreType?: string }).dataStoreType || ''}
                   onValueChange={(value) => updateNodeData({ dataStoreType: value })}
                 >
                   <SelectTrigger id="node-storeType">
-                    <SelectValue placeholder="Select store type..." />
+                    <SelectValue placeholder={t('nodeEditPanel.selectStoreType')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="sql">SQL</SelectItem>
-                    <SelectItem value="key_value">Key-Value</SelectItem>
-                    <SelectItem value="document">Document</SelectItem>
-                    <SelectItem value="object">Object</SelectItem>
-                    <SelectItem value="graph">Graph</SelectItem>
-                    <SelectItem value="time_series">Time Series</SelectItem>
+                    <SelectItem value="sql">{t('nodeEditPanel.sql')}</SelectItem>
+                    <SelectItem value="key_value">{t('nodeEditPanel.keyValue')}</SelectItem>
+                    <SelectItem value="document">{t('nodeEditPanel.document')}</SelectItem>
+                    <SelectItem value="object">{t('nodeEditPanel.object')}</SelectItem>
+                    <SelectItem value="graph">{t('nodeEditPanel.graph')}</SelectItem>
+                    <SelectItem value="time_series">{t('nodeEditPanel.timeSeries')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="node-sensitivity">Data Sensitivity</Label>
+              <Label htmlFor="node-sensitivity">{t('nodeEditPanel.dataSensitivity')}</Label>
               <Select
                 value={(node.data as { dataSensitivity?: DataSensitivity }).dataSensitivity || ''}
                 onValueChange={(value) =>
@@ -614,7 +625,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                 }
               >
                 <SelectTrigger id="node-sensitivity">
-                  <SelectValue placeholder="Select sensitivity..." />
+                  <SelectValue placeholder={t('nodeEditPanel.selectSensitivity')} />
                 </SelectTrigger>
                 <SelectContent>
                   {Object.entries(DATA_SENSITIVITY_CONFIG).map(([key, config]) => (
@@ -635,7 +646,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
             {/* Parent Process - only for process nodes */}
             {node.type === 'process' && (
               <div className="space-y-2">
-                <Label htmlFor="node-parent-process">Parent Process</Label>
+                <Label htmlFor="node-parent-process">{t('nodeEditPanel.parentProcess')}</Label>
                 <Select
                   value={(() => {
                     if (!node.parentId) return 'none'
@@ -717,10 +728,10 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                   }}
                 >
                   <SelectTrigger id="node-parent-process">
-                    <SelectValue placeholder="None (top-level)" />
+                    <SelectValue placeholder={t('nodeEditPanel.noneTopLevel')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">None (top-level)</SelectItem>
+                    <SelectItem value="none">{t('nodeEditPanel.noneTopLevel')}</SelectItem>
                     {(() => {
                       const allNodes = getNodes() as DiagramNode[]
                       const nodesMap = new Map(allNodes.map((n) => [n.id, n]))
@@ -763,7 +774,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Nest this process inside another process
+                  {t('nodeEditPanel.nestThisProcessInsideAnotherProcess')}
                 </p>
               </div>
             )}
@@ -784,19 +795,19 @@ export const NodeEditPanel = memo(function NodeEditPanel({
 
         {node.type === 'humanActor' && (
           <div className="space-y-2">
-            <Label>Actor Type</Label>
+            <Label>{t('nodeEditPanel.actorType')}</Label>
             <SuggestionCombobox
               value={(node.data as { actorType?: string }).actorType || ''}
               onChange={(value) => updateNodeData({ actorType: value })}
               suggestions={[
-                { value: 'user', label: 'User' },
-                { value: 'power_user', label: 'Power User' },
-                { value: 'administrator', label: 'Administrator' },
-                { value: 'engineer', label: 'Engineer' },
-                { value: 'third_party', label: 'Third Party' },
-                { value: 'customer', label: 'Customer' },
+                { value: 'user', label: t('nodeEditPanel.user') },
+                { value: 'power_user', label: t('nodeEditPanel.powerUser') },
+                { value: 'administrator', label: t('nodeEditPanel.administrator') },
+                { value: 'engineer', label: t('nodeEditPanel.engineer') },
+                { value: 'third_party', label: t('nodeEditPanel.thirdParty') },
+                { value: 'customer', label: t('nodeEditPanel.customer') },
               ]}
-              placeholder="Select or type actor type..."
+              placeholder={t('nodeEditPanel.selectOrTypeActorType')}
             />
           </div>
         )}
@@ -804,7 +815,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
         {node.type === 'trustZone' && zoneType && (
           <>
             <div className="space-y-2">
-              <Label htmlFor="node-zone-type">Type</Label>
+              <Label htmlFor="node-zone-type">{t('common:type')}</Label>
               <Select
                 value={zoneType}
                 onValueChange={(value) => updateNodeData({ zoneType: value as ZoneType })}
@@ -826,7 +837,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
             {zoneTypeHasTrustLevel(zoneType) && (
               <div className="space-y-3" data-testid="zone-trust-level-field">
                 <div className="flex items-center justify-between">
-                  <Label>Trust Level</Label>
+                  <Label>{t('nodeEditPanel.trustLevel')}</Label>
                   {trustLevel === null ? (
                     <Button
                       type="button"
@@ -835,7 +846,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                       className="h-6 text-xs"
                       onClick={() => updateNodeData({ trustLevel: NEW_ZONE_TRUST_LEVEL })}
                     >
-                      Set level
+                      {t('nodeEditPanel.setLevel')}
                     </Button>
                   ) : (
                     <Button
@@ -845,12 +856,12 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                       className="h-6 text-xs text-muted-foreground"
                       onClick={() => updateNodeData({ trustLevel: undefined })}
                     >
-                      Clear
+                      {t('common:clear')}
                     </Button>
                   )}
                 </div>
                 {trustLevel === null ? (
-                  <p className="text-xs text-muted-foreground">Not set</p>
+                  <p className="text-xs text-muted-foreground">{t('nodeEditPanel.notSet')}</p>
                 ) : (
                   <>
                     <Slider
@@ -860,14 +871,14 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                       max={100}
                       step={1}
                       className="w-full"
-                      aria-label="Trust level"
+                      aria-label={t('nodeEditPanel.trustLevelLabel')}
                     />
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>0: untrusted</span>
+                      <span>{t('nodeEditPanel.untrustedHint')}</span>
                       <span className="font-medium text-foreground" data-testid="zone-trust-level-value">
                         {trustLevel}
                       </span>
-                      <span>100: restricted</span>
+                      <span>{t('nodeEditPanel.restrictedHint')}</span>
                     </div>
                   </>
                 )}
@@ -875,7 +886,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
             )}
 
             <div className="space-y-2">
-              <Label>Zone Color</Label>
+              <Label>{t('nodeEditPanel.zoneColor')}</Label>
               <Select
                 value={(node.data as { zoneColor?: string }).zoneColor || '#22c55e'}
                 onValueChange={(value) => updateNodeData({ zoneColor: value })}
@@ -887,7 +898,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                         className="w-3 h-3 rounded-full border"
                         style={{ backgroundColor: getZoneColorConfig((node.data as { zoneColor?: string }).zoneColor).borderColor }}
                       />
-                      {ZONE_COLOR_OPTIONS.find(o => o.borderColor === ((node.data as { zoneColor?: string }).zoneColor || '#22c55e'))?.label || 'Green'}
+                      {ZONE_COLOR_OPTIONS.find(o => o.borderColor === ((node.data as { zoneColor?: string }).zoneColor || '#22c55e'))?.label || t('nodeEditPanel.green')}
                     </div>
                   </SelectValue>
                 </SelectTrigger>
@@ -908,20 +919,20 @@ export const NodeEditPanel = memo(function NodeEditPanel({
             </div>
 
             <div className="space-y-2">
-              <Label>Technology</Label>
+              <Label>{t('nodeEditPanel.technology')}</Label>
               {threatModelId ? (
                 <TechnologyCombobox
                   value={(node.data as { technology?: string }).technology || ''}
                   onChange={(value) => updateNodeData({ technology: value })}
                   filterNodeType="trustZone"
-                  placeholder="Select networking/security..."
+                  placeholder={t('nodeEditPanel.selectNetworkingSecurity')}
                   threatModelId={threatModelId}
                 />
               ) : (
                 <Input
                   value={(node.data as { technology?: string }).technology || ''}
                   onChange={(e) => updateNodeData({ technology: e.target.value })}
-                  placeholder="e.g., AWS VPC, Firewall..."
+                  placeholder={t('nodeEditPanel.eGAwsVpcFirewall')}
                 />
               )}
             </div>
@@ -942,7 +953,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1.5">
                       <ShieldCheck className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
-                      Boundaries
+                      {t('nodeEditPanel.boundaries')}
                     </Label>
                     <div className="space-y-1">
                       {boundaryEdges.map((boundaryEdge) => {
@@ -961,7 +972,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                               className={`h-3 w-3 text-orange-600 ${isSource ? '' : 'rotate-180'} dark:text-orange-400`}
                             />
                             <span className="text-muted-foreground">
-                              {isSource ? 'To' : 'From'}:
+                              {isSource ? t('nodeEditPanel.to') : t('nodeEditPanel.from')}:
                             </span>
                             <span className="font-medium">{otherLabel}</span>
                           </div>
@@ -978,29 +989,29 @@ export const NodeEditPanel = memo(function NodeEditPanel({
         {node.type === 'systemActor' && (
           <>
             <div className="space-y-2">
-              <Label>System Type</Label>
+              <Label>{t('nodeEditPanel.systemType')}</Label>
               <SuggestionCombobox
                 value={(node.data as { systemType?: string }).systemType || ''}
                 onChange={(value) => updateNodeData({ systemType: value })}
                 suggestions={[
-                  { value: 'api', label: 'Third-party API' },
-                  { value: 'legacy', label: 'Legacy System' },
-                  { value: 'partner', label: 'Partner System' },
-                  { value: 'third_party', label: 'Third-party Service' },
-                  { value: 'saas', label: 'SaaS' },
-                  { value: 'other', label: 'Other' },
+                  { value: 'api', label: t('nodeEditPanel.thirdPartyApi') },
+                  { value: 'legacy', label: t('nodeEditPanel.legacySystem') },
+                  { value: 'partner', label: t('nodeEditPanel.partnerSystem') },
+                  { value: 'third_party', label: t('nodeEditPanel.thirdPartyService') },
+                  { value: 'saas', label: t('nodeEditPanel.saaS') },
+                  { value: 'other', label: t('nodeEditPanel.other') },
                 ]}
-                placeholder="Select or type system type..."
+                placeholder={t('nodeEditPanel.selectOrTypeSystemType')}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="node-vendor">Vendor</Label>
+              <Label htmlFor="node-vendor">{t('nodeEditPanel.vendor')}</Label>
               <Input
                 id="node-vendor"
                 value={(node.data as { vendor?: string }).vendor || ''}
                 onChange={(e) => updateNodeData({ vendor: e.target.value })}
-                placeholder="e.g., Stripe, Twilio..."
+                placeholder={t('nodeEditPanel.eGStripeTwilio')}
               />
             </div>
           </>
@@ -1012,7 +1023,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                 another scope is a subsystem; the choice follows the nesting
                 unless the user picks otherwise. */}
             <div className="space-y-2">
-              <Label htmlFor="node-scope-kind">This is a</Label>
+              <Label htmlFor="node-scope-kind">{t('nodeEditPanel.thisIsA')}</Label>
               <Select
                 value={scopeKind}
                 onValueChange={(value) => updateNodeData({ kind: value as ComponentKind })}
@@ -1021,13 +1032,15 @@ export const NodeEditPanel = memo(function NodeEditPanel({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="system">System</SelectItem>
-                  <SelectItem value="subsystem">Subsystem</SelectItem>
+                  <SelectItem value="system">{t('nodeEditPanel.system')}</SelectItem>
+                  <SelectItem value="subsystem">{t('nodeEditPanel.subsystem')}</SelectItem>
                 </SelectContent>
               </Select>
               {scopeKindFromNesting === 'subsystem' && (
                 <p className="text-xs text-muted-foreground">
-                  Drawn inside {parentNode?.data.label ? String(parentNode.data.label) : 'another scope'}, so a subsystem.
+                  {parentNode?.data.label
+                    ? t('nodeEditPanel.drawnInside', { name: String(parentNode.data.label) })
+                    : t('nodeEditPanel.drawnInsideAnotherScope')}
                 </p>
               )}
             </div>
@@ -1037,31 +1050,31 @@ export const NodeEditPanel = memo(function NodeEditPanel({
             )}
 
             <div className="space-y-2">
-              <Label>Technology</Label>
+              <Label>{t('nodeEditPanel.technology')}</Label>
               {threatModelId ? (
                 <TechnologyCombobox
                   value={(node.data as { technology?: string }).technology || ''}
                   onChange={(value) => updateNodeData({ technology: value })}
                   filterNodeType="systemScope"
-                  placeholder="Select infrastructure..."
+                  placeholder={t('nodeEditPanel.selectInfrastructure')}
                   threatModelId={threatModelId}
                 />
               ) : (
                 <Input
                   value={(node.data as { technology?: string }).technology || ''}
                   onChange={(e) => updateNodeData({ technology: e.target.value })}
-                  placeholder="e.g., AWS, Kubernetes..."
+                  placeholder={t('nodeEditPanel.eGAwsKubernetes')}
                 />
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="node-owner">Owner</Label>
+              <Label htmlFor="node-owner">{t('common:owner')}</Label>
               <Input
                 id="node-owner"
                 value={(node.data as { owner?: string }).owner || ''}
                 onChange={(e) => updateNodeData({ owner: e.target.value })}
-                placeholder="Who is responsible..."
+                placeholder={t('nodeEditPanel.whoIsResponsible')}
               />
             </div>
           </>
@@ -1072,7 +1085,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
           <>
             <Separator />
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Contained In</Label>
+              <Label className="text-muted-foreground">{t('nodeEditPanel.containedIn')}</Label>
               <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
                 {parentNode.type === 'trustZone' ? (
                   <Shield className="h-4 w-4 text-orange-600 dark:text-orange-400" />
@@ -1099,8 +1112,8 @@ export const NodeEditPanel = memo(function NodeEditPanel({
         <Separator />
 
         <div className="space-y-1 text-xs text-muted-foreground">
-          <div>ID: {node.id}</div>
-          <div>Type: {node.type}</div>
+          <div>{t('nodeEditPanel.id', { id: node.id })}</div>
+          <div>{t('nodeEditPanel.type', { type: node.type })}</div>
         </div>
       </div>
 
@@ -1112,7 +1125,7 @@ export const NodeEditPanel = memo(function NodeEditPanel({
           onClick={handleDelete}
         >
           <Trash2 className="h-4 w-4 mr-2" />
-          Delete Node
+          {t('nodeEditPanel.deleteNode')}
         </Button>
       </div>
 
@@ -1122,19 +1135,16 @@ export const NodeEditPanel = memo(function NodeEditPanel({
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-amber-500 dark:text-amber-400" />
-              Change Technology?
+              {t('nodeEditPanel.changeTechnology')}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This component has already been synced. Changing its technology will
-              replace the current component and regenerate all associated threats.
-              Any existing threat analysis work (countermeasures, risk ratings) for
-              this component will be lost.
+              {t('nodeEditPanel.thisComponentHasAlreadyBeenSynced')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmTechnologyChange}>
-              Change Technology
+              {t('nodeEditPanel.changeTechnologyTitle')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

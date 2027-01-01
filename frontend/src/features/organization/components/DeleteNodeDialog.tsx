@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ListState } from './ListState'
 
@@ -20,13 +21,14 @@ export function DeleteNodeDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   return (
     <ConfirmDialog
-      title={`Delete ${name}?`}
+      title={t('deleteNodeDialog.delete', { name })}
       description={
-        lines?.length ? "This can't be undone. It also affects:" : "This can't be undone."
+        lines?.length ? t('deleteNodeDialog.thisCantBeUndoneItAlso') : t('deleteNodeDialog.thisCantBeUndone')
       }
-      confirmLabel="Delete"
+      confirmLabel={t('common:delete')}
       nameToType={name}
       isPending={isPending || !lines}
       error={error}

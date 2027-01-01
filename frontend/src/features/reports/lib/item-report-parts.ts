@@ -1,7 +1,8 @@
 /** The sections of the item report, for auditors. */
 
+import i18n from '@/i18n'
 import { requirementText } from '@/features/compliance/lib/requirement-text'
-import { formatDay, signOffLabel } from '@/features/portfolio/lib/figures'
+import { signOffLabel } from '@/features/portfolio/lib/figures'
 import { criticalityLabel } from '@/features/portfolio/lib/item-display'
 import { LIFECYCLE_LABELS } from '@/features/portfolio/types/portfolio'
 import {
@@ -23,6 +24,7 @@ import {
 } from '@/features/verifications/types/requirement'
 import { PLAN_TYPE_LABELS } from '@/features/verifications/types/plan'
 import { ownerLabel } from '@/lib/owner-label'
+import { formatDate } from '@/lib/format'
 import { SEVERITY_LABELS, type Severity } from '@/types/severity'
 import { CONTROL_STATUS_LABELS, VERIFICATION_LABELS } from '@/types/verification'
 import { table, tablePart, type ReportBlock, type ReportPart } from './blocks'
@@ -31,7 +33,7 @@ const personName = (person: { name: string; email: string } | null) =>
   person?.name || person?.email || ''
 
 const severityLabel = (severity: Severity | '' | undefined) =>
-  severity ? SEVERITY_LABELS[severity] : 'Not rated'
+  severity ? SEVERITY_LABELS[severity] : i18n.t('reports:itemReportParts.notRated')
 
 const approvalLabel = (method: string) =>
   APPROVAL_METHOD_LABELS[method as keyof typeof APPROVAL_METHOD_LABELS] ??
@@ -44,34 +46,34 @@ const approvalText = (method: string, reason: string) =>
 function itemPart(report: ItemReport): ReportPart {
   const { item } = report
   return {
-    title: 'Item',
+    title: i18n.t('reports:itemReportParts.item'),
     blocks: [
       {
         kind: 'facts',
         facts: [
-          ['Name', item.name],
-          ['Type', item.typeName ?? 'Organization'],
-          ['Description', item.description],
-          ['Criticality', item.criticality ? criticalityLabel(item) : ''],
-          ['Lifecycle', item.lifecycleState ? LIFECYCLE_LABELS[item.lifecycleState] : ''],
-          ['Version', item.version],
-          ['Date of placing on the market', item.placedOnMarketOn ?? ''],
-          ['End of support date', item.supportEndsOn ?? ''],
-          ['Owning OU', item.owningOrgUnit],
-          ['Owner', ownerLabel({ ownerPerson: item.owner, ownerName: item.ownerName })],
+          [i18n.t('common:name'), item.name],
+          [i18n.t('common:type'), item.typeName ?? i18n.t('reports:itemReportParts.organization')],
+          [i18n.t('common:description'), item.description],
+          [i18n.t('reports:itemReportParts.criticality'), item.criticality ? criticalityLabel(item) : ''],
+          [i18n.t('reports:itemReportParts.lifecycle'), item.lifecycleState ? LIFECYCLE_LABELS[item.lifecycleState] : ''],
+          [i18n.t('reports:itemReportParts.version'), item.version],
+          [i18n.t('reports:itemReportParts.dateOfPlacingOnTheMarket'), item.placedOnMarketOn ?? ''],
+          [i18n.t('reports:itemReportParts.endOfSupportDate'), item.supportEndsOn ?? ''],
+          [i18n.t('reports:itemReportParts.owningOu'), item.owningOrgUnit],
+          [i18n.t('common:owner'), ownerLabel({ ownerPerson: item.owner, ownerName: item.ownerName })],
           [
-            'Data handled',
+            i18n.t('reports:itemReportParts.dataHandled'),
             [item.dataHandled?.join(', '), item.dataClassification].filter(Boolean).join(' · '),
           ],
           [
-            'Certifications',
+            i18n.t('reports:itemReportParts.certifications'),
             (item.certifications ?? [])
               .map((row) =>
-                row.expiry ? `${row.standard}, expires ${row.expiry}` : row.standard
+                row.expiry ? i18n.t('reports:itemReportParts.expires', { standard: row.standard, expiry: row.expiry }) : row.standard
               )
               .join('\n'),
           ],
-          ['Items included', report.itemsIncluded.map((row) => row.name).join(', ')],
+          [i18n.t('reports:itemReportParts.itemsIncluded'), report.itemsIncluded.map((row) => row.name).join(', ')],
         ],
       },
     ],
@@ -83,28 +85,28 @@ function summaryPart({ figures }: ItemReport): ReportPart {
   const facts: Array<[string, string]> = []
   if (threats) {
     facts.push([
-      'Threats mitigated',
-      `${threats.mitigated} of ${threats.total}, ${threats.exposed} exposed, ${threats.setAside} set aside (${threats.setAsideHigh} High)`,
+      i18n.t('reports:itemReportParts.threatsMitigated'),
+      i18n.t('reports:itemReportParts.ofExposedSetAsideHigh', { mitigated: threats.mitigated, total: threats.total, exposed: threats.exposed, setAside: threats.setAside, setAsideHigh: threats.setAsideHigh }),
     ])
   }
   if (controls) {
     facts.push([
-      'Controls verified',
-      `${controls.verified} of ${controls.total}, ${controls.failing} failing, ${controls.notChecked} not checked`,
+      i18n.t('reports:itemReportParts.controlsVerified'),
+      i18n.t('reports:itemReportParts.ofFailingNotChecked', { verified: controls.verified, total: controls.total, failing: controls.failing, notChecked: controls.notChecked }),
     ])
   }
   if (requirements) {
     facts.push([
-      'Requirements met',
-      `${requirements.met} of ${requirements.total}, ${requirements.failing} failing, ${requirements.noControl} no control, ${requirements.notChecked} not checked`,
+      i18n.t('reports:itemReportParts.requirementsMet'),
+      i18n.t('reports:itemReportParts.ofFailingNoControlNotChecked', { met: requirements.met, total: requirements.total, failing: requirements.failing, noControl: requirements.noControl, notChecked: requirements.notChecked }),
     ])
   }
-  return { title: 'Summary', blocks: [{ kind: 'facts', facts }] }
+  return { title: i18n.t('reports:itemReportParts.summary'), blocks: [{ kind: 'facts', facts }] }
 }
 
 const signedText = (version: ThreatModelVersion) =>
   [
-    formatDay(version.signedAt),
+    formatDate(version.signedAt),
     personName(version.signedBy),
     approvalText(version.signMethod, version.overrideReason),
   ]
@@ -113,14 +115,14 @@ const signedText = (version: ThreatModelVersion) =>
 
 function threatModelPart(report: ItemReport): ReportPart {
   const part = tablePart(
-    'Threat models',
-    ['Threat model', 'Item', 'Status'],
+    i18n.t('reports:itemReportParts.threatModels'),
+    [i18n.t('reports:itemReportParts.threatModel'), i18n.t('reports:itemReportParts.item'), i18n.t('common:status')],
     report.threatModels.map((model) => [
-      model.isMain ? `${model.name} (main)` : model.name,
+      model.isMain ? i18n.t('reports:itemReportParts.main', { name: model.name }) : model.name,
       model.itemName,
       signOffLabel(model.signOff),
     ]),
-    'No threat models.'
+    i18n.t('reports:itemReportParts.noThreatModels')
   )
   const versions = report.threatModels.flatMap((model) =>
     model.versions.map((version) => [
@@ -132,7 +134,7 @@ function threatModelPart(report: ItemReport): ReportPart {
           [
             REVIEW_KIND_LABELS[review.kind],
             personName(review.reviewer),
-            formatDay(review.createdAt),
+            formatDate(review.createdAt),
             review.comment,
           ]
             .filter(Boolean)
@@ -144,9 +146,9 @@ function threatModelPart(report: ItemReport): ReportPart {
   if (versions.length) {
     part.blocks.push(
       table(
-        ['Threat model', 'Version', 'Attested or approved', 'Reviews'],
+        [i18n.t('reports:itemReportParts.threatModel'), i18n.t('reports:itemReportParts.version'), i18n.t('reports:itemReportParts.attestedOrApproved'), i18n.t('reports:itemReportParts.reviews')],
         versions,
-        'Versions'
+        i18n.t('reports:itemReportParts.versions')
       )
     )
   }
@@ -158,8 +160,8 @@ function riskParts(report: ItemReport): ReportPart[] {
   if (report.risks) {
     parts.push(
       tablePart(
-        'Risks',
-        ['Risk', 'Item', 'Inherent', 'Residual', 'Status', 'Response', 'Owner'],
+        i18n.t('reports:itemReportParts.risks'),
+        [i18n.t('reports:itemReportParts.risk'), i18n.t('reports:itemReportParts.item'), i18n.t('reports:itemReportParts.inherent'), i18n.t('reports:itemReportParts.residual'), i18n.t('common:status'), i18n.t('reports:itemReportParts.response'), i18n.t('common:owner')],
         report.risks.map((risk) => [
           `${risk.name}\n${risk.statement}`,
           risk.itemName,
@@ -179,36 +181,36 @@ function riskParts(report: ItemReport): ReportPart[] {
             .join('\n'),
           ownerLabel(risk),
         ]),
-        'No risks.'
+        i18n.t('reports:itemReportParts.noRisks')
       )
     )
   }
   if (report.riskAssessments) {
     parts.push(
       tablePart(
-        'Risk assessments',
-        ['Assessment', 'Item', 'Performed', 'Conclusion', 'Assessors', 'Approval'],
+        i18n.t('reports:itemReportParts.riskAssessments'),
+        [i18n.t('reports:itemReportParts.assessment'), i18n.t('reports:itemReportParts.item'), i18n.t('reports:itemReportParts.performed'), i18n.t('reports:itemReportParts.conclusion'), i18n.t('reports:itemReportParts.assessors'), i18n.t('reports:itemReportParts.approval')],
         report.riskAssessments.map((assessment) => [
           `${assessment.name}\n${ASSESSMENT_STATUS_LABELS[assessment.status]}`,
           assessment.itemName,
-          formatDay(assessment.performedAt),
+          formatDate(assessment.performedAt),
           [
             assessment.conclusion && CONCLUSION_LABELS[assessment.conclusion],
-            assessment.overallLevel && `Overall ${severityLabel(assessment.overallLevel)}`,
+            assessment.overallLevel && i18n.t('reports:itemReportParts.overall', { severityLabel: severityLabel(assessment.overallLevel) }),
             assessment.summary,
           ]
             .filter(Boolean)
             .join('\n'),
           assessment.assessors.map(personName).join(', '),
           [
-            formatDay(assessment.decidedAt),
+            formatDate(assessment.decidedAt),
             personName(assessment.decidedBy),
             approvalText(assessment.approvalMethod, assessment.overrideReason),
           ]
             .filter(Boolean)
             .join(' · '),
         ]),
-        'No approved risk assessments.'
+        i18n.t('reports:itemReportParts.noApprovedRiskAssessments')
       )
     )
   }
@@ -217,34 +219,34 @@ function riskParts(report: ItemReport): ReportPart[] {
 
 function controlPart(controls: ReportedControl[]): ReportPart {
   const part = tablePart(
-    'Controls',
-    ['Control', 'Item', 'Implementation status', 'Verification', 'Owner', 'Requirements'],
+    i18n.t('common:controls'),
+    [i18n.t('common:control'), i18n.t('reports:itemReportParts.item'), i18n.t('reports:itemReportParts.implementationStatus'), i18n.t('reports:itemReportParts.verification'), i18n.t('common:owner'), i18n.t('reports:itemReportParts.requirements')],
     controls.map((control) => [
       `${control.displayNumber} ${control.name}`,
-      control.isInherited ? `Inherited from ${control.itemName}` : control.itemName,
+      control.isInherited ? i18n.t('reports:itemReportParts.inheritedFrom', { itemName: control.itemName }) : control.itemName,
       CONTROL_STATUS_LABELS[control.status],
       control.optedOutHere
-        ? 'Not applicable (opted out)'
+        ? i18n.t('reports:itemReportParts.notApplicableOptedOut')
         : [
             VERIFICATION_LABELS[control.verification],
-            control.evidenceFrom && `evidence from ${formatDay(control.evidenceFrom)}`,
+            control.evidenceFrom && i18n.t('reports:itemReportParts.evidenceFrom', { date: formatDate(control.evidenceFrom) }),
           ]
             .filter(Boolean)
             .join(', '),
       ownerLabel(control),
       control.satisfies.map((row) => `${row.framework} ${row.code}`.trim()).join(', '),
     ]),
-    'No controls.'
+    i18n.t('reports:itemReportParts.noControls')
   )
   const proof = controls.flatMap((control) =>
     (control.evidence ?? []).map((row) => [
       control.displayNumber,
-      row.outcome === 'pass' ? 'Accepted' : 'Failed',
+      row.outcome === 'pass' ? i18n.t('reports:itemReportParts.accepted') : i18n.t('reports:itemReportParts.failed'),
       [row.text, row.comment].filter(Boolean).join('\n'),
       { links: row.links },
-      `${formatDay(row.addedAt)} · ${personName(row.addedBy)}`,
+      `${formatDate(row.addedAt)} · ${personName(row.addedBy)}`,
       [
-        formatDay(row.reviewedAt),
+        formatDate(row.reviewedAt),
         personName(row.reviewer),
         approvalText(row.approvalMethod, row.overrideReason),
       ]
@@ -254,7 +256,7 @@ function controlPart(controls: ReportedControl[]): ReportPart {
   )
   if (proof.length) {
     part.blocks.push(
-      table(['Control', 'Result', 'Evidence', 'Links', 'Added', 'Reviewed'], proof, 'Proof')
+      table([i18n.t('common:control'), i18n.t('reports:itemReportParts.result'), i18n.t('reports:itemReportParts.evidence'), i18n.t('reports:itemReportParts.links'), i18n.t('reports:itemReportParts.added'), i18n.t('reports:itemReportParts.reviewed')], proof, i18n.t('reports:itemReportParts.proof'))
     )
   }
   return part
@@ -265,10 +267,10 @@ function planPart(plans: NonNullable<ItemReport['plans']>): ReportPart {
     const title = [
       `${plan.name} (${PLAN_TYPE_LABELS[plan.type]})`,
       plan.itemName,
-      plan.closedAt ? `closed ${formatDay(plan.closedAt)}` : 'open',
+      plan.closedAt ? i18n.t('reports:itemReportParts.closed', { date: formatDate(plan.closedAt) }) : 'open',
     ].join(' · ')
     return table(
-      ['Test', 'Item', 'Results', 'Notes', 'Links', 'Reviewed', 'Requirements it led to'],
+      [i18n.t('reports:itemReportParts.test'), i18n.t('reports:itemReportParts.item'), i18n.t('reports:itemReportParts.results'), i18n.t('common:notes'), i18n.t('reports:itemReportParts.links'), i18n.t('reports:itemReportParts.reviewed'), i18n.t('reports:itemReportParts.requirementsItLedTo')],
       plan.tests.map((test) => [
         test.name,
         test.itemName,
@@ -276,32 +278,44 @@ function planPart(plans: NonNullable<ItemReport['plans']>): ReportPart {
           .map((target) =>
             [
               target.label,
-              target.outcome === 'pass' ? 'passed' : target.outcome === 'fail' ? 'failed' : 'no result',
+              target.outcome === 'pass' ? 'passed' : target.outcome === 'fail' ? 'failed' : i18n.t('reports:itemReportParts.noResult'),
               target.comment,
             ]
               .filter(Boolean)
               .join(' · ')
           )
-          .join('\n') || (test.isExploratory ? 'Exploratory' : ''),
+          .join('\n') || (test.isExploratory ? i18n.t('reports:itemReportParts.exploratory') : ''),
         test.text,
         { links: test.links },
-        [formatDay(test.reviewedAt), personName(test.reviewer)].filter(Boolean).join(' · '),
+        [formatDate(test.reviewedAt), personName(test.reviewer)].filter(Boolean).join(' · '),
         test.createdRequirements.map((row) => row.code).join(', '),
       ]),
       title
     )
   })
-  if (!blocks.length) blocks.push({ kind: 'text', text: 'No verification plans.' })
-  return { title: 'Verification plans', blocks }
+  if (!blocks.length) blocks.push({ kind: 'text', text: i18n.t('reports:itemReportParts.noVerificationPlans') })
+  return { title: i18n.t('reports:itemReportParts.verificationPlans'), blocks }
 }
 
 const KIND_TITLES = {
-  regulation: 'Regulation',
-  certification: 'Certification',
-  guidance: 'Guidance',
-  verification: 'Verification',
-  awareness: 'Awareness',
-  unspecified: 'Other',
+  get regulation() {
+    return i18n.t('reports:kindTitles.regulation')
+  },
+  get certification() {
+    return i18n.t('reports:kindTitles.certification')
+  },
+  get guidance() {
+    return i18n.t('reports:kindTitles.guidance')
+  },
+  get verification() {
+    return i18n.t('reports:kindTitles.verification')
+  },
+  get awareness() {
+    return i18n.t('reports:kindTitles.awareness')
+  },
+  get unspecified() {
+    return i18n.t('reports:kindTitles.unspecified')
+  },
 }
 
 /** A parent that only groups others has no status of its own, only one per item. */
@@ -316,7 +330,7 @@ function requirementStatus(requirement: Requirement) {
 
 function requirementTable(title: string, requirements: Requirement[]) {
   return table(
-    ['Code', 'Requirement', 'Status', 'Controls', 'Opt-outs and closing'],
+    [i18n.t('reports:itemReportParts.code'), i18n.t('reports:itemReportParts.requirement'), i18n.t('common:status'), i18n.t('common:controls'), i18n.t('reports:itemReportParts.optOutsAndClosing')],
     requirements.map((requirement) => [
       requirement.code,
       requirementText(requirement),
@@ -331,10 +345,10 @@ function requirementTable(title: string, requirements: Requirement[]) {
       ].join('\n'),
       [
         ...requirement.optOuts.map(
-          (optOut) => `${optOut.itemName} opted out (${optOut.state}): ${optOut.reason}`
+          (optOut) => i18n.t('reports:itemReportParts.optedOut', { itemName: optOut.itemName, state: optOut.state, reason: optOut.reason })
         ),
         requirement.closedAt
-          ? `Closed ${formatDay(requirement.closedAt)}: ${requirement.closedReason}`
+          ? i18n.t('reports:itemReportParts.closedOnWithReason', { date: formatDate(requirement.closedAt), closedReason: requirement.closedReason })
           : '',
       ]
         .filter(Boolean)
@@ -352,23 +366,23 @@ function compliancePart({ frameworks, requirements, mappings }: NonNullable<Item
     )
   )
   const own = requirements.filter((requirement) => !requirement.framework)
-  if (own.length) blocks.push(requirementTable('Requirements the organization wrote', own))
+  if (own.length) blocks.push(requirementTable(i18n.t('reports:itemReportParts.ownRequirements'), own))
   if (mappings.length) {
     blocks.push(
       table(
-        ['Requirement set', 'Requirement', 'Maps to', 'Requirement there'],
+        [i18n.t('reports:itemReportParts.requirementSet'), i18n.t('reports:itemReportParts.requirement'), i18n.t('reports:itemReportParts.mapsTo'), i18n.t('reports:itemReportParts.requirementThere')],
         mappings.map((mapping) => [
           mapping.fromFramework,
           `${mapping.fromCode} ${mapping.fromName}`,
           mapping.toFramework,
           `${mapping.toCode} ${mapping.toName}`,
         ]),
-        'Mappings between requirement sets'
+        i18n.t('reports:itemReportParts.mappingsBetweenRequirementSets')
       )
     )
   }
-  if (!blocks.length) blocks.push({ kind: 'text', text: 'No requirements.' })
-  return { title: 'Compliance', blocks }
+  if (!blocks.length) blocks.push({ kind: 'text', text: i18n.t('reports:itemReportParts.noRequirements') })
+  return { title: i18n.t('reports:itemReportParts.compliance'), blocks }
 }
 
 export function itemReportParts(report: ItemReport): ReportPart[] {
@@ -376,10 +390,10 @@ export function itemReportParts(report: ItemReport): ReportPart[] {
     itemPart(report),
     summaryPart(report),
     tablePart(
-      'Needs attention',
-      ['Item', 'What'],
+      i18n.t('reports:itemReportParts.needsAttention'),
+      [i18n.t('reports:itemReportParts.item'), i18n.t('reports:itemReportParts.what')],
       report.needsAttention.map((row) => [row.itemName, row.message]),
-      'Nothing needs attention.'
+      i18n.t('reports:itemReportParts.nothingNeedsAttention')
     ),
     threatModelPart(report),
     ...riskParts(report),

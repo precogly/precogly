@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type RefCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronRight } from 'lucide-react'
 import { SortableList } from '@/components/shared/SortableList'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -43,6 +44,7 @@ export function ThreatColumn({
       isOpen={threat.id === openId}
       onOpen={() => onOpen(threat.id === openId ? null : threat.id)}
       placeNote={elsewhereNote?.(threat)}
+      isAtPlace={elsewhereNote !== undefined}
       dragHandleRef={dragHandleRef}
       action={action?.(threat)}
     />
@@ -52,12 +54,12 @@ export function ThreatColumn({
     return <p className="py-8 text-center text-sm text-muted-foreground">{emptyText}</p>
   }
   return (
-    <div className="space-y-2">
+    <div className="space-y-1">
       {canReorder ? (
         <SortableList
           items={here}
           getItemId={({ id }) => id}
-          renderItem={(threat, dragHandleRef) => <div className="pb-2">{card(threat, dragHandleRef)}</div>}
+          renderItem={(threat, dragHandleRef) => <div className="pb-1">{card(threat, dragHandleRef)}</div>}
           onReorder={(ordered) => onReorder(ordered.map(({ id }) => id))}
         />
       ) : (
@@ -85,14 +87,15 @@ function SetAside({
   startsOpen: boolean
   children: ReactNode
 }) {
+  const { t } = useTranslation('threat-models')
   const [open, setOpen] = useState(startsOpen)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className="flex items-center gap-1 text-sm text-muted-foreground">
         <ChevronRight className={cn('h-4 w-4 transition-transform', open && 'rotate-90')} />
-        {count} set aside
+        {t('setAside.setAside', { count })}
       </CollapsibleTrigger>
-      <CollapsibleContent className="mt-2 space-y-2">{children}</CollapsibleContent>
+      <CollapsibleContent className="mt-1 space-y-1">{children}</CollapsibleContent>
     </Collapsible>
   )
 }

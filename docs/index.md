@@ -14,7 +14,7 @@ Open-source threat modeling tools lack enterprise features. Commercial tools com
 ## Key Features
 
 - One organization per installation, with a tree of OUs for people and a tree of products and systems
-- An advanced DFD editor: nested components, typed zones, boundaries and flows
+- An advanced diagram editor: nested components, typed zones, boundaries and flows
 - Threat analysis with use cases and abuse cases, and versions that are signed
 - Controls that items inherit, verified by evidence that someone else reviews
 - Requirements from requirement sets, threats and tests, and verification plans for pentests

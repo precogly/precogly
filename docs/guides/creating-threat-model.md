@@ -26,9 +26,9 @@ Click **Details** and fill in what helps a reviewer:
 
 ## 3. Draw the diagram
 
-On the **Overview** tab, click **New DFD**. The first diagram is the **primary** one. Threat analysis follows it.
+On the **Overview** tab, click **New diagram**. The first diagram is the **primary** one. Threat analysis follows it.
 
-Place processes, data stores and actors. Connect them with flows. Group them in zones and draw boundaries where trust changes. Choose a technology for each component so that suggestions fit. See [DFD Editor](../concepts/dfd-editor.md).
+Place processes, data stores and actors. Connect them with flows. Group them in zones and draw boundaries where trust changes. Choose a technology for each component so that suggestions fit. See [Diagram Editor](../concepts/dfd-editor.md).
 
 You can also click **Templates** to start from a pack's diagram, or **Generate** to build one from an image with [AI](ai-features.md).
 

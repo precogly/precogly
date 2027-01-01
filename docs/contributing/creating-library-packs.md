@@ -1,6 +1,6 @@
 # Creating Library Packs
 
-Library packs are modular bundles of threat-modeling content: components, threats, countermeasures, taxonomy mappings, requirement sets, and DFD templates. They are designed for **LLM-assisted authoring with human review**. You prompt an LLM to generate the YAML, review the output for accuracy, validate it, and submit.
+Library packs are modular bundles of threat-modeling content: components, threats, countermeasures, taxonomy mappings, requirement sets, and diagram templates. They are designed for **LLM-assisted authoring with human review**. You prompt an LLM to generate the YAML, review the output for accuracy, validate it, and submit.
 
 !!! note "New packs go to the library-packs repository"
     The full set of packs lives in [precogly/library-packs](https://github.com/precogly/library-packs). Open pull requests for new packs and pack changes there. Its [CONTRIBUTING.md](https://github.com/precogly/library-packs/blob/main/CONTRIBUTING.md) has the submission rules. This repository keeps only three bundled demo packs under `libraries/packs/`.
@@ -33,7 +33,7 @@ Your pack type determines which files you need to create.
 
 | Pack type | Folder | What it contains | Files |
 |-----------|--------|------------------|-------|
-| `components` | `component-libraries/` | Any mix of components, threats, countermeasures and DFD templates | `pack.yaml`, then any of `components.yaml`, `threats.yaml`, `countermeasures.yaml`, `joins/`, `dfd-templates/` |
+| `components` | `component-libraries/` | Any mix of components, threats, countermeasures and diagram templates | `pack.yaml`, then any of `components.yaml`, `threats.yaml`, `countermeasures.yaml`, `joins/`, `dfd-templates/` |
 | `requirements` | `requirements/` | Requirement sets | `pack.yaml` with a `frameworks:` block (uses `slug`, not `id`), `joins/` if it links to other sets |
 | `taxonomy` | `taxonomies/` | Threat categories | `pack.yaml`, `taxonomy.yaml` (uses `slug`, not `id`) |
 
@@ -66,7 +66,7 @@ packs/component-libraries/aws/    # in the library-packs repository
 │   ├── countermeasures-asvs.yaml         # Countermeasure → ASVS mappings
 │   └── countermeasures-cra.yaml          # Countermeasure → CRA mappings
 └── dfd-templates/
-    └── s3-lambda.yaml                     # Pre-built serverless DFD template
+    └── s3-lambda.yaml                     # Pre-built serverless diagram template
 ```
 
 ### Anatomy walkthrough
@@ -248,7 +248,7 @@ Use these conventions:
 - severity on a component-threat link (optional): info, low, medium, high, or critical
 - Use only fields shown in the example. Unknown fields are errors
 - kind on components (optional): a CycloneDX asset type such as device, service, api, gateway, or data-store
-- In DFD templates: zoneType on trustZone nodes is a CycloneDX zone type (use "trust" or "network", never zoneRestricted or other zone* values); trustLevel is an integer 0 to 100; flowType on edges is one of the flow types above; authentication on edges is a list of methods (never the boolean "authenticated")
+- In diagram templates: zoneType on trustZone nodes is a CycloneDX zone type (use "trust" or "network", never zoneRestricted or other zone* values); trustLevel is an integer 0 to 100; flowType on edges is one of the flow types above; authentication on edges is a list of methods (never the boolean "authenticated")
 
 Reference this example from the aws pack for structure:
 [paste a sample from aws]

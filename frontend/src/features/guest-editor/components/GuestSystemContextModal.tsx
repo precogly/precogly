@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Users,
   FileText,
@@ -79,6 +80,7 @@ function ContextButton({
 
 // --- Session View ---
 function SessionView() {
+  const { t } = useTranslation('guest-editor')
   const guestEditor = useGuestEditor()
   const [participantInput, setParticipantInput] = useState('')
 
@@ -103,17 +105,17 @@ function SessionView() {
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="facilitator">Facilitator</Label>
+        <Label htmlFor="facilitator">{t('sessionView.facilitator')}</Label>
         <Input
           id="facilitator"
           value={guestEditor.session.facilitator}
           onChange={(e) => guestEditor.updateSession({ facilitator: e.target.value })}
-          placeholder="Name of the session facilitator"
+          placeholder={t('sessionView.nameOfTheSessionFacilitator')}
         />
       </div>
 
       <div className="space-y-2">
-        <Label>Participants</Label>
+        <Label>{t('sessionView.participants')}</Label>
         <div className="flex gap-2">
           <Input
             value={participantInput}
@@ -124,7 +126,7 @@ function SessionView() {
                 handleAddParticipant()
               }
             }}
-            placeholder="Add participant name"
+            placeholder={t('sessionView.addParticipantName')}
             className="flex-1"
           />
           <Button variant="outline" size="sm" onClick={handleAddParticipant}>
@@ -149,7 +151,7 @@ function SessionView() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="meeting-date">Meeting Date</Label>
+        <Label htmlFor="meeting-date">{t('sessionView.meetingDate')}</Label>
         <Input
           id="meeting-date"
           type="date"
@@ -163,24 +165,25 @@ function SessionView() {
 
 // --- System View ---
 function SystemView() {
+  const { t } = useTranslation('guest-editor')
   const guestEditor = useGuestEditor()
   if (!guestEditor) return null
 
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="system-description">System Description</Label>
+        <Label htmlFor="system-description">{t('systemView.systemDescription')}</Label>
         <Textarea
           id="system-description"
           rows={6}
           value={guestEditor.systemInfo.description}
           onChange={(e) => guestEditor.updateSystemInfo({ description: e.target.value })}
-          placeholder="Describe the system being threat modeled..."
+          placeholder={t('systemView.describeTheSystemBeingThreatModeled')}
         />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="criticality">Criticality</Label>
+        <Label htmlFor="criticality">{t('systemView.criticality')}</Label>
         <Select
           value={guestEditor.systemInfo.criticality}
           onValueChange={(value) =>
@@ -205,6 +208,7 @@ function SystemView() {
 
 // --- Assets View ---
 function AssetsView() {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const guestEditor = useGuestEditor()
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -298,12 +302,12 @@ function AssetsView() {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium truncate">{asset.name}</p>
                 <p className="text-xs text-muted-foreground truncate">
-                  {asset.classification} | C:{asset.confidentiality} I:{asset.integrity} A:{asset.availability}
+                  {t('assetsView.cIA', { classification: asset.classification, confidentiality: asset.confidentiality, integrity: asset.integrity, availability: asset.availability })}
                 </p>
               </div>
               <div className="flex items-center gap-1 ml-2">
                 <Button variant="ghost" size="sm" onClick={() => handleEdit(asset)}>
-                  Edit
+                  {t('common:edit')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -323,15 +327,15 @@ function AssetsView() {
         <div className="space-y-3 border rounded p-3">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Name</Label>
+              <Label className="text-xs">{t('common:name')}</Label>
               <Input
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Asset name"
+                placeholder={t('assetsView.assetName')}
               />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Classification</Label>
+              <Label className="text-xs">{t('assetsView.classification')}</Label>
               <Select
                 value={formData.classification}
                 onValueChange={(value) => setFormData({ ...formData, classification: value })}
@@ -340,28 +344,28 @@ function AssetsView() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="public">Public</SelectItem>
-                  <SelectItem value="internal">Internal</SelectItem>
-                  <SelectItem value="confidential">Confidential</SelectItem>
-                  <SelectItem value="restricted">Restricted</SelectItem>
+                  <SelectItem value="public">{t('assetsView.public')}</SelectItem>
+                  <SelectItem value="internal">{t('assetsView.internal')}</SelectItem>
+                  <SelectItem value="confidential">{t('assetsView.confidential')}</SelectItem>
+                  <SelectItem value="restricted">{t('assetsView.restricted')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Description</Label>
+            <Label className="text-xs">{t('common:description')}</Label>
             <Textarea
               rows={2}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Brief description of the data asset"
+              placeholder={t('assetsView.briefDescriptionOfTheDataAsset')}
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Confidentiality</Label>
+              <Label className="text-xs">{t('assetsView.confidentiality')}</Label>
               <Select
                 value={formData.confidentiality}
                 onValueChange={(value) =>
@@ -381,7 +385,7 @@ function AssetsView() {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Integrity</Label>
+              <Label className="text-xs">{t('assetsView.integrity')}</Label>
               <Select
                 value={formData.integrity}
                 onValueChange={(value) =>
@@ -401,7 +405,7 @@ function AssetsView() {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Availability</Label>
+              <Label className="text-xs">{t('assetsView.availability')}</Label>
               <Select
                 value={formData.availability}
                 onValueChange={(value) =>
@@ -423,7 +427,7 @@ function AssetsView() {
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Compliance Tags</Label>
+            <Label className="text-xs">{t('assetsView.complianceTags')}</Label>
             <div className="flex gap-2">
               <Input
                 value={complianceInput}
@@ -434,7 +438,7 @@ function AssetsView() {
                     handleAddComplianceTag()
                   }
                 }}
-                placeholder="e.g., GDPR, SOC2"
+                placeholder={t('assetsView.eGGdprSoc2')}
                 className="flex-1"
               />
               <Button variant="outline" size="sm" onClick={handleAddComplianceTag}>
@@ -463,7 +467,7 @@ function AssetsView() {
           </div>
 
           <div className="space-y-1">
-            <Label className="text-xs">Sensitivity Tags</Label>
+            <Label className="text-xs">{t('assetsView.sensitivityTags')}</Label>
             <div className="flex gap-2">
               <Input
                 value={sensitivityInput}
@@ -474,7 +478,7 @@ function AssetsView() {
                     handleAddSensitivityTag()
                   }
                 }}
-                placeholder="e.g., PII, PHI"
+                placeholder={t('assetsView.eGPiiPhi')}
                 className="flex-1"
               />
               <Button variant="outline" size="sm" onClick={handleAddSensitivityTag}>
@@ -504,17 +508,17 @@ function AssetsView() {
 
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={resetForm}>
-              Cancel
+              {t('common:cancel')}
             </Button>
             <Button size="sm" onClick={handleSave} disabled={!formData.name.trim()}>
-              {editingId ? 'Update' : 'Add'} Asset
+              {editingId ? t('assetsView.updateAsset') : t('assetsView.saveAsset')}
             </Button>
           </div>
         </div>
       ) : (
         <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)}>
           <Plus className="h-4 w-4 mr-2" />
-          Add Data Asset
+          {t('assetsView.addDataAsset')}
         </Button>
       )}
     </div>
@@ -523,6 +527,7 @@ function AssetsView() {
 
 // --- Assumptions View ---
 function AssumptionsView() {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const guestEditor = useGuestEditor()
   const [showAddForm, setShowAddForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -592,7 +597,7 @@ function AssumptionsView() {
               </div>
               <div className="flex items-center gap-1 ml-2">
                 <Button variant="ghost" size="sm" onClick={() => handleEdit(assumption)}>
-                  Edit
+                  {t('common:edit')}
                 </Button>
                 <Button
                   variant="ghost"
@@ -611,18 +616,18 @@ function AssumptionsView() {
       {showAddForm ? (
         <div className="space-y-3 border rounded p-3">
           <div className="space-y-1">
-            <Label className="text-xs">Description *</Label>
+            <Label className="text-xs">{t('assumptionsView.description')}</Label>
             <Textarea
               rows={2}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Describe the assumption..."
+              placeholder={t('assumptionsView.describeTheAssumption')}
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label className="text-xs">Validity</Label>
+              <Label className="text-xs">{t('assumptionsView.validity')}</Label>
               <Select
                 value={formData.validity}
                 onValueChange={(value) =>
@@ -642,7 +647,7 @@ function AssumptionsView() {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Topic</Label>
+              <Label className="text-xs">{t('assumptionsView.topic')}</Label>
               <Select
                 value={formData.topic || 'none'}
                 onValueChange={(value) => setFormData({ ...formData, topic: value === 'none' ? '' : value })}
@@ -651,7 +656,7 @@ function AssumptionsView() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">{t('common:none')}</SelectItem>
                   {ASSUMPTION_TOPICS.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}
@@ -664,17 +669,17 @@ function AssumptionsView() {
 
           <div className="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={resetForm}>
-              Cancel
+              {t('common:cancel')}
             </Button>
             <Button size="sm" onClick={handleSave} disabled={!formData.description.trim()}>
-              {editingId ? 'Update' : 'Add'} Assumption
+              {editingId ? t('assumptionsView.updateAssumption') : t('assumptionsView.saveAssumption')}
             </Button>
           </div>
         </div>
       ) : (
         <Button variant="outline" size="sm" onClick={() => setShowAddForm(true)}>
           <Plus className="h-4 w-4 mr-2" />
-          Add Assumption
+          {t('assumptionsView.addAssumption')}
         </Button>
       )}
     </div>
@@ -683,6 +688,7 @@ function AssumptionsView() {
 
 // --- Out of Scope View ---
 function OutOfScopeView() {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const guestEditor = useGuestEditor()
   const [newName, setNewName] = useState('')
   const [newReason, setNewReason] = useState('')
@@ -734,7 +740,7 @@ function OutOfScopeView() {
               <div className="flex items-center gap-1 ml-2">
                 <Button variant="ghost" size="sm" onClick={() => handleEdit(item)}>
                   <Pencil className="h-3.5 w-3.5" />
-                  <span className="sr-only">Edit {item.name}</span>
+                  <span className="sr-only">{t('outOfScopeView.edit', { name: item.name })}</span>
                 </Button>
                 <Button
                   variant="ghost"
@@ -742,7 +748,7 @@ function OutOfScopeView() {
                   onClick={() => guestEditor.removeOutOfScopeItem(item.id)}
                 >
                   <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                  <span className="sr-only">Delete {item.name}</span>
+                  <span className="sr-only">{t('outOfScopeView.delete', { name: item.name })}</span>
                 </Button>
               </div>
             </div>
@@ -755,12 +761,12 @@ function OutOfScopeView() {
         <Input
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          placeholder="Item name"
+          placeholder={t('outOfScopeView.itemName')}
         />
         <Input
           value={newReason}
           onChange={(e) => setNewReason(e.target.value)}
-          placeholder="Reason for exclusion"
+          placeholder={t('outOfScopeView.reasonForExclusion')}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault()
@@ -769,11 +775,11 @@ function OutOfScopeView() {
           }}
         />
         <Button variant="outline" size="sm" onClick={handleAdd} disabled={!newName.trim()}>
-          {editingId ? 'Update Item' : 'Add Item'}
+          {editingId ? t('outOfScopeView.updateItem') : t('outOfScopeView.addItem')}
         </Button>
         {editingId && (
           <Button variant="ghost" size="sm" onClick={handleCancelEdit}>
-            Cancel
+            {t('common:cancel')}
           </Button>
         )}
       </div>
@@ -783,6 +789,7 @@ function OutOfScopeView() {
 
 // --- Main Modal ---
 export function GuestSystemContextModal({ open, onOpenChange }: GuestSystemContextModalProps) {
+  const { t } = useTranslation('guest-editor')
   const guestEditor = useGuestEditor()
   const [activeView, setActiveView] = useState<ContextView>('session')
 
@@ -806,9 +813,9 @@ export function GuestSystemContextModal({ open, onOpenChange }: GuestSystemConte
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>System Context</DialogTitle>
+          <DialogTitle>{t('guestSystemContextModal.systemContext')}</DialogTitle>
           <DialogDescription>
-            Define session metadata, system information, data assets, assumptions, and scope exclusions.
+            {t('guestSystemContextModal.defineSessionMetadataSystem')}
           </DialogDescription>
         </DialogHeader>
 
@@ -816,35 +823,35 @@ export function GuestSystemContextModal({ open, onOpenChange }: GuestSystemConte
         <div className="grid grid-cols-5 gap-3">
           <ContextButton
             icon={Users}
-            label="Session"
+            label={t('guestSystemContextModal.session')}
             count={getSessionCount()}
             active={activeView === 'session'}
             onClick={() => setActiveView('session')}
           />
           <ContextButton
             icon={FileText}
-            label="System"
+            label={t('guestSystemContextModal.system')}
             count={getSystemCount()}
             active={activeView === 'system'}
             onClick={() => setActiveView('system')}
           />
           <ContextButton
             icon={Package}
-            label="Assets"
+            label={t('guestSystemContextModal.assets')}
             count={guestEditor.dataAssets.length}
             active={activeView === 'assets'}
             onClick={() => setActiveView('assets')}
           />
           <ContextButton
             icon={ClipboardList}
-            label="Assumptions"
+            label={t('guestSystemContextModal.assumptions')}
             count={guestEditor.assumptions.length}
             active={activeView === 'assumptions'}
             onClick={() => setActiveView('assumptions')}
           />
           <ContextButton
             icon={ShieldX}
-            label="Out of Scope"
+            label={t('guestSystemContextModal.outOfScope')}
             count={guestEditor.outOfScopeItems.length}
             active={activeView === 'out-of-scope'}
             onClick={() => setActiveView('out-of-scope')}

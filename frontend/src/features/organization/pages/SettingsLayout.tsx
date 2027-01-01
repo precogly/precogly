@@ -2,6 +2,8 @@
  * Layout wrapper for settings pages with navigation sidebar.
  */
 
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Building2,
@@ -19,18 +21,19 @@ import { OwlMark } from '@/features/ai/components/OwlMark'
 import { cn } from '@/lib/utils'
 
 const SETTINGS_NAV_ITEMS = [
-  { to: '/settings/profile', label: 'Profile', icon: User, shownTo: 'everyone' },
-  { to: '/settings/organization', label: 'Organization', icon: Building2, shownTo: 'everyone' },
-  { to: '/settings/org-units', label: 'OU tree', icon: Network, shownTo: 'admins' },
-  { to: '/settings/portfolio', label: 'Portfolio tree', icon: FolderTree, shownTo: 'admins' },
-  { to: '/settings/people', label: 'People and access', icon: Users, shownTo: 'managers' },
-  { to: '/settings/org-unit-access', label: 'Item access', icon: KeyRound, shownTo: 'admins' },
-  { to: '/settings/change-history', label: 'Change history', icon: History, shownTo: 'admins' },
-  { to: '/settings/ai-providers', label: 'AI providers', icon: OwlMark, shownTo: 'admins' },
-  { to: '/settings/authorized-apps', label: 'Authorized apps', icon: Plug, shownTo: 'everyone' },
+  { to: '/settings/profile', get label() { return i18n.t('organization:settingsNavItems.settingsProfile') }, icon: User, shownTo: 'everyone' },
+  { to: '/settings/organization', get label() { return i18n.t('organization:settingsNavItems.settingsOrganization') }, icon: Building2, shownTo: 'everyone' },
+  { to: '/settings/org-units', get label() { return i18n.t('organization:settingsNavItems.settingsOrgUnits') }, icon: Network, shownTo: 'admins' },
+  { to: '/settings/portfolio', get label() { return i18n.t('organization:settingsNavItems.settingsPortfolio') }, icon: FolderTree, shownTo: 'admins' },
+  { to: '/settings/people', get label() { return i18n.t('organization:settingsNavItems.settingsPeople') }, icon: Users, shownTo: 'managers' },
+  { to: '/settings/org-unit-access', get label() { return i18n.t('organization:settingsNavItems.settingsOrgUnitAccess') }, icon: KeyRound, shownTo: 'admins' },
+  { to: '/settings/change-history', get label() { return i18n.t('organization:settingsNavItems.settingsChangeHistory') }, icon: History, shownTo: 'admins' },
+  { to: '/settings/ai-providers', get label() { return i18n.t('organization:settingsNavItems.settingsAiProviders') }, icon: OwlMark, shownTo: 'admins' },
+  { to: '/settings/authorized-apps', get label() { return i18n.t('organization:settingsNavItems.settingsAuthorizedApps') }, icon: Plug, shownTo: 'everyone' },
 ] as const
 
 export function SettingsLayout() {
+  const { t } = useTranslation('organization')
   const { isAdmin, managesPeople, isLoading } = useWorkspace()
   const { pathname } = useLocation()
   const shown = { everyone: true, managers: managesPeople, admins: isAdmin }
@@ -47,7 +50,7 @@ export function SettingsLayout() {
 
   return (
     <div className="container mx-auto py-8">
-      <h1 className="text-2xl font-bold mb-6">Settings</h1>
+      <h1 className="text-2xl font-bold mb-6">{t('settingsLayout.settings')}</h1>
       <div className="flex gap-8">
         {/* Sidebar navigation */}
         <nav className="w-48 flex-shrink-0">

@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import {
   CONTROL_STATUS_LABELS,
   type ControlStatus,
@@ -7,10 +8,18 @@ import {
 /** What a person sets by hand. Rejected and Decommissioned are what
  *  Delete leaves behind. Recommended and Planned come only from files. */
 const STATUS_NOTES: Partial<Record<ControlStatus, string>> = {
-  proposed: 'Someone suggests it',
-  approved: 'Agreed: the right control',
-  'in-progress': 'Being built',
-  implemented: 'In place',
+  get proposed() {
+    return i18n.t('verifications:statusNotes.proposed')
+  },
+  get approved() {
+    return i18n.t('verifications:statusNotes.approved')
+  },
+  get 'in-progress'() {
+    return i18n.t('verifications:statusNotes.inProgress')
+  },
+  get implemented() {
+    return i18n.t('verifications:statusNotes.implemented')
+  },
 }
 
 /** The statuses to pick from, and the one it has now if that is another. */
@@ -36,8 +45,7 @@ export function losesProof(
   )
 }
 
-export const LOSES_PROOF_TEXT =
-  'It stops being Verified. When it is implemented again, it needs new evidence.'
+export const losesProofText = () => i18n.t('verifications:controlStatus.losesProof')
 
 /** Deleting a control with reviewed evidence keeps its record: Decommissioned
  *  when it was in place, Rejected when it never was. */

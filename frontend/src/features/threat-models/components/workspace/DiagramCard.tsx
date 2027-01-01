@@ -1,6 +1,7 @@
-/** The primary diagram of a blueprint, the others, and "New DFD". */
+/** The primary diagram of a blueprint, the others, and "New diagram". */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
@@ -26,6 +27,7 @@ export function DiagramCard({
   canEdit: boolean
   onOpenDetails: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -46,7 +48,7 @@ export function DiagramCard({
     mutationFn: () =>
       api.post<{ id: string }>('/diagrams/create_for_threat_model/', {
         threatModelId: threatModel.id,
-        name: `Data Flow Diagram ${(threatModel.dfds?.length ?? 0) + 1}`,
+        name: t('diagramCard.diagram', { count: (threatModel.dfds?.length ?? 0) + 1 }),
         ...(blueprintId !== null ? { blueprintId } : {}),
         canvas_data: { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } },
       }),
@@ -66,7 +68,7 @@ export function DiagramCard({
       onClick={() => (primary ? setAskingReference(true) : create.mutate())}
     >
       <Plus className="h-3 w-3" />
-      New DFD
+      {t('diagramCard.newDiagram')}
     </Button>
   )
 
@@ -75,7 +77,8 @@ export function DiagramCard({
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium">
-            Primary diagram{primary ? ` · ${primary.name}` : ''}
+            {t('diagramCard.primaryDiagram')}
+            {primary ? ` · ${primary.name}` : ''}
           </CardTitle>
           <div className="flex items-center gap-2">
             {showsBlueprintChoice(blueprints) && (
@@ -89,7 +92,7 @@ export function DiagramCard({
             )}
             {primary && (
               <Link to={diagramPath(primary.id)} className="text-sm underline">
-                Open
+                {t('diagramCard.open')}
               </Link>
             )}
             {newDiagramButton}
@@ -104,13 +107,13 @@ export function DiagramCard({
         ) : (
           <p className="py-8 text-center text-sm text-muted-foreground">
             {canEdit
-              ? 'No diagrams yet. Create a data flow diagram to start threat modeling.'
-              : 'No diagrams yet.'}
+              ? t('diagramCard.noDiagramsYetCreateOneTo')
+              : t('diagramCard.noDiagramsYet')}
           </p>
         )}
         {others.length > 0 && (
           <p className="text-sm">
-            <span className="text-muted-foreground">Reference diagrams: </span>
+            <span className="text-muted-foreground">{t('diagramCard.referenceDiagrams')}{' '}</span>
             {others.map((diagram) => (
               <Link key={diagram.id} to={diagramPath(diagram.id)} className="mr-3 underline">
                 {diagram.name}
@@ -120,15 +123,15 @@ export function DiagramCard({
         )}
         {images.length > 0 && (
           <Button variant="link" size="sm" className="h-auto p-0 underline" onClick={onOpenDetails}>
-            {images.length === 1 ? '1 reference image' : `${images.length} reference images`}
+            {t('diagramCard.referenceImages', { count: images.length })}
           </Button>
         )}
       </CardContent>
       {askingReference && (
         <ConfirmDialog
-          title="Create a reference diagram"
-          description="This threat model already has a primary diagram. A reference diagram adds no components to Threat Analysis."
-          confirmLabel="Create reference DFD"
+          title={t('diagramCard.createAReferenceDiagram')}
+          description={t('diagramCard.thisThreatModelAlreadyHasA')}
+          confirmLabel={t('diagramCard.createReferenceDiagram')}
           isPending={create.isPending}
           error={create.error}
           onConfirm={() => create.mutate()}

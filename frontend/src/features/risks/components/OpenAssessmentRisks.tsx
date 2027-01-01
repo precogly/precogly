@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,6 +22,7 @@ export function OpenAssessmentRisks({
   covered: Extract<AssessmentRisks, { frozen: false }>
   canChange: boolean
 }) {
+  const { t } = useTranslation('risks')
   const [leaving, setLeaving] = useState<Risk | null>(null)
   const leaveOut = useLeaveOut(assessment.id)
 
@@ -34,12 +36,12 @@ export function OpenAssessmentRisks({
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Risks in this assessment</CardTitle>
+          <CardTitle className="text-base">{t('openAssessmentRisks.risksInThisAssessment')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <WithoutThreatModel itemNames={covered.withoutThreatModel} />
           {covered.risks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No risks to review yet.</p>
+            <p className="text-sm text-muted-foreground">{t('openAssessmentRisks.noRisksToReviewYet')}</p>
           ) : (
             <RiskTable
               risks={covered.risks}
@@ -47,7 +49,7 @@ export function OpenAssessmentRisks({
                 canChange
                   ? (risk) => (
                       <Button size="sm" variant="ghost" onClick={() => setLeaving(risk)}>
-                        Leave out
+                        {t('openAssessmentRisks.leaveOut')}
                       </Button>
                     )
                   : undefined
@@ -59,7 +61,7 @@ export function OpenAssessmentRisks({
       {covered.leftOut.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Left out</CardTitle>
+            <CardTitle className="text-base">{t('openAssessmentRisks.leftOut')}</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="divide-y text-sm">
@@ -75,7 +77,7 @@ export function OpenAssessmentRisks({
                       disabled={leaveOut.isPending}
                       onClick={() => takeBack(row.id)}
                     >
-                      Take back
+                      {t('openAssessmentRisks.takeBack')}
                     </Button>
                   )}
                 </li>
@@ -101,12 +103,14 @@ function LeaveOutDialog({
   risk: Risk
   onClose: () => void
 }) {
+  const { t } = useTranslation('risks')
   const [reason, setReason] = useState('')
   const leaveOut = useLeaveOut(assessment.id)
   return (
     <FormDialog
-      title={`Leave out "${risk.name}"`}
-      submitLabel="Leave out"
+      values={reason}
+      title={t('leaveOutDialog.leaveOut', { name: risk.name })}
+      submitLabel={t('leaveOutDialog.leaveOutButton')}
       isPending={leaveOut.isPending}
       canSubmit={!!reason.trim()}
       error={leaveOut.error}
@@ -114,7 +118,7 @@ function LeaveOutDialog({
       onClose={onClose}
     >
       <TextAreaField
-        label="Reason *"
+        label={t('leaveOutDialog.reason')}
         value={reason}
         onChange={(event) => setReason(event.target.value)}
       />

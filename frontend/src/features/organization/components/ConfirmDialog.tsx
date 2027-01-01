@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -37,6 +38,7 @@ export function ConfirmDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const [typedName, setTypedName] = useState('')
   const isNamed = !nameToType || typedName.trim() === nameToType.trim()
   return (
@@ -49,7 +51,7 @@ export function ConfirmDialog({
         {children}
         {nameToType && (
           <TextField
-            label={`Type ${nameToType} to confirm`}
+            label={t('confirmDialog.typeToConfirm', { nameToType })}
             value={typedName}
             onChange={(event) => setTypedName(event.target.value)}
             autoComplete="off"
@@ -58,7 +60,7 @@ export function ConfirmDialog({
         <FormError error={error} />
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('common:cancel')}
           </Button>
           <Button variant="destructive" onClick={onConfirm} disabled={isPending || !isNamed || !canConfirm}>
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

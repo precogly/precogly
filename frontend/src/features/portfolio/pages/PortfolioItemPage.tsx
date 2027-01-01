@@ -1,4 +1,6 @@
 import { Fragment, useState, type ComponentType } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -27,17 +29,21 @@ interface ItemTab {
 }
 
 const ITEM_TABS: ItemTab[] = [
-  { id: 'overview', label: 'Overview', Content: ItemOverviewTab },
-  { id: 'threat-models', label: 'Threat Models', Content: ItemThreatModelsTab, area: 'threatModels' },
+  { id: 'overview', get label() { return i18n.t('portfolio:itemTabs.overview') }, Content: ItemOverviewTab },
+  { id: 'threat-models', get label() { return i18n.t('portfolio:itemTabs.threatModels') }, Content: ItemThreatModelsTab, area: 'threatModels' },
   {
     id: 'risk-assessments',
-    label: 'Risk Assessments',
+    get label() {
+      return i18n.t('portfolio:itemTabs.riskAssessments')
+    },
     Content: ItemRiskAssessmentsTab,
     area: 'riskAssessments',
   },
   {
     id: 'verifications',
-    label: 'Verifications',
+    get label() {
+      return i18n.t('portfolio:itemTabs.verifications')
+    },
     Content: ItemVerificationsTab,
     area: 'verifications',
   },
@@ -107,14 +113,15 @@ export function PortfolioItemPage() {
 }
 
 function ItemHeader({ item }: { item: PortfolioItem }) {
+  const { t } = useTranslation('portfolio')
   const [isSharing, setIsSharing] = useState(false)
 
   return (
     <div className="space-y-2">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+      <nav aria-label={t('itemHeader.breadcrumb')} className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
         <Link to="/" className="flex items-center hover:text-foreground">
           <ChevronLeft className="h-4 w-4" />
-          Portfolio
+          {t('itemHeader.portfolio')}
         </Link>
         {item.path?.map((ancestor) => (
           <Fragment key={ancestor.id}>
@@ -134,12 +141,12 @@ function ItemHeader({ item }: { item: PortfolioItem }) {
         <div className="flex gap-2">
           {item.mayShare && (
             <Button variant="outline" onClick={() => setIsSharing(true)}>
-              Share
+              {t('itemHeader.share')}
             </Button>
           )}
           <ItemDetailsDialog item={item} />
           <Button variant="outline" asChild>
-            <Link to={`/portfolio/${item.id}/report`}>Report</Link>
+            <Link to={`/portfolio/${item.id}/report`}>{t('itemHeader.report')}</Link>
           </Button>
         </div>
       </div>

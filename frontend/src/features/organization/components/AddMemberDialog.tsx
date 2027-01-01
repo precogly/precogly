@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useAddMember } from '@/features/organization/api/organizations'
 import { broughtDown, PRESET_LEVELS } from '@/features/organization/lib/presets'
@@ -25,6 +26,7 @@ export function AddMemberDialog({
   initialEmail?: string
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const addMember = useAddMember()
   const [email, setEmail] = useState(initialEmail)
   const [unitId, setUnitId] = useState(() =>
@@ -45,12 +47,12 @@ export function AddMemberDialog({
       {
         onSuccess: ({ invitation, emailSent, emailProblem }) => {
           if (!invitation) {
-            toast.success(`Added ${address} to ${unit.name}`)
+            toast.success(t('addMemberDialog.addedTo', { address, name: unit.name }))
             onClose()
             return
           }
           setResult({
-            title: `Invited ${address}`,
+            title: t('addMemberDialog.invited', { address }),
             message: invitationMessage(address, emailSent, emailProblem),
             link: invitation.link,
           })
@@ -63,9 +65,10 @@ export function AddMemberDialog({
 
   return (
     <FormDialog
-      title="Add member"
-      description="Someone without an account gets an invitation."
-      submitLabel="Add member"
+      values={{ email, unitId, chosenLevels, isOrgUnitAdmin }}
+      title={t('addMemberDialog.addMember')}
+      description={t('addMemberDialog.someoneWithoutAnAccountGetsAn')}
+      submitLabel={t('addMemberDialog.addMember')}
       isPending={addMember.isPending}
       canSubmit={Boolean(email.trim() && unit)}
       error={addMember.error}
@@ -74,16 +77,16 @@ export function AddMemberDialog({
       onClose={onClose}
     >
       <TextField
-        label="Email"
+        label={t('common:email')}
         type="email"
         value={email}
         onChange={(event) => setEmail(event.target.value)}
         required
       />
       <ChoiceField
-        label="OU"
+        label={t('addMemberDialog.ou')}
         value={unitId}
-        placeholder="Choose an OU"
+        placeholder={t('addMemberDialog.chooseAnOu')}
         choices={treeRows(units).map(({ node, depth }) => ({
           value: String(node.id),
           label: node.name,
@@ -101,7 +104,7 @@ export function AddMemberDialog({
       )}
       {unit && unit.parent === null && (
         <p className="text-sm text-muted-foreground">
-          {unit.name} is the root OU. Its members reach every item, including ones added later.
+          {t('addMemberDialog.isTheRootOuItsMembers', { name: unit.name })}
         </p>
       )}
     </FormDialog>

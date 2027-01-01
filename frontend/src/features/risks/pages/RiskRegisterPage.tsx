@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Download } from 'lucide-react'
 import { toast } from 'sonner'
@@ -47,6 +48,7 @@ export function RiskRegisterPage() {
 }
 
 function RiskRegister() {
+  const { t } = useTranslation(['risks', 'common'])
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
   const { user } = useAuth()
@@ -103,21 +105,21 @@ function RiskRegister() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Risk Register</h1>
+      <h1 className="text-2xl font-bold">{t('riskRegister.riskRegister')}</h1>
 
       <div className="flex flex-wrap items-center gap-3">
         {orgUnits.length > 1 && <ScopeSelector orgUnits={orgUnits} scope={scope} />}
         <FilterSelect
-          label="Owner"
+          label={t('common:owner')}
           value={filters.owner}
-          anyLabel="anyone"
-          choices={[['me', 'me'], ...owners]}
+          anyLabel={t('riskRegister.anyone')}
+          choices={[['me', t('riskRegister.me')], ...owners]}
           onChange={(owner) => setFilters({ owner })}
         />
         <FilterSelect
-          label="Residual"
+          label={t('riskRegister.residual')}
           value={filters.residual}
-          anyLabel="all"
+          anyLabel={t('riskRegister.all')}
           choices={SEVERITIES.map((severity) => [severity, SEVERITY_LABELS[severity]])}
           onChange={(residual) => setFilters({ residual: residual as Severity | '' })}
         />
@@ -128,14 +130,14 @@ function RiskRegister() {
             onCheckedChange={(checked) => setFilters({ aboveTarget: checked === true })}
           />
           <Label htmlFor="above-target" className="font-normal">
-            above target only
+            {t('riskRegister.aboveTargetOnly')}
           </Label>
         </div>
         <div className="ml-auto flex gap-2">
           <CopyLinkButton path={registerLink(filters, scope)} />
           <Button variant="outline" size="sm" onClick={exportCsv}>
             <Download className="mr-1 h-4 w-4" />
-            Export CSV
+            {t('riskRegister.exportCsv')}
           </Button>
         </div>
       </div>
@@ -145,7 +147,7 @@ function RiskRegister() {
           {loading || error ? (
             <ListState error={error} />
           ) : risks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No risks to show.</p>
+            <p className="text-sm text-muted-foreground">{t('riskRegister.noRisksToShow')}</p>
           ) : (
             <RegisterTable risks={risks} />
           )}

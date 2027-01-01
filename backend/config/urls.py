@@ -35,8 +35,6 @@ _authorization_server_metadata = [
 ]
 
 urlpatterns = [
-    # Admin
-    path("admin/", admin.site.urls),
     # Core API (health check)
     path("api/", include("apps.core.urls")),
     # Authentication
@@ -96,6 +94,9 @@ urlpatterns = [
     ),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
 ]
+
+if settings.DJANGO_ADMIN_ENABLED:
+    urlpatterns = [path("admin/", admin.site.urls), *urlpatterns]
 
 # Debug toolbar (development only). Checked as well as imported: the package
 # stays importable with the app out of INSTALLED_APPS, so an import guard on its

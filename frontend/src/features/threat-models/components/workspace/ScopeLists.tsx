@@ -1,6 +1,7 @@
 /** Data assets and what is left out of scope. Each is edited in its own dialog. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { useDataAssets } from '@/features/threat-models/api/data-assets'
 import { useOutOfScopeItems } from '@/features/threat-models/api/out-of-scope-items'
@@ -15,17 +16,18 @@ interface ScopeListProps {
 }
 
 export function DataAssetsList({ threatModelId, blueprints, canEdit }: ScopeListProps) {
+  const { t } = useTranslation('threat-models')
   const { data: assets = [] } = useDataAssets(threatModelId)
   const [editing, setEditing] = useState(false)
 
   return (
     <div className="space-y-2">
       <p className="text-sm">
-        {assets.length === 0 ? 'No data assets.' : assets.map((asset) => asset.name).join(', ')}
+        {assets.length === 0 ? t('dataAssetsList.noDataAssets') : assets.map((asset) => asset.name).join(', ')}
       </p>
       {canEdit && (
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-          Edit data assets
+          {t('dataAssetsList.editDataAssets')}
         </Button>
       )}
       {editing && (
@@ -42,13 +44,14 @@ export function DataAssetsList({ threatModelId, blueprints, canEdit }: ScopeList
 }
 
 export function OutOfScopeList({ threatModelId, blueprints, canEdit }: ScopeListProps) {
+  const { t } = useTranslation('threat-models')
   const { data: items = [] } = useOutOfScopeItems(threatModelId)
   const [editing, setEditing] = useState(false)
 
   return (
     <div className="space-y-2">
       {items.length === 0 ? (
-        <p className="text-sm">Nothing is marked out of scope.</p>
+        <p className="text-sm">{t('outOfScopeList.nothingIsMarkedOutOfScope')}</p>
       ) : (
         <ul className="space-y-1">
           {items.map((item) => (
@@ -61,7 +64,7 @@ export function OutOfScopeList({ threatModelId, blueprints, canEdit }: ScopeList
       )}
       {canEdit && (
         <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
-          Edit out of scope
+          {t('outOfScopeList.editOutOfScope')}
         </Button>
       )}
       {editing && (

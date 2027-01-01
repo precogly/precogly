@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { OwnerField } from '@/components/shared/OwnerField'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -24,6 +25,7 @@ export function BusinessObjectivesFormDialog({
   nextOrder: number
   onClose: () => void
 }) {
+  const { t } = useTranslation(['portfolio', 'common'])
   const [form, setForm] = useState({
     name: objective?.name ?? '',
     description: objective?.description ?? '',
@@ -36,8 +38,9 @@ export function BusinessObjectivesFormDialog({
 
   return (
     <FormDialog
-      title={objective ? 'Edit objective' : 'New objective'}
-      submitLabel={objective ? 'Save' : 'Add objective'}
+      values={form}
+      title={objective ? t('businessObjectivesFormDialog.editObjective') : t('businessObjectivesFormDialog.newObjective')}
+      submitLabel={objective ? t('common:save') : t('businessObjectivesFormDialog.addObjective')}
       isPending={save.isPending}
       canSubmit={!!form.name.trim()}
       error={save.error}
@@ -55,13 +58,13 @@ export function BusinessObjectivesFormDialog({
       onClose={onClose}
     >
       <TextField
-        label="Name *"
+        label={t('businessObjectivesFormDialog.name')}
         value={form.name}
         maxLength={255}
         onChange={(event) => change({ name: event.target.value })}
       />
       <div className="space-y-2">
-        <Label htmlFor="objective-description">Description</Label>
+        <Label htmlFor="objective-description">{t('common:description')}</Label>
         <Textarea
           id="objective-description"
           value={form.description}
@@ -69,10 +72,10 @@ export function BusinessObjectivesFormDialog({
         />
       </div>
       <ChoiceField
-        label="Criticality"
+        label={t('businessObjectivesFormDialog.criticality')}
         value={form.criticality || NONE}
         choices={[
-          { value: NONE, label: 'Not set' },
+          { value: NONE, label: t('businessObjectivesFormDialog.notSet') },
           ...Object.entries(OBJECTIVE_CRITICALITY_LABELS).map(([value, label]) => ({
             value,
             label,
@@ -85,7 +88,7 @@ export function BusinessObjectivesFormDialog({
         }
       />
       <div className="space-y-2">
-        <Label htmlFor="objective-owner">Owner</Label>
+        <Label htmlFor="objective-owner">{t('common:owner')}</Label>
         <OwnerField
           id="objective-owner"
           portfolioItemId={itemId}

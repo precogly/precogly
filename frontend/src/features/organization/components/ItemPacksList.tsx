@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -24,8 +26,8 @@ import { ItemPacksSwitch } from './ItemPacksSwitch'
 import { ListState } from './ListState'
 
 const LISTS = {
-  components: { heading: 'Components', noun: 'component pack' },
-  taxonomy: { heading: 'Taxonomies', noun: 'taxonomy' },
+  components: { get heading() { return i18n.t('organization:lists.componentsHeading') }, get noun() { return i18n.t('organization:lists.componentsNoun') } },
+  taxonomy: { get heading() { return i18n.t('organization:lists.taxonomyHeading') }, get noun() { return i18n.t('organization:lists.taxonomyNoun') } },
 }
 
 /** The component packs, or the taxonomies, that apply to an item. */
@@ -36,6 +38,7 @@ export function ItemPacksList({
   item: PortfolioItem
   packType: keyof typeof LISTS
 }) {
+  const { t } = useTranslation('organization')
   const { heading, noun } = LISTS[packType]
   const allRows = useItemPacks(item.id)
   const packs = usePacks()
@@ -61,7 +64,7 @@ export function ItemPacksList({
   return (
     <section className="space-y-2">
       <h3 className="text-sm font-semibold">{heading}</h3>
-      {rows.length === 0 && <p className="text-sm text-muted-foreground">None.</p>}
+      {rows.length === 0 && <p className="text-sm text-muted-foreground">{t('itemPacksList.none')}</p>}
       <ul className="space-y-1">
         {rows.map((row) => {
           const isOwn = row.portfolioItem === item.id
@@ -77,7 +80,7 @@ export function ItemPacksList({
                     if (to) setSwitching({ row, to })
                   }}
                 >
-                  <SelectTrigger size="sm" aria-label={`Version of ${row.name}`}>
+                  <SelectTrigger size="sm" aria-label={t('itemPacksList.versionOf', { name: row.name })}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -93,12 +96,12 @@ export function ItemPacksList({
               )}
               {!isOwn && (
                 <span className="text-muted-foreground">
-                  inherited from {row.portfolioItemName}
+                  {t('itemPacksList.inheritedFrom', { portfolioItemName: row.portfolioItemName })}
                 </span>
               )}
               {row.newerVersion && (
                 <span className="text-xs text-amber-700 dark:text-amber-300">
-                  Newer version available: {row.newerVersion.version}
+                  {t('itemPacksList.newerVersionAvailable', { version: row.newerVersion.version })}
                 </span>
               )}
               {isOwn && (
@@ -106,7 +109,7 @@ export function ItemPacksList({
                   variant="ghost"
                   size="icon"
                   className="ml-auto"
-                  aria-label={`Remove ${row.name}`}
+                  aria-label={t('itemPacksList.remove', { name: row.name })}
                   onClick={() => setRemoving(row)}
                 >
                   <X className="h-4 w-4" />
@@ -118,10 +121,10 @@ export function ItemPacksList({
       </ul>
       <Button variant="outline" size="sm" disabled={addable.length === 0} onClick={() => setAdding(true)}>
         <Plus className="mr-1 h-4 w-4" />
-        Add {noun}
+        {t('itemPacksList.add', { noun })}
       </Button>
       {groups.length === 0 && (
-        <p className="text-xs text-muted-foreground">Import one on the Libraries page first.</p>
+        <p className="text-xs text-muted-foreground">{t('itemPacksList.importOneOnTheLibrariesPage')}</p>
       )}
 
       {adding && (
@@ -138,7 +141,7 @@ export function ItemPacksList({
       )}
       {switching && (
         <ItemPacksSwitch
-          title={`Switch ${switching.row.name} to ${switching.to.version}?`}
+          title={t('itemPacksList.switchTo', { name: switching.row.name, version: switching.to.version })}
           from={{ packId: switching.row.libraryPack }}
           to={{ packId: switching.to.id }}
           isPending={setPack.isPending}
@@ -148,7 +151,7 @@ export function ItemPacksList({
               { portfolioItem: item.id, libraryPack: switching.to.id },
               {
                 onSuccess: () => {
-                  toast.success(`Switched to ${switching.to.version}`)
+                  toast.success(t('itemPacksList.switchedTo', { version: switching.to.version }))
                   setSwitching(null)
                 },
               }
@@ -185,6 +188,7 @@ function AddPackDialog({
   setPack: ReturnType<typeof useSetItemPack>
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   const [slug, setSlug] = useState('')
   const [versionId, setVersionId] = useState<number | null>(null)
   const versions = groups.find((group) => group.slug === slug)?.versions ?? []
@@ -192,8 +196,9 @@ function AddPackDialog({
 
   return (
     <FormDialog
-      title={`Add a ${noun} to ${item.name}`}
-      submitLabel="Add"
+      values={{ slug, versionId }}
+      title={t('addPackDialog.addATo', { noun, name: item.name })}
+      submitLabel={t('common:add')}
       isPending={setPack.isPending}
       canSubmit={libraryPack !== undefined}
       error={setPack.error}
@@ -205,7 +210,7 @@ function AddPackDialog({
       <ChoiceField
         label={noun[0].toUpperCase() + noun.slice(1)}
         value={slug}
-        placeholder="Choose one"
+        placeholder={t('addPackDialog.chooseOne')}
         choices={groups.map((group) => ({ value: group.slug, label: group.name }))}
         onChange={(value) => {
           setSlug(value)
@@ -214,7 +219,7 @@ function AddPackDialog({
       />
       {versions.length > 1 && (
         <ChoiceField
-          label="Version"
+          label={t('addPackDialog.version')}
           value={String(libraryPack)}
           choices={versions.map((pack) => ({ value: String(pack.id), label: pack.version }))}
           onChange={(value) => setVersionId(Number(value))}

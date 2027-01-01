@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/features/organization/components/ConfirmDialog'
@@ -22,6 +23,7 @@ function EntryList<Type extends ByHandType>({
   title: string
   Form: (props: { entry?: Entries[Type]; title: string; onClose: () => void }) => ReactNode
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const entries = useByHandEntries(type)
   const remove = useDeleteByHandEntry(type)
   const [editing, setEditing] = useState<Entries[Type] | null>(null)
@@ -41,7 +43,7 @@ function EntryList<Type extends ByHandType>({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Edit ${entry.name}`}
+              aria-label={t('entryList.edit', { name: entry.name })}
               onClick={() => setEditing(entry)}
             >
               <Pencil className="h-4 w-4" />
@@ -49,7 +51,7 @@ function EntryList<Type extends ByHandType>({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Delete ${entry.name}`}
+              aria-label={t('entryList.delete', { name: entry.name })}
               onClick={() => setRemoving(entry)}
             >
               <Trash2 className="h-4 w-4" />
@@ -58,13 +60,13 @@ function EntryList<Type extends ByHandType>({
         ))}
       </ul>
       {editing && (
-        <Form entry={editing} title={`Edit ${editing.name}`} onClose={() => setEditing(null)} />
+        <Form entry={editing} title={t('entryList.edit', { name: editing.name })} onClose={() => setEditing(null)} />
       )}
       {removing && (
         <ConfirmDialog
-          title={`Delete ${removing.name}?`}
-          description="This can't be undone."
-          confirmLabel="Delete"
+          title={t('entryList.deleteTitle', { name: removing.name })}
+          description={t('entryList.thisCantBeUndone')}
+          confirmLabel={t('common:delete')}
           isPending={remove.isPending}
           error={remove.error}
           onConfirm={() => remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })}
@@ -80,12 +82,13 @@ function EntryList<Type extends ByHandType>({
 
 /** The entries added by hand, which an Admin can change and delete. */
 export function ByHandEntries() {
+  const { t } = useTranslation(['libraries', 'common'])
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <EntryList type="components" title="Components" Form={ComponentEntryForm} />
-      <EntryList type="threats" title="Threats" Form={ThreatEntryForm} />
-      <EntryList type="countermeasures" title="Countermeasures" Form={CountermeasureEntryForm} />
-      <EntryList type="requirements" title="Requirements" Form={RequirementEntryForm} />
+      <EntryList type="components" title={t('common:components')} Form={ComponentEntryForm} />
+      <EntryList type="threats" title={t('common:threats')} Form={ThreatEntryForm} />
+      <EntryList type="countermeasures" title={t('byHandEntries.countermeasures')} Form={CountermeasureEntryForm} />
+      <EntryList type="requirements" title={t('byHandEntries.requirements')} Form={RequirementEntryForm} />
     </div>
   )
 }

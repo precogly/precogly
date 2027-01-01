@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useReactFlow } from '@xyflow/react'
 import {
   BaseEdge,
@@ -12,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { DATA_SENSITIVITY_TAG_CONFIG, type DataSensitivityTag } from '@/types/domain'
 import type { DataFlowEdgeData } from '../../types'
 import { getZoneColorConfig } from '../../types'
-import { getAuthentication, getFlowType, isAuthenticated } from '../../lib/canvas-defaults'
+import { canBeEncrypted, getAuthentication, getFlowType, isAuthenticated } from '../../lib/canvas-defaults'
 import {
   FLOW_TYPE_STYLES,
   flowTypeShortLabel,
@@ -36,11 +37,13 @@ export const DataFlowEdge = memo(function DataFlowEdge({
   selected,
   animated,
 }: EdgeProps<DataFlowEdgeType>) {
+  const { t } = useTranslation('dfd-editor')
   const { setEdges } = useReactFlow()
   const { visibleFlowTypes } = useDFDNotation()
   const flowType = getFlowType(data)
   const flowTypeStyle = FLOW_TYPE_STYLES[flowType]
   const flowIsAuthenticated = isAuthenticated(getAuthentication(data))
+  const showsEncryption = data?.encrypted !== undefined && canBeEncrypted(data)
   const [editValue, setEditValue] = useState(data?.label || '')
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const originalLabelRef = useRef(data?.label || '')
@@ -159,7 +162,7 @@ export const DataFlowEdge = memo(function DataFlowEdge({
                 ref={inputRef}
                 value={editValue}
                 rows={1}
-                placeholder="Flow label"
+                placeholder={t('dataFlowEdge.flowLabel')}
                 onChange={(event) => {
                   setEditValue(event.target.value)
                   event.target.style.height = 'auto'
@@ -186,9 +189,9 @@ export const DataFlowEdge = memo(function DataFlowEdge({
               <div
                 className="cursor-text rounded border border-gray-300 diagram-dark:border-border bg-white diagram-dark:bg-background px-2 py-0.5 text-center text-xs font-medium text-gray-950 diagram-dark:text-foreground shadow-sm whitespace-pre-line break-words max-w-[240px]"
                 onDoubleClick={startEditing}
-                title="Double-click to edit"
+                title={t('dataFlowEdge.doubleClickToEdit')}
               >
-                {data?.label || 'Double-click to add label'}
+                {data?.label || t('dataFlowEdge.doubleClickToAddLabel')}
               </div>
             )
           )}
@@ -200,7 +203,7 @@ export const DataFlowEdge = memo(function DataFlowEdge({
                 'px-1.5 py-px rounded text-[10px] uppercase tracking-wide border whitespace-nowrap',
                 flowTypeStyle.chipClassName
               )}
-              title={`${flowTypeShortLabel(flowType)} flow`}
+              title={t('dataFlowEdge.flow', { flowTypeShortLabel: flowTypeShortLabel(flowType) })}
               data-testid="flow-type-chip"
             >
               {flowTypeShortLabel(flowType)}
@@ -231,9 +234,9 @@ export const DataFlowEdge = memo(function DataFlowEdge({
           )}
 
           {/* Security indicators */}
-          {(data?.encrypted !== undefined || flowIsAuthenticated) && (
+          {(showsEncryption || flowIsAuthenticated) && (
             <div className="flex items-center gap-1">
-              {data?.encrypted !== undefined && (
+              {showsEncryption && (
                 <div
                   className={cn(
                     'p-1 rounded',
@@ -241,7 +244,7 @@ export const DataFlowEdge = memo(function DataFlowEdge({
                       ? 'bg-green-100 text-green-700 diagram-dark:bg-green-950 diagram-dark:text-green-300'
                       : 'bg-red-100 text-red-700 diagram-dark:bg-red-950 diagram-dark:text-red-300'
                   )}
-                  title={data.encrypted ? 'Encrypted' : 'Not Encrypted'}
+                  title={data.encrypted ? t('dataFlowEdge.encrypted') : t('dataFlowEdge.notEncrypted')}
                 >
                   {data.encrypted ? (
                     <Lock className="h-3 w-3" />
@@ -253,7 +256,7 @@ export const DataFlowEdge = memo(function DataFlowEdge({
               {flowIsAuthenticated && (
                 <div
                   className="p-1 rounded bg-green-100 text-green-700 diagram-dark:bg-green-950 diagram-dark:text-green-300"
-                  title="Authenticated"
+                  title={t('dataFlowEdge.authenticated')}
                 >
                   <ShieldCheck className="h-3 w-3" />
                 </div>
@@ -272,12 +275,14 @@ export const DataFlowEdge = memo(function DataFlowEdge({
               }}
               title={(() => {
                 const crossedLevel = getTrustLevel({ trustLevel: data.crossesZoneTrustLevel })
-                const levelText = crossedLevel === null ? '' : ` (TL: ${crossedLevel})`
-                return `Crosses ${data.crossesZoneLabel || 'zone'}${levelText}`
+                const zone = data.crossesZoneLabel || t('dataFlowEdge.unnamedZone')
+                return crossedLevel === null
+                  ? t('dataFlowEdge.crosses', { zone })
+                  : t('dataFlowEdge.crossesWithTrustLevel', { zone, trustLevel: crossedLevel })
               })()}
             >
               <Shield className="h-3 w-3" />
-              <span className="font-medium">{data.crossesZoneLabel || 'Zone'}</span>
+              <span className="font-medium">{data.crossesZoneLabel || t('dataFlowEdge.zone')}</span>
             </div>
           )}
         </div>

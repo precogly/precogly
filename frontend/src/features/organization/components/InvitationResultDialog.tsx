@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -22,6 +23,7 @@ export function InvitationResultDialog({
   result: InvitationResult
   onClose: () => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -29,9 +31,9 @@ export function InvitationResultDialog({
           <DialogTitle>{result.title}</DialogTitle>
           <DialogDescription>{result.message}</DialogDescription>
         </DialogHeader>
-        <LinkField label="Invitation link" link={result.link} />
+        <LinkField label={t('invitationResultDialog.invitationLink')} link={result.link} />
         <DialogFooter>
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>{t('common:done')}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

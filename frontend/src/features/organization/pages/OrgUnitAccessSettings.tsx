@@ -1,6 +1,7 @@
 /** Settings, Item access: who reaches which item, apart from the OU that owns it. */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Lock, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -18,7 +19,6 @@ import { ListState } from '@/features/organization/components/ListState'
 import { SettingsPageHeader } from '@/features/organization/components/SettingsPageHeader'
 import {
   lastChangeText,
-  shortDate,
   SECOND_APPROVER_OPTIONS,
   SIGNOFF_OPTIONS,
 } from '@/features/organization/lib/organization-settings'
@@ -34,8 +34,10 @@ import type { PortfolioItem } from '@/features/portfolio/types/portfolio'
 import { PRESET_LABELS } from '@/features/organization/lib/presets'
 import { errorMessage } from '@/lib/error-message'
 import { treeRows } from '@/lib/tree'
+import { formatDate } from '@/lib/format'
 
 export function OrgUnitAccessSettings() {
+  const { t } = useTranslation(['organization', 'common'])
   const items = useManagedPortfolioItems()
   const accesses = useOrgUnitAccess()
   const people = usePersonAccess()
@@ -45,7 +47,7 @@ export function OrgUnitAccessSettings() {
   const [sharing, setSharing] = useState<PortfolioItem | null>(null)
 
   const removed = (name: string) => ({
-    onSuccess: () => toast.success(`Removed ${name}`),
+    onSuccess: () => toast.success(t('orgUnitAccessSettings.removed', { name })),
     onError: (error: unknown) => toast.error(errorMessage(error)),
   })
 
@@ -81,20 +83,20 @@ export function OrgUnitAccessSettings() {
   return (
     <div className="space-y-4">
       <SettingsPageHeader
-        title="Item access"
-        description="The OU that owns an item always has access. Access to an item includes every item below it."
+        title={t('orgUnitAccessSettings.itemAccess')}
+        description={t('orgUnitAccessSettings.theOuThatOwnsAnItem')}
       />
 
       <Card className="py-0">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-4">Portfolio item</TableHead>
-              <TableHead>Owning OU</TableHead>
-              <TableHead>Shared with</TableHead>
-              <TableHead>Given by</TableHead>
+              <TableHead className="pl-4">{t('orgUnitAccessSettings.portfolioItem')}</TableHead>
+              <TableHead>{t('orgUnitAccessSettings.owningOu')}</TableHead>
+              <TableHead>{t('orgUnitAccessSettings.sharedWith')}</TableHead>
+              <TableHead>{t('orgUnitAccessSettings.givenBy')}</TableHead>
               <TableHead>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('common:actions')}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -120,8 +122,8 @@ export function OrgUnitAccessSettings() {
                           variant="ghost"
                           size="icon"
                           className="h-6 w-6"
-                          aria-label={`Remove ${access.name} from ${item.name}`}
-                          title="Remove access"
+                          aria-label={t('orgUnitAccessSettings.removeFrom', { name: access.name, item: item.name })}
+                          title={t('orgUnitAccessSettings.removeAccess')}
                           disabled={removeAccess.isPending || removePerson.isPending}
                           onClick={access.remove}
                         >
@@ -135,7 +137,7 @@ export function OrgUnitAccessSettings() {
                     {given.map((access) => (
                       <div key={access.key} className="flex items-center h-8">
                         {access.grantedBy?.name || access.grantedBy?.email || '-'},{' '}
-                        {shortDate(access.createdAt)}
+                        {formatDate(access.createdAt)}
                       </div>
                     ))}
                   </TableCell>
@@ -143,10 +145,10 @@ export function OrgUnitAccessSettings() {
                     <Button
                       variant="outline"
                       size="sm"
-                      aria-label={`Share ${item.name}`}
+                      aria-label={t('orgUnitAccessSettings.share', { name: item.name })}
                       onClick={() => setSharing(item)}
                     >
-                      Share
+                      {t('orgUnitAccessSettings.shareButton')}
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -160,14 +162,9 @@ export function OrgUnitAccessSettings() {
         <p className="flex items-start gap-2 text-sm text-muted-foreground">
           <Lock className="h-4 w-4 mt-0.5 shrink-0" />
           <span>
-            Threat model sign-off:{' '}
-            {SIGNOFF_OPTIONS.find((option) => option.value === organization.threatModelSignoff)
-              ?.label}{' '}
-            · Second approver:{' '}
-            {SECOND_APPROVER_OPTIONS.find((option) => option.value === organization.secondApprover)
-              ?.label}{' '}
-            · set in Settings › Organization
-            {organization.lastChange && ` · ${lastChangeText(organization.lastChange)}`}
+            {t('orgUnitAccessSettings.threatModelSignOffSecondApprover', { signOff: SIGNOFF_OPTIONS.find((option) => option.value === organization.threatModelSignoff)
+              ?.label, secondApprover: SECOND_APPROVER_OPTIONS.find((option) => option.value === organization.secondApprover)
+              ?.label, lastChange: organization.lastChange && ` · ${lastChangeText(organization.lastChange)}` })}
           </span>
         </p>
       )}

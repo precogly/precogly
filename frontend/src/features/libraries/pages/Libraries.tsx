@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -12,6 +13,7 @@ import { WhereToApplyDialog } from '@/features/libraries/components/WhereToApply
 import type { PackToApply } from '@/features/libraries/types/packs'
 
 export function Libraries() {
+  const { t } = useTranslation(['libraries', 'common'])
   const { isAdmin } = useWorkspace()
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = searchParams.get('tab') === 'imported' ? 'imported' : 'catalog'
@@ -23,27 +25,27 @@ export function Libraries() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Libraries</h1>
+        <h1 className="text-2xl font-bold">{t('libraries.libraries')}</h1>
         <p className="text-muted-foreground">
-          Library packs, and the entries your organization adds.
+          {t('libraries.libraryPacksAndTheEntriesYour')}
         </p>
       </div>
 
       <Tabs value={activeTab} onValueChange={showTab} activationMode="manual">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <TabsList>
-            <TabsTrigger value="catalog">Catalog</TabsTrigger>
-            <TabsTrigger value="imported">Imported</TabsTrigger>
+            <TabsTrigger value="catalog">{t('libraries.catalog')}</TabsTrigger>
+            <TabsTrigger value="imported">{t('libraries.imported')}</TabsTrigger>
           </TabsList>
           {isAdmin && (
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setDialog('upload')}>
                 <Upload className="mr-1 h-4 w-4" />
-                Upload pack
+                {t('libraries.uploadPack')}
               </Button>
               <Button onClick={() => setDialog('add')}>
                 <Plus className="mr-1 h-4 w-4" />
-                Add
+                {t('common:add')}
               </Button>
             </div>
           )}

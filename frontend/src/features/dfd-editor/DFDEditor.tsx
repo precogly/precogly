@@ -1,4 +1,6 @@
+import { canvasLabels } from '@/lib/canvas-labels'
 import { useCallback, useMemo, useState, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useParams, useNavigate } from 'react-router-dom'
 import {
   ReactFlow,
@@ -51,6 +53,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { formatDateTime } from '@/lib/format'
 import { useThreatModel, useDeleteDFD, useBlueprints } from '@/features/threat-models/api/threat-models'
 import { OwlMark } from '@/features/ai/components/OwlMark'
 import { AI_PROVIDER_SETTINGS_PATH } from '@/features/ai/constants'
@@ -100,6 +103,7 @@ import {
 } from './components/terrain-view'
 
 function DFDEditorContent() {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const { diagramId, id: threatModelId } = useParams<{ id: string; diagramId: string }>()
   const navigate = useNavigate()
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
@@ -156,12 +160,14 @@ function DFDEditorContent() {
   })
 
   // Notation style state
-  const [notationStyle, setNotationStyle] = useState<DFDNotationStyle>('yourdon')
+  const [notationStyle, setNotationStyle] = useState<DFDNotationStyle>(initialNotationStyle)
 
-  // Sync notationStyle from loaded diagram data
-  useEffect(() => {
+  // Take over the notation of the diagram once it has loaded
+  const [loadedNotationStyle, setLoadedNotationStyle] = useState(initialNotationStyle)
+  if (loadedNotationStyle !== initialNotationStyle) {
+    setLoadedNotationStyle(initialNotationStyle)
     setNotationStyle(initialNotationStyle)
-  }, [initialNotationStyle])
+  }
 
   // The flow type filter (the "physical view", plan F22): canvas state like
   // the notation, stored on the canvas root as `visibleFlowTypes`. The loaded
@@ -238,7 +244,7 @@ function DFDEditorContent() {
   const { data: blueprints } = useBlueprints(threatModelId)
   const diagramBlueprint = blueprints?.find((blueprint) => blueprint.id === diagram?.blueprint)
   const blueprintContextLabel =
-    blueprints && blueprints.length > 1 && diagramBlueprint ? `Blueprint: ${diagramBlueprint.name}` : null
+    blueprints && blueprints.length > 1 && diagramBlueprint ? t('dfdEditorContent.blueprint', { name: diagramBlueprint.name }) : null
 
   // Fetch threat data for canvas badges and threat sections
   const { data: threatData } = useThreatAnalysis(threatModelId)
@@ -580,12 +586,12 @@ function DFDEditorContent() {
 
   // Format last saved time
   const formatLastSaved = (date: Date | null) => {
-    if (!date) return 'Never saved'
+    if (!date) return t('dfdEditorContent.neverSaved')
     const now = new Date()
     const diff = Math.floor((now.getTime() - date.getTime()) / 1000)
-    if (diff < 60) return 'Saved just now'
-    if (diff < 3600) return `Saved ${Math.floor(diff / 60)}m ago`
-    return `Saved ${Math.floor(diff / 3600)}h ago`
+    if (diff < 60) return t('dfdEditorContent.savedJustNow')
+    if (diff < 3600) return t('dfdEditorContent.savedMAgo', { floor: Math.floor(diff / 60) })
+    return t('dfdEditorContent.savedHAgo', { floor: Math.floor(diff / 3600) })
   }
 
   // Handle title editing
@@ -674,8 +680,8 @@ function DFDEditorContent() {
   if (isError || !diagram) {
     return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-44px)] gap-4">
-        <p className="text-muted-foreground">Failed to load diagram</p>
-        <Button onClick={() => navigate(-1)}>Go Back</Button>
+        <p className="text-muted-foreground">{t('dfdEditorContent.failedToLoadDiagram')}</p>
+        <Button onClick={() => navigate(-1)}>{t('dfdEditorContent.goBack')}</Button>
       </div>
     )
   }
@@ -722,7 +728,9 @@ function DFDEditorContent() {
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">
-              {showComponentPanel ? 'Hide' : 'Show'} component panel
+              {showComponentPanel
+                ? t('dfdEditorContent.hideComponentPanel')
+                : t('dfdEditorContent.showComponentPanel')}
             </TooltipContent>
           </Tooltip>
             </>
@@ -756,7 +764,7 @@ function DFDEditorContent() {
               </button>
             )}
             <p className="text-xs text-muted-foreground truncate" data-testid="diagram-context">
-              {threatModel?.name ? `${threatModel.name}` : 'Data Flow Diagram'}
+              {threatModel?.name ? `${threatModel.name}` : t('dfdEditorContent.diagram')}
               {blueprintContextLabel ? ` / ${blueprintContextLabel}` : ''}
             </p>
           </div>
@@ -767,19 +775,19 @@ function DFDEditorContent() {
           <div className="hidden xl:flex items-center gap-0.5">
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={undo} disabled={!canUndo} aria-label="Undo">
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={undo} disabled={!canUndo} aria-label={t('dfdEditorContent.undo')}>
                   <Undo2 className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Undo (Ctrl/Cmd + Z)</TooltipContent>
+              <TooltipContent side="bottom">{t('dfdEditorContent.undoCtrlCmdZ')}</TooltipContent>
             </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={redo} disabled={!canRedo} aria-label="Redo">
+                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={redo} disabled={!canRedo} aria-label={t('dfdEditorContent.redo')}>
                   <Redo2 className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Redo (Ctrl/Cmd + Shift + Z)</TooltipContent>
+              <TooltipContent side="bottom">{t('dfdEditorContent.redoCtrlCmdShiftZ')}</TooltipContent>
             </Tooltip>
           </div>
 
@@ -792,8 +800,8 @@ function DFDEditorContent() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="dfd3">DFD3</SelectItem>
-                <SelectItem value="yourdon">Yourdon</SelectItem>
+                <SelectItem value="dfd3">{t('dfdEditorContent.dfd3')}</SelectItem>
+                <SelectItem value="yourdon">{t('dfdEditorContent.yourdon')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -810,18 +818,18 @@ function DFDEditorContent() {
                       variant={isFlowFilterActive(visibleFlowTypes) ? 'secondary' : 'ghost'}
                       size="sm"
                       className="h-8 gap-1.5 text-xs max-w-[220px]"
-                      aria-label="Show flows"
+                      aria-label={t('dfdEditorContent.showFlows')}
                       data-testid="flow-type-filter"
                     >
                       <Eye className="h-4 w-4 shrink-0" />
-                      <span className="truncate">Show flows: {describeVisibleFlowTypes(visibleFlowTypes)}</span>
+                      <span className="truncate">{t('dfdEditorContent.showFlowsOfTypes', { describeVisibleFlowTypes: describeVisibleFlowTypes(visibleFlowTypes) })}</span>
                     </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">Choose which flow types are drawn (a view, nothing is deleted)</TooltipContent>
+                <TooltipContent side="bottom">{t('dfdEditorContent.chooseWhichFlowTypesAreDrawn')}</TooltipContent>
               </Tooltip>
               <DropdownMenuContent align="start" className="w-52">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Flow types</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-xs text-muted-foreground">{t('dfdEditorContent.flowTypes')}</DropdownMenuLabel>
                 {FLOW_TYPES.map((entry) => (
                   <DropdownMenuCheckboxItem
                     key={entry.value}
@@ -834,7 +842,7 @@ function DFDEditorContent() {
                 ))}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleShowAllFlowTypes} disabled={!isFlowFilterActive(visibleFlowTypes)}>
-                  Show all flows
+                  {t('dfdEditorContent.showAllFlows')}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -847,13 +855,13 @@ function DFDEditorContent() {
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  aria-label="Keyboard shortcuts"
+                  aria-label={t('dfdEditorContent.keyboardShortcuts')}
                   onClick={() => setShortcutsOpen(true)}
                 >
                   <HelpCircle className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Keyboard shortcuts (?)</TooltipContent>
+              <TooltipContent side="bottom">{t('dfdEditorContent.keyboardShortcutsHint')}</TooltipContent>
             </Tooltip>
           </div>
 
@@ -870,10 +878,10 @@ function DFDEditorContent() {
                 onClick={() => setShowTemplates(true)}
               >
                 <LayoutTemplate className="h-4 w-4" />
-                <span className="hidden xl:inline">Templates</span>
+                <span className="hidden xl:inline">{t('dfdEditorContent.templates')}</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="bottom">Browse and insert pre-built diagram templates</TooltipContent>
+            <TooltipContent side="bottom">{t('dfdEditorContent.browseAndInsertPreBuiltDiagram')}</TooltipContent>
           </Tooltip>
 
           <Tooltip>
@@ -885,11 +893,11 @@ function DFDEditorContent() {
                 onClick={aiAvailable ? () => setShowGenerateDFD(true) : () => navigate(AI_PROVIDER_SETTINGS_PATH)}
               >
                 <OwlMark className="h-4 w-4" />
-                <span className="hidden xl:inline">Generate</span>
+                <span className="hidden xl:inline">{t('dfdEditorContent.generate')}</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">
-              {aiAvailable ? 'Generate DFD with AI' : 'Set up an AI provider to use this'}
+              {aiAvailable ? t('dfdEditorContent.generateADiagramWithAi') : t('dfdEditorContent.setUpAnAiProviderTo')}
             </TooltipContent>
           </Tooltip>
             </>
@@ -904,16 +912,16 @@ function DFDEditorContent() {
                 onClick={() => setExportDialogOpen(true)}
               >
                 <ImageDown className="h-4 w-4" />
-                <span className="hidden xl:inline">Export Image</span>
+                <span className="hidden xl:inline">{t('dfdEditorContent.exportImage')}</span>
               </Button>
             </TooltipTrigger>
-            <TooltipContent side="bottom">Download diagram as PNG or SVG</TooltipContent>
+            <TooltipContent side="bottom">{t('dfdEditorContent.downloadDiagramAsPngOrSvg')}</TooltipContent>
           </Tooltip>
 
           {/* Overflow menu for narrow viewports */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="xl:hidden h-8 w-8" aria-label="More options">
+              <Button variant="ghost" size="icon" className="xl:hidden h-8 w-8" aria-label={t('dfdEditorContent.moreOptions')}>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -922,24 +930,24 @@ function DFDEditorContent() {
                 <>
               <DropdownMenuItem onClick={undo} disabled={!canUndo}>
                 <Undo2 className="h-4 w-4 mr-2" />
-                Undo
+                {t('dfdEditorContent.undo')}
                 <DropdownMenuShortcut>⌘Z</DropdownMenuShortcut>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={redo} disabled={!canRedo}>
                 <Redo2 className="h-4 w-4 mr-2" />
-                Redo
+                {t('dfdEditorContent.redo')}
                 <DropdownMenuShortcut>⇧⌘Z</DropdownMenuShortcut>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-xs text-muted-foreground">Notation</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs text-muted-foreground">{t('dfdEditorContent.notation')}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={notationStyle} onValueChange={(value) => handleNotationChange(value as DFDNotationStyle)}>
-                <DropdownMenuRadioItem value="dfd3">DFD3</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="yourdon">Yourdon</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="dfd3">{t('dfdEditorContent.dfd3')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="yourdon">{t('dfdEditorContent.yourdon')}</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
                 </>
               )}
-              <DropdownMenuLabel className="text-xs text-muted-foreground">Show flows</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-xs text-muted-foreground">{t('dfdEditorContent.showFlows')}</DropdownMenuLabel>
               {FLOW_TYPES.map((entry) => (
                 <DropdownMenuCheckboxItem
                   key={entry.value}
@@ -953,7 +961,7 @@ function DFDEditorContent() {
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setShortcutsOpen(true)}>
                 <HelpCircle className="h-4 w-4 mr-2" />
-                Keyboard shortcuts
+                {t('dfdEditorContent.keyboardShortcuts')}
               </DropdownMenuItem>
               {canEdit && (
                 <>
@@ -963,7 +971,7 @@ function DFDEditorContent() {
                 className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"
               >
                 <Trash2 className="h-4 w-4 mr-2" />
-                Delete diagram
+                {t('dfdEditorContent.deleteDiagram')}
               </DropdownMenuItem>
                 </>
               )}
@@ -986,17 +994,17 @@ function DFDEditorContent() {
                   )}
                   <span className="hidden xl:inline">
                     {isSaving
-                      ? 'Saving...'
+                      ? t('common:saving')
                       : hasUnsavedChanges
-                      ? 'Unsaved changes'
+                      ? t('dfdEditorContent.unsavedChanges')
                       : formatLastSaved(lastSaved)}
                   </span>
                 </div>
               </TooltipTrigger>
               <TooltipContent>
                 {hasUnsavedChanges
-                  ? 'You have unsaved changes. Press Cmd/Ctrl+S to save.'
-                  : `Last saved: ${lastSaved?.toLocaleString() || 'Never'}`}
+                  ? t('dfdEditorContent.youHaveUnsavedChangesPressCmd')
+                  : t('dfdEditorContent.lastSaved', { dateTime: formatDateTime(lastSaved) || t('dfdEditorContent.never') })}
               </TooltipContent>
             </Tooltip>
 
@@ -1007,11 +1015,11 @@ function DFDEditorContent() {
               disabled={isSaving || !hasUnsavedChanges}
             >
               <Save className="h-4 w-4 mr-2" />
-              Save
+              {t('common:save')}
             </Button>
               </>
             ) : (
-              threatModel && <span className="text-sm text-muted-foreground">Read only</span>
+              threatModel && <span className="text-sm text-muted-foreground">{t('dfdEditorContent.readOnly')}</span>
             )}
 
             <Button
@@ -1028,7 +1036,7 @@ function DFDEditorContent() {
               }}
             >
               <ShieldAlert className="h-4 w-4 mr-2" />
-              Analyze Threats
+              {t('dfdEditorContent.analyzeThreats')}
             </Button>
 
             {canEdit && (
@@ -1039,7 +1047,7 @@ function DFDEditorContent() {
               className="hidden xl:inline-flex text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950"
             >
               <Trash2 className="h-4 w-4 mr-2" />
-              Delete
+              {t('common:delete')}
             </Button>
             )}
           </div>
@@ -1051,7 +1059,7 @@ function DFDEditorContent() {
         <div className="flex items-center gap-2 px-4 py-1.5 bg-amber-50 border-b border-amber-200 text-amber-800 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-200 text-sm">
           <Info className="h-4 w-4 shrink-0" />
           <span>
-            This is a reference diagram. Components here are not synced to threat analysis.
+            {t('dfdEditorContent.thisIsAReferenceDiagramComponents')}
           </span>
         </div>
       )}
@@ -1082,6 +1090,7 @@ function DFDEditorContent() {
         <div className={`flex-1 ${connectionMode ? 'connection-mode' : ''}`} ref={reactFlowWrapper} onMouseMove={handleMouseMove} onDragOver={canEdit ? handleDragOver : undefined} onDrop={canEdit ? handleDrop : undefined}>
           <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={visibleFlowTypes}>
             <ReactFlow
+              ariaLabelConfig={canvasLabels()}
               className="dfd-canvas"
               nodes={nodes}
               edges={edges}
@@ -1211,20 +1220,20 @@ function DFDEditorContent() {
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Keyboard shortcuts</DialogTitle>
-            <DialogDescription>Shortcuts are active when the canvas is focused and a form field is not being edited.</DialogDescription>
+            <DialogTitle>{t('dfdEditorContent.keyboardShortcuts')}</DialogTitle>
+            <DialogDescription>{t('dfdEditorContent.shortcutsAreActiveWhenTheCanvas')}</DialogDescription>
           </DialogHeader>
           <div className="divide-y rounded-md border">
             {[
-              ['Ctrl/Cmd + S', 'Save the diagram'],
-              ['Ctrl/Cmd + Z', 'Undo the last change'],
-              ['Ctrl/Cmd + Shift + Z or Ctrl/Cmd + Y', 'Redo the last undone change'],
-              ['Ctrl/Cmd + A', 'Select all nodes and edges'],
-              ['Ctrl/Cmd + C', 'Copy selected nodes'],
-              ['Ctrl/Cmd + V', 'Paste copied nodes or clipboard text into a selected node'],
-              ['Ctrl/Cmd + D', 'Duplicate selected nodes'],
-              ['Delete / Backspace', 'Delete selected nodes or edges'],
-              ['Escape', 'Deselect and cancel the active interaction'],
+              [t('dfdEditorContent.ctrlCmdS'), t('dfdEditorContent.saveTheDiagram')],
+              [t('dfdEditorContent.ctrlCmdZ'), t('dfdEditorContent.undoTheLastChange')],
+              [t('dfdEditorContent.ctrlCmdShiftZOrCtrl'), t('dfdEditorContent.redoTheLastUndoneChange')],
+              [t('dfdEditorContent.ctrlCmdA'), t('dfdEditorContent.selectAllNodesAndEdges')],
+              [t('dfdEditorContent.ctrlCmdC'), t('dfdEditorContent.copySelectedNodes')],
+              [t('dfdEditorContent.ctrlCmdV'), t('dfdEditorContent.pasteCopiedNodesOrClipboardText')],
+              [t('dfdEditorContent.ctrlCmdD'), t('dfdEditorContent.duplicateSelectedNodes')],
+              [t('dfdEditorContent.deleteBackspace'), t('dfdEditorContent.deleteSelectedNodesOrEdges')],
+              [t('dfdEditorContent.escape'), t('dfdEditorContent.deselectAndCancelTheActive')],
             ].map(([shortcut, description]) => (
               <div key={shortcut} className="flex items-center justify-between gap-4 px-3 py-2 text-sm">
                 <kbd className="rounded border bg-muted px-2 py-1 font-mono text-xs whitespace-nowrap">{shortcut}</kbd>

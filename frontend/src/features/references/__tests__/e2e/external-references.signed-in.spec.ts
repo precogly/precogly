@@ -80,6 +80,7 @@ test("a component's reference stays when the diagram is saved, and shows in the 
   await page.getByRole('button', { name: 'Analyze Threats' }).click()
   const tree = page.getByTestId('analysis-tree')
   await tree.getByText('Lambda renamed', { exact: true }).click()
+  await tree.getByRole('button', { name: 'Details', exact: true }).click()
   await expect(page.getByRole('region', { name: 'External references' })).toContainText(
     'aws arn:aws:lambda:1'
   )

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import type { CastleProgress } from './castle-progress'
 
@@ -50,6 +51,7 @@ function Flag({ x, y }: { x: number; y: number }) {
  * work really is. Quick loads never show it, because it waits a moment first.
  */
 export function CastleLoading({ progress: { done, step } }: { progress: CastleProgress }) {
+  const { t } = useTranslation('dfd-editor')
   const finished = done >= 1
   const [gone, setGone] = useState(false)
 
@@ -106,14 +108,14 @@ export function CastleLoading({ progress: { done, step } }: { progress: CastlePr
         </svg>
         <div className="w-full max-w-xs">
           <div className="mb-1.5 flex justify-between text-sm font-medium">
-            <span role="status">{step}…</span>
+            <span role="status">{`${step}…`}</span>
             <span className="tabular-nums" aria-hidden="true">
               {percent}%
             </span>
           </div>
           <div
             role="progressbar"
-            aria-label="Loading the castle view"
+            aria-label={t('castleLoading.loadingTheCastleView')}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}

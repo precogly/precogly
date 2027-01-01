@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { SEVERITY_CLASSES, SEVERITY_LABELS, type Severity } from '@/types/severity'
@@ -22,6 +23,7 @@ export function SeverityBadge({
   severity: Severity | '' | null | undefined
   className?: string
 }) {
+  const { t } = useTranslation()
   return (
     <Badge
       variant="outline"
@@ -31,7 +33,7 @@ export function SeverityBadge({
         className
       )}
     >
-      {severity ? SEVERITY_LABELS[severity] : 'Not rated'}
+      {severity ? SEVERITY_LABELS[severity] : t('severityBadge.notRated')}
     </Badge>
   )
 }

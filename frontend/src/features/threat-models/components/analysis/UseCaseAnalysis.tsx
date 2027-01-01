@@ -2,6 +2,7 @@
  *  case of several use cases shows under each. */
 
 import { useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Link2, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -100,8 +101,8 @@ function ColumnRow({
         }
       }}
       className={cn(
-        'group w-full cursor-pointer rounded-md border p-1.5 text-left transition-colors',
-        isSelected ? 'border-slate-300 dark:border-border bg-slate-100 dark:bg-muted' : 'border-transparent hover:bg-slate-50 dark:hover:bg-accent'
+        'group w-full cursor-pointer rounded-md p-1.5 text-left transition-colors',
+        isSelected ? 'bg-muted' : 'hover:bg-muted/50'
       )}
     >
       {children}
@@ -113,17 +114,20 @@ export function UseCaseAnalysis({
   threatModelId,
   threats,
   canEdit,
+  selection,
+  openId,
+  onSelect,
 }: {
   threatModelId: string
   threats: Threat[]
   canEdit: boolean
+  selection: UseCaseViewSelection | null
+  openId: number | null
+  onSelect: (selection: UseCaseViewSelection | null, openId: number | null) => void
 }) {
-  const [selection, setSelection] = useState<UseCaseViewSelection | null>(null)
-  const [openId, setOpenId] = useState<number | null>(null)
-  const onSelectionChange = (next: UseCaseViewSelection | null) => {
-    setSelection(next)
-    setOpenId(null)
-  }
+  const { t } = useTranslation(['threat-models', 'common'])
+  const onSelectionChange = (next: UseCaseViewSelection | null) => onSelect(next, null)
+  const setOpenId = (threatId: number | null) => onSelect(selection, threatId)
   const { data: useCases = [] } = useUseCases(threatModelId)
   const { data: abuseCases = [] } = useAbuseCases(threatModelId)
   const unlinkThreat = useUnlinkAbuseCaseThreat(threatModelId)
@@ -167,7 +171,7 @@ export function UseCaseAnalysis({
     [selectedAbuseCase, selection, abuseCases, threats]
   )
   const openThreat = threatsOfSelection.find(({ id }) => id === openId)
-  const selectionLabel = selectedAbuseCase ? `${selectedAbuseCase.name} (abuse case)` : 'Select an abuse case'
+  const selectionLabel = selectedAbuseCase ? t('useCaseAnalysis.abuseCase', { name: selectedAbuseCase.name }) : t('useCaseAnalysis.selectAnAbuseCase')
 
   const addThreatPreset = useMemo(
     () => (addThreatFor ? buildAddThreatPreset(addThreatFor, useCases) : null),
@@ -179,8 +183,8 @@ export function UseCaseAnalysis({
     unlinkThreat.mutate(
       { abuseCaseId: selectedAbuseCase.id, threatId: threat.id },
       {
-        onSuccess: () => toast.success(`${threat.displayNumber} removed from the abuse case. It stays in the threat model.`),
-        onError: (error) => toast.error(errorMessages(error, 'Could not remove the threat')[0]),
+        onSuccess: () => toast.success(t('useCaseAnalysis.removedFromTheAbuseCaseIt', { displayNumber: threat.displayNumber })),
+        onError: (error) => toast.error(errorMessages(error, t('useCaseAnalysis.couldNotRemoveTheThreat'))[0]),
       }
     )
   }
@@ -190,7 +194,7 @@ export function UseCaseAnalysis({
     const deleted = deleteAbuseCaseFor
     deleteAbuseCase.mutate(deleted.id, {
       onSuccess: () => {
-        toast.success('Abuse case deleted')
+        toast.success(t('useCaseAnalysis.abuseCaseDeleted'))
         setDeleteAbuseCaseFor(null)
         // Stay on the use case (or the "Not linked" group) the deleted abuse case was listed under.
         if (selection?.kind === 'abuseCase' && selection.abuseCaseId === deleted.id) {
@@ -199,7 +203,7 @@ export function UseCaseAnalysis({
           )
         }
       },
-      onError: () => toast.error('Could not delete the abuse case'),
+      onError: () => toast.error(t('useCaseAnalysis.couldNotDeleteTheAbuseCase')),
     })
   }
 
@@ -225,14 +229,14 @@ export function UseCaseAnalysis({
             <Badge
               variant="outline"
               className="shrink-0 px-1 py-0 text-[10px] font-normal"
-              title={`Misuses ${abuseCase.useCases.map((useCase) => useCase.name).join(', ')}`}
+              title={t('useCaseAnalysis.misuses', { map: abuseCase.useCases.map((useCase) => useCase.name).join(', ') })}
             >
-              shared
+              {t('useCaseAnalysis.shared')}
             </Badge>
           )}
           {abuseCaseHasNoThreat(abuseCase) && (
             <Badge variant="outline" className={GAP_BADGE_CLASS}>
-              No threat
+              {t('useCaseAnalysis.noThreat')}
             </Badge>
           )}
           {canEdit && (
@@ -245,8 +249,8 @@ export function UseCaseAnalysis({
               event.stopPropagation()
               openAbuseCaseDialog({ mode: 'edit', abuseCase })
             }}
-            title="Edit abuse case"
-            aria-label={`Edit ${abuseCase.name}`}
+            title={t('useCaseAnalysis.editAbuseCase')}
+            aria-label={t('useCaseAnalysis.edit', { name: abuseCase.name })}
           >
             <Pencil className="h-3 w-3" />
           </Button>
@@ -258,8 +262,8 @@ export function UseCaseAnalysis({
               event.stopPropagation()
               setDeleteAbuseCaseFor(abuseCase)
             }}
-            title="Delete abuse case"
-            aria-label={`Delete ${abuseCase.name}`}
+            title={t('useCaseAnalysis.deleteAbuseCase')}
+            aria-label={t('useCaseAnalysis.delete', { name: abuseCase.name })}
           >
             <Trash2 className="h-3 w-3" />
           </Button>
@@ -276,11 +280,11 @@ export function UseCaseAnalysis({
     <div className="flex items-center gap-1">
       <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => setAddThreatFor(abuseCase)}>
         <Plus className="h-3 w-3" />
-        Add
+        {t('common:add')}
       </Button>
       <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => openLinkThreatDialog(abuseCase)}>
         <Link2 className="h-3 w-3" />
-        Existing threat
+        {t('useCaseAnalysis.existingThreat')}
       </Button>
     </div>
   )
@@ -293,29 +297,29 @@ export function UseCaseAnalysis({
           <div className="flex h-full flex-col">
             <ColumnHeader
               step={1}
-              title="Use cases"
+              title={t('useCaseAnalysis.useCases')}
               actions={
                 canEdit && (
                   <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => setUseCaseDialogOpen(true)}>
                     <Plus className="h-3 w-3" />
-                    Add
+                    {t('common:add')}
                   </Button>
                 )
               }
             >
-              What the system is for
+              {t('useCaseAnalysis.whatTheSystemIsFor')}
             </ColumnHeader>
             <ScrollArea className="flex-1">
               <div className="space-y-0.5 p-2" data-testid="use-case-column">
                 {useCases.length === 0 && (
                   <div className="space-y-3 px-2 py-6 text-center">
                     <p className="text-sm text-muted-foreground">
-                      No use cases yet. Start with what the system is for, such as Place order.
+                      {t('useCaseAnalysis.noUseCasesYetStartWith')}
                     </p>
                     {canEdit && (
                       <Button size="sm" className="gap-1" onClick={() => setUseCaseDialogOpen(true)}>
                         <Plus className="h-3 w-3" />
-                        Add use case
+                        {t('useCaseAnalysis.addUseCase')}
                       </Button>
                     )}
                   </div>
@@ -329,7 +333,7 @@ export function UseCaseAnalysis({
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">{node.useCase.name}</span>
-                      <span className="shrink-0 text-xs text-muted-foreground" title="Abuse cases">
+                      <span className="shrink-0 text-xs text-muted-foreground" title={t('useCaseAnalysis.abuseCases')}>
                         {node.abuseCases.length}
                       </span>
                     </div>
@@ -353,7 +357,7 @@ export function UseCaseAnalysis({
                     >
                       <div className="flex items-center gap-1.5">
                         <span className="min-w-0 flex-1 truncate text-sm italic text-muted-foreground">
-                          Not linked to a use case
+                          {t('useCaseAnalysis.notLinkedToAUseCase')}
                         </span>
                         <span className="shrink-0 text-xs text-muted-foreground">{tree.unlinkedAbuseCases.length}</span>
                       </div>
@@ -372,7 +376,7 @@ export function UseCaseAnalysis({
           <div className="flex h-full flex-col">
             <ColumnHeader
               step={2}
-              title="Abuse cases"
+              title={t('useCaseAnalysis.abuseCases')}
               actions={
                 canEdit && columnEntry && (
                   <Button
@@ -382,17 +386,17 @@ export function UseCaseAnalysis({
                     onClick={() => openAbuseCaseDialog({ mode: 'create', useCaseId: columnEntryUseCaseId ?? undefined })}
                   >
                     <Plus className="h-3 w-3" />
-                    Add
+                    {t('common:add')}
                   </Button>
                 )
               }
             >
               <span data-testid="abuse-case-column-label">
                 {columnUseCase
-                  ? `How ${columnUseCase.name} can be misused`
+                  ? t('useCaseAnalysis.howCanBeMisused', { name: columnUseCase.name })
                   : columnEntry?.kind === 'noUseCase'
-                    ? 'Not linked to a use case'
-                    : 'Select a use case'}
+                    ? t('useCaseAnalysis.notLinkedToAUseCase')
+                    : t('useCaseAnalysis.selectAUseCase')}
               </span>
             </ColumnHeader>
             <ScrollArea className="flex-1">
@@ -401,7 +405,7 @@ export function UseCaseAnalysis({
                 {columnEntry && columnAbuseCases.length === 0 && (
                   <div className="space-y-3 px-2 py-6 text-center">
                     <p className="text-sm text-muted-foreground">
-                      No abuse cases yet. Ask how someone could misuse {columnUseCase?.name ?? 'this'}.
+                      {t('useCaseAnalysis.noAbuseCasesYetAskHow', { name: columnUseCase?.name ?? t('useCaseAnalysis.this') })}
                     </p>
                     {canEdit && (
                     <Button
@@ -411,7 +415,7 @@ export function UseCaseAnalysis({
                       onClick={() => openAbuseCaseDialog({ mode: 'create', useCaseId: columnEntryUseCaseId ?? undefined })}
                     >
                       <Plus className="h-3 w-3" />
-                      Add abuse case
+                      {t('useCaseAnalysis.addAbuseCase')}
                     </Button>
                     )}
                   </div>
@@ -428,7 +432,7 @@ export function UseCaseAnalysis({
           <div className="flex h-full flex-col">
             <ColumnHeader
               step={3}
-              title="Threats"
+              title={t('common:threats')}
               actions={canEdit && selectedAbuseCase && threatActions(selectedAbuseCase)}
             >
               <span data-testid="selection-label">{selectionLabel}</span>
@@ -447,7 +451,7 @@ export function UseCaseAnalysis({
                   openId={openId}
                   onOpen={setOpenId}
                   canEdit={canEdit}
-                  emptyText="Add the threats this abuse case leads to."
+                  emptyText={t('useCaseAnalysis.addTheThreatsThisAbuseCase')}
                   action={
                     canEdit
                       ? (threat) => (
@@ -455,8 +459,8 @@ export function UseCaseAnalysis({
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
-                            title="Remove from the abuse case"
-                            aria-label={`Remove ${threat.displayNumber} from the abuse case`}
+                            title={t('useCaseAnalysis.removeFromTheAbuseCase')}
+                            aria-label={t('useCaseAnalysis.removeThreatFromAbuseCase', { displayNumber: threat.displayNumber })}
                             onClick={() => handleUnlinkThreat(threat)}
                           >
                             <X className="h-3.5 w-3.5" />
@@ -477,10 +481,10 @@ export function UseCaseAnalysis({
           <div className="flex h-full flex-col">
             <ColumnHeader
               step={4}
-              title="Controls"
+              title={t('common:controls')}
               actions={canEdit && openThreat && <AddControlButton threat={openThreat} small />}
             >
-              {openThreat ? `For ${openThreat.displayNumber}` : 'Select a threat'}
+              {openThreat ? t('useCaseAnalysis.for', { displayNumber: openThreat.displayNumber }) : t('useCaseAnalysis.selectAThreat')}
             </ColumnHeader>
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               {openThreat && (
@@ -542,13 +546,13 @@ export function UseCaseAnalysis({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete abuse case?</AlertDialogTitle>
+            <AlertDialogTitle>{t('useCaseAnalysis.deleteAbuseCaseTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              This deletes "{deleteAbuseCaseFor?.name}". Its threats stay in the model. This cannot be undone.
+              {t('useCaseAnalysis.thisDeletesItsThreatsStayIn', { name: deleteAbuseCaseFor?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteAbuseCase.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteAbuseCase.isPending}>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault()
@@ -559,10 +563,10 @@ export function UseCaseAnalysis({
             >
               {deleteAbuseCase.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Deleting
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />{' '}{t('useCaseAnalysis.deleting')}
                 </>
               ) : (
-                'Delete'
+                t('common:delete')
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

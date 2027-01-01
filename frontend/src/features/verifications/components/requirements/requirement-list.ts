@@ -1,5 +1,6 @@
 /** Filtering, grouping and counting of requirement rows. */
 
+import i18n from '@/i18n'
 import {
   REQUIREMENT_STATUS_LABELS,
   type Requirement,
@@ -95,7 +96,7 @@ export interface FilterChip {
   frameworkId: number | null
 }
 
-const SOURCE_LABELS = { threat: 'Threats', test: 'Tests', written: 'Written' } as const
+const SOURCE_LABELS = { get threat() { return i18n.t('verifications:sourceLabels.threat') }, get test() { return i18n.t('verifications:sourceLabels.test') }, get written() { return i18n.t('verifications:sourceLabels.written') } } as const
 
 function frameworksIn(requirements: Requirement[]) {
   const names = new Map<number, string>()
@@ -111,7 +112,7 @@ function frameworksIn(requirements: Requirement[]) {
 export function filterChips(requirements: Requirement[], showClosed: boolean): FilterChip[] {
   const listed = requirements.filter((requirement) => showClosed || !requirement.closedAt)
   return [
-    { key: 'all', label: 'All', count: listed.length, source: null, frameworkId: null },
+    { key: 'all', label: i18n.t('verifications:requirementList.all'), count: listed.length, source: null, frameworkId: null },
     ...OWN_SOURCES.map((source) => ({
       key: source,
       label: SOURCE_LABELS[source],

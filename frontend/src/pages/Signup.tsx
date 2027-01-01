@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ import { PasswordRules } from '@/components/PasswordRules'
 import { errorMessage } from '@/lib/error-message'
 
 export function Signup() {
+  const { t } = useTranslation(['auth', 'common'])
   const { register } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -36,7 +38,7 @@ export function Signup() {
     setError('')
 
     if (password1 !== password2) {
-      setError('Passwords do not match')
+      setError(t('signup.passwordsDoNotMatch'))
       return
     }
 
@@ -61,14 +63,14 @@ export function Signup() {
       <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle>You need an invitation</CardTitle>
+            <CardTitle>{t('signup.youNeedAnInvitation')}</CardTitle>
             <CardDescription>
-              Ask an Admin of your organization to invite you, then open the link they send.
+              {t('signup.askAnAdminOfYourOrganization')}
             </CardDescription>
           </CardHeader>
           <CardContent className="text-center">
             <Link to="/login" className="text-sm text-primary hover:underline">
-              Go to sign in
+              {t('signup.goToSignIn')}
             </Link>
           </CardContent>
         </Card>
@@ -83,11 +85,11 @@ export function Signup() {
           <div className="flex justify-center mb-4">
             <div className="flex items-center gap-2 text-primary">
               <Shield className="h-8 w-8" />
-              <span className="text-2xl font-bold">Precogly</span>
+              <span className="text-2xl font-bold">{t('signup.precogly')}</span>
             </div>
           </div>
-          <CardTitle>Create an account</CardTitle>
-          <CardDescription>Sign up to start threat modeling</CardDescription>
+          <CardTitle>{t('signup.createAnAccount')}</CardTitle>
+          <CardDescription>{t('signup.signUpToStartThreatModeling')}</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -98,7 +100,7 @@ export function Signup() {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="name">Name (optional)</Label>
+              <Label htmlFor="name">{t('signup.nameOptional')}</Label>
               <Input
                 id="name"
                 value={name}
@@ -109,11 +111,11 @@ export function Signup() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t('common:email')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder={t('signup.youExampleCom')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -123,18 +125,18 @@ export function Signup() {
               />
               {invitedEmail && (
                 <p className="text-xs text-muted-foreground">
-                  Your invitation was sent to this address.
+                  {t('signup.yourInvitationWasSentToThis')}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password1">Password</Label>
+              <Label htmlFor="password1">{t('signup.password')}</Label>
               <div className="relative">
                 <Input
                   id="password1"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Create a password"
+                  placeholder={t('signup.createAPassword')}
                   value={password1}
                   onChange={(e) => setPassword1(e.target.value)}
                   required
@@ -144,8 +146,8 @@ export function Signup() {
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  title={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('signup.hidePassword') : t('signup.showPassword')}
+                  title={showPassword ? t('signup.hidePassword') : t('signup.showPassword')}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -154,12 +156,12 @@ export function Signup() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password2">Confirm Password</Label>
+              <Label htmlFor="password2">{t('signup.confirmPassword')}</Label>
               <div className="relative">
                 <Input
                   id="password2"
                   type={showConfirmPassword ? 'text' : 'password'}
-                  placeholder="Confirm your password"
+                  placeholder={t('signup.confirmYourPassword')}
                   value={password2}
                   onChange={(e) => setPassword2(e.target.value)}
                   required
@@ -169,8 +171,8 @@ export function Signup() {
                   type="button"
                   onClick={() => setShowConfirmPassword((s) => !s)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-primary"
-                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                  title={showConfirmPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showConfirmPassword ? t('signup.hidePassword') : t('signup.showPassword')}
+                  title={showConfirmPassword ? t('signup.hidePassword') : t('signup.showPassword')}
                 >
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -179,15 +181,12 @@ export function Signup() {
 
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create account
+              {t('signup.createAccount')}
             </Button>
           </form>
 
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            Already have an account?{' '}
-            <Link to={loginUrl} className="text-primary hover:underline">
-              Sign in
-            </Link>
+            <Trans t={t} i18nKey="signup.alreadyHaveAnAccountSignIn" components={{ link: <Link to={loginUrl} className="text-primary hover:underline" /> }} />
           </p>
         </CardContent>
       </Card>

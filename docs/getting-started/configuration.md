@@ -112,6 +112,21 @@ Precogly serves an [MCP server](../guides/mcp.md) at `/mcp`. Its address follows
 
 `MCP_RESOURCE_URL` and `MCP_ISSUER_URL` override the two addresses, for a setup where MCP clients use another one. Tokens are checked against `MCP_RESOURCE_URL`, so it must be the exact URL that clients connect to.
 
+## The Django admin
+
+Precogly has a second, technical panel at `/admin/` that shows the database records. It is **off by default**: `/admin/` answers "not found". You don't need it to run Precogly, and Precogly's own Admins have no access to it.
+
+Whoever signs in there can read and change nearly everything, past the access levels and approvals. There is no limit on password guesses and no second sign-in step. So turn it on only while you need it:
+
+1. Set `DJANGO_ADMIN_ENABLED=True` in `.env` and run `docker compose up -d`.
+2. Make an account for it, with a long, unique password: `docker compose exec backend python manage.py createsuperuser`.
+3. On a server, let only your own network or VPN reach `/admin/`. Set that in the proxy in front of Precogly.
+4. When you are done, remove the setting and run `docker compose up -d` again.
+
+The development stack has it on.
+
+Locked out of Precogly? You don't need the panel: `docker compose exec backend python manage.py admin_link` prints a password reset link for an Admin.
+
 ## Less common
 
 | Variable | Default | Description |

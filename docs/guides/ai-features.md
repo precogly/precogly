@@ -7,7 +7,7 @@ Precogly can connect to an OpenAI-compatible model endpoint. AI is optional. It 
 | Feature | What it does | What is saved |
 | --- | --- | --- |
 | AI Threat Suggestions | Ranks the suggested threats from the library packs set on the portfolio item, and explains why they may apply. | Nothing is saved until you add a suggestion. |
-| AI-powered DFD generation | Reads an architecture image, extracts components, flows, zones, and boundaries, then proposes a diagram layout. | When generation succeeds, the generated nodes and edges are inserted into the editor for review and adjustment. |
+| AI-powered diagram generation | Reads an architecture image, extracts components, flows, zones, and boundaries, then proposes a diagram layout. | When generation succeeds, the generated nodes and edges are inserted into the editor for review and adjustment. |
 | AI Usage reporting | Shows token and cost totals, trends, and breakdowns by feature, model, and user. | Usage records are aggregated from completed AI calls. |
 
 AI suggestions come from the threat library. The suggestion model chooses from that candidate list; it does not create arbitrary threat records.
@@ -76,15 +76,15 @@ If the list is empty, check that a library pack is set on the portfolio item, th
 
 The AI ranking is a review aid. You remain responsible for deciding whether a threat belongs in the model and for confirming its severity.
 
-## AI-powered DFD generation
+## AI-powered diagram generation
 
-The **Generate** action in the DFD toolbar uses a vision-capable model to turn an architecture image into editable diagram data:
+The **Generate** action in the diagram toolbar uses a vision-capable model to turn an architecture image into editable diagram data:
 
-1. Select **Generate** in the DFD toolbar.
+1. Select **Generate** in the diagram toolbar.
 2. Upload an architecture image and enter the application name and description.
 3. Review the extracted components, flows, zones, boundaries, and clarifying questions.
 4. Answer any questions that provide useful context.
-5. Select **Generate DFD**.
+5. Select **Generate diagram**.
 6. Review and adjust the generated layout in the editor after generation completes.
 
 The model must support image inputs for the analysis step. The generated diagram is a starting point and should be reviewed for missing components, incorrect relationships, and zone and boundary placement.
@@ -108,7 +108,7 @@ Self-hosted endpoints can report token counts without a dollar cost. A missing c
 - Organization keys are encrypted before being stored in the `AIProviderConfig` database record. The API exposes only whether a key is set, never the key itself.
 - When editing a provider, leaving the API key blank preserves the existing key. Entering a new value replaces it.
 - `AI_SECRET_KEY` is separate from Django's `SECRET_KEY`. Rotating it makes existing organization keys unreadable, so those keys must be entered again.
-- AI requests are sent to the configured endpoint. Threat ranking includes the selected component and candidate library context; DFD generation includes the uploaded image and the application details and answers you provide. Choose a provider whose data-handling terms meet your organization's requirements.
+- AI requests are sent to the configured endpoint. Threat ranking includes the selected component and candidate library context; diagram generation includes the uploaded image and the application details and answers you provide. Choose a provider whose data-handling terms meet your organization's requirements.
 - AI output is advisory. Review suggestions and generated diagrams before using them as threat-modeling or audit evidence.
 
 !!! note

@@ -1,24 +1,22 @@
+import { useTranslation } from 'react-i18next'
 import { hasChanges, type VersionChanges } from '../lib/version-changes'
 
-const HEADINGS: Array<{ key: keyof VersionChanges; label: string }> = [
-  { key: 'added', label: 'added' },
-  { key: 'changed', label: 'changed' },
-  { key: 'removed', label: 'removed' },
-]
+const KINDS: Array<keyof VersionChanges> = ['added', 'changed', 'removed']
 
 /** One kind of entry: what the other version adds, changes and drops. */
 export function VersionChangeList({ title, changes }: { title: string; changes: VersionChanges }) {
+  const { t } = useTranslation('libraries')
   if (!hasChanges(changes)) return null
   return (
     <div className="space-y-1">
       <h4 className="text-sm font-medium">{title}</h4>
-      {HEADINGS.filter(({ key }) => changes[key].length > 0).map(({ key, label }) => (
-        <details key={key} className="text-sm">
+      {KINDS.filter((kind) => changes[kind].length > 0).map((kind) => (
+        <details key={kind} className="text-sm">
           <summary className="cursor-pointer text-muted-foreground">
-            {changes[key].length} {label}
+            {t(`versionChangeList.${kind}`, { count: changes[kind].length })}
           </summary>
           <ul className="list-disc pl-8">
-            {changes[key].map((entry, index) => (
+            {changes[kind].map((entry, index) => (
               <li key={`${entry}-${index}`}>{entry}</li>
             ))}
           </ul>

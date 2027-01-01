@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Check, ChevronsUpDown, Search, Loader2, AlertCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -39,13 +41,14 @@ interface TechnologyComboboxProps {
 export function TechnologyCombobox({
   value,
   onChange,
-  placeholder = 'Select technology...',
+  placeholder = i18n.t('dfd-editor:technologyCombobox.selectTechnology'),
   filterCategory,
   filterNodeType,
   allowCustom = true,
   className,
   threatModelId,
 }: TechnologyComboboxProps) {
+  const { t } = useTranslation('dfd-editor')
   const [open, setOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -145,7 +148,7 @@ export function TechnologyCombobox({
       <PopoverContent className="w-[300px] p-0" align="start">
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder="Search technologies..."
+            placeholder={t('technologyCombobox.searchTechnologies')}
             value={searchQuery}
             onValueChange={setSearchQuery}
           />
@@ -154,7 +157,7 @@ export function TechnologyCombobox({
             {isLoading && (
               <div className="flex items-center justify-center py-6 text-sm text-muted-foreground">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Loading technologies...
+                {t('technologyCombobox.loadingTechnologies')}
               </div>
             )}
 
@@ -162,21 +165,21 @@ export function TechnologyCombobox({
             {!isLoading && isEmpty && (
               <div className="flex flex-col items-center justify-center py-6 px-4 text-center">
                 <AlertCircle className="h-8 w-8 text-muted-foreground mb-2" />
-                <p className="text-sm font-medium">No technology packs installed</p>
+                <p className="text-sm font-medium">{t('technologyCombobox.noTechnologyPacksInstalled')}</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Install a technology pack to see available components
+                  {t('technologyCombobox.installATechnologyPackToSee')}
                 </p>
               </div>
             )}
 
             {/* No results for search */}
             {!isLoading && !isEmpty && Object.keys(groupedTechnologies).length === 0 && !showCustomOption && (
-              <CommandEmpty>No technologies found.</CommandEmpty>
+              <CommandEmpty>{t('technologyCombobox.noTechnologiesFound')}</CommandEmpty>
             )}
 
             {/* Custom option */}
             {showCustomOption && (
-              <CommandGroup heading="Custom">
+              <CommandGroup heading={t('technologyCombobox.custom')}>
                 <CommandItem
                   value={searchQuery}
                   onSelect={() => {
@@ -186,7 +189,7 @@ export function TechnologyCombobox({
                   }}
                 >
                   <Search className="mr-2 h-4 w-4" />
-                  Use "{searchQuery}"
+                  {t('technologyCombobox.use', { searchQuery })}
                 </CommandItem>
               </CommandGroup>
             )}

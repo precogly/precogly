@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { ArrowRightLeft, Pencil, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { ArrowRightLeft, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -22,6 +23,9 @@ export function TreeTable<Node extends TreeNode>({
   nameHeader,
   nodes,
   columns,
+  addUnderLabel,
+  canAddUnder,
+  onAddUnder,
   onEdit,
   onMove,
   onDelete,
@@ -29,10 +33,14 @@ export function TreeTable<Node extends TreeNode>({
   nameHeader: string
   nodes: Node[]
   columns: TreeColumn<Node>[]
+  addUnderLabel: (node: Node) => string
+  canAddUnder: (node: Node) => boolean
+  onAddUnder: (node: Node) => void
   onEdit: (node: Node) => void
   onMove: (node: Node) => void
   onDelete: (node: Node) => void
 }) {
+  const { t } = useTranslation(['organization', 'common'])
   return (
     <Card className="py-0">
       <Table>
@@ -42,7 +50,7 @@ export function TreeTable<Node extends TreeNode>({
             {columns.map((column) => (
               <TableHead key={column.header}>{column.header}</TableHead>
             ))}
-            <TableHead>Actions</TableHead>
+            <TableHead>{t('common:actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -59,12 +67,23 @@ export function TreeTable<Node extends TreeNode>({
                   {column.cell(node)}
                 </TableCell>
               ))}
-              <TableCell>
+              <TableCell className="whitespace-nowrap">
+                {/* The space stays without it, so the other icons line up. */}
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label={`Edit ${node.name}`}
-                  title="Edit"
+                  className={canAddUnder(node) ? undefined : 'invisible'}
+                  aria-label={addUnderLabel(node)}
+                  title={addUnderLabel(node)}
+                  onClick={() => onAddUnder(node)}
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('treeTable.edit', { name: node.name })}
+                  title={t('common:edit')}
                   onClick={() => onEdit(node)}
                 >
                   <Pencil className="h-4 w-4" />
@@ -74,8 +93,8 @@ export function TreeTable<Node extends TreeNode>({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Move ${node.name}`}
-                      title="Move"
+                      aria-label={t('treeTable.move', { name: node.name })}
+                      title={t('treeTable.moveButton')}
                       onClick={() => onMove(node)}
                     >
                       <ArrowRightLeft className="h-4 w-4" />
@@ -83,8 +102,8 @@ export function TreeTable<Node extends TreeNode>({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Delete ${node.name}`}
-                      title="Delete"
+                      aria-label={t('treeTable.delete', { name: node.name })}
+                      title={t('common:delete')}
                       onClick={() => onDelete(node)}
                     >
                       <Trash2 className="h-4 w-4" />

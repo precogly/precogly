@@ -3,7 +3,9 @@
  * Displays a Data Flow Diagram without editing capabilities.
  */
 
+import { canvasLabels } from '@/lib/canvas-labels'
 import { forwardRef, useImperativeHandle, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ReactFlow, Background, Controls, ReactFlowProvider, useReactFlow, type Edge, type Node } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import { nodeTypes, edgeTypes } from '@/features/dfd-editor/components'
@@ -42,6 +44,7 @@ const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerPr
   { canvasData, className, technologies },
   ref,
 ) {
+  const { t } = useTranslation()
   const wrapperRef = useRef<HTMLDivElement>(null)
   const reactFlow = useReactFlow()
   const nodes = (canvasData.nodes ?? []) as Node[]
@@ -51,7 +54,7 @@ const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerPr
   useImperativeHandle(ref, () => ({
     captureImage: () => {
       if (!wrapperRef.current) {
-        throw new Error('DFD viewer is not mounted')
+        throw new Error(t('dfdViewerContent.dfdViewerIsNotMounted'))
       }
 
       return captureDiagramImage(
@@ -62,13 +65,14 @@ const DFDViewerContent = forwardRef<ReadOnlyDFDViewerHandle, ReadOnlyDFDViewerPr
         reactFlow.getNodesBounds,
       )
     },
-  }), [reactFlow])
+  }), [reactFlow, t])
 
   return (
     <div ref={wrapperRef} className={className}>
       <DFDNotationProvider notationStyle={notationStyle} visibleFlowTypes={canvasData.visibleFlowTypes}>
         <TechnologyCatalogProvider technologies={technologies}>
         <ReactFlow
+          ariaLabelConfig={canvasLabels()}
           className="dfd-canvas"
           nodes={nodes}
           edges={edges}

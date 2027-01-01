@@ -1,7 +1,7 @@
 # Guest Editor
 
 The guest editor provides a local, account-free threat-modeling workflow at
-[`/guest`](http://localhost/guest). You can define context, draw a DFD, record
+[`/guest`](http://localhost/guest). You can define context, draw a diagram, record
 threats and controls, and save the model as CycloneDX 2.0 TM-BOM JSON, the same
 shape the signed-in workspace exports and imports.
 
@@ -24,7 +24,7 @@ This context is included in the saved CycloneDX file and the guest Word report.
 
 ![Guest Editor system context dialog](../assets/images/guest-editor-context.png)
 
-## Draw the data flow diagram
+## Draw the diagram
 
 Use the toolbar to add processes, data stores, human and system actors, zones, and
 system-scope containers. Connect nodes with flows and draw boundaries between zones. Edit
@@ -35,7 +35,7 @@ with the same Advanced sections as the signed-in editor.
 The notation selector switches between **DFD3** and **Yourdon** shapes. The model's
 notation is retained when you save and reopen the CycloneDX file.
 
-See [DFD Editor](../concepts/dfd-editor.md) for the shared canvas concepts and keyboard
+See [Diagram Editor](../concepts/dfd-editor.md) for the shared canvas concepts and keyboard
 shortcuts. Features that depend on an organization, library packs, or backend records are
 available only in the signed-in workspace.
 

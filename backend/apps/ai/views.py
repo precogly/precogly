@@ -25,6 +25,7 @@ from django.db.models import Count, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import filters, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -114,6 +115,13 @@ class AIProviderConfigViewSet(viewsets.ModelViewSet):
             others = others.exclude(pk=exclude_pk)
         others.update(is_default=False)
 
+    @extend_schema(
+        request=None,
+        responses=inline_serializer(
+            "ConnectionTest",
+            {"ok": serializers.BooleanField(), "detail": serializers.CharField()},
+        ),
+    )
     @action(detail=True, methods=["post"], url_path="test-connection")
     def test_connection(self, request, pk=None):
         """Probe the saved endpoint server-side and report reachability.
@@ -152,6 +160,13 @@ class AIUsageSummaryView(APIView):
 
     permission_classes = [IsAuthenticated, IsAdmin]
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("organization", int, required=True),
+            OpenApiParameter("window", str, enum=USAGE_WINDOWS, default="this_month"),
+        ],
+        responses=dict,
+    )
     def get(self, request):
         org_id = self._required_org_id(request)
         window = request.query_params.get("window", "this_month")

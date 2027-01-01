@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import i18n from '@/i18n'
 import type { Person } from '@/features/organization/types/organization'
 import type {
   ChangeGroup,
@@ -6,35 +6,46 @@ import type {
   SignOff,
   ThreatModelVersion,
 } from '@/features/threat-models/types/core'
+import { formatDate } from '@/lib/format'
 
 export function personName(person: Person | null | undefined): string {
-  return person ? person.name || person.email : 'Unknown'
-}
-
-export function formatDay(value: string | null | undefined): string {
-  return value ? format(new Date(value), 'd MMM yyyy') : ''
+  return person ? person.name || person.email : i18n.t('common:unknown')
 }
 
 const STATE_LABELS: Record<SignOff['state'], string> = {
-  draft: 'Draft',
-  attested: 'Attested',
-  approved: 'Approved',
-  'in-review': 'In review',
-  'changes-requested': 'Changes requested',
-  replaced: 'Draft',
+  get draft() {
+    return i18n.t('threat-models:stateLabels.draft')
+  },
+  get attested() {
+    return i18n.t('threat-models:stateLabels.attested')
+  },
+  get approved() {
+    return i18n.t('threat-models:stateLabels.approved')
+  },
+  get 'in-review'() {
+    return i18n.t('threat-models:stateLabels.inReview')
+  },
+  get 'changes-requested'() {
+    return i18n.t('threat-models:stateLabels.changesRequested')
+  },
+  get replaced() {
+    return i18n.t('threat-models:stateLabels.replaced')
+  },
 }
 
 export function signOffStatus(signOff: SignOff | undefined): string {
   if (!signOff) return ''
   const label = STATE_LABELS[signOff.state]
   if (!signOff.changedSince) return label
-  return `${label}, changed since`
+  return i18n.t('threat-models:labels.changedSince', { label })
 }
 
-/** "approved 30 Oct 2026 by S. Haddad" */
+/** "approved Oct 30, 2026 by S. Haddad" */
 export function signedLine(version: ThreatModelVersion): string {
-  const how = version.state === 'approved' ? 'approved' : 'attested'
-  return `${how} ${formatDay(version.signedAt)} by ${personName(version.signedBy)}`
+  const signed = { date: formatDate(version.signedAt), person: personName(version.signedBy) }
+  return version.state === 'approved'
+    ? i18n.t('threat-models:labels.approvedBy', signed)
+    : i18n.t('threat-models:labels.attestedBy', signed)
 }
 
 /** The same comparison read the other way round. */

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChoiceField } from '@/features/organization/components/ChoiceField'
 import { TextField } from '@/features/organization/components/TextField'
 import type { ByHandThreat } from '@/features/libraries/types/libraries'
@@ -18,6 +19,7 @@ export function ThreatEntryForm({
   tabs?: ReactNode
   onClose: () => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const [form, setForm] = useState({
     name: entry?.name ?? '',
     description: entry?.description ?? '',
@@ -40,26 +42,26 @@ export function ThreatEntryForm({
       onClose={onClose}
     >
       <TextField
-        label="Name"
+        label={t('common:name')}
         value={form.name}
         onChange={(event) => change({ name: event.target.value })}
         required
       />
       <DescriptionField value={form.description} onChange={(description) => change({ description })} />
       <EntryPicker
-        label="Applies to components"
+        label={t('threatEntryForm.appliesToComponents')}
         options={components}
         selected={form.components}
         onChange={(selected) => change({ components: selected })}
       />
       <ChoiceField
-        label="Severity it starts with"
+        label={t('threatEntryForm.severityItStartsWith')}
         value={form.defaultLevel}
         choices={SEVERITIES.map((level) => ({ value: level, label: SEVERITY_LABELS[level] }))}
         onChange={(value) => change({ defaultLevel: value as Severity })}
       />
       <EntryPicker
-        label="Categories, such as STRIDE or CWE"
+        label={t('threatEntryForm.categoriesSuchAsStrideOrCwe')}
         options={taxonomyEntries}
         selected={form.taxonomyEntries}
         onChange={(selected) => change({ taxonomyEntries: selected })}

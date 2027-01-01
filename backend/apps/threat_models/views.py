@@ -12,8 +12,14 @@ from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils.functional import cached_property
 from django_filters.rest_framework import DjangoFilterBackend
-from drf_spectacular.utils import extend_schema
-from rest_framework import filters, mixins, status, viewsets
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_view,
+    inline_serializer,
+)
+from rest_framework import filters, mixins, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.parsers import JSONParser, MultiPartParser
@@ -21,6 +27,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.actors import actor_of
+from apps.core.params import id_from
 from apps.core.permissions import HasItemAccess
 from apps.organizations.access import require_level
 from apps.organizations.models import AccessLevel
@@ -84,6 +91,34 @@ def _download(document, name):
     return response
 
 
+# What some actions take and answer, for the API schema.
+NEW_MAIN_PARAMETER = OpenApiParameter(
+    "new_main", int, description="The next main model, when this was the main one"
+)
+NEW_MAIN = inline_serializer(
+    "NewMainModel", {"new_main": serializers.IntegerField(required=False)}
+)
+MAIN_STATE = inline_serializer(
+    "MainModelState",
+    {"id": serializers.IntegerField(), "is_main": serializers.BooleanField()},
+)
+RELATIONSHIP = inline_serializer(
+    "ReferencedModel",
+    {
+        "target_model_id": serializers.IntegerField(),
+        "relation_type": serializers.ChoiceField(
+            choices=ThreatModelRelationship.RelationType.choices, required=False
+        ),
+    },
+)
+THREAT_TO_LINK = inline_serializer(
+    "ThreatToLink", {"threat_id": serializers.IntegerField()}
+)
+
+
+@extend_schema_view(
+    list=extend_schema(parameters=[OpenApiParameter("include_retired", bool)])
+)
 class ThreatModelViewSet(viewsets.ModelViewSet):
     """ViewSet for ThreatModel CRUD operations."""
 
@@ -143,6 +178,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
         if any(getattr(threat_model, name) != value for name, value in before.items()):
             mark_edited(threat_model.pk)
 
+    @extend_schema(parameters=[NEW_MAIN_PARAMETER], responses={200: dict})
     def destroy(self, request, *args, **kwargs):
         """The portfolio item keeps every control. ``new_main`` picks the next
         main model when this was the main one of several."""
@@ -157,6 +193,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
     def _new_main(request):
         return request.data.get("new_main") or request.query_params.get("new_main")
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def delete_preview(self, request, pk=None):
         """What deleting this threat model takes with it, and whether it can go."""
@@ -193,6 +230,11 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             }
         )
 
+    @extend_schema(
+        request=NEW_MAIN,
+        parameters=[NEW_MAIN_PARAMETER],
+        responses=dict,
+    )
     @action(detail=True, methods=["post"])
     def retire(self, request, pk=None):
         """Read-only from now on, and its threats count nowhere."""
@@ -203,17 +245,20 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
         )
         return Response({"requirements_left_open": left})
 
+    @extend_schema(request=None, responses=MAIN_STATE)
     @action(detail=True, methods=["post"], url_path="bring-back")
     def bring_back(self, request, pk=None):
         threat_model = self.get_object()
         lifecycle.bring_back(threat_model, actor_of(request))
         return Response({"id": threat_model.pk, "is_main": threat_model.is_main})
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def overview(self, request, pk=None):
         """The figures and "Needs attention" of the Overview tab."""
         return Response(build_overview(self.get_object()))
 
+    @extend_schema(responses=ThreatModelChangeSerializer(many=True), filters=False)
     @action(detail=True, methods=["get"])
     def changes(self, request, pk=None):
         """The change log, newest first, with its notes."""
@@ -225,6 +270,10 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             ThreatModelChangeSerializer(page, many=True).data
         )
 
+    @extend_schema(
+        request=inline_serializer("ChangeNote", {"note": serializers.CharField()}),
+        responses={201: ThreatModelChangeSerializer},
+    )
     @action(detail=True, methods=["post"])
     def notes(self, request, pk=None):
         """Name the changes since the last note, such as "PR 482: refund export"."""
@@ -242,16 +291,23 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             ThreatModelChangeSerializer(note).data, status=status.HTTP_201_CREATED
         )
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"], url_path="before-signing")
     def before_signing(self, request, pk=None):
         """What changed since the last version, what is listed, what blocks."""
         return Response(versions.before_signing(self.get_object()))
 
+    @extend_schema(
+        request=SigningSerializer, responses={201: ThreatModelVersionSerializer}
+    )
     @action(detail=True, methods=["post"])
     def attest(self, request, pk=None):
         """Freeze the working copy as the next version. Only in the browser."""
         return self._sign(request, versions.attest)
 
+    @extend_schema(
+        request=SigningSerializer, responses={201: ThreatModelVersionSerializer}
+    )
     @action(detail=True, methods=["post"])
     def submit(self, request, pk=None):
         """Freeze a copy for approval, where the organization asks for it."""
@@ -279,12 +335,13 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             return None
         return relation_type
 
+    @extend_schema(request=RELATIONSHIP, responses=dict)
     @action(detail=True, methods=["post"])
     def add_referenced_model(self, request, pk=None):
         """Add a relationship from this model to ``target_model_id`` of type
         ``relation_type`` (plan J15). The rules live in ``relationships.py``."""
         threat_model = self.get_object()
-        target_model_id = request.data.get("target_model_id")
+        target_model_id = id_from(request.data, "target_model_id")
 
         if not target_model_id:
             return Response(
@@ -331,11 +388,12 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
+    @extend_schema(request=RELATIONSHIP, responses=dict)
     @action(detail=True, methods=["post"])
     def remove_referenced_model(self, request, pk=None):
         """Remove exactly the relationship ``this relation_type target``."""
         threat_model = self.get_object()
-        target_model_id = request.data.get("target_model_id")
+        target_model_id = id_from(request.data, "target_model_id")
 
         if not target_model_id:
             return Response(
@@ -359,6 +417,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             status=status.HTTP_404_NOT_FOUND,
         )
 
+    @extend_schema(request=None, responses=MAIN_STATE)
     @action(detail=True, methods=["post"], url_path="make-main")
     def make_main(self, request, pk=None):
         """Mark this model as Main: Portfolio shows the status of the main one."""
@@ -366,6 +425,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
         lifecycle.make_main(threat_model)
         return Response({"id": threat_model.pk, "is_main": True})
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def threats(self, request, pk=None):
         """Every threat of this model with its countermeasures.
@@ -379,6 +439,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             build_threat_analysis(threat_model, self.get_serializer_context())
         )
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def report(self, request, pk=None):
         """The report of the working copy."""
@@ -387,6 +448,26 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             build_report(versions.working_document(threat_model), threat_model)
         )
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "portfolio_item",
+                int,
+                description="Where to import into, when the body is the document",
+            )
+        ],
+        request={
+            "multipart/form-data": inline_serializer(
+                "ImportThreatModel",
+                {
+                    "file": serializers.FileField(),
+                    "portfolio_item": serializers.IntegerField(),
+                },
+            ),
+            "application/json": OpenApiTypes.OBJECT,
+        },
+        responses={201: dict},
+    )
     @action(
         detail=False,
         methods=["post"],
@@ -478,6 +559,7 @@ class ThreatModelViewSet(viewsets.ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"], url_path="export/cyclonedx")
     def export_cyclonedx(self, request, pk=None):
         """Export a threat model as CycloneDX 2.0 TM-BOM JSON.
@@ -538,6 +620,10 @@ class ThreatModelReferenceImageViewSet(
         response["Cache-Control"] = "private, max-age=3600"
         return response
 
+    @extend_schema(
+        request={"multipart/form-data": ThreatModelReferenceImageUploadSerializer},
+        responses={201: ThreatModelReferenceImageSerializer},
+    )
     @action(detail=False, methods=["post"], url_path="upload")
     def upload_for_threat_model(self, request, threat_model_pk=None):
         """Upload a reference image for a specific threat model."""
@@ -684,6 +770,7 @@ class AbuseCaseViewSet(_EditedNestedViewSet):
             self.get_serializer(self.get_queryset().get(pk=abuse_case.pk)).data
         )
 
+    @extend_schema(request=THREAT_TO_LINK, responses=AbuseCaseSerializer)
     @action(detail=True, methods=["post"], url_path="link-threat")
     def link_threat(self, request, threat_model_pk=None, pk=None):
         """Add one threat to the abuse case, keeping the others. Linking a
@@ -694,6 +781,7 @@ class AbuseCaseViewSet(_EditedNestedViewSet):
         link_threat_to_abuse_cases(self._threat_for_link(abuse_case), [abuse_case])
         return self._linked_reply(abuse_case)
 
+    @extend_schema(request=THREAT_TO_LINK, responses=AbuseCaseSerializer)
     @action(detail=True, methods=["post"], url_path="unlink-threat")
     def unlink_threat(self, request, threat_model_pk=None, pk=None):
         """Remove one threat from the abuse case, keeping the others."""
@@ -725,6 +813,7 @@ class BlueprintViewSet(_EditedNestedViewSet):
     def parents_of_new_row(self, serializer):
         return {"threat_model": self.threat_model}
 
+    @extend_schema(responses={200: dict})
     @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         """Names the threats that go with it, and what they leave behind."""
@@ -744,6 +833,7 @@ class BlueprintViewSet(_EditedNestedViewSet):
         self.perform_destroy(blueprint)
         return Response(told)
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def delete_preview(self, request, threat_model_pk=None, pk=None):
         """Counts of what deleting this blueprint removes ."""
@@ -830,6 +920,7 @@ class ThreatModelVersionViewSet(viewsets.ReadOnlyModelViewSet):
         self.check_object_permissions(self.request, version)
         return version
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"], url_path="export/cyclonedx")
     def export_cyclonedx(self, request, threat_model_pk=None, number=None):
         """The frozen document, exactly as it was signed."""
@@ -839,6 +930,7 @@ class ThreatModelVersionViewSet(viewsets.ReadOnlyModelViewSet):
             f"{version.threat_model.name}-v{version.number or 'review'}",
         )
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def report(self, request, threat_model_pk=None, number=None):
         """The report of this version: only what is frozen in it, with the status
@@ -846,6 +938,14 @@ class ThreatModelVersionViewSet(viewsets.ReadOnlyModelViewSet):
         version = self.get_object()
         return Response(build_report(version.document, version.threat_model, version))
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "with", int, description="Up to this version, not the working copy"
+            )
+        ],
+        responses=dict,
+    )
     @action(detail=True, methods=["get"])
     def compare(self, request, threat_model_pk=None, number=None):
         """What changed since this version: up to ``?with=3``, or to the working
@@ -859,6 +959,7 @@ class ThreatModelVersionViewSet(viewsets.ReadOnlyModelViewSet):
             )
         return Response(versions.compare_with(version, other))
 
+    @extend_schema(request=ReviewSerializer, responses=ThreatModelVersionSerializer)
     @action(detail=True, methods=["post"])
     def approve(self, request, threat_model_pk=None, number=None):
         given = ReviewSerializer(data=request.data)
@@ -871,6 +972,7 @@ class ThreatModelVersionViewSet(viewsets.ReadOnlyModelViewSet):
         )
         return Response(self.get_serializer(version).data)
 
+    @extend_schema(request=ReviewSerializer, responses=ThreatModelVersionSerializer)
     @action(detail=True, methods=["post"], url_path="request-changes")
     def request_changes(self, request, threat_model_pk=None, number=None):
         given = ReviewSerializer(data=request.data)
@@ -880,6 +982,9 @@ class ThreatModelVersionViewSet(viewsets.ReadOnlyModelViewSet):
         )
         return Response(self.get_serializer(version).data)
 
+    @extend_schema(
+        request=ReviewSerializer, responses={201: ThreatModelVersionSerializer}
+    )
     @action(detail=True, methods=["post"])
     def reviews(self, request, threat_model_pk=None, number=None):
         """ "Mark reviewed": no concerns, or changes suggested with a comment."""

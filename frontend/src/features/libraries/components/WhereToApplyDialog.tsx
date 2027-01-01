@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -31,6 +32,7 @@ interface Props {
 
 /** Asked right after an import: a pack applies to nothing by itself. */
 export function WhereToApplyDialog({ packs, onClose }: Props) {
+  const { t } = useTranslation('libraries')
   const items = useManagedPortfolioItems()
   const itemPacks = useItemPacks()
   const itemFrameworks = useItemFrameworks()
@@ -44,7 +46,7 @@ export function WhereToApplyDialog({ packs, onClose }: Props) {
   if (maySet.length === 0) return null
   return (
     <Choices
-      title={packs.length === 1 ? `Where should ${packs[0].name} apply?` : 'Where should these apply?'}
+      title={t('whereToApplyDialog.whereShouldTheseApply', { count: packs.length, name: packs[0].name })}
       things={thingsToApply(packs, itemPacks.data, itemFrameworks.data)}
       items={maySet}
       onClose={onClose}
@@ -63,6 +65,7 @@ function Choices({
   items: PortfolioItem[]
   onClose: () => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const setPack = useSetItemPack()
   const setFramework = useSetItemFramework()
   const root = items.find((item) => item.parent === null)
@@ -105,10 +108,10 @@ function Choices({
     setIsApplying(false)
     setRefusals([...refused])
     if (refused.size === 0) {
-      if (doneCount > 0) toast.success(`Applied ${chosen.map((thing) => thing.name).join(', ')}`)
+      if (doneCount > 0) toast.success(t('choices.applied', { map: chosen.map((thing) => thing.name).join(', ') }))
       onClose()
     } else if (doneCount > 0) {
-      toast.success('The rest was applied')
+      toast.success(t('choices.theRestWasApplied'))
     }
   }
 
@@ -117,19 +120,19 @@ function Choices({
       ? [
           {
             value: 'organization' as const,
-            label: 'The whole organization',
-            hint: `Set on the root item, ${root.name}. Every item below gets it.`,
+            label: t('choices.theWholeOrganization'),
+            hint: t('choices.setOnTheRootItemEvery', { name: root.name }),
           },
         ]
       : []),
-    { value: 'some', label: 'Some items', hint: 'Each covers the items below it.' },
-    { value: 'later', label: 'Decide later', hint: 'Nothing changes until it is set on an item.' },
+    { value: 'some', label: t('choices.someItems'), hint: t('choices.eachCoversTheItemsBelowIt') },
+    { value: 'later', label: t('choices.decideLater'), hint: t('choices.nothingChangesUntilItIsSet') },
   ]
 
   return (
     <FormDialog
       title={title}
-      submitLabel={choice === 'later' ? 'Done' : 'Apply'}
+      submitLabel={choice === 'later' ? t('common:done') : t('common:apply')}
       isPending={isApplying}
       canSubmit={choice === 'later' || (targets.length > 0 && chosen.length > 0)}
       error={null}
@@ -159,7 +162,7 @@ function Choices({
                   {thing.name} <span className="text-muted-foreground">{thing.hint}</span>
                   {isBlocked && (
                     <span className="block text-xs text-muted-foreground">
-                      Another version is set on {thing.otherVersionOn.join(', ')}. Switch it there.
+                      {t('choices.anotherVersionIsSetOnSwitch', { otherVersionOn: thing.otherVersionOn.join(', ') })}
                     </span>
                   )}
                 </span>

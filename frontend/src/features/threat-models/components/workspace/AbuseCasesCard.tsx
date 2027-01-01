@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -8,6 +9,7 @@ import { AbuseCaseDialog } from '@/features/threat-models/components/use-cases/A
 import type { AbuseCase } from '@/features/threat-models/types/core'
 
 export function AbuseCasesCard({ threatModelId, canEdit }: { threatModelId: string; canEdit: boolean }) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { data: abuseCases = [] } = useAbuseCases(threatModelId)
   const deleteMutation = useDeleteAbuseCase(threatModelId)
   const [editing, setEditing] = useState<AbuseCase | 'new' | null>(null)
@@ -17,18 +19,18 @@ export function AbuseCasesCard({ threatModelId, canEdit }: { threatModelId: stri
     <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium">Abuse cases</CardTitle>
+          <CardTitle className="text-sm font-medium">{t('abuseCasesCard.abuseCases')}</CardTitle>
           {canEdit && (
             <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => setEditing('new')}>
               <Plus className="h-3 w-3" />
-              Abuse case
+              {t('abuseCasesCard.abuseCase')}
             </Button>
           )}
         </div>
       </CardHeader>
       <CardContent>
         {abuseCases.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No abuse cases.</p>
+          <p className="text-sm text-muted-foreground">{t('abuseCasesCard.noAbuseCases')}</p>
         ) : (
           <ul className="divide-y">
             {abuseCases.map((abuseCase) => (
@@ -48,7 +50,7 @@ export function AbuseCasesCard({ threatModelId, canEdit }: { threatModelId: stri
                       size="icon"
                       className="h-7 w-7"
                       onClick={() => setEditing(abuseCase)}
-                      aria-label={`Edit ${abuseCase.name}`}
+                      aria-label={t('abuseCasesCard.edit', { name: abuseCase.name })}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
@@ -57,7 +59,7 @@ export function AbuseCasesCard({ threatModelId, canEdit }: { threatModelId: stri
                       size="icon"
                       className="h-7 w-7 text-muted-foreground hover:text-destructive"
                       onClick={() => setDeleting(abuseCase)}
-                      aria-label={`Delete ${abuseCase.name}`}
+                      aria-label={t('abuseCasesCard.delete', { name: abuseCase.name })}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -78,9 +80,9 @@ export function AbuseCasesCard({ threatModelId, canEdit }: { threatModelId: stri
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Delete "${deleting.name}"?`}
-          description="The abuse case is removed from this model and from its exports."
-          confirmLabel="Delete"
+          title={t('abuseCasesCard.deleteTitle', { name: deleting.name })}
+          description={t('abuseCasesCard.theAbuseCaseIsRemovedFrom')}
+          confirmLabel={t('common:delete')}
           isPending={deleteMutation.isPending}
           error={deleteMutation.error}
           onConfirm={() => deleteMutation.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}

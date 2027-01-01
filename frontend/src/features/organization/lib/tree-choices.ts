@@ -26,6 +26,18 @@ export function typesUnderParent(
   return typesAllowedUnder(types, nearestTypeId(nodes, parentId))
 }
 
+/** The type a new node under this parent starts with: the next one down, or the
+ * parent's own when that is the last and can contain itself. */
+export function firstTypeUnder(
+  types: NodeType[],
+  nodes: TypedNode[],
+  parentId: number | null
+): number | null {
+  const parentTypeId = nearestTypeId(nodes, parentId)
+  const allowed = typesAllowedUnder(types, parentTypeId)
+  return (allowed.find((type) => type.id !== parentTypeId) ?? allowed[0])?.id ?? null
+}
+
 /**
  * Where a node can go: not itself or anything below it, and only where its type
  * is allowed. A node without an id is one being added.

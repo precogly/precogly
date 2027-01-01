@@ -3,6 +3,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Package } from 'lucide-react'
 import {
   Dialog,
@@ -51,6 +52,7 @@ export function PreviewPackDialog({
   open,
   onOpenChange,
 }: PreviewPackDialogProps) {
+  const { t } = useTranslation('libraries')
   // Use the appropriate hook based on what's provided
   const dbPreview = usePackPreview(packPath ? null : packId ?? null)
   const sourcePreview = useSourcePackPreview(packId ? null : packPath ?? null)
@@ -65,9 +67,9 @@ export function PreviewPackDialog({
         {isLoading ? (
           <>
             <DialogHeader>
-              <DialogTitle>Loading Pack Preview</DialogTitle>
+              <DialogTitle>{t('previewPackDialog.loadingPackPreview')}</DialogTitle>
               <DialogDescription>
-                {isCatalogPack ? 'Downloading pack...' : 'Please wait while we load the pack details.'}
+                {isCatalogPack ? t('previewPackDialog.downloadingPack') : t('previewPackDialog.pleaseWaitWhileWeLoadThe')}
               </DialogDescription>
             </DialogHeader>
             <div className="flex items-center justify-center py-12">
@@ -84,7 +86,7 @@ export function PreviewPackDialog({
               <DialogDescription className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs">{packLabel(previewCounts(preview))}</span>
                 {preview.pack.author && (
-                  <span className="text-xs">by {preview.pack.author}</span>
+                  <span className="text-xs">{t('previewPackDialog.by', { author: preview.pack.author })}</span>
                 )}
               </DialogDescription>
             </DialogHeader>
@@ -97,7 +99,7 @@ export function PreviewPackDialog({
 
             {sourceLink && (
               <p className="text-xs text-muted-foreground" data-testid="pack-source-link">
-                Source:{' '}
+                {t('previewPackDialog.source')}{' '}
                 {sourceLink.url ? (
                   <a href={sourceLink.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                     {sourceLink.label}
@@ -113,11 +115,11 @@ export function PreviewPackDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Pack Preview</DialogTitle>
-              <DialogDescription>Unable to load pack details.</DialogDescription>
+              <DialogTitle>{t('previewPackDialog.packPreview')}</DialogTitle>
+              <DialogDescription>{t('previewPackDialog.unableToLoadPackDetails')}</DialogDescription>
             </DialogHeader>
             <div className="text-center py-12 text-muted-foreground">
-              {serverErrorMessage(loadError) ?? 'Failed to load pack preview.'}
+              {serverErrorMessage(loadError) ?? t('previewPackDialog.failedToLoadPackPreview')}
             </div>
           </>
         )}
@@ -127,6 +129,7 @@ export function PreviewPackDialog({
 }
 
 function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const componentCount = preview.components.length
   const threatCount = preview.threats.length
   const countermeasureCount = preview.countermeasures.length
@@ -135,11 +138,11 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
   // Build list of available sections with counts
   const sections = [
-    ...(taxonomyEntryCount > 0 ? [{ value: 'taxonomies', label: 'Taxonomy Entries', count: taxonomyEntryCount }] : []),
-    { value: 'components', label: 'Components', count: componentCount },
-    { value: 'threats', label: 'Threats', count: threatCount },
-    { value: 'countermeasures', label: 'Countermeasures', count: countermeasureCount },
-    { value: 'requirements', label: 'Requirements', count: requirementCount },
+    ...(taxonomyEntryCount > 0 ? [{ value: 'taxonomies', label: t('previewTabs.taxonomyEntries'), count: taxonomyEntryCount }] : []),
+    { value: 'components', label: t('common:components'), count: componentCount },
+    { value: 'threats', label: t('common:threats'), count: threatCount },
+    { value: 'countermeasures', label: t('previewTabs.countermeasures'), count: countermeasureCount },
+    { value: 'requirements', label: t('previewTabs.requirements'), count: requirementCount },
   ]
 
   // Default to first section with content, or first section overall
@@ -196,7 +199,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
         {activeSection === 'components' && (
           componentCount === 0 ? (
-            <EmptyState text="No components in this pack" />
+            <EmptyState text={t('previewTabs.noComponentsInThisPack')} />
           ) : (
             <div className="space-y-2 pr-4">
               {preview.components.map((comp, idx) => (
@@ -232,7 +235,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
         {activeSection === 'threats' && (
           threatCount === 0 ? (
-            <EmptyState text="No threats in this pack" />
+            <EmptyState text={t('previewTabs.noThreatsInThisPack')} />
           ) : (
             <div className="space-y-2 pr-4">
               {preview.threats.map((threat, idx) => (
@@ -259,7 +262,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
         {activeSection === 'countermeasures' && (
           countermeasureCount === 0 ? (
-            <EmptyState text="No countermeasures in this pack" />
+            <EmptyState text={t('previewTabs.noCountermeasuresInThisPack')} />
           ) : (
             <div className="space-y-2 pr-4">
               {preview.countermeasures.map((cm, idx) => (
@@ -290,7 +293,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
         {activeSection === 'requirements' && (
           requirementCount === 0 ? (
-            <EmptyState text="No requirements in this pack" />
+            <EmptyState text={t('previewTabs.noRequirementsInThisPack')} />
           ) : (
             <div className="space-y-2 pr-4">
               {preview.requirements.map((req, idx) => (

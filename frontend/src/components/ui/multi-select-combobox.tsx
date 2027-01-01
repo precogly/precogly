@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, ChevronsUpDown, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { normalizeTags } from '@/lib/normalize-tags'
@@ -40,12 +41,13 @@ export function MultiSelectCombobox({
   options,
   selected,
   onChange,
-  placeholder = 'Select items...',
-  searchPlaceholder = 'Search...',
-  emptyMessage = 'No items found.',
+  placeholder,
+  searchPlaceholder,
+  emptyMessage,
   className,
   allowCustom = false,
 }: MultiSelectComboboxProps) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
 
@@ -94,8 +96,8 @@ export function MultiSelectCombobox({
           >
             <span className="text-muted-foreground">
               {selected.length > 0
-                ? `${selected.length} selected`
-                : placeholder}
+                ? t('multiSelect.selected', { count: selected.length })
+                : (placeholder ?? t('multiSelect.placeholder'))}
             </span>
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
@@ -103,12 +105,12 @@ export function MultiSelectCombobox({
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
           <Command>
             <CommandInput
-              placeholder={searchPlaceholder}
+              placeholder={searchPlaceholder ?? t('multiSelect.search')}
               value={search}
               onValueChange={setSearch}
             />
             <CommandList>
-              <CommandEmpty>{emptyMessage}</CommandEmpty>
+              <CommandEmpty>{emptyMessage ?? t('multiSelect.empty')}</CommandEmpty>
               <CommandGroup>
                 {options.map((option) => (
                   <CommandItem
@@ -146,14 +148,14 @@ export function MultiSelectCombobox({
                 ))}
               </CommandGroup>
               {showCustomOption && (
-                <CommandGroup heading="Custom">
+                <CommandGroup heading={t('multiSelect.custom')}>
                   <CommandItem
                     value={`custom-${search}`}
                     onSelect={handleAddCustom}
                     className="cursor-pointer"
                   >
                     <Check className={cn('mr-2 h-4 w-4 opacity-0')} />
-                    Use &quot;{search.trim()}&quot;
+                    {t('multiSelect.use', { value: search.trim() })}
                   </CommandItem>
                 </CommandGroup>
               )}

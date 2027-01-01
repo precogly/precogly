@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { ChoiceField, NONE, type Choice } from '@/features/organization/components/ChoiceField'
 import { TextField } from '@/features/organization/components/TextField'
 import {
@@ -12,7 +14,7 @@ import { useRequirementOptions, useThreatOptions } from './useEntryOptions'
 
 function choicesOf(labels: Record<string, string>): Choice[] {
   return [
-    { value: NONE, label: 'Not set' },
+    { value: NONE, label: i18n.t('libraries:countermeasureEntryForm.notSet') },
     ...Object.entries(labels).map(([value, label]) => ({ value, label })),
   ]
 }
@@ -28,6 +30,7 @@ export function CountermeasureEntryForm({
   tabs?: ReactNode
   onClose: () => void
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const [form, setForm] = useState({
     name: entry?.name ?? '',
     description: entry?.description ?? '',
@@ -50,14 +53,14 @@ export function CountermeasureEntryForm({
       onClose={onClose}
     >
       <TextField
-        label="Name"
+        label={t('common:name')}
         value={form.name}
         onChange={(event) => change({ name: event.target.value })}
         required
       />
       <DescriptionField value={form.description} onChange={(description) => change({ description })} />
       <ChoiceField
-        label="Category"
+        label={t('common:category')}
         value={form.category || NONE}
         choices={choicesOf(CONTROL_CATEGORY_LABELS)}
         onChange={(value) =>
@@ -65,13 +68,13 @@ export function CountermeasureEntryForm({
         }
       />
       <EntryPicker
-        label="Stops threats"
+        label={t('countermeasureEntryForm.stopsThreats')}
         options={threats}
         selected={form.threats}
         onChange={(selected) => change({ threats: selected })}
       />
       <EntryPicker
-        label="Satisfies requirements"
+        label={t('countermeasureEntryForm.satisfiesRequirements')}
         options={requirements}
         selected={form.requirements}
         onChange={(selected) => change({ requirements: selected })}

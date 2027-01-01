@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { applyNodeChanges, applyEdgeChanges } from '@xyflow/react'
 import type { NodeChange, EdgeChange } from '@xyflow/react'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
@@ -32,7 +33,8 @@ interface UseGuestDiagramStateReturn {
 }
 
 export function useGuestDiagramState(hasUnsavedAnalysis: boolean): UseGuestDiagramStateReturn {
-  const [title, setTitleInternal] = useState('Untitled Diagram')
+  const { t } = useTranslation('guest-editor')
+  const [title, setTitleInternal] = useState(t('useGuestDiagramState.untitledDiagram'))
   const [nodes, setNodesInternal] = useState<DiagramNode[]>([])
   const [edges, setEdgesInternal] = useState<DiagramEdge[]>([])
   const [hasUnsavedDiagram, setHasUnsavedDiagram] = useState(false)
