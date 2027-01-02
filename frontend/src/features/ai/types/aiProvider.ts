@@ -1,5 +1,5 @@
 /**
- * Types for per-tenant AI provider configuration.
+ * Types for the organization's AI provider configuration.
  *
  * Field names are camelCase because the backend converts snake_case <-> camelCase
  * at the API boundary (djangorestframework-camel-case). The API key is never part

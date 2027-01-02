@@ -135,7 +135,7 @@ def resolve_provider(organization, *, feature=None, user=None):
 
     Pass ``feature`` (and optionally the ``user`` who triggered it) to get a
     :class:`MeteringProvider` that records token usage per call. Without a
-    ``feature`` — or for an org-less context, where a per-tenant usage row would
+    ``feature`` — or for an org-less context, where a usage row would
     be meaningless — the raw provider is returned unmetered.
     """
     provider = build_provider(resolve_config(organization))

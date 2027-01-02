@@ -1,4 +1,4 @@
-"""API tests for the per-tenant AI provider settings endpoint.
+"""API tests for the organization's AI provider settings endpoint.
 
 These need the database and the auth/permission stack, so they use DRF's
 ``APITestCase`` (the DB-integration convention in this repo) rather than the

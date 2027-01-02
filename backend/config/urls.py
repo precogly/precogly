@@ -84,7 +84,7 @@ urlpatterns = [
     ),  # threat/countermeasure libraries, instances
     path("api/", include("apps.organizations.urls")),  # organization, OUs, people
     path("api/", include("apps.packs.urls")),  # library packs, installations
-    path("api/", include("apps.ai.urls")),  # per-tenant AI provider configs
+    path("api/", include("apps.ai.urls")),  # AI provider configs
     # API documentation
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

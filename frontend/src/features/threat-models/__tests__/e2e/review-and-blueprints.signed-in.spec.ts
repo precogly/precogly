@@ -52,7 +52,7 @@ test('a second blueprint shows the switcher, and can be deleted again', async ({
   const blueprintName = uniqueName('Plant network view')
   await page.goto(`/threat-models/${modelId}/overview`)
   await expect(page.getByTestId('blueprint-switcher')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Details', exact: true }).click()
+  await page.getByRole('button', { name: 'Model details', exact: true }).click()
   await page.getByRole('button', { name: 'Manage blueprints' }).click()
 
   const manage = page.getByTestId('manage-blueprints')
@@ -65,7 +65,7 @@ test('a second blueprint shows the switcher, and can be deleted again', async ({
   const row = manage.getByTestId('blueprint-row').filter({ hasText: blueprintName })
   await expect(row).toBeVisible()
   await manage.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('dialog', { name: 'Details' }).getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('dialog', { name: 'Model details' }).getByRole('button', { name: 'Close' }).click()
 
   const switcher = page.getByTestId('blueprint-switcher').first()
   await switcher.click()
@@ -73,15 +73,15 @@ test('a second blueprint shows the switcher, and can be deleted again', async ({
   await expect(switcher).toContainText(blueprintName)
   await expect(page).toHaveURL(/blueprint=\d+/)
 
-  // Blueprints are managed under Details.
-  await page.getByRole('button', { name: 'Details', exact: true }).click()
+  // Blueprints are managed under Model details.
+  await page.getByRole('button', { name: 'Model details', exact: true }).click()
   await page.getByRole('button', { name: 'Manage blueprints' }).click()
   await row.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('The blueprint is empty.')).toBeVisible()
   await page.getByRole('button', { name: 'Delete blueprint' }).click()
   await expect(row).toHaveCount(0)
   await manage.getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('dialog', { name: 'Details' }).getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('dialog', { name: 'Model details' }).getByRole('button', { name: 'Close' }).click()
   await expect(page.getByTestId('blueprint-switcher')).toHaveCount(0)
 })
 

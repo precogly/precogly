@@ -1,6 +1,6 @@
 # Organization and Portfolio
 
-One Precogly installation serves **one organization**. Inside it there are two trees.
+A Precogly installation is designed for **one organization**. Inside it there are two trees.
 
 | Tree | Answers | Example |
 | --- | --- | --- |
@@ -8,6 +8,9 @@ One Precogly installation serves **one organization**. Inside it there are two t
 | **Portfolio tree** | What do we build and run? | Online shop > Checkout > Payment API |
 
 Both are edited under **Settings** by an Admin. The **+** on a row adds something under it. To add many at once, [import a CSV file](../guides/importing-exporting.md#ou-tree-and-portfolio-tree-as-csv).
+
+!!! note
+    OUs control who can see and change what inside one organization. They are not meant to separate companies or customers. Several organizations in one installation is not supported, and they would not be kept apart: use one installation for each.
 
 ## OU tree
 

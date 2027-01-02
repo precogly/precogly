@@ -9,7 +9,7 @@ Export a threat model as JSON, keep it in git, and review changes like code. The
 
 ## Serial number
 
-Each model has a serial number that never changes. It is shown under **Details**. The file's `version` goes up only when the content changes. Together they form a BOM-Link, `urn:cdx:<serial>/<version>`.
+Each model has a serial number that never changes. It is shown under **Model details**. The file's `version` goes up only when the content changes. Together they form a BOM-Link, `urn:cdx:<serial>/<version>`.
 
 An imported model gets a new serial number. BOM-Links to the old one still find it.
 

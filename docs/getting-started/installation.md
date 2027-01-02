@@ -44,6 +44,8 @@ The first screen asks for your email, your name, a password and the name of your
 !!! warning
     Whoever opens a new installation first can claim it. On a server, do this straight after the start.
 
+Precogly is designed for one organization per installation. To serve two companies, run two installations, each with its own database.
+
 Precogly starts empty. The **setup guide** on the Portfolio page lists what to do next. You tick the steps yourself, and can hide the list. Bring it back with **Setup guide** in the menu under your name.
 
 Next: [Quickstart](quickstart.md).

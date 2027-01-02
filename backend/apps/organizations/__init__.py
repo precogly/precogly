@@ -1,1 +1,1 @@
-# Organizations app - multi-tenancy
+# Organizations app - the organization, its OUs, people and access

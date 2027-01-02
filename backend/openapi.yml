@@ -203,7 +203,8 @@ paths:
   /api/ai-providers/:
     get:
       operationId: ai_providers_list
-      description: CRUD for per-tenant AI provider configs, plus a connection probe.
+      description: CRUD for the organization's AI provider configs, plus a connection
+        probe.
       parameters:
       - in: query
         name: enabled
@@ -254,7 +255,8 @@ paths:
           description: ''
     post:
       operationId: ai_providers_create
-      description: CRUD for per-tenant AI provider configs, plus a connection probe.
+      description: CRUD for the organization's AI provider configs, plus a connection
+        probe.
       tags:
       - ai-providers
       requestBody:
@@ -281,7 +283,8 @@ paths:
   /api/ai-providers/{id}/:
     get:
       operationId: ai_providers_retrieve
-      description: CRUD for per-tenant AI provider configs, plus a connection probe.
+      description: CRUD for the organization's AI provider configs, plus a connection
+        probe.
       parameters:
       - in: path
         name: id
@@ -302,7 +305,8 @@ paths:
           description: ''
     put:
       operationId: ai_providers_update
-      description: CRUD for per-tenant AI provider configs, plus a connection probe.
+      description: CRUD for the organization's AI provider configs, plus a connection
+        probe.
       parameters:
       - in: path
         name: id
@@ -335,7 +339,8 @@ paths:
           description: ''
     patch:
       operationId: ai_providers_partial_update
-      description: CRUD for per-tenant AI provider configs, plus a connection probe.
+      description: CRUD for the organization's AI provider configs, plus a connection
+        probe.
       parameters:
       - in: path
         name: id
@@ -367,7 +372,8 @@ paths:
           description: ''
     delete:
       operationId: ai_providers_destroy
-      description: CRUD for per-tenant AI provider configs, plus a connection probe.
+      description: CRUD for the organization's AI provider configs, plus a connection
+        probe.
       parameters:
       - in: path
         name: id

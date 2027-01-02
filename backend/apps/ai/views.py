@@ -42,7 +42,7 @@ from .serializers import AIProviderConfigSerializer
 
 
 class AIProviderConfigViewSet(viewsets.ModelViewSet):
-    """CRUD for per-tenant AI provider configs, plus a connection probe."""
+    """CRUD for the organization's AI provider configs, plus a connection probe."""
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = AIProviderConfig.objects.none()

@@ -1,4 +1,4 @@
-"""Per-tenant "bring your own model" configuration.
+"""The organization's "bring your own model" configuration.
 
 An :class:`AIProviderConfig` is one organization's saved model endpoint: which
 provider, which URL/model, and an encrypted API key. The resolver

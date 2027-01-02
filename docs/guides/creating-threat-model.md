@@ -17,9 +17,9 @@ The chain you build is: **component, threat, control, evidence**. Requirements a
 
 ## 2. Describe the system
 
-Click **Details** and fill in what helps a reviewer:
+Click **Model details** and fill in what helps a reviewer:
 
-- **Scope and context**, **Out of scope** and **Assumptions**.
+- **Basics** (name, what the system is, methodologies), **Out of scope** and **Assumptions**.
 - **Data assets**, such as "Card numbers", with classification.
 - **Business objectives**.
 - **Reference images** and **Related models**.

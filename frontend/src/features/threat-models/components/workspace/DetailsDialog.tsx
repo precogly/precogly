@@ -12,11 +12,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { ChoiceField } from '@/features/organization/components/ChoiceField'
-import { DeleteThreatModelDialog } from '@/features/threat-models/components/DeleteThreatModelDialog'
-import { useDeleteThreatModel } from '@/features/threat-models/api/threat-models'
-import { errorMessage } from '@/lib/error-message'
-import { useNavigate } from 'react-router-dom'
-import { toast } from 'sonner'
 import type { ThreatModel } from '@/features/threat-models/types/core'
 import { AbuseCasesCard } from './AbuseCasesCard'
 import { AssumptionsEditor } from './AssumptionsEditor'
@@ -38,7 +33,7 @@ export function DetailsDialog({
   canEdit: boolean
   onClose: () => void
 }) {
-  const { t } = useTranslation(['threat-models', 'common'])
+  const { t } = useTranslation('threat-models')
   const threatModelId = threatModel.id
   const blueprints = threatModel.blueprints ?? []
   const scope = { threatModelId, blueprints, canEdit }
@@ -47,13 +42,13 @@ export function DetailsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{t('common:details')}</DialogTitle>
+          <DialogTitle>{t('detailsDialog.title')}</DialogTitle>
           <DialogDescription>
             {t('detailsDialog.whatCoversAndWhatItTakes', { name: threatModel.name })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <Section title={t('detailsDialog.scopeAndContext')}>
+          <Section title={t('detailsDialog.basics')}>
             <ModelBasicsForm threatModel={threatModel} canEdit={canEdit} />
           </Section>
           <Section title={t('detailsDialog.dataAssets')}>
@@ -94,7 +89,6 @@ export function DetailsDialog({
               {t('detailsDialog.serialNumber', { serialNumber: threatModel.serialNumber })}
             </p>
           )}
-          {canEdit && <DeleteOrRetire threatModel={threatModel} />}
         </div>
       </DialogContent>
     </Dialog>
@@ -149,6 +143,7 @@ function Blueprints({ threatModel, canEdit }: { threatModel: ThreatModel; canEdi
   return (
     <>
       <p className="text-sm">{sortBlueprints(blueprints).map((blueprint) => blueprint.name).join(', ')}</p>
+      <p className="text-xs text-muted-foreground">{t('blueprints.whatABlueprintIs')}</p>
       {canEdit && (
         <Button variant="outline" size="sm" onClick={() => setManaging(true)}>
           {t('blueprints.manageBlueprints')}
@@ -162,41 +157,6 @@ function Blueprints({ threatModel, canEdit }: { threatModel: ThreatModel; canEdi
           blueprints={blueprints}
         />
       )}
-    </>
-  )
-}
-
-function DeleteOrRetire({ threatModel }: { threatModel: ThreatModel }) {
-  const { t } = useTranslation('threat-models')
-  const [open, setOpen] = useState(false)
-  const deleteModel = useDeleteThreatModel()
-  const navigate = useNavigate()
-
-  return (
-    <>
-      <Button
-        variant="outline"
-        size="sm"
-        className="text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-        onClick={() => setOpen(true)}
-      >
-        {t('deleteOrRetire.deleteOrRetire')}
-      </Button>
-      <DeleteThreatModelDialog
-        threatModel={threatModel}
-        open={open}
-        onOpenChange={setOpen}
-        isDeleting={deleteModel.isPending}
-        onConfirm={(newMain) =>
-          deleteModel.mutate(
-            { id: threatModel.id, newMain },
-            {
-              onSuccess: () => navigate(`/portfolio/${threatModel.portfolioItem}/threat-models`),
-              onError: (error) => toast.error(errorMessage(error)),
-            }
-          )
-        }
-      />
     </>
   )
 }

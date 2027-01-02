@@ -1,4 +1,4 @@
-"""Serializer for per-tenant AI provider configuration.
+"""Serializer for the organization's AI provider configuration.
 
 The one subtlety here is the API key. It is *write-only*: the client may send a
 new value, but the stored key is never serialized back — a database read should

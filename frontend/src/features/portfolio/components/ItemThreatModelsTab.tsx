@@ -168,10 +168,13 @@ function ThreatModelRow({
   onRemove: (action: RemoveAction) => void
 }) {
   const { t } = useTranslation(['portfolio', 'common'])
+  const { isAdmin } = useWorkspace()
   const makeMain = useMakeMainThreatModel()
   const bringBack = useBringBackThreatModel()
   const showError = (failure: unknown) => toast.error(errorMessage(failure))
   const { lastVersion, lastReview } = model.signOff
+  // Once a version is signed, only an Admin may delete the model.
+  const canDelete = !lastVersion || isAdmin
 
   return (
     <TableRow>
@@ -230,7 +233,7 @@ function ThreatModelRow({
                   <DropdownMenuItem onSelect={() => onRemove('retire')}>{t('threatModelRow.retire')}</DropdownMenuItem>
                 </>
               )}
-              {!lastVersion && (
+              {canDelete && (
                 <DropdownMenuItem
                   onSelect={() => onRemove('delete')}
                   className="text-red-600 focus:text-red-600 dark:text-red-400 dark:focus:text-red-400"

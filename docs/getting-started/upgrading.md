@@ -60,6 +60,8 @@ Open Precogly. The first screen creates your account and your organization. Do t
 
 ## 5. Set up the organization
 
+Precogly is designed for one organization per installation. If you had several in v0.5, use a separate installation for each.
+
 1. **OU tree** and **Portfolio tree** in Settings. See [Organization and Portfolio](../concepts/org-hierarchy.md).
 2. **People and access.** Fixed roles are replaced by access levels, with presets:
 

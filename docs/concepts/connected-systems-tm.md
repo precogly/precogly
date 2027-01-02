@@ -16,7 +16,7 @@ In the box's panel you can choose a **Linked portfolio item**. This says "this b
 
 Use related models to point at other threat models.
 
-1. Open the threat model and click **Details**.
+1. Open the threat model and click **Model details**.
 2. Under **Related models**, add a relationship.
 3. Choose a type and a model.
 

@@ -4,7 +4,7 @@ Attach pictures to a threat model: whiteboard photos, sequence diagrams, network
 
 ## Add an image
 
-Open the threat model, click **Details**, and go to **Reference images**. Drop in a JPEG, PNG or WebP file of up to 10 MB, with an optional description. This needs Write on Threat Models.
+Open the threat model, click **Model details**, and go to **Reference images**. Drop in a JPEG, PNG or WebP file of up to 10 MB, with an optional description. This needs Write on Threat Models.
 
 The Overview shows how many there are, under the diagram. The technical and full reports list their names and descriptions.
 

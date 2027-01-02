@@ -11,6 +11,7 @@ This release is built around one organization per installation. Threat models, r
 - **The database starts empty.** There is no data migration from v0.5. Run `docker compose down -v`.
 - **v0.5 files are refused by the server.** They use an earlier draft of CycloneDX 2.0. The guest editor opens them; save, then import.
 - **Removed:** teams, business units, the system inventory, magic links and sharing, the old review flow, the Risk Analysis and Pentest tabs, sufficiency, waivers, compliance drift, and file uploads as evidence.
+- **One organization per installation** is the intended use. Running several in one installation is not supported. Use one installation for each.
 - **Roles are replaced** by access levels and presets.
 - **Import library packs again** from the v0.6 catalog.
 - **The pack format changed.** Three pack types: `components`, `requirements` and `taxonomy`. New `links_to` key. Folders are `component-libraries`, `requirements` and `taxonomies`. Pack `tags`, countermeasure `cost` and `control_nature`, worksheets and other unused fields are gone, and unknown fields are errors. "Framework" is now "requirement set" on screen.

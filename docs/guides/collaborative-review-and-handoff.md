@@ -42,7 +42,7 @@ Later you can:
 - **Mark reviewed** a signed version: no concerns, or changes suggested.
 - **Add a note** about a change.
 
-A threat model with a signed version cannot be deleted. **Retire** it instead.
+A threat model with a signed version can only be deleted by an Admin, and its signed versions go with it. Everyone else can **Retire** it instead.
 
 ## Reassessment
 

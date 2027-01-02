@@ -28,7 +28,7 @@ export function ModelHeader({
   canApprove: boolean
   onOpenDetails: () => void
 }) {
-  const { t } = useTranslation(['threat-models', 'common'])
+  const { t } = useTranslation('threat-models')
   const { organization } = useWorkspace()
   const [dialog, setDialog] = useState<'note' | 'sign' | null>(null)
   const needsApproval = organization?.threatModelSignoff === 'security-approves'
@@ -64,7 +64,7 @@ export function ModelHeader({
             </Button>
           )}
           <Button variant="outline" size="sm" className="h-7 text-xs" onClick={onOpenDetails}>
-            {t('common:details')}
+            {t('modelHeader.modelDetails')}
           </Button>
           <ExportButton threatModelId={threatModel.id} />
           {canEdit && (

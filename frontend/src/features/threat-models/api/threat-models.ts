@@ -104,75 +104,12 @@ export function useUpdateThreatModel() {
   })
 }
 
-/** A requirement a deleted or retired model leaves for a person to close. */
-export interface LeftRequirement {
-  id: number
-  code: string
-  name: string
-  status: string
-  suggestedReason: string
-}
-
-export interface LeftOpenResponse {
-  requirementsLeftOpen: LeftRequirement[]
-}
-
-/** `newMain` picks the next main model when the main one of several goes. */
-export function useDeleteThreatModel() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: (target: string | { id: string; newMain?: number }) => {
-      const { id, newMain } = typeof target === 'string' ? { id: target, newMain: undefined } : target
-      return api.delete<LeftOpenResponse>(
-        `/threat-models/${id}/${newMain ? `?new_main=${newMain}` : ''}`
-      )
-    },
-    onSuccess: () => {
-      invalidateModels(queryClient)
-      queryClient.invalidateQueries({ queryKey: ['diagrams'] })
-    },
-  })
-}
-
-export function useRetireThreatModel() {
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: ({ id, newMain }: { id: string; newMain?: number }) =>
-      api.post<LeftOpenResponse>(`/threat-models/${id}/retire/`, newMain ? { newMain } : {}),
-    onSuccess: () => invalidateModels(queryClient),
-  })
-}
-
 export function useBringBackThreatModel() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: (id: string) => api.post(`/threat-models/${id}/bring-back/`),
     onSuccess: () => invalidateModels(queryClient),
-  })
-}
-
-export interface DeletePreviewResponse {
-  threatModel: { id: number; name: string }
-  /** False once a version is signed, except for an Admin. Others only retire it. */
-  canBeDeleted: boolean
-  signedVersions: number
-  diagrams: string[]
-  components: number
-  flows: number
-  threats: number
-  controlsThatStay: number
-  newMainChoices: Array<{ id: number; name: string }>
-}
-
-export function useDeletePreview(id: string | null) {
-  return useQuery({
-    queryKey: ['threat-model-delete-preview', id],
-    queryFn: () => api.get<DeletePreviewResponse>(`/threat-models/${id}/delete_preview/`),
-    enabled: !!id,
-    staleTime: 0,
   })
 }
 

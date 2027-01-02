@@ -529,9 +529,9 @@ AI_PROVIDER_URL_POLICY = env.str("AI_PROVIDER_URL_POLICY", default="allow-loopba
 
 # The AI_* values above act as the *fallback* provider: a single operator-wide
 # config used when an organization has not saved its own AIProviderConfig. Orgs
-# that bring their own model override it per-tenant in the database.
+# that bring their own model override it in the database.
 #
-# AI_SECRET_KEY encrypts those per-tenant API keys at rest (Fernet). It is kept
+# AI_SECRET_KEY encrypts those API keys at rest (Fernet). It is kept
 # separate from SECRET_KEY so the model-key encryption secret can be rotated or
 # scoped independently of Django's signing key. The mail password is encrypted with
 # it too. Production makes one itself when it has KEYS_DIR. Rotating it invalidates already-stored keys, which must

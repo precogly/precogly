@@ -557,7 +557,7 @@
     "needsAttention_one": "Needs attention ({{count}})",
     "needsAttention_other": "Needs attention ({{count}})",
     "nothingNeedsAttention": "Nothing needs attention.",
-    "openDetails": "Open details"
+    "openDetails": "Open model details"
   },
   "overviewTab": {
     "completionStatus": "Completion Status",
@@ -629,28 +629,6 @@
     "vReadOnly": "v{{versionNumber}}, read-only",
     "markReviewed": "Mark reviewed",
     "compareWith": "Compare with"
-  },
-  "body": {
-    "threatModelRetired": "Threat model retired",
-    "retireThreatModel": "Retire threat model",
-    "deleteThreatModel": "Delete threat model",
-    "hasASignedVersionSoOnly": "{{name}} has a signed version, so only an Admin can delete it. Retired, it is read-only and its threats leave the figures. Its versions stay, and it can be brought back.",
-    "deleteThisCantBeUndone": "Delete {{name}}? This can't be undone.",
-    "thisIsTheMainModelWhich": "This is the main model. Which one becomes main?",
-    "chooseAThreatModel": "Choose a threat model",
-    "typeToConfirm": "Type {{name}} to confirm",
-    "retireInstead": "Retire instead",
-    "retire": "Retire"
-  },
-  "whatGoes": {
-    "signedVersions_one": "{{count}} signed version",
-    "signedVersions_other": "{{count}} signed versions",
-    "diagram": "Diagram {{name}}",
-    "componentsFlowsAndThreats": "{{components}} components, {{flows}} flows and {{threats}} threats",
-    "theControlsItUsesStayOn": "The {{controlsThatStay}} controls it uses stay on the portfolio item"
-  },
-  "deleteThreatModelDialog": {
-    "stillOpen": "Still open: {{map}}"
   },
   "abuseCasesCard": {
     "abuseCases": "Abuse cases",
@@ -854,8 +832,9 @@
     "theUseCaseIsRemovedFrom": "The use case is removed from this model and from its exports. Its abuse cases are kept."
   },
   "detailsDialog": {
+    "title": "Model details",
     "whatCoversAndWhatItTakes": "What {{name}} covers and what it takes as true.",
-    "scopeAndContext": "Scope and context",
+    "basics": "Basics",
     "dataAssets": "Data assets",
     "outOfScope": "Out of scope",
     "assumptions": "Assumptions",
@@ -872,10 +851,8 @@
     "blueprint": "Blueprint"
   },
   "blueprints": {
+    "whatABlueprintIs": "Separate views of the system, each with its own diagrams and components. Most models need only one.",
     "manageBlueprints": "Manage blueprints"
-  },
-  "deleteOrRetire": {
-    "deleteOrRetire": "Delete or retire"
   },
   "noteDialog": {
     "addANote": "Add a note",
@@ -911,6 +888,7 @@
     "attestedOn": "v{{number}} · attested {{date}}"
   },
   "modelHeader": {
+    "modelDetails": "Model details",
     "reviewSubmittedCopy": "Review submitted copy",
     "compareWithV": "Compare with v{{lastNumber}}",
     "note": "Note",
