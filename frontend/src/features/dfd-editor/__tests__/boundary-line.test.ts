@@ -104,6 +104,45 @@ describe('boundaryLine', () => {
     expect(line.x1).toBe(580)
   })
 
+  it('scans for the nearest clear column when every candidate is blocked', () => {
+    const mobile = zone(0, 0)
+    const cloud = zone(800, 0)
+    // Two zones cover the middle, both hugging positions and both quarters,
+    // and leave one clear column between them. The fence goes there instead of
+    // back to the middle, where it would cut through the first zone.
+    const nearMiddle = zone(361, 0, 240, 260)
+    const farMiddle = zone(650, 0, 150, 260)
+    const line = boundaryLine(mobile, cloud, [nearMiddle, farMiddle])!
+    expect(line.x1).toBeGreaterThan(nearMiddle.x + nearMiddle.width)
+    expect(line.x1).toBeLessThan(farMiddle.x)
+  })
+
+  it('scans for a clear row when a stacked gap has every candidate blocked', () => {
+    const top = zone(0, 0)
+    const bottom = zone(0, 400)
+    // Same shape on the horizontal branch: the middle, both hugging rows and
+    // both quarters are taken, and a clear row sits above the first zone.
+    const nearMiddle = zone(0, 262, 360, 40)
+    const farMiddle = zone(0, 320, 360, 50)
+    const nearBottom = zone(0, 380, 360, 20)
+    const line = boundaryLine(top, bottom, [nearMiddle, farMiddle, nearBottom])!
+    expect(line.y1).toBeGreaterThan(nearMiddle.y + nearMiddle.height)
+    expect(line.y1).toBeLessThan(farMiddle.y)
+  })
+
+  it('keeps the fence inside the gap however narrow it is', () => {
+    // Hugging either side by the full offset would put the fence inside a
+    // zone once the gap is narrower than twice the offset, so the offset is
+    // clamped and the fence stays between the two zones at every width.
+    for (let gap = 1; gap <= 24; gap += 1) {
+      const source = zone(0, 0, 100, 200)
+      const target = zone(100 + gap, 0, 200, 200)
+      const line = boundaryLine(source, target)!
+      expect(line.x1).toBeGreaterThan(100)
+      expect(line.x1).toBeLessThan(100 + gap)
+    }
+  })
+
   it('never runs past the facing sides of either zone', () => {
     const a = zone(0, 0)
     const b = zone(400, 40)
