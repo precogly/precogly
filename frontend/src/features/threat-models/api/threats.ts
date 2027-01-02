@@ -365,7 +365,7 @@ const instanceTaxonomyKeys = {
   byThreat: (threatId: number) => [...instanceTaxonomyKeys.all, threatId] as const,
 }
 
-function invalidateThreatReaders(queryClient: ReturnType<typeof useQueryClient>) {
+export function invalidateThreatReaders(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: threatKeys.all })
   queryClient.invalidateQueries({ queryKey: analysisKeys.all })
   queryClient.invalidateQueries({ queryKey: ['threat-models'] })
@@ -373,13 +373,14 @@ function invalidateThreatReaders(queryClient: ReturnType<typeof useQueryClient>)
   // ones its abuse cases reach.
   queryClient.invalidateQueries({ queryKey: ['threat-model-abuse-cases'] })
   queryClient.invalidateQueries({ queryKey: ['threat-model-use-cases'] })
+  // Threat rating and triage status changes recalculate linked risks' residual ratings.
+  queryClient.invalidateQueries({ queryKey: riskKeys.all })
 }
 
 function invalidateCountermeasureReaders(queryClient: ReturnType<typeof useQueryClient>) {
   invalidateThreatReaders(queryClient)
   queryClient.invalidateQueries({ queryKey: countermeasureKeys.all })
   queryClient.invalidateQueries({ queryKey: ['countermeasures-in-use'] })
-  queryClient.invalidateQueries({ queryKey: riskKeys.all })
 }
 
 // ============================================
