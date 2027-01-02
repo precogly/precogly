@@ -37,7 +37,21 @@ The file's `serialNumber` belongs to the model and never changes. Its `version` 
 - People's access, notes, history and reference images.
 - Library packs. Components and controls keep their library id, so they link again when the pack is imported.
 
-A control's status is never `verified` in a file. Closed requirements are left out.
+Closed requirements are left out.
+
+### Control status
+
+A control's `status` is always one of CycloneDX's own values. Precogly offers four of the nine to pick from. The others come about in another way:
+
+| CycloneDX `status` | In Precogly | In an exported file |
+| --- | --- | --- |
+| `proposed`, `approved`, `in-progress`, `implemented` | You pick these | The same |
+| `recommended`, `planned` | Only from an imported file | The same |
+| `rejected`, `decommissioned` | Set when you delete a control that has reviewed evidence, so its record stays. `decommissioned` if it was Implemented, else `rejected` | The same |
+| `verified` | You can't pick it. A control is **Verified** when its evidence passed review, and that shows next to its status | `implemented`, because the evidence is not in the file |
+| A custom status | Not used | Never |
+
+On import, a new control that is `verified` becomes Implemented, and one with a custom status becomes Proposed. Both give a warning.
 
 ## Import a threat model
 
@@ -60,7 +74,7 @@ Anything else is imported. What does not match the schema, or has no place in Pr
 ### How things come across
 
 - **Threats** start as open, then take the triage decision in the file. Severity comes from likelihood and impact. Numbers come from `precogly:number`; a number already used gets a new one.
-- **Controls** are matched first by `refId`, then by library control. A control that already exists keeps its own values and you get a warning. A new control with an unknown status becomes Proposed. `verified` becomes Implemented.
+- **Controls** are matched first by `refId`, then by library control. A control that already exists keeps its own values and you get a warning. See [Control status](#control-status) for what happens to a new control's status.
 - **Controls with no threat** are still added to the item, with a warning.
 - **Evidence** is never imported.
 - **Requirements** are imported only if you have Write on Verifications. A requirement of a requirement set links only if that set is set on the item.

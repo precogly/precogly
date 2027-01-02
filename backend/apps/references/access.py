@@ -9,6 +9,7 @@ from apps.core.scope import portfolio_item_id_of
 from apps.organizations.access import NOT_FOUND_MESSAGE, is_admin, levels_by_item
 from apps.organizations.models import AccessLevel
 from apps.organizations.presets import Area
+from apps.organizations.trees import unit_ids_of
 
 from .models import ExternalReference
 
@@ -24,7 +25,7 @@ WRITE_AREAS = {
 
 def visible_references(user, *, as_admin=False):
     """Those on records the person can read. ``as_admin`` adds every portfolio
-    item, for an Admin who edits items in Settings."""
+    item, for an Admin who edits items in Settings. An Admin always sees all OUs."""
     from apps.controls.status import ancestor_ids_of
     from apps.threat_models.models import ThreatModel
 
@@ -43,9 +44,15 @@ def visible_references(user, *, as_admin=False):
         if as_admin and is_admin(user)
         else Q(portfolio_item__in=list(levels))
     )
+    units = (
+        Q(org_unit__isnull=False)
+        if is_admin(user)
+        else Q(org_unit__in=unit_ids_of(user))
+    )
     # Controls and requirements also show on the items below their own.
     return ExternalReference.objects.filter(
         items
+        | units
         | Q(
             requirement__portfolio_item__in=ancestor_ids_of(
                 items_with(*WRITE_AREAS["requirement"])
@@ -65,14 +72,22 @@ def visible_references(user, *, as_admin=False):
 def require_write(request, record_field: str, record) -> None:
     """The same rule as for editing the record."""
     user = request.user
+    if record_field == "org_unit":
+        _require_admin(request, can_see=record.pk in unit_ids_of(user))
+        return
     item_id = portfolio_item_id_of(record)
     if record_field == "portfolio_item":
-        if not is_admin(user):
-            if item_id not in levels_by_item(user):
-                raise NotFound(NOT_FOUND_MESSAGE)
-            raise PermissionDenied("This needs the Admin setting.")
-        refuse_app(request)
+        _require_admin(request, can_see=item_id in levels_by_item(user))
         return
     require_any_level(user, WRITE_AREAS[record_field], item_id, AccessLevel.WRITE)
     if record_field in ("threat", "component"):
         refuse_retired(record)
+
+
+def _require_admin(request, *, can_see: bool) -> None:
+    """Items and OUs are edited in Settings, by an Admin in the browser."""
+    if not is_admin(request.user):
+        if not can_see:
+            raise NotFound(NOT_FOUND_MESSAGE)
+        raise PermissionDenied("This needs the Admin setting.")
+    refuse_app(request)

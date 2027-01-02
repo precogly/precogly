@@ -12,7 +12,14 @@ from apps.core.links import validate_web_link
 from apps.core.models import TimestampedModel, exactly_one_set
 
 # Only one record of these kinds can be the same as a given outside record.
-UNIQUE_RECORD_FIELDS = ("portfolio_item", "requirement", "control", "threat", "risk")
+UNIQUE_RECORD_FIELDS = (
+    "portfolio_item",
+    "requirement",
+    "control",
+    "threat",
+    "risk",
+    "org_unit",
+)
 # The same database can be drawn in many threat models, so for components there
 # can be several.
 RECORD_FIELDS = (*UNIQUE_RECORD_FIELDS, "component")
@@ -56,6 +63,13 @@ class ExternalReference(TimestampedModel):
     )
     risk = models.ForeignKey(
         "risks.Risk",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="external_references",
+    )
+    org_unit = models.ForeignKey(
+        "organizations.OrgUnit",
         on_delete=models.CASCADE,
         null=True,
         blank=True,

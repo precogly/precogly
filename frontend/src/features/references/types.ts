@@ -12,6 +12,7 @@ export type ReferenceSubject =
   | { risk: number }
   | { component: number }
   | { threat: number }
+  | { orgUnit: number }
 
 export interface ExternalReferenceInput {
   relation: ReferenceRelation

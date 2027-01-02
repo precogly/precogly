@@ -57,6 +57,20 @@ test('an Admin adds an OU, an item and a member, and gives access', async ({ pag
     await expect(row(page, unitName)).toBeVisible()
   })
 
+  await test.step('link the OU to an HR system', async () => {
+    await page.getByRole('button', { name: `Edit ${unitName}`, exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: `Edit ${unitName}` })
+    const references = dialog.getByRole('region', { name: 'External references' })
+    await references.getByRole('button', { name: 'Reference' }).click()
+    const newReference = page.getByRole('dialog', { name: 'Add external reference' })
+    await newReference.getByRole('textbox', { name: 'Source' }).fill('hr')
+    await newReference.getByRole('textbox', { name: 'ID' }).fill(`D-${stamp}`)
+    await newReference.getByRole('button', { name: 'Add' }).click()
+    await expect(references).toContainText(`hr D-${stamp}`)
+    await dialog.getByRole('button', { name: 'Close' }).first().click()
+    await expect(dialog).toBeHidden()
+  })
+
   await test.step('an OU added from a row starts under it', async () => {
     await page.getByRole('button', { name: `Add an OU under ${unitName}` }).click()
     const dialog = page.getByRole('dialog', { name: 'Add OU' })

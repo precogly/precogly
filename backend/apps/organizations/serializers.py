@@ -4,6 +4,7 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from apps.core.address import address_open_in
+from apps.references.serializers import WithExternalReferences
 
 from .models import (
     AccessChange,
@@ -140,7 +141,7 @@ class NodeTypeSerializer(serializers.Serializer):
     position = serializers.IntegerField(read_only=True)
 
 
-class OrgUnitSerializer(serializers.ModelSerializer):
+class OrgUnitSerializer(WithExternalReferences, serializers.ModelSerializer):
     type_name = serializers.CharField(source="type.name", read_only=True, default=None)
     member_count = serializers.IntegerField(read_only=True, default=0)
     items = serializers.SerializerMethodField(
@@ -154,6 +155,7 @@ class OrgUnitSerializer(serializers.ModelSerializer):
         model = OrgUnit
         fields = [
             "id",
+            "ref_id",
             "name",
             "code",
             "type",
@@ -162,8 +164,9 @@ class OrgUnitSerializer(serializers.ModelSerializer):
             "member_count",
             "items",
             "may_give",
+            "external_references",
         ]
-        read_only_fields = ["id"]
+        read_only_fields = ["id", "ref_id"]
         extra_kwargs = {
             "parent": {"required": True, "allow_null": True},
             "type": {"allow_null": True, "required": False},

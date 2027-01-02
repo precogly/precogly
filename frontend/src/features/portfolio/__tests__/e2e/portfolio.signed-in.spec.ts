@@ -56,6 +56,7 @@ test("an item's details are edited in Settings and shown on its page", async ({ 
   const system = await createSystem(api)
   await api.dispose()
   const description = uniqueName('Takes card payments for')
+  const externalId = uniqueName('APP').replaceAll(' ', '-')
 
   await page.goto(`/portfolio/${system.id}`)
   await page.getByRole('button', { name: 'Details' }).click()
@@ -64,8 +65,16 @@ test("an item's details are edited in Settings and shown on its page", async ({ 
   await details.getByRole('link', { name: 'Edit in Settings' }).click()
 
   await page.getByRole('button', { name: `Edit ${system.name}`, exact: true }).click()
-  await page.getByRole('button', { name: 'Name and details' }).click()
   const form = page.getByRole('dialog', { name: `Edit ${system.name}` })
+  const references = form.getByRole('region', { name: 'External references' })
+  await references.getByRole('button', { name: 'Reference' }).click()
+  const newReference = page.getByRole('dialog', { name: 'Add external reference' })
+  await newReference.getByRole('textbox', { name: 'Source' }).fill('cmdb')
+  await newReference.getByRole('textbox', { name: 'ID' }).fill(externalId)
+  await newReference.getByRole('button', { name: 'Add' }).click()
+  await expect(references).toContainText(`cmdb ${externalId}`)
+
+  await form.getByRole('button', { name: 'Name and details' }).click()
   await form.getByRole('textbox', { name: 'Description' }).fill(description)
   await form.getByRole('combobox', { name: 'Criticality' }).click()
   await page.getByRole('option', { name: 'Critical' }).click()
@@ -76,6 +85,7 @@ test("an item's details are edited in Settings and shown on its page", async ({ 
   await expect(page.getByRole('definition').filter({ hasText: 'Critical' })).toBeVisible()
   await page.getByRole('button', { name: 'Details' }).click()
   await expect(details).toContainText(description)
+  await expect(details).toContainText(`cmdb ${externalId}`)
 })
 
 test('a threat model is created on an item, a second one made main, and deleted', async ({ page }) => {

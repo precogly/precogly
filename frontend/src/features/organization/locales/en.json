@@ -90,7 +90,8 @@
   },
   "itemPacksDialog": {
     "edit": "Edit {{name}}",
-    "whatYouAddAppliesToThis": "What you add applies to this item and every item below it. Changes here are saved at once.",
+    "changesAreSavedAtOnce": "Changes here are saved at once.",
+    "packsApplyBelowToo": "The components, requirements and taxonomies you add apply to this item and every item below it.",
     "nameAndDetails": "Name and details"
   },
   "changeList": {

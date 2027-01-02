@@ -23,7 +23,8 @@ class AlreadyReferenced(APIException):
 
     def __init__(self, existing: ExternalReference, is_visible: bool):
         noun = noun_of(existing.record_field)
-        message = f"A {noun} here is already the same as {existing.label}."
+        article = "An" if noun[0] in "aeiouAEIOU" else "A"
+        message = f"{article} {noun} here is already the same as {existing.label}."
         super().__init__(message)
         # Set directly: DRF would turn the id into a text.
         self.detail = {"detail": message}
@@ -37,7 +38,7 @@ class AlreadyReferenced(APIException):
 
 
 def noun_of(record_field: str) -> str:
-    return record_field.replace("_", " ")
+    return "OU" if record_field == "org_unit" else record_field.replace("_", " ")
 
 
 def find_same(record_field: str, source: str, external_id: str):

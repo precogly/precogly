@@ -19,10 +19,12 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.ai.crypto import encrypt
+from apps.core.actors import actor_of
 from apps.core.address import address_open_in
 from apps.core.forms import can_reset_by_email, password_reset_link
 from apps.core.permissions import IsAdmin, IsAdminOrReadOnly
 from apps.core.sign_ins import end_access
+from apps.references.services import add_references
 from config import version
 
 from .access import (
@@ -72,7 +74,13 @@ from .serializers import (
 )
 from .setup import rename_organization
 from .tree_csv import STANDARD_OU_TYPES, TreeCsvMixin
-from .trees import check_place, check_type_changes, ids_below, lock_trees
+from .trees import (
+    check_place,
+    check_type_changes,
+    ids_below,
+    lock_trees,
+    unit_ids_of,
+)
 
 SETTING_FIELDS = (
     "name",
@@ -338,22 +346,30 @@ class OrgUnitViewSet(TreeCsvMixin, TreeNodeMixin, viewsets.ModelViewSet):
         return {"code": cells["code"]} if cells.get("code") else {}
 
     def get_queryset(self):
-        units = OrgUnit.objects.select_related("type", "parent").annotate(
-            member_count=Count("memberships", distinct=True)
+        units = (
+            OrgUnit.objects.select_related("type", "parent")
+            .prefetch_related("external_references")
+            .annotate(member_count=Count("memberships", distinct=True))
         )
         if is_admin(self.request.user):
             return units.prefetch_related("owned_items", "given_items__portfolio_item")
-        own_ids = self.request.user.memberships.values_list("org_unit_id", flat=True)
-        visible = set()
-        for unit_id in own_ids:
-            visible |= ids_below(OrgUnit, unit_id)
-        return units.filter(pk__in=visible)
+        return units.filter(pk__in=unit_ids_of(self.request.user))
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
         context["manager"] = Manager(self.request.user)
         context["with_items"] = context["manager"].is_admin
         return context
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        super().perform_create(serializer)
+        add_references(
+            "org_unit",
+            serializer.instance,
+            serializer.given_references,
+            actor_of(self.request),
+        )
 
     def delete_node(self, unit):
         """The OUs below go too. Their items move to the parent OU, which nobody

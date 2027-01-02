@@ -74,7 +74,7 @@ This release is built around one organization per installation. Threat models, r
 
 ### External references
 
-- Portfolio items, requirements, controls, risks, components and threats can point to the same or a related record in another tool, such as a GRC tool, Jira or a CMDB. See [External References](concepts/external-references.md).
+- Portfolio items, OUs, requirements, controls, risks, components and threats can point to the same or a related record in another tool, such as a GRC tool, Jira or a CMDB. See [External References](concepts/external-references.md).
 - They replace the ticket link of a control.
 
 ### Files and agents

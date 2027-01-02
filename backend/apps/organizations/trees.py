@@ -8,7 +8,7 @@ among siblings (the database checks that one).
 from django.db import connection
 from rest_framework.exceptions import ValidationError
 
-from .models import Organization
+from .models import Organization, OrgUnit
 
 
 def lock_trees():
@@ -21,6 +21,14 @@ def ids_below(model, node_id) -> set[int]:
     return _walk(
         model, node_id, "child.parent_id = found.id", "child.id, child.parent_id"
     )
+
+
+def unit_ids_of(user) -> set[int]:
+    """The person's OUs and those below: the ones they see without being Admin."""
+    visible = set()
+    for unit_id in user.memberships.values_list("org_unit_id", flat=True):
+        visible |= ids_below(OrgUnit, unit_id)
+    return visible
 
 
 def ids_above(model, node_id) -> set[int]:

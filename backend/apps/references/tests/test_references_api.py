@@ -66,6 +66,7 @@ def records(setup):
         "threat": (setup.threat().pk, setup.engineer),
         "risk": (risk["id"], setup.grc),
         "component": (setup.web.pk, setup.engineer),
+        "org_unit": (root_unit(setup.organization).pk, setup.admin),
     }
 
 
@@ -80,11 +81,13 @@ def test_every_kind_of_record_can_have_references(setup):
         )
         assert changed["external_version"] == "4"
     # The same outside record can be a product, a control, a risk and so on.
-    assert ExternalReference.objects.count() == 6
+    assert ExternalReference.objects.count() == 7
     for reference in list(ExternalReference.objects.all()):
-        actor = {"portfolio_item": setup.admin, "risk": setup.grc}.get(
-            reference.record_field
-        )
+        actor = {
+            "portfolio_item": setup.admin,
+            "org_unit": setup.admin,
+            "risk": setup.grc,
+        }.get(reference.record_field)
         setup.call("delete", f"{URL}{reference.pk}/", actor, 204)
 
 
@@ -202,7 +205,18 @@ def test_a_record_and_its_reference_are_made_together(setup):
             "external_references": given,
         },
     )
-    for row in (threat, component, requirement, risk, item):
+    unit = setup.call(
+        "post",
+        "org-units/",
+        setup.admin,
+        201,
+        {
+            "name": "Payments",
+            "parent": root_unit(setup.organization).pk,
+            "external_references": given,
+        },
+    )
+    for row in (threat, component, requirement, risk, item, unit):
         assert row["ref_id"]
         assert [each["source"] for each in row["external_references"]] == ["grc"]
 
@@ -221,6 +235,27 @@ def test_a_refused_reference_leaves_no_product_behind(setup):
     assert not PortfolioItem.objects.filter(name="Copy").exists()
 
 
+def test_one_ou_is_the_same_as_an_outside_one_and_only_its_people_see_it(setup):
+    root = root_unit(setup.organization)
+    payments, shop = make_unit(root, "Payments"), make_unit(root, "Shop team")
+    setup.refer(actor=setup.admin, org_unit=payments.pk, source="hr")
+    refused = setup.refer(409, setup.admin, org_unit=shop.pk, source="hr")
+    assert refused["detail"] == "An OU here is already the same as hr APP-1."
+    assert refused["existing"]["id"] == payments.pk
+
+    member = setup.outsider()
+    assert setup.find("source=hr", member) == []
+    # Being the admin of an OU is not enough to change its references.
+    add_to_unit(payments, member, is_org_unit_admin=True)
+    (found,) = setup.find("source=hr", member)
+    assert found["record_name"] == "Payments"
+    setup.call("delete", f"{URL}{found['id']}/", member, 403)
+
+    rows = {row["id"]: row for row in setup.call("get", "org-units/", setup.admin)}
+    assert rows[payments.pk]["external_references"][0]["external_id"] == "APP-1"
+    assert rows[shop.pk]["external_references"] == []
+
+
 def test_who_may_change_a_record_may_change_its_references(setup):
     auditor = setup.person("auditor", "auditor")
     rows = records(setup)
@@ -235,8 +270,9 @@ def test_who_may_change_a_record_may_change_its_references(setup):
         setup.call("delete", url, auditor, 403)
         setup.call("get", url, setup.outsider_user(), 404)
         setup.call("delete", url, setup.outsider_user(), 404)
-    # An engineer edits controls, not products.
+    # An engineer edits controls, not products or OUs.
     setup.refer(403, external_id="x", portfolio_item=setup.api.pk)
+    setup.refer(403, external_id="x", org_unit=root_unit(setup.organization).pk)
 
 
 def test_a_requirement_of_a_set_has_no_references(setup):

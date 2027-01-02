@@ -8,6 +8,7 @@ import {
   typesUnderParent,
 } from '@/features/organization/lib/tree-choices'
 import type { NodeType, OrgUnit } from '@/features/organization/types/organization'
+import { ExternalReferences } from '@/features/references/components/ExternalReferences'
 import { ChoiceField, NONE } from './ChoiceField'
 import { FormDialog } from './FormDialog'
 import { TextField } from './TextField'
@@ -80,6 +81,7 @@ export function OrgUnitFormDialog({
       isPending={saving.isPending}
       canSubmit={Boolean(name.trim())}
       error={saving.error}
+      extra={unit && <ExternalReferences subject={{ orgUnit: unit.id }} canEdit />}
       onSubmit={submit}
       onClose={onClose}
     >

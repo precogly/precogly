@@ -47,7 +47,7 @@ To delete a control, open it and click **Delete**, or tick several in the list. 
 - **No reviewed evidence**: it is deleted for good.
 - **Reviewed evidence**: you give a reason, someone else may have to approve, and it goes out of use. Its record is kept as Decommissioned if it was Implemented, else as Rejected. It never counts. Tick **show deleted** to see it, or to click **Bring back**.
 
-An imported file can also bring in **Recommended** (advice nobody has taken up, so it does not count) and **Planned** (agreed, not started). They are kept and exported as they are, but you cannot pick them.
+An imported file can also bring in **Recommended** (advice nobody has taken up, so it does not count) and **Planned** (agreed, not started). They are kept and exported as they are, but you cannot pick them. See [all CycloneDX statuses and what Precogly does with them](importing-exporting.md#control-status).
 
 Some changes wait for a second person, such as rejecting a control that was already in use, or closing a failing requirement.
 

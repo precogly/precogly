@@ -4203,6 +4203,11 @@ paths:
         description: Which field to use when ordering the results.
         schema:
           type: string
+      - in: query
+        name: org_unit
+        schema:
+          type: integer
+        description: Only on this one
       - name: page
         required: false
         in: query
@@ -4224,7 +4229,8 @@ paths:
         name: record_type
         schema:
           type: string
-        description: portfolio_item, requirement, control, threat, risk, component
+        description: portfolio_item, requirement, control, threat, risk, org_unit,
+          component
       - in: query
         name: relation
         schema:
@@ -4292,6 +4298,11 @@ paths:
           type: string
         description: The record's id there
       - in: query
+        name: org_unit
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
         name: portfolio_item
         schema:
           type: integer
@@ -4300,7 +4311,8 @@ paths:
         name: record_type
         schema:
           type: string
-        description: portfolio_item, requirement, control, threat, risk, component
+        description: portfolio_item, requirement, control, threat, risk, org_unit,
+          component
       - in: query
         name: relation
         schema:
@@ -4381,6 +4393,11 @@ paths:
         description: A unique integer value identifying this external reference.
         required: true
       - in: query
+        name: org_unit
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
         name: portfolio_item
         schema:
           type: integer
@@ -4389,7 +4406,8 @@ paths:
         name: record_type
         schema:
           type: string
-        description: portfolio_item, requirement, control, threat, risk, component
+        description: portfolio_item, requirement, control, threat, risk, org_unit,
+          component
       - in: query
         name: relation
         schema:
@@ -4457,6 +4475,11 @@ paths:
         description: A unique integer value identifying this external reference.
         required: true
       - in: query
+        name: org_unit
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
         name: portfolio_item
         schema:
           type: integer
@@ -4465,7 +4488,8 @@ paths:
         name: record_type
         schema:
           type: string
-        description: portfolio_item, requirement, control, threat, risk, component
+        description: portfolio_item, requirement, control, threat, risk, org_unit,
+          component
       - in: query
         name: relation
         schema:
@@ -4544,6 +4568,11 @@ paths:
         description: A unique integer value identifying this external reference.
         required: true
       - in: query
+        name: org_unit
+        schema:
+          type: integer
+        description: Only on this one
+      - in: query
         name: portfolio_item
         schema:
           type: integer
@@ -4552,7 +4581,8 @@ paths:
         name: record_type
         schema:
           type: string
-        description: portfolio_item, requirement, control, threat, risk, component
+        description: portfolio_item, requirement, control, threat, risk, org_unit,
+          component
       - in: query
         name: relation
         schema:
@@ -17433,9 +17463,17 @@ components:
       - submittedBy
     OrgUnit:
       type: object
+      description: |-
+        For the serializer of a record that can have references.
+
+        It shows them, and a new record can be sent together with them. The view
+        then calls ``references.services.add_references`` with ``given_references``.
       properties:
         id:
           type: integer
+          readOnly: true
+        refId:
+          type: string
           readOnly: true
         name:
           type: string
@@ -17470,6 +17508,12 @@ components:
           readOnly: true
           description: 'The most the caller may give someone here. Null: not theirs
             to manage'
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
       required:
       - id
       - items
@@ -17477,6 +17521,7 @@ components:
       - memberCount
       - name
       - parent
+      - refId
       - typeName
     OrgUnitAccess:
       type: object
@@ -19242,9 +19287,17 @@ components:
           readOnly: true
     PatchedOrgUnit:
       type: object
+      description: |-
+        For the serializer of a record that can have references.
+
+        It shows them, and a new record can be sent together with them. The view
+        then calls ``references.services.add_references`` with ``given_references``.
       properties:
         id:
           type: integer
+          readOnly: true
+        refId:
+          type: string
           readOnly: true
         name:
           type: string
@@ -19279,6 +19332,12 @@ components:
           readOnly: true
           description: 'The most the caller may give someone here. Null: not theirs
             to manage'
+        externalReferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExternalReference'
+          description: Send them only with a new record. Later they are added, changed
+            and removed at /api/external-references/
     PatchedOrganization:
       type: object
       description: The organization's settings. Everyone reads them; Admins change
@@ -19717,6 +19776,9 @@ components:
           type: integer
           nullable: true
         risk:
+          type: integer
+          nullable: true
+        orgUnit:
           type: integer
           nullable: true
         component:
@@ -21114,6 +21176,9 @@ components:
           type: integer
           nullable: true
         risk:
+          type: integer
+          nullable: true
+        orgUnit:
           type: integer
           nullable: true
         component:

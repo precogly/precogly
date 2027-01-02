@@ -1,12 +1,12 @@
 # External References
 
-Many companies keep the same record in more than one tool. A control is also in a GRC tool, a product is also in a CMDB, a requirement has a ticket in Jira. An external reference links the record in Precogly to the one in the other tool.
+Many companies keep the same record in more than one tool. A control is also in a GRC tool, a product is also in a CMDB, a requirement has a ticket in Jira, a department is also in an HR system. An external reference links the record in Precogly to the one in the other tool.
 
-You can add them to portfolio items, requirements, controls, risks, components and threats.
+You can add them to portfolio items, OUs, requirements, controls, risks, components and threats.
 
 ## Add one
 
-Open the record and find **External references**. For an item, click **Details**. For a component, select it on the diagram, or select it in Threat Analysis and click **Details**. For a threat, open its card and click **Details**.
+Open the record and find **External references**. For an item, click **Details**, or click its pencil in **Settings > Portfolio tree**. For an OU, click its pencil in **Settings > OU tree**. For a component, select it on the diagram, or select it in Threat Analysis and click **Details**. For a threat, open its card and click **Details**.
 
 | Field | Meaning |
 | --- | --- |
@@ -19,7 +19,9 @@ Open the record and find **External references**. For an item, click **Details**
 
 A tool that syncs the two can also write the version there and the time of the last sync. Both show under the reference.
 
-Who can change a record can change its references. For portfolio items that is an Admin.
+Who can change a record can change its references. For portfolio items and OUs that is an Admin.
+
+A reference on an OU only says which record it is elsewhere. It adds nobody to the OU and gives nobody access.
 
 ## One record is the same as one other
 
@@ -58,4 +60,4 @@ A reference is not part of the design or the risk. Adding one does not make a si
 
 ## In files
 
-[CycloneDX files](../guides/importing-exporting.md) carry the references of everything in them. On import, a reference that already belongs to another record is left out, with a warning.
+[CycloneDX files](../guides/importing-exporting.md) carry the references of everything in them. On import, a reference that already belongs to another record is left out, with a warning. References on OUs are not in these files, and not in the CSV file of the OU tree.
