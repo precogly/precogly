@@ -184,7 +184,7 @@ class CountermeasureLibraryViewSet(viewsets.ModelViewSet):
         filters.SearchFilter,
         filters.OrderingFilter,
     ]
-    filterset_fields = ["control_nature", "cost"]
+    filterset_fields = ["control_nature", "cost", "applicable_threats"]
     search_fields = ["name", "description"]
     ordering_fields = ["name", "created_at"]
     ordering = ["name"]
