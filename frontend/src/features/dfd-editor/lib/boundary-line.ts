@@ -56,22 +56,42 @@ function overlap(lowA: number, highA: number, lowB: number, highB: number): numb
   return Math.min(highA, highB) - Math.max(lowA, lowB)
 }
 
-/** How many of these boxes the vertical fence at ``x`` runs through. */
-function blockersVertical(x: number, top: number, bottom: number, others: BoundaryBox[]): number {
+/**
+ * How many of these boxes the vertical fence at ``x`` runs through. A fence
+ * that passes within ``margin`` of a box's edge counts as inside it, so a scan
+ * can ask for a column with room beside the box instead of a sliver.
+ */
+function blockersVertical(
+  x: number,
+  top: number,
+  bottom: number,
+  boxes: BoundaryBox[],
+  margin = CLEARANCE,
+): number {
   let count = 0
-  for (const box of others) {
-    if (x <= box.x + CLEARANCE || x >= box.x + box.width - CLEARANCE) continue
+  for (const box of boxes) {
+    if (x <= box.x + margin || x >= box.x + box.width - margin) continue
     if (top >= box.y + box.height - CLEARANCE || bottom <= box.y + CLEARANCE) continue
     count += 1
   }
   return count
 }
 
-/** How many of these boxes the horizontal fence at ``y`` runs through. */
-function blockersHorizontal(y: number, left: number, right: number, others: BoundaryBox[]): number {
+/**
+ * How many of these boxes the horizontal fence at ``y`` runs through. A fence
+ * that passes within ``margin`` of a box's edge counts as inside it, so a scan
+ * can ask for a row with room beside the box instead of a sliver.
+ */
+function blockersHorizontal(
+  y: number,
+  left: number,
+  right: number,
+  boxes: BoundaryBox[],
+  margin = CLEARANCE,
+): number {
   let count = 0
-  for (const box of others) {
-    if (y <= box.y + CLEARANCE || y >= box.y + box.height - CLEARANCE) continue
+  for (const box of boxes) {
+    if (y <= box.y + margin || y >= box.y + box.height - margin) continue
     if (left >= box.x + box.width - CLEARANCE || right <= box.x + CLEARANCE) continue
     count += 1
   }
@@ -96,6 +116,28 @@ function clearest(candidates: number[], count: (position: number) => number): nu
     }
   }
   return best
+}
+
+/**
+ * The position nearest the middle of the gap that no box is in the way of,
+ * looked for once every candidate is blocked. ``blocked`` is expected to count
+ * with room beside each box, so the column it finds is clear rather than a
+ * sliver against a zone's edge. Returns ``null`` when the gap has no clear
+ * column at all.
+ */
+function nearestClear(
+  gapStart: number,
+  gapEnd: number,
+  blocked: (position: number) => number,
+): number | null {
+  const middle = gapStart + (gapEnd - gapStart) / 2
+  for (let step = 1; step <= (gapEnd - gapStart) / 2; step += 1) {
+    const before = middle - step
+    const after = middle + step
+    if (before > gapStart && blocked(before) === 0) return before
+    if (after < gapEnd && blocked(after) === 0) return after
+  }
+  return null
 }
 
 /**
@@ -152,15 +194,25 @@ export function boundaryLine(
       bottom = centre + length / 2
     }
     const span = gapEnd - gapStart
-    const x = clearest(
+    const boxes = [source, target, ...others]
+    const blocked = (position: number) => blockersVertical(position, top, bottom, boxes)
+    let x = clearest(
       [
         gapStart + span / 2,
         gapStart + offset,
         gapEnd - offset,
         ...SCAN_FRACTIONS.map((fraction) => gapStart + span * fraction),
       ],
-      (position) => blockersVertical(position, top, bottom, others),
+      blocked,
     )
+    if (blocked(x) > 0) {
+      // Every candidate is blocked. Look for the nearest clear column across
+      // the gap before settling for the position that cuts the fewest zones.
+      x =
+        nearestClear(gapStart, gapEnd, (position) =>
+          blockersVertical(position, top, bottom, boxes, -CLEARANCE),
+        ) ?? x
+    }
     return { x1: x, y1: top, x2: x, y2: bottom, labelX: x, labelY: (top + bottom) / 2 }
   }
 
@@ -182,14 +234,24 @@ export function boundaryLine(
     right = centre + length / 2
   }
   const span = gapEnd - gapStart
-  const y = clearest(
+  const boxes = [source, target, ...others]
+  const blocked = (position: number) => blockersHorizontal(position, left, right, boxes)
+  let y = clearest(
     [
       gapStart + span / 2,
       gapStart + offset,
       gapEnd - offset,
       ...SCAN_FRACTIONS.map((fraction) => gapStart + span * fraction),
     ],
-    (position) => blockersHorizontal(position, left, right, others),
+    blocked,
   )
+  if (blocked(y) > 0) {
+    // Every candidate is blocked. Look for the nearest clear row across the
+    // gap before settling for the position that cuts the fewest zones.
+    y =
+      nearestClear(gapStart, gapEnd, (position) =>
+        blockersHorizontal(position, left, right, boxes, -CLEARANCE),
+      ) ?? y
+  }
   return { x1: left, y1: y, x2: right, y2: y, labelX: (left + right) / 2, labelY: y }
 }
