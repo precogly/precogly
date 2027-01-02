@@ -9,6 +9,14 @@ import { api } from '@/lib/api'
 import { invalidateUseCaseReaders } from '@/features/threat-models/api/threat-models'
 // Undo feature - remove this import to disable undo functionality
 import { useUndoHistory } from './useUndoHistory'
+import {
+  beginSave,
+  completeSave,
+  createAutosaveSyncState,
+  recordEdit,
+  resetForDiagram,
+  type SaveToken,
+} from '../lib/autosave-sync'
 
 interface UseDiagramStateOptions {
   diagramId: string
@@ -74,6 +82,11 @@ interface SaveDiagramData {
   blueprint?: number
 }
 
+interface SaveDiagramVariables {
+  data: SaveDiagramData
+  token: SaveToken
+}
+
 async function saveDiagram(diagramId: string, data: SaveDiagramData): Promise<Diagram> {
   return api.patch<Diagram>(`/diagrams/${diagramId}/`, {
     blueprint: data.blueprint,
@@ -102,8 +115,9 @@ export function useDiagramState({
   // Local state for nodes and edges
   const [nodes, setNodesInternal] = useState<DiagramNode[]>([])
   const [edges, setEdgesInternal] = useState<DiagramEdge[]>([])
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
-  const [lastSaved, setLastSaved] = useState<Date | null>(null)
+  const [dirtyDiagramId, setDirtyDiagramId] = useState<string | null>(null)
+  const hasUnsavedChanges = dirtyDiagramId === diagramId
+  const [lastSavedState, setLastSavedState] = useState<{ diagramId: string; date: Date } | null>(null)
   const [initialNotationStyle, setInitialNotationStyle] = useState<DFDNotationStyle>('yourdon')
   const notationStyleRef = useRef<DFDNotationStyle>('yourdon')
   const [initialVisibleFlowTypes, setInitialVisibleFlowTypes] = useState<FlowType[] | undefined>(undefined)
@@ -111,16 +125,23 @@ export function useDiagramState({
 
   // Track if initial data has been loaded
   const initialLoadRef = useRef(false)
+  const syncStateRef = useRef(createAutosaveSyncState(diagramId))
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve())
+
+  const markEdited = useCallback(() => {
+    syncStateRef.current = recordEdit(syncStateRef.current)
+    setDirtyDiagramId(diagramId)
+  }, [diagramId])
 
   // Wrap setNodes to also mark as changed (after initial load)
   const setNodes: React.Dispatch<React.SetStateAction<DiagramNode[]>> = useCallback(
     (value) => {
       setNodesInternal(value)
       if (initialLoadRef.current) {
-        setHasUnsavedChanges(true)
+        markEdited()
       }
     },
-    []
+    [markEdited]
   )
 
   // Wrap setEdges to also mark as changed (after initial load)
@@ -128,10 +149,10 @@ export function useDiagramState({
     (value) => {
       setEdgesInternal(value)
       if (initialLoadRef.current) {
-        setHasUnsavedChanges(true)
+        markEdited()
       }
     },
-    []
+    [markEdited]
   )
 
   // Undo feature - remove this block to disable undo functionality
@@ -157,13 +178,33 @@ export function useDiagramState({
     staleTime: 60000, // Consider fresh for 1 minute
   })
 
-  // Save mutation
+  // Save mutation (serialized via saveQueueRef so concurrent saves preserve ordering)
   const saveMutation = useMutation({
-    mutationFn: (data: SaveDiagramData) => saveDiagram(diagramId, data),
-    onSuccess: (updatedDiagram) => {
-      queryClient.setQueryData(['diagram', diagramId], updatedDiagram)
+    mutationFn: ({ data, token }: SaveDiagramVariables) => {
+      const run = saveQueueRef.current.then(
+        () => saveDiagram(token.diagramId, data),
+        () => saveDiagram(token.diagramId, data)
+      )
+      saveQueueRef.current = run.then(
+        () => undefined,
+        () => undefined
+      )
+      return run
+    },
+    onSuccess: (updatedDiagram, { token }) => {
+      const decision = completeSave(syncStateRef.current, token)
+      syncStateRef.current = decision.state
+
+      if (!decision.shouldApplyToActiveDiagram) {
+        if (token.diagramId !== syncStateRef.current.activeDiagramId) {
+          queryClient.setQueryData(['diagram', token.diagramId], updatedDiagram)
+        }
+        return
+      }
+
+      queryClient.setQueryData(['diagram', token.diagramId], updatedDiagram)
       // Invalidate delete preview cache since component sync may have changed
-      queryClient.invalidateQueries({ queryKey: ['dfd-delete-preview', diagramId] })
+      queryClient.invalidateQueries({ queryKey: ['dfd-delete-preview', token.diagramId] })
       // Invalidate related queries so Threat Analysis and other views get fresh data
       const threatModelId = String(updatedDiagram.threatModel)
       queryClient.invalidateQueries({ queryKey: ['threat-models', threatModelId] })
@@ -225,8 +266,10 @@ export function useDiagramState({
         })
       )
 
-      setHasUnsavedChanges(false)
-      setLastSaved(new Date())
+      if (decision.shouldClearUnsavedChanges) {
+        setDirtyDiagramId((current) => (current === token.diagramId ? null : current))
+      }
+      setLastSavedState({ diagramId: token.diagramId, date: new Date() })
     },
   })
 
@@ -253,15 +296,14 @@ export function useDiagramState({
         : undefined
       setInitialVisibleFlowTypes(loadedVisibleFlowTypes)
       visibleFlowTypesRef.current = loadedVisibleFlowTypes
-      const updatedAt = diagram.updatedAt
-      if (updatedAt) setLastSaved(new Date(updatedAt))
       initialLoadRef.current = true
     }
   }, [diagram])
 
-  // Reset initial load ref when diagram ID changes
+  // Reset initial load ref and sync tracking when diagram ID changes
   useEffect(() => {
     initialLoadRef.current = false
+    syncStateRef.current = resetForDiagram(syncStateRef.current, diagramId)
   }, [diagramId])
 
   // Track changes to nodes
@@ -292,9 +334,9 @@ export function useDiagramState({
     // Use internal setter - we handle hasUnsavedChanges manually for selective detection
     setNodesInternal((nds) => applyNodeChanges(changes, nds) as DiagramNode[])
     if (hasRealChanges) {
-      setHasUnsavedChanges(true)
+      markEdited()
     }
-  }, [pushToHistory])
+  }, [pushToHistory, markEdited])
 
   // Track changes to edges
   const handleEdgesChange = useCallback((changes: EdgeChange<DiagramEdge>[]) => {
@@ -307,45 +349,55 @@ export function useDiagramState({
     // Use internal setter - we handle hasUnsavedChanges manually for selective detection
     setEdgesInternal((eds) => applyEdgeChanges(changes, eds) as DiagramEdge[])
     if (hasRealChanges) {
-      setHasUnsavedChanges(true)
+      markEdited()
     }
-  }, [pushToHistory])
+  }, [pushToHistory, markEdited])
 
   // Auto-save effect
   useEffect(() => {
-    if (autoSaveInterval <= 0 || !hasUnsavedChanges) return
+    if (autoSaveInterval <= 0 || !hasUnsavedChanges || saveMutation.isPending) return
 
     const timer = setTimeout(() => {
+      const { state, token } = beginSave(syncStateRef.current, diagramId)
+      syncStateRef.current = state
       saveMutation.mutate({
-        nodes,
-        edges,
-        notationStyle: notationStyleRef.current,
-        visibleFlowTypes: visibleFlowTypesRef.current,
-        blueprint: diagram?.blueprint,
+        data: {
+          nodes,
+          edges,
+          notationStyle: notationStyleRef.current,
+          visibleFlowTypes: visibleFlowTypesRef.current,
+          blueprint: diagram?.blueprint,
+        },
+        token,
       })
     }, autoSaveInterval)
 
     return () => clearTimeout(timer)
-  }, [nodes, edges, hasUnsavedChanges, autoSaveInterval, saveMutation, diagram?.blueprint])
+  }, [nodes, edges, hasUnsavedChanges, autoSaveInterval, saveMutation, diagram?.blueprint, diagramId])
 
   // Save now function: accepts an optional notationStyle override to capture the latest value
   const saveNow = useCallback(async (currentNotationStyle?: DFDNotationStyle) => {
     const styleToSave = currentNotationStyle ?? notationStyleRef.current
     notationStyleRef.current = styleToSave
+    const { state, token } = beginSave(syncStateRef.current, diagramId)
+    syncStateRef.current = state
     await saveMutation.mutateAsync({
-      nodes,
-      edges,
-      notationStyle: styleToSave,
-      visibleFlowTypes: visibleFlowTypesRef.current,
-      blueprint: diagram?.blueprint,
+      data: {
+        nodes,
+        edges,
+        notationStyle: styleToSave,
+        visibleFlowTypes: visibleFlowTypesRef.current,
+        blueprint: diagram?.blueprint,
+      },
+      token,
     })
-  }, [nodes, edges, saveMutation, diagram?.blueprint])
+  }, [nodes, edges, saveMutation, diagram?.blueprint, diagramId])
 
   // The flow type filter is canvas data (plan F22): changing it is a change to save.
   const setVisibleFlowTypes = useCallback((visibleFlowTypes: FlowType[] | undefined) => {
     visibleFlowTypesRef.current = visibleFlowTypes
-    setHasUnsavedChanges(true)
-  }, [])
+    markEdited()
+  }, [markEdited])
 
   // Update title function
   const updateTitle = useCallback(async (title: string) => {
@@ -358,18 +410,18 @@ export function useDiagramState({
     if (previousState) {
       setNodes(previousState.nodes)
       setEdges(previousState.edges)
-      setHasUnsavedChanges(true)
+      markEdited()
     }
-  }, [undoFromHistory, setNodes, setEdges])
+  }, [undoFromHistory, setNodes, setEdges, markEdited])
 
   const redo = useCallback(() => {
     const nextState = redoFromHistory({ nodes: nodesRef.current, edges: edgesRef.current })
     if (nextState) {
       setNodes(nextState.nodes)
       setEdges(nextState.edges)
-      setHasUnsavedChanges(true)
+      markEdited()
     }
-  }, [redoFromHistory, setNodes, setEdges])
+  }, [redoFromHistory, setNodes, setEdges, markEdited])
 
   // Warn before leaving with unsaved changes
   useEffect(() => {
@@ -383,6 +435,13 @@ export function useDiagramState({
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [hasUnsavedChanges])
+
+  const lastSaved =
+    lastSavedState?.diagramId === diagramId
+      ? lastSavedState.date
+      : diagram?.updatedAt
+        ? new Date(diagram.updatedAt)
+        : null
 
   return {
     diagram,
