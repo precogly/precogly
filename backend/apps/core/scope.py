@@ -1,10 +1,10 @@
-"""Scope checks for ids a client can send (plan section 4.3, M13).
+"""Scope checks for ids a client can send.
 
 Two questions, answered in one place so every serializer and service that
-accepts an id asks them the same way: does this row belong to this threat
-model, and does this row belong to this organization. Model-scoped rows
-reach their model through ``threat_model`` or ``blueprint.threat_model``;
-rows that hang off a component, flow or countermeasure go one hop further.
+accepts an id asks them the same way: which threat model, and which portfolio
+item, does this row belong to. Model-scoped rows reach their model through
+``threat_model`` or ``blueprint.threat_model``; rows that hang off a component,
+flow or threat go one hop further.
 """
 
 
@@ -19,11 +19,10 @@ def threat_model_id_of(row):
     for attribute in (
         "component",
         "flow",
-        "countermeasure",
         "threat",
-        "risk",
-        "response",
+        "link",
         "assumption",
+        "version",
         "source_component",
         "source_threat_model",
         "dfd",
@@ -40,12 +39,20 @@ def belongs_to_threat_model(row, threat_model) -> bool:
     return found is not None and wanted is not None and found == wanted
 
 
-def organization_id_of(row):
-    """The id of the organization ``row`` belongs to, directly or through its model."""
+def portfolio_item_id_of(row):
+    """The id of the portfolio item ``row`` belongs to, or None (library rows)."""
+    from apps.systems.models import PortfolioItem
+
     if row is None:
         return None
-    if getattr(row, "organization_id", None):
-        return row.organization_id
+    if isinstance(row, PortfolioItem):
+        return row.pk
+    # A component's own ``portfolio_item`` is the system it stands for, which
+    # may be anywhere in the portfolio. It belongs to its threat model's item.
+    if not getattr(row, "blueprint_id", None) and getattr(
+        row, "portfolio_item_id", None
+    ):
+        return row.portfolio_item_id
     model_id = threat_model_id_of(row)
     if model_id is None:
         return None
@@ -53,38 +60,28 @@ def organization_id_of(row):
 
     return (
         ThreatModel.objects.filter(pk=model_id)
-        .values_list("organization_id", flat=True)
+        .values_list("portfolio_item_id", flat=True)
         .first()
     )
 
 
-def belongs_to_organization(row, organization) -> bool:
-    wanted = getattr(organization, "pk", organization)
-    found = organization_id_of(row)
-    return found is not None and wanted is not None and found == wanted
+def refuse_people_outside(attrs, item_id, *field_names):
+    """Refuse an owner who can't reach the item.
 
-
-def refuse_users_outside(attrs, organization_id, *field_names):
-    """Refuse a user field set to someone who is not in ``organization_id``.
-
-    Owner and assignee fields take a user id, and the response carries that
-    user's email, so an unchecked id would let a caller read any user's email
-    and attach people from other organizations to a model.
+    The response carries that person's email, so an unchecked id would let a
+    caller read any email address.
     """
     from rest_framework import serializers
 
-    from apps.organizations.models import OrganizationMember
+    from apps.organizations.access import people_who_reach
+    from apps.systems.models import PortfolioItem
 
     for field_name in field_names:
-        user = attrs.get(field_name)
-        if user is None:
+        person = attrs.get(field_name)
+        if person is None:
             continue
-        if (
-            organization_id is None
-            or not OrganizationMember.objects.filter(
-                user=user, organization_id=organization_id
-            ).exists()
-        ):
+        item = PortfolioItem.objects.filter(pk=item_id).first()
+        if item is None or not people_who_reach(item).filter(pk=person.pk).exists():
             raise serializers.ValidationError(
-                {field_name: "The user is not a member of this organization."}
+                {field_name: "This person can't reach this portfolio item."}
             )

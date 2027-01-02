@@ -2,7 +2,7 @@ name: Security
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, v0.6.0]
 
 # Scanners live here rather than in ci.yml so that workflow stays the quality
 # gate — tests, types, lint. The two have different failure meanings: a CI
@@ -65,7 +65,9 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           version: '0.9.13'
-      - run: uv run pip-audit
+      # CVE-2026-137940 is a crash in Pillow's ImageMath, which nothing here uses,
+      # and no release fixes it yet. Drop the exception once one does.
+      - run: uv run pip-audit --ignore-vuln CVE-2026-137940
 
   npm-audit:
     runs-on: ubuntu-latest

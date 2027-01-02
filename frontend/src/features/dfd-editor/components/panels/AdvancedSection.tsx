@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import i18n from '@/i18n'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label'
  * never need.
  */
 export function AdvancedSection({
-  title = 'Advanced',
+  title = i18n.t('dfd-editor:advancedSection.advanced'),
   defaultOpen = false,
   children,
 }: {

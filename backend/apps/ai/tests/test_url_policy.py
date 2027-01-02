@@ -30,7 +30,7 @@ from apps.ai.providers import openai_compat
 from apps.ai.providers.base import AIProviderError, ResolvedConfig
 from apps.ai.providers.openai_compat import OpenAICompatProvider
 from apps.ai.url_policy import ALLOW_LOOPBACK, DENY_PRIVATE, URLPolicyError, check_url
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization
 
 User = get_user_model()
 
@@ -263,11 +263,9 @@ class ProviderConfigAPIPolicyTests(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.org = Organization.objects.create(name="Acme")
-        cls.member = User.objects.create_user(
-            username="member", email="member@acme.test", password="pw"
-        )
-        OrganizationMember.objects.create(organization=cls.org, user=cls.member)
+        cls.org = make_organization("Acme")
+        cls.member = User.objects.create_user(email="member@acme.test", password="pw")
+        add_member(cls.org, cls.member)
 
     def setUp(self):
         self.client.force_authenticate(self.member)

@@ -4,7 +4,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { api, fetchAllPages } from '@/lib/api'
 
 /** backend/apps/systems/serializers.py FlowAssetSerializer */
 export interface FlowAsset {
@@ -31,8 +31,7 @@ export function useFlowAssets(flowId: number | undefined) {
   return useQuery({
     queryKey: flowAssetKeys.forFlow(flowId ?? -1),
     queryFn: async () => {
-      const response = await api.get<{ results: FlowAsset[] } | FlowAsset[]>(`/flow-assets/?flow=${flowId}`)
-      return Array.isArray(response) ? response : response.results
+      return fetchAllPages<FlowAsset>(`/flow-assets/?flow=${flowId}`)
     },
     enabled: !!flowId,
   })

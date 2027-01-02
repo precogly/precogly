@@ -12,9 +12,9 @@
  * not the canvas, so targets off any canvas are listed too.
  */
 
+import i18n from '@/i18n'
 import type { ZoneType } from '@/types/domain'
-import type { AnalysisThreat, TargetType } from '../../types/threat-analysis'
-import { deriveThreatStatus } from '../../types/threat-analysis'
+import type { TargetType, Threat } from '@/features/threat-models/types/threat'
 import { isActiveThreat } from '@/types/triage'
 import { SYSTEM_SELECTION, targetSelection, targetTreeKey, type AnalysisSelection } from './analysis-selection'
 
@@ -31,7 +31,7 @@ export type AnalysisTreeNodeKind =
 export interface AnalysisTreeCounts {
   total: number
   exposed: number
-  addressable: number
+  beingAddressed: number
   mitigated: number
 }
 
@@ -46,17 +46,31 @@ export interface AnalysisTreeNode {
   children: AnalysisTreeNode[]
   depth: number
   /** Ids of the active threats placed directly on this row's target. */
-  directThreatIds: Set<string>
+  directThreatIds: Set<number>
   /** Ids of the active threats in this row's subtree, each once. */
-  subtreeThreatIds: Set<string>
+  subtreeThreatIds: Set<number>
   counts: AnalysisTreeCounts
   backendId?: number
   blueprintId?: number
   zoneType?: ZoneType
   trustLevel?: number | null
   category?: string
+  /** The name a flow was given, blank when it goes by its two ends. */
+  flowName?: string
+  /** "API to Database" */
+  flowEnds?: string
   /** A component created in the analysis screen, deletable from there. */
   isAnalysisOnly?: boolean
+}
+
+/** What has a Details button. Boundaries are named on the diagram. */
+export type DetailedTreeNode = AnalysisTreeNode & {
+  kind: 'component' | 'zone' | 'flow'
+  backendId: number
+}
+
+export function hasDetails(node: AnalysisTreeNode): node is DetailedTreeNode {
+  return ['component', 'zone', 'flow'].includes(node.kind) && node.backendId !== undefined
 }
 
 export interface AnalysisTreeBlueprint {
@@ -108,7 +122,7 @@ export interface AnalysisTreeInput {
   zones: AnalysisTreeZone[]
   flows: AnalysisTreeFlow[]
   boundaries: AnalysisTreeBoundary[]
-  threats: AnalysisThreat[]
+  threats: Threat[]
 }
 
 export interface AnalysisTree {
@@ -133,7 +147,7 @@ function makeNode(
     depth: 0,
     directThreatIds: new Set(),
     subtreeThreatIds: new Set(),
-    counts: { total: 0, exposed: 0, addressable: 0, mitigated: 0 },
+    counts: { total: 0, exposed: 0, beingAddressed: 0, mitigated: 0 },
     ...extra,
   }
 }
@@ -141,9 +155,9 @@ function makeNode(
 export function flowLabel(flow: Pick<AnalysisTreeFlow, 'label' | 'sourceComponentName' | 'destComponentName'>): string {
   if (flow.label) return flow.label
   if (flow.sourceComponentName || flow.destComponentName) {
-    return `${flow.sourceComponentName ?? '?'} to ${flow.destComponentName ?? '?'}`
+    return i18n.t('dfd-editor:hierarchyUtils.to', { sourceComponentName: flow.sourceComponentName ?? '?', destComponentName: flow.destComponentName ?? '?' })
   }
-  return 'Flow'
+  return i18n.t('dfd-editor:hierarchyUtils.flow')
 }
 
 export function boundaryLabel(
@@ -153,13 +167,13 @@ export function boundaryLabel(
   if (boundary.zoneAName || boundary.zoneBName) {
     return `${boundary.zoneAName ?? '?'} | ${boundary.zoneBName ?? '?'}`
   }
-  return 'Boundary'
+  return i18n.t('dfd-editor:hierarchyUtils.boundary')
 }
 
 /** The active threats indexed by target key (`component:5`) and `system`. */
-function indexThreats(threats: AnalysisThreat[]): Map<string, AnalysisThreat[]> {
-  const index = new Map<string, AnalysisThreat[]>()
-  const push = (key: string, threat: AnalysisThreat) => {
+function indexThreats(threats: Threat[]): Map<string, Threat[]> {
+  const index = new Map<string, Threat[]>()
+  const push = (key: string, threat: Threat) => {
     const list = index.get(key)
     if (list) list.push(threat)
     else index.set(key, [threat])
@@ -175,15 +189,14 @@ function indexThreats(threats: AnalysisThreat[]): Map<string, AnalysisThreat[]> 
   return index
 }
 
-function countThreats(ids: Set<string>, threatsById: Map<string, AnalysisThreat>): AnalysisTreeCounts {
-  const counts: AnalysisTreeCounts = { total: 0, exposed: 0, addressable: 0, mitigated: 0 }
+function countThreats(ids: Set<number>, threatsById: Map<number, Threat>): AnalysisTreeCounts {
+  const counts: AnalysisTreeCounts = { total: 0, exposed: 0, beingAddressed: 0, mitigated: 0 }
   for (const id of ids) {
     const threat = threatsById.get(id)
     if (!threat) continue
     counts.total += 1
-    const status = deriveThreatStatus(threat.countermeasures)
-    if (status === 'exposed') counts.exposed += 1
-    else if (status === 'addressable') counts.addressable += 1
+    if (threat.status === 'exposed') counts.exposed += 1
+    else if (threat.status === 'being-addressed') counts.beingAddressed += 1
     else counts.mitigated += 1
   }
   return counts
@@ -198,7 +211,7 @@ export function buildAnalysisTree(input: AnalysisTreeInput): AnalysisTree {
   const threatsById = new Map(input.threats.map((threat) => [threat.id, threat]))
   const byKey = new Map<string, AnalysisTreeNode>()
 
-  const directIds = (targetType: TargetType | 'system', id?: number): Set<string> => {
+  const directIds = (targetType: TargetType | 'system', id?: number): Set<number> => {
     const key = targetType === 'system' ? 'system' : `${targetType}:${id}`
     return new Set((threatIndex.get(key) ?? []).map((threat) => threat.id))
   }
@@ -315,14 +328,15 @@ export function buildAnalysisTree(input: AnalysisTreeInput): AnalysisTree {
 
     const flows = input.flows.filter((row) => row.blueprint === blueprintId)
     if (flows.length > 0) {
-      const group = makeNode(`flows-${blueprintId}`, 'flowsGroup', 'Flows', null, { blueprintId })
+      const group = makeNode(`flows-${blueprintId}`, 'flowsGroup', i18n.t('dfd-editor:hierarchyUtils.flows'), null, { blueprintId })
       for (const flow of flows) {
+        const flowEnds = flowLabel({ ...flow, label: '' })
         group.children.push(
           makeNode(targetTreeKey('flow', flow.id), 'flow', flowLabel(flow), targetSelection('flow', flow.id), {
             secondaryLabel:
-              flow.label && (flow.sourceComponentName || flow.destComponentName)
-                ? `${flow.sourceComponentName ?? '?'} to ${flow.destComponentName ?? '?'}`
-                : undefined,
+              flow.label && (flow.sourceComponentName || flow.destComponentName) ? flowEnds : undefined,
+            flowName: flow.label,
+            flowEnds,
             backendId: flow.id,
             blueprintId,
             directThreatIds: directIds('flow', flow.id),
@@ -334,7 +348,7 @@ export function buildAnalysisTree(input: AnalysisTreeInput): AnalysisTree {
 
     const boundaries = input.boundaries.filter((row) => row.blueprint === blueprintId)
     if (boundaries.length > 0) {
-      const group = makeNode(`boundaries-${blueprintId}`, 'boundariesGroup', 'Boundaries', null, { blueprintId })
+      const group = makeNode(`boundaries-${blueprintId}`, 'boundariesGroup', i18n.t('dfd-editor:hierarchyUtils.boundaries'), null, { blueprintId })
       for (const boundary of boundaries) {
         group.children.push(
           makeNode(
@@ -358,7 +372,7 @@ export function buildAnalysisTree(input: AnalysisTreeInput): AnalysisTree {
     }
   }
 
-  const root = makeNode('system', 'system', 'System', SYSTEM_SELECTION, {
+  const root = makeNode('system', 'system', i18n.t('dfd-editor:hierarchyUtils.system'), SYSTEM_SELECTION, {
     directThreatIds: directIds('system'),
   })
 

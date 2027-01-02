@@ -1,36 +1,39 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
-import { parseDeleteWarnings, showDeleteWarnings } from '../api/delete-warnings'
+import { deleteWarnings, showDeleteWarnings } from '../api/delete-warnings'
 
 vi.mock('sonner', () => ({ toast: { warning: vi.fn() } }))
 
-describe('parseDeleteWarnings', () => {
-  it('reads the warnings list of a 200 response', () => {
+describe('deleteWarnings', () => {
+  it('names the threats that went, the requirements left open and the controls that changed', () => {
     expect(
-      parseDeleteWarnings({ warnings: ['C3 no longer has a scope and now applies to the whole system'] })
-    ).toEqual(['C3 no longer has a scope and now applies to the whole system'])
+      deleteWarnings({
+        deletedThreats: ['T7 Plain HTTP accepted'],
+        requirementsLeftOpen: [
+          { id: 4, code: 'R4', name: 'Mitigate it', status: 'met', suggestedReason: '' },
+        ],
+        warnings: ['C3 now applies everywhere T9 does.'],
+      })
+    ).toEqual([
+      'T7 Plain HTTP accepted was deleted with it.',
+      'R4 Mitigate it stays open. Close it if nobody needs it any more.',
+      'C3 now applies everywhere T9 does.',
+    ])
   })
 
-  it('treats the empty body of a 204 and unexpected shapes as no warnings', () => {
-    expect(parseDeleteWarnings({})).toEqual([])
-    expect(parseDeleteWarnings(null)).toEqual([])
-    expect(parseDeleteWarnings(undefined)).toEqual([])
-    expect(parseDeleteWarnings({ warnings: 'oops' })).toEqual([])
-    expect(parseDeleteWarnings({ warnings: [1, 'kept'] })).toEqual(['kept'])
+  it('has nothing to say about an empty answer', () => {
+    expect(deleteWarnings(undefined)).toEqual([])
+    expect(deleteWarnings({})).toEqual([])
   })
 })
 
 describe('showDeleteWarnings', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => vi.mocked(toast.warning).mockClear())
 
-  it('shows nothing without warnings', () => {
+  it('shows one toast, and none without warnings', () => {
     showDeleteWarnings([])
     expect(toast.warning).not.toHaveBeenCalled()
-  })
-
-  it('shows one warning toast listing every warning', () => {
     showDeleteWarnings(['a', 'b'])
-    expect(toast.warning).toHaveBeenCalledTimes(1)
-    expect(toast.warning).toHaveBeenCalledWith(expect.any(String), { description: 'a\nb' })
+    expect(toast.warning).toHaveBeenCalledOnce()
   })
 })

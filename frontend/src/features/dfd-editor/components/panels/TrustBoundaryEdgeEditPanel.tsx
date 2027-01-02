@@ -1,4 +1,5 @@
 import { memo, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useReactFlow } from '@xyflow/react'
 import { X, Trash2, ArrowLeftRight, ShieldCheck, ChevronDown, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -51,6 +52,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
   onClose,
   renderExtra,
 }: TrustBoundaryEdgeEditPanelProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const { setEdges, getNodes } = useReactFlow()
   const [showTokenConfig, setShowTokenConfig] = useState(false)
   const [showLogoutConfig, setShowLogoutConfig] = useState(false)
@@ -61,7 +63,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
 
   const boundaryType = getBoundaryType(edge.data)
   const boundaryTypeLabel =
-    BOUNDARY_TYPES.find((entry) => entry.value === boundaryType)?.label ?? 'Boundary'
+    BOUNDARY_TYPES.find((entry) => entry.value === boundaryType)?.label ?? t('trustBoundaryEdgeEditPanel.boundary')
   const authenticationMethods = edge.data?.authenticationMethods ?? []
   const accessControlMethods = edge.data?.accessControlMethods ?? []
 
@@ -117,7 +119,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2 min-w-0">
           <ShieldCheck className="h-5 w-5 text-orange-600 shrink-0 dark:text-orange-400" />
-          <span className="font-medium">Boundary</span>
+          <span className="font-medium">{t('trustBoundaryEdgeEditPanel.boundary')}</span>
           <Badge variant="outline" className="text-[10px] h-5 px-1.5 truncate" title={boundaryTypeLabel}>
             {boundaryTypeLabel}
           </Badge>
@@ -132,13 +134,13 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
         {/* Connection info */}
         <div className="p-3 bg-muted rounded-lg space-y-1 text-sm">
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">From:</span>
+            <span className="text-muted-foreground">{t('trustBoundaryEdgeEditPanel.from')}</span>
             <span className="font-medium">
               {String(sourceNode?.data?.label || edge.source)}
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">To:</span>
+            <span className="text-muted-foreground">{t('trustBoundaryEdgeEditPanel.to')}</span>
             <span className="font-medium">
               {String(targetNode?.data?.label || edge.target)}
             </span>
@@ -152,25 +154,25 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
           onClick={handleReverseDirection}
         >
           <ArrowLeftRight className="h-4 w-4 mr-2" />
-          Reverse Direction
+          {t('trustBoundaryEdgeEditPanel.reverseDirection')}
         </Button>
 
         <Separator />
 
         {/* Label */}
         <div className="space-y-2">
-          <Label htmlFor="boundary-label">Label</Label>
+          <Label htmlFor="boundary-label">{t('trustBoundaryEdgeEditPanel.label')}</Label>
           <Input
             id="boundary-label"
             value={edge.data?.label || ''}
             onChange={(e) => updateEdgeData({ label: e.target.value })}
-            placeholder="e.g., API Gateway Boundary..."
+            placeholder={t('trustBoundaryEdgeEditPanel.eGApiGatewayBoundary')}
           />
         </div>
 
         {/* Boundary type */}
         <div className="space-y-2">
-          <Label htmlFor="boundary-type">Type</Label>
+          <Label htmlFor="boundary-type">{t('common:type')}</Label>
           <Select
             value={boundaryType}
             onValueChange={(value) => updateEdgeData({ boundaryType: value as BoundaryType })}
@@ -187,7 +189,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            Two boundaries of different types may join the same two zones.
+            {t('trustBoundaryEdgeEditPanel.twoBoundariesOfDifferentTypesMay')}
           </p>
         </div>
 
@@ -195,17 +197,17 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
 
         {/* Authentication: the spec list, common methods first */}
         <div className="space-y-2">
-          <Label>Authentication</Label>
+          <Label>{t('trustBoundaryEdgeEditPanel.authentication')}</Label>
           <MultiSelectCombobox
             options={authenticationOptions}
             selected={authenticationMethods}
             onChange={handleAuthenticationChange}
-            placeholder="Add a method..."
-            searchPlaceholder="Search methods or type a custom name..."
+            placeholder={t('trustBoundaryEdgeEditPanel.addAMethod')}
+            searchPlaceholder={t('trustBoundaryEdgeEditPanel.searchMethodsOrTypeACustom')}
             allowCustom
           />
           <p className="text-xs text-muted-foreground">
-            Empty means not recorded. "None" means no authentication is required.
+            {t('trustBoundaryEdgeEditPanel.emptyMeansNotRecordedNoneMeans')}
           </p>
         </div>
 
@@ -213,7 +215,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
 
         {/* Authorization: the six values the panel has always had */}
         <div className="space-y-2">
-          <Label>Authorization</Label>
+          <Label>{t('trustBoundaryEdgeEditPanel.authorization')}</Label>
           <div className="grid grid-cols-2 gap-2">
             {ACCESS_CONTROL_METHODS.map((method) => (
               <div key={method.value} className="flex items-center space-x-2">
@@ -246,14 +248,14 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
             ) : (
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             )}
-            <Label className="cursor-pointer">Token Configuration</Label>
+            <Label className="cursor-pointer">{t('trustBoundaryEdgeEditPanel.tokenConfiguration')}</Label>
           </button>
 
           {showTokenConfig && (
             <div className="space-y-3 pl-6">
               <div className="flex items-center justify-between">
                 <Label htmlFor="access-token-expires" className="text-sm font-normal">
-                  Access token expires
+                  {t('trustBoundaryEdgeEditPanel.accessTokenExpires')}
                 </Label>
                 <Switch
                   id="access-token-expires"
@@ -267,7 +269,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
               {edge.data?.accessTokenExpires && (
                 <div className="space-y-1">
                   <Label htmlFor="access-token-ttl" className="text-xs text-muted-foreground">
-                    Access token TTL (seconds)
+                    {t('trustBoundaryEdgeEditPanel.accessTokenTtlSeconds')}
                   </Label>
                   <Input
                     id="access-token-ttl"
@@ -279,14 +281,14 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
                         accessTokenTtl: e.target.value ? parseInt(e.target.value, 10) : undefined,
                       })
                     }
-                    placeholder="e.g., 3600"
+                    placeholder={t('common:exampleValue', { value: '3600' })}
                   />
                 </div>
               )}
 
               <div className="flex items-center justify-between">
                 <Label htmlFor="has-refresh-token" className="text-sm font-normal">
-                  Has refresh token
+                  {t('trustBoundaryEdgeEditPanel.hasRefreshToken')}
                 </Label>
                 <Switch
                   id="has-refresh-token"
@@ -301,7 +303,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
                 <>
                   <div className="flex items-center justify-between">
                     <Label htmlFor="refresh-token-expires" className="text-sm font-normal">
-                      Refresh token expires
+                      {t('trustBoundaryEdgeEditPanel.refreshTokenExpires')}
                     </Label>
                     <Switch
                       id="refresh-token-expires"
@@ -315,7 +317,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
                   {edge.data?.refreshTokenExpires && (
                     <div className="space-y-1">
                       <Label htmlFor="refresh-token-ttl" className="text-xs text-muted-foreground">
-                        Refresh token TTL (seconds)
+                        {t('trustBoundaryEdgeEditPanel.refreshTokenTtlSeconds')}
                       </Label>
                       <Input
                         id="refresh-token-ttl"
@@ -329,7 +331,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
                               : undefined,
                           })
                         }
-                        placeholder="e.g., 86400"
+                        placeholder={t('common:exampleValue', { value: '86400' })}
                       />
                     </div>
                   )}
@@ -352,14 +354,14 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
             ) : (
               <ChevronRight className="h-4 w-4 text-muted-foreground" />
             )}
-            <Label className="cursor-pointer">Logout Capabilities</Label>
+            <Label className="cursor-pointer">{t('trustBoundaryEdgeEditPanel.logoutCapabilities')}</Label>
           </button>
 
           {showLogoutConfig && (
             <div className="space-y-3 pl-6">
               <div className="flex items-center justify-between">
                 <Label htmlFor="can-user-logout" className="text-sm font-normal">
-                  Can user logout
+                  {t('trustBoundaryEdgeEditPanel.canUserLogout')}
                 </Label>
                 <Switch
                   id="can-user-logout"
@@ -372,7 +374,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
 
               <div className="flex items-center justify-between">
                 <Label htmlFor="can-system-logout" className="text-sm font-normal">
-                  Can system logout
+                  {t('trustBoundaryEdgeEditPanel.canSystemLogout')}
                 </Label>
                 <Switch
                   id="can-system-logout"
@@ -397,7 +399,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
               onCheckedChange={(checked) => updateEdgeData({ dataValidation: checked === true })}
             />
             <Label htmlFor="boundary-data-validation" className="text-sm font-normal cursor-pointer">
-              Data is validated when crossing
+              {t('trustBoundaryEdgeEditPanel.dataIsValidatedWhenCrossing')}
             </Label>
           </div>
           <div className="flex items-center space-x-2">
@@ -407,7 +409,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
               onCheckedChange={(checked) => updateEdgeData({ logging: checked === true })}
             />
             <Label htmlFor="boundary-logging" className="text-sm font-normal cursor-pointer">
-              Crossings are logged
+              {t('trustBoundaryEdgeEditPanel.crossingsAreLogged')}
             </Label>
           </div>
           <div className="flex items-center space-x-2">
@@ -417,12 +419,12 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
               onCheckedChange={(checked) => updateEdgeData({ monitoring: checked === true })}
             />
             <Label htmlFor="boundary-monitoring" className="text-sm font-normal cursor-pointer">
-              Crossings are monitored
+              {t('trustBoundaryEdgeEditPanel.crossingsAreMonitored')}
             </Label>
           </div>
           <div className="space-y-1">
             <Label htmlFor="boundary-rate-limit" className="text-sm font-normal">
-              Rate limit
+              {t('trustBoundaryEdgeEditPanel.rateLimit')}
             </Label>
             <Input
               id="boundary-rate-limit"
@@ -431,7 +433,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
               onChange={(e) =>
                 updateEdgeData({ rateLimit: e.target.value === '' ? undefined : e.target.value })
               }
-              placeholder="e.g., 100 requests per minute"
+              placeholder={t('trustBoundaryEdgeEditPanel.eG100RequestsPerMinute')}
             />
           </div>
         </AdvancedSection>
@@ -447,8 +449,8 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
         <Separator />
 
         <div className="space-y-1 text-xs text-muted-foreground">
-          <div>ID: {edge.id}</div>
-          <div>Type: {edge.type}</div>
+          <div>{t('trustBoundaryEdgeEditPanel.id', { id: edge.id })}</div>
+          <div>{t('trustBoundaryEdgeEditPanel.type', { type: edge.type })}</div>
         </div>
       </div>
 
@@ -460,7 +462,7 @@ export const TrustBoundaryEdgeEditPanel = memo(function TrustBoundaryEdgeEditPan
           onClick={handleDelete}
         >
           <Trash2 className="h-4 w-4 mr-2" />
-          Delete Boundary
+          {t('trustBoundaryEdgeEditPanel.deleteBoundary')}
         </Button>
       </div>
     </div>

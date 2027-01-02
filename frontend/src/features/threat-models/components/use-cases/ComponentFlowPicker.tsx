@@ -5,6 +5,7 @@
  */
 
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { useAnalysisComponents } from '@/features/threat-models/api/components'
@@ -34,6 +35,7 @@ function toggle(ids: number[], id: number): number[] {
 }
 
 export function ComponentFlowPicker({ threatModelId, componentIds, flowIds, onChange, disabled }: ComponentFlowPickerProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { data: components = [] } = useAnalysisComponents(threatModelId)
   const { data: flows = [] } = useFlows({ threatModel: threatModelId })
   const { data: blueprints = [] } = useBlueprints(threatModelId)
@@ -95,13 +97,13 @@ export function ComponentFlowPicker({ threatModelId, componentIds, flowIds, onCh
       <>
         {itemComponents.length > 0 && (
           <div>
-            <div className="text-[11px] font-medium uppercase text-muted-foreground">Components</div>
+            <div className="text-[11px] font-medium uppercase text-muted-foreground">{t('common:components')}</div>
             {itemComponents.map(renderRow)}
           </div>
         )}
         {itemFlows.length > 0 && (
           <div>
-            <div className="text-[11px] font-medium uppercase text-muted-foreground">Flows</div>
+            <div className="text-[11px] font-medium uppercase text-muted-foreground">{t('componentFlowPicker.flows')}</div>
             {itemFlows.map(renderRow)}
           </div>
         )}
@@ -112,25 +114,25 @@ export function ComponentFlowPicker({ threatModelId, componentIds, flowIds, onCh
   return (
     <div className="space-y-1.5" data-testid="component-flow-picker">
       <div className="flex items-center justify-between">
-        <div className="text-sm font-medium">Components and flows</div>
-        {selectedCount > 0 && <span className="text-xs text-muted-foreground">{selectedCount} selected</span>}
+        <div className="text-sm font-medium">{t('componentFlowPicker.componentsAndFlows')}</div>
+        {selectedCount > 0 && <span className="text-xs text-muted-foreground">{t('componentFlowPicker.selected', { selectedCount })}</span>}
       </div>
       <Input
         value={search}
         onChange={(event) => setSearch(event.target.value)}
-        placeholder="Search components and flows"
-        aria-label="Search components and flows"
+        placeholder={t('componentFlowPicker.searchComponentsAndFlows')}
+        aria-label={t('componentFlowPicker.searchComponentsAndFlows')}
         className="h-8"
       />
       <div className="max-h-48 space-y-2 overflow-y-auto rounded-md border p-2">
         {rows.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            {components.length + flows.length === 0 ? 'This model has no components or flows yet.' : 'Nothing matches.'}
+            {components.length + flows.length === 0 ? t('componentFlowPicker.thisModelHasNoComponentsOr') : t('componentFlowPicker.nothingMatches')}
           </p>
         ) : (
           groups.map((group) => (
             <div key={group.blueprint?.id ?? 'all'} className="space-y-1">
-              {grouped && <div className="text-xs font-semibold">{group.blueprint?.name ?? 'No blueprint'}</div>}
+              {grouped && <div className="text-xs font-semibold">{group.blueprint?.name ?? t('componentFlowPicker.noBlueprint')}</div>}
               {renderRows(group.items)}
             </div>
           ))

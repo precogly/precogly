@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -37,10 +38,9 @@ import {
   useDeleteThreatPersona,
   useThreatPersonas,
   useUpdateThreatPersona,
-  type CreateThreatPersonaInput,
   type ThreatPersona,
-  type UpdateThreatPersonaInput,
-} from '@/features/threat-models/api/threats'
+  type ThreatPersonaInput,
+} from '@/features/threat-models/api/personas'
 import { symbolicNameFromName } from './persona-utils'
 import { commonActorPersonaInput, commonActorsNotYetAdded, type PredefinedActor } from './actor-utils'
 
@@ -81,11 +81,6 @@ function formFromPersona(persona: ThreatPersona): PersonaForm {
   }
 }
 
-function threatCountLabel(count: number | undefined): string {
-  if (count === undefined) return ''
-  return count === 1 ? '1 threat' : `${count} threats`
-}
-
 interface ManagePersonasDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -93,6 +88,7 @@ interface ManagePersonasDialogProps {
 }
 
 export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: ManagePersonasDialogProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const { data: personas = [], isLoading } = useThreatPersonas(threatModelId)
   const createPersona = useCreateThreatPersona(threatModelId)
   const updatePersona = useUpdateThreatPersona(threatModelId)
@@ -105,21 +101,21 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
   const commonActors = commonActorsNotYetAdded(personas)
 
   const dialogTitle = !editing
-    ? 'Manage threat actors'
+    ? t('managePersonasDialog.manageThreatActors')
     : editing.personaId === null
-      ? 'New threat actor'
-      : 'Edit threat actor'
+      ? t('managePersonasDialog.newThreatActor')
+      : t('managePersonasDialog.editThreatActor')
 
   const addCommonActor = (actor: PredefinedActor) => {
     createPersona.mutate(commonActorPersonaInput(actor), {
-      onSuccess: () => toast.success(`${actor.label} added to this model's threat actors`),
-      onError: () => toast.error(`Could not add ${actor.label} to the threat actors`),
+      onSuccess: () => toast.success(t('managePersonasDialog.addedToThisModelsThreatActors', { label: actor.label })),
+      onError: () => toast.error(t('managePersonasDialog.couldNotAddToTheThreat', { label: actor.label })),
     })
   }
 
   const handleSave = () => {
     if (!editing || !editing.form.name.trim()) return
-    const data: CreateThreatPersonaInput = {
+    const data: ThreatPersonaInput = {
       symbolicName: symbolicNameFromName(editing.form.name),
       name: editing.form.name.trim(),
       description: editing.form.description,
@@ -131,15 +127,15 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
       objectives: editing.form.objectives,
     }
     const onSuccess = () => {
-      toast.success(editing.personaId === null ? 'Threat actor added' : 'Threat actor updated')
+      toast.success(editing.personaId === null ? t('managePersonasDialog.threatActorAdded') : t('managePersonasDialog.threatActorUpdated'))
       setEditing(null)
     }
-    const onError = () => toast.error('Could not save the threat actor')
+    const onError = () => toast.error(t('managePersonasDialog.couldNotSaveTheThreatActor'))
     if (editing.personaId === null) {
       createPersona.mutate(data, { onSuccess, onError })
     } else {
       // The symbolic name is stable; a rename keeps it.
-      const patch: UpdateThreatPersonaInput = { ...data }
+      const patch: Partial<ThreatPersonaInput> = { ...data }
       delete patch.symbolicName
       updatePersona.mutate({ personaId: editing.personaId, data: patch }, { onSuccess, onError })
     }
@@ -156,25 +152,25 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
             <DialogTitle>{dialogTitle}</DialogTitle>
             <DialogDescription>
               {editing
-                ? 'Describe the attacker. The name is required.'
-                : 'The attackers this model considers. Threats and abuse cases pick from this list.'}
+                ? t('managePersonasDialog.describeTheAttackerTheNameIs')
+                : t('managePersonasDialog.theAttackersThisModelConsiders')}
             </DialogDescription>
           </DialogHeader>
 
           {editing ? (
             <div className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="persona-name">Name *</Label>
+                <Label htmlFor="persona-name">{t('managePersonasDialog.name')}</Label>
                 <Input
                   id="persona-name"
                   value={editing.form.name}
                   onChange={(event) => updateForm({ name: event.target.value })}
-                  placeholder="Disgruntled operator"
+                  placeholder={t('managePersonasDialog.disgruntledOperator')}
                   autoFocus
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="persona-description">Description</Label>
+                <Label htmlFor="persona-description">{t('common:description')}</Label>
                 <Textarea
                   id="persona-description"
                   rows={2}
@@ -188,21 +184,21 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
                     checked={editing.form.isPerson}
                     onCheckedChange={(checked) => updateForm({ isPerson: checked === true })}
                   />
-                  A person (not a system)
+                  {t('managePersonasDialog.aPersonNotASystem')}
                 </label>
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox
                     checked={editing.form.maliciousIntent}
                     onCheckedChange={(checked) => updateForm({ maliciousIntent: checked === true })}
                   />
-                  Malicious intent
+                  {t('managePersonasDialog.maliciousIntent')}
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label>Skill level</Label>
+                  <Label>{t('managePersonasDialog.skillLevel')}</Label>
                   <Select value={editing.form.skillLevel} onValueChange={(value) => updateForm({ skillLevel: value })}>
-                    <SelectTrigger aria-label="Skill level">
+                    <SelectTrigger aria-label={t('managePersonasDialog.skillLevel')}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -215,7 +211,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="persona-motivation">Motivation</Label>
+                  <Label htmlFor="persona-motivation">{t('managePersonasDialog.motivation')}</Label>
                   <Input
                     id="persona-motivation"
                     value={editing.form.motivation}
@@ -225,7 +221,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label htmlFor="persona-resources">Resources</Label>
+                  <Label htmlFor="persona-resources">{t('managePersonasDialog.resources')}</Label>
                   <Input
                     id="persona-resources"
                     value={editing.form.resources}
@@ -233,7 +229,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="persona-objectives">Objectives</Label>
+                  <Label htmlFor="persona-objectives">{t('managePersonasDialog.objectives')}</Label>
                   <Input
                     id="persona-objectives"
                     value={editing.form.objectives}
@@ -243,20 +239,20 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setEditing(null)} disabled={isSaving}>
-                  Cancel
+                  {t('common:cancel')}
                 </Button>
                 <Button onClick={handleSave} disabled={!editing.form.name.trim() || isSaving}>
                   {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                  {editing.personaId === null ? 'Add threat actor' : 'Save threat actor'}
+                  {editing.personaId === null ? t('managePersonasDialog.addThreatActor') : t('managePersonasDialog.saveThreatActor')}
                 </Button>
               </DialogFooter>
             </div>
           ) : (
             <div className="space-y-3">
               {isLoading ? (
-                <p className="text-sm text-muted-foreground">Loading threat actors</p>
+                <p className="text-sm text-muted-foreground">{t('managePersonasDialog.loadingThreatActors')}</p>
               ) : personas.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No threat actors yet.</p>
+                <p className="text-sm text-muted-foreground">{t('managePersonasDialog.noThreatActorsYet')}</p>
               ) : (
                 <ul className="divide-y rounded-md border">
                   {personas.map((persona) => (
@@ -264,7 +260,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
                       <div className="min-w-0">
                         <div className="truncate text-sm font-medium">{persona.name}</div>
                         <div className="text-xs text-muted-foreground">
-                          Used by {threatCountLabel(persona.threatCount ?? 0)}
+                          {t('managePersonasDialog.usedBy', { count: persona.threatCount ?? 0 })}
                           {persona.description ? ` · ${persona.description}` : ''}
                         </div>
                       </div>
@@ -273,7 +269,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
-                          aria-label={`Edit ${persona.name}`}
+                          aria-label={t('managePersonasDialog.edit', { name: persona.name })}
                           onClick={() => setEditing({ personaId: persona.id, form: formFromPersona(persona) })}
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -282,7 +278,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                          aria-label={`Delete ${persona.name}`}
+                          aria-label={t('managePersonasDialog.delete', { name: persona.name })}
                           onClick={() => setDeleting(persona)}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -294,7 +290,7 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
               )}
               {!isLoading && commonActors.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-xs font-medium text-muted-foreground">Add a common threat actor</p>
+                  <p className="text-xs font-medium text-muted-foreground">{t('managePersonasDialog.addACommonThreatActor')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {commonActors.map((actor) => (
                       <Button
@@ -315,10 +311,10 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
               )}
               <DialogFooter>
                 <Button variant="outline" onClick={() => onOpenChange(false)}>
-                  Close
+                  {t('common:close')}
                 </Button>
                 <Button onClick={() => setEditing({ personaId: null, form: EMPTY_FORM })}>
-                  <Plus className="mr-1 h-4 w-4" /> New threat actor
+                  <Plus className="mr-1 h-4 w-4" />{' '}{t('managePersonasDialog.newThreatActor')}
                 </Button>
               </DialogFooter>
             </div>
@@ -329,15 +325,15 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
       <AlertDialog open={deleting !== null} onOpenChange={(isOpen) => !isOpen && setDeleting(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete threat actor "{deleting?.name}"?</AlertDialogTitle>
+            <AlertDialogTitle>{t('managePersonasDialog.deleteThreatActor', { name: deleting?.name })}</AlertDialogTitle>
             <AlertDialogDescription>
               {deleting?.threatCount
-                ? `${threatCountLabel(deleting.threatCount)} use this threat actor. They keep no threat actor.`
-                : 'No threat uses this threat actor.'}
+                ? t('managePersonasDialog.useThisThreatActorTheyKeep', { count: deleting.threatCount })
+                : t('managePersonasDialog.noThreatUsesThisThreatActor')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deletePersona.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deletePersona.isPending}>{t('common:cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               disabled={deletePersona.isPending}
@@ -346,15 +342,15 @@ export function ManagePersonasDialog({ open, onOpenChange, threatModelId }: Mana
                 if (!deleting) return
                 deletePersona.mutate(deleting.id, {
                   onSuccess: () => {
-                    toast.success('Threat actor deleted')
+                    toast.success(t('managePersonasDialog.threatActorDeleted'))
                     setDeleting(null)
                   },
-                  onError: () => toast.error('Could not delete the threat actor'),
+                  onError: () => toast.error(t('managePersonasDialog.couldNotDeleteTheThreatActor')),
                 })
               }}
             >
               {deletePersona.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Delete
+              {t('common:delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

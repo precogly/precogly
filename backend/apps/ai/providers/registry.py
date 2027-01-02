@@ -25,7 +25,6 @@ def build_provider(config: ResolvedConfig) -> ChatProvider:
     if provider_cls is None:
         known = ", ".join(sorted(PROVIDER_TYPES)) or "(none registered)"
         raise AIProviderError(
-            f"Unknown AI provider type '{config.provider_type}'. "
-            f"Known types: {known}."
+            f"Unknown AI provider type '{config.provider_type}'. Known types: {known}."
         )
     return provider_cls(config)

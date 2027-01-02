@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import * as THREE from 'three'
 
 /** Pixel size of the square an icon is drawn into. */
@@ -32,7 +33,7 @@ export function loadIconTexture(svg: string): Promise<THREE.Texture> {
     canvas.width = SIZE
     canvas.height = SIZE
     const context = canvas.getContext('2d')
-    if (!context) throw new Error('2D canvas is not available')
+    if (!context) throw new Error(i18n.t('dfd-editor:iconTexture.canvasNotAvailable'))
 
     context.fillStyle = 'rgba(255, 255, 255, 0.95)'
     context.strokeStyle = 'rgba(100, 116, 139, 0.6)'

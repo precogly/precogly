@@ -1,0 +1,36 @@
+{
+  "authorizedApps": {
+    "title": "Authorized applications",
+    "description": "MCP clients you have allowed to act on your account. Revoking access takes effect immediately; the client has to ask for your permission again to reconnect.",
+    "loadError": "Could not load authorized applications.",
+    "empty": "No MCP clients have access to your account.",
+    "grantedCount_one": "You have granted {{count}} application access to your account.",
+    "grantedCount_other": "You have granted {{count}} applications access to your account.",
+    "runsLocally": "Runs on this computer",
+    "returnsTo": "Returns to {{host}}",
+    "addedOn": "Added {{date}}",
+    "revoke": "Revoke access",
+    "revokeConfirmTitle": "Revoke access for {{name}}?",
+    "revokeConfirmDescription": "It will lose access to your account immediately, including any session it has open now. To use it again, you will have to approve it again.",
+    "revoked": "Revoked access for {{name}}",
+    "revokeError": "Could not revoke access for {{name}}"
+  },
+  "oAuthConsent": {
+    "thisRequestCantBeUsed": "This request can't be used",
+    "theLinkIsIncompleteOrWas": "The link is incomplete or was changed, or the MCP client is no longer registered. Start again from your MCP client.",
+    "thatPasswordIsIncorrect": "That password is incorrect.",
+    "precogly": "Precogly",
+    "allowToAccessYourAccount": "Allow {{clientName}} to access your account?",
+    "itCanDoOnlyWhatYour": "It can do only what your role allows:",
+    "youWillBeSentBackTo": "You will be sent back to <span>{{redirectUri}}</span>",
+    "thisClientRunsOnYourComputer": "This client runs on your computer. Allow it only if you started it just now.",
+    "thisRequestCantBeUsedStart": "This request can't be used. Start again from your MCP client.",
+    "confirmYourPasswordToAllow": "Confirm your password to allow",
+    "deny": "Deny",
+    "allow": "Allow"
+  },
+  "oAuthError": {
+    "thisConnectionRequestIsntValid": "This connection request isn't valid",
+    "yourMcpClientSentARequest": "Your MCP client sent a request Precogly can't accept, so it can't be connected. Remove the server from the client and add it again, or ask whoever set the client up."
+  }
+}

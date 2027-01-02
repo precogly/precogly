@@ -1,22 +1,19 @@
-"""Assumptions, business objectives and methodologies on import (steps 9 to 11)."""
+"""Assumptions, business objectives, methodologies and the lifecycle on import."""
 
 from datetime import datetime
 
-from django.contrib.auth import get_user_model
-
+from apps.organizations.trees import ids_above
+from apps.systems.models import BusinessObjective, PortfolioItem
 from apps.threat_models.models import (
     METHODOLOGIES,
     Assumption,
     AssumptionComponent,
-    BusinessObjective,
 )
 
 from ..import_hints import DATE_TIME_HINT
 from ..passthrough import keep_unknown
-from ..refs import remember_ref
 from ..spec_values import type_name
-
-User = get_user_model()
+from .state import as_dict, choice, dicts_in, keep, refs_in, text_of
 
 ASSUMPTION_TOPICS = (
     "availability",
@@ -28,37 +25,6 @@ ASSUMPTION_TOPICS = (
     "technical",
 )
 VALIDITIES = ("invalid", "unknown", "unverified", "verified")
-CRITICALITIES = ("minimal", "low", "moderate", "high", "critical")
-
-
-def _owner(raw, context, threat_model):
-    """``(user, name)`` from a party ref or inline party."""
-    party = raw
-    if isinstance(raw, str):
-        party = context.parties.get(raw) if hasattr(context, "parties") else None
-        if party is None:
-            component = (context.document.get("metadata") or {}).get("component") or {}
-            for candidate in (
-                component.get("parties") if isinstance(component, dict) else None
-            ) or []:
-                if isinstance(candidate, dict) and candidate.get("bom-ref") == raw:
-                    party = candidate
-                    break
-    if not isinstance(party, dict):
-        return None, ""
-    person = party.get("person") if isinstance(party.get("person"), dict) else {}
-    for item in person.get("email") or []:
-        if isinstance(item, dict) and item.get("address"):
-            user = User.objects.filter(
-                email__iexact=str(item["address"]),
-                organization_memberships__organization_id=threat_model.organization_id,
-            ).first()
-            if user is not None:
-                return user, ""
-    organization = (
-        party.get("organization") if isinstance(party.get("organization"), dict) else {}
-    )
-    return None, str(person.get("name") or organization.get("name") or "")[:255]
 
 
 def _datetime(raw, context, label: str):
@@ -72,52 +38,41 @@ def _datetime(raw, context, label: str):
 
 
 def import_assumptions(data: dict, blueprint, context) -> None:
-    threat_model = blueprint.threat_model
-    for index, assumption_data in enumerate(data.get("assumptions") or []):
-        if not isinstance(assumption_data, dict) or not assumption_data.get(
-            "description"
-        ):
+    for index, assumption_data in enumerate(dicts_in(data.get("assumptions"))):
+        description = text_of(assumption_data.get("description"))
+        if not description:
             context.warn(
-                f"Assumption {index} of '{blueprint.name}' has no description; skipped."
+                f"Assumption {index + 1} of '{blueprint.name}' has no description; "
+                "skipped."
             )
             continue
-        label = str(assumption_data["description"])[:60]
-        raw_topic = assumption_data.get("topic")
-        topic = type_name(raw_topic)
-        kept = None
-        if topic and topic not in ASSUMPTION_TOPICS:
-            kept = raw_topic if isinstance(raw_topic, dict) else {"name": topic}
-            context.warn(
-                f"Assumption '{label}': topic '{topic}' is not a spec value; kept for export."
-            )
-            topic = ""
-        validity = assumption_data.get("validity")
-        owner, owner_name = _owner(assumption_data.get("owner"), context, threat_model)
-        assumption = Assumption.objects.create(
+        label = f"Assumption '{description[:60]}'"
+        topic = text_of(type_name(assumption_data.get("topic")))
+        assumption = Assumption(
             blueprint=blueprint,
-            description=str(assumption_data["description"]),
-            topic=topic,
-            validity=validity if validity in VALIDITIES else "unknown",
-            impact=str(assumption_data.get("impact") or ""),
-            owner=owner,
-            owner_name=owner_name,
-            validation_method=str(assumption_data.get("validationMethod") or ""),
+            ref_id=context.ref_for(assumption_data),
+            description=description,
+            topic=topic if topic in ASSUMPTION_TOPICS else "",
+            validity=choice(assumption_data.get("validity"), VALIDITIES, "unknown"),
+            impact=text_of(assumption_data.get("impact")),
+            validation_method=text_of(assumption_data.get("validationMethod")),
             validation_date=_datetime(
-                assumption_data.get("validationDate"), context, f"Assumption '{label}'"
+                assumption_data.get("validationDate"), context, label
             ),
             display_order=index,
+            **context.owner_fields(assumption_data.get("owner"), label),
         )
-        remember_ref(assumption, assumption_data.get("bom-ref", ""))
-        keep_unknown(assumption, assumption_data, "assumption")
-        if kept is not None:
-            assumption.format_metadata.setdefault("cyclonedx", {})["custom_type"] = kept
-        assumption.save(update_fields=["format_metadata"])
-        for position, ref in enumerate(assumption_data.get("relatedAssets") or []):
+        if topic and not assumption.topic:
+            context.warn(f"{label}: topic '{topic}' is kept for export only.")
+            keep(assumption, "custom_type", {"name": topic})
+        keep_unknown(assumption, assumption_data, "assumption", context.warnings)
+        assumption.save()
+        for position, ref in enumerate(refs_in(assumption_data.get("relatedAssets"))):
             component = context.resolve(ref, "asset", "datastore")
             if component is None or component.blueprint_id != blueprint.id:
                 context.warn(
-                    f"Assumption '{label}': related asset '{ref}' is not a component of "
-                    "this blueprint; skipped."
+                    f"{label}: related asset '{ref}' is not a component of this "
+                    "blueprint; skipped."
                 )
                 continue
             AssumptionComponent.objects.get_or_create(
@@ -125,51 +80,60 @@ def import_assumptions(data: dict, blueprint, context) -> None:
                 component=component,
                 defaults={"display_order": position},
             )
-        context.register(assumption_data.get("bom-ref"), "assumption", assumption)
+        context.register(assumption_data.get("refId"), "assumption", assumption)
         context.count("assumptions")
 
 
-def import_business_objectives(document: dict, threat_model, context) -> None:
-    definitions = document.get("definitions") or {}
-    for index, data in enumerate(definitions.get("businessObjectives") or []):
-        if not isinstance(data, dict) or not data.get("name"):
-            context.warn(f"Business objective {index} has no name; skipped.")
-            continue
-        criticality = type_name(data.get("criticality"))
-        owner, owner_name = _owner(data.get("owner"), context, threat_model)
-        objective = BusinessObjective.objects.create(
-            threat_model=threat_model,
-            name=str(data["name"])[:255],
-            description=str(data.get("description") or ""),
-            criticality=criticality if criticality in CRITICALITIES else "",
-            owner=owner,
-            owner_name=owner_name,
-            display_order=index,
+def import_business_objectives(context) -> None:
+    """Objectives belong to the portfolio item. One that the item has already,
+    or inherits, is used as it is."""
+    item = context.portfolio_item
+    available = list(
+        BusinessObjective.objects.filter(
+            portfolio_item_id__in=ids_above(PortfolioItem, item.pk)
         )
-        remember_ref(objective, data.get("bom-ref", ""))
-        keep_unknown(objective, data, "objective")
-        objective.save(update_fields=["format_metadata"])
-        context.register(data.get("bom-ref"), "objective", objective)
-        context.count("business_objectives")
-
-
-def import_methodologies(document: dict, threat_model, context) -> None:
-    section = document.get("threats")
-    raw = section.get("methodologies") if isinstance(section, dict) else None
-    if not isinstance(raw, list):
-        return
-    names = []
-    for item in raw:
-        name = type_name(item)
-        if name and name not in names:
-            names.append(name[:100])
-        if name and name not in METHODOLOGIES and isinstance(item, str):
-            context.warn(
-                f"Methodology '{name}' is not a spec value; kept as a custom name."
+    )
+    by_ref = {row.ref_id: row for row in available}
+    by_name = {row.name.casefold(): row for row in available}
+    for data in dicts_in(context.definitions.get("businessObjectives")):
+        name = text_of(data.get("name"), 255)
+        if not name:
+            context.warn("A business objective without a name was skipped.")
+            continue
+        objective = by_ref.get(data.get("refId")) or by_name.get(name.casefold())
+        if objective is None:
+            objective = BusinessObjective(
+                portfolio_item=item,
+                ref_id=context.ref_for(data),
+                name=name,
+                description=text_of(data.get("description")),
+                criticality=choice(
+                    data.get("criticality"), BusinessObjective.Criticality.values
+                ),
+                display_order=len(by_name),
+                **context.owner_fields(
+                    data.get("owner"), f"Business objective '{name}'"
+                ),
             )
+            keep_unknown(objective, data, "objective", context.warnings)
+            objective.save()
+            by_name[name.casefold()] = objective
+            context.count("business_objectives")
+        context.register(data.get("refId"), "objective", objective)
+
+
+def import_methodologies(threat_model, context) -> None:
+    raw = context.threats_section.get("methodologies")
+    names = [
+        text_of(type_name(value), 100)
+        for value in (raw if isinstance(raw, list) else [])
+    ]
+    names = list(dict.fromkeys(name for name in names if name))
+    for name in names:
+        if name not in METHODOLOGIES:
+            context.warn(f"Methodology '{name}' is kept as a custom name.")
     if names:
         threat_model.methodologies = names
-        threat_model.save(update_fields=["methodologies"])
 
 
 LIFECYCLE_PHASES = (
@@ -183,96 +147,33 @@ LIFECYCLE_PHASES = (
 )
 
 
-def _phase(lifecycles) -> str:
-    for item in lifecycles or []:
-        if isinstance(item, dict) and item.get("phase") in LIFECYCLE_PHASES:
-            return item["phase"]
-    return ""
-
-
-def _party_summary(ref: str, context) -> dict:
-    component = (context.document.get("metadata") or {}).get("component") or {}
-    parties = component.get("parties") if isinstance(component, dict) else None
-    for party in parties or []:
-        if isinstance(party, dict) and party.get("bom-ref") == ref:
-            person = (
-                party.get("person") if isinstance(party.get("person"), dict) else {}
-            )
-            emails = [
-                item.get("address")
-                for item in person.get("email") or []
-                if isinstance(item, dict) and item.get("address")
-            ]
-            return {
-                "ref": ref,
-                "name": person.get("name"),
-                "email": emails[0] if emails else None,
-            }
-    return {"ref": ref}
-
-
-def import_blueprint_metadata(document: dict, threat_model, context) -> None:
-    """Lifecycle, validity period and the source document's review block.
-
-    Import does not count as approval (D18): reviewer, approver and dates are
-    kept in ``format_metadata["cyclonedx"]["review"]`` and shown as approved
-    in the source document; the model starts with no approval of its own.
-    The first blueprint with a block wins; others that differ are warned (F16).
-    """
+def import_lifecycle(threat_model, context) -> None:
+    """The lifecycle phase. A signature in the file does not count here: the new
+    model starts as a draft."""
     blocks = [
-        (b.get("name"), b.get("metadata"))
-        for b in document.get("blueprints") or []
-        if isinstance(b, dict)
-        and isinstance(b.get("metadata"), dict)
-        and b.get("metadata")
+        as_dict(blueprint.get("metadata"))
+        for blueprint in dicts_in(context.document.get("blueprints"))
     ]
-    update_fields = []
-    block = {}
-    if blocks:
-        first_name, block = blocks[0]
-        for name, other in blocks[1:]:
-            if other != block:
-                context.warn(
-                    f"Blueprint '{name}': its metadata block differs from "
-                    f"'{first_name}'; the first one is kept."
-                )
-    phase = _phase(block.get("lifecycles")) or _phase(
-        (document.get("metadata") or {}).get("lifecycles")
-    )
-    if phase:
-        threat_model.lifecycle_phase = phase
-        update_fields.append("lifecycle_phase")
-    validity = (
-        block.get("validityPeriod")
-        if isinstance(block.get("validityPeriod"), dict)
-        else {}
-    )
-    for key, field in (("start", "valid_from"), ("end", "valid_until")):
-        value = _datetime(validity.get(key), context, "Validity period")
-        if value is not None:
-            setattr(threat_model, field, value)
-            update_fields.append(field)
-    frequency = validity.get("reviewFrequency")
-    if isinstance(frequency, str) and frequency:
-        threat_model.review_frequency = frequency[:40]
-        update_fields.append("review_frequency")
-    review = {}
-    for key in ("reviewer", "reviewDate", "approver", "approvalDate"):
-        if block.get(key) is not None:
-            review[key] = block[key]
-    for key in ("reviewer", "approver"):
-        if isinstance(review.get(key), str):
-            review[key] = _party_summary(review[key], context)
-    if review:
-        metadata = dict(threat_model.format_metadata or {})
-        cyclonedx = dict(metadata.get("cyclonedx") or {})
-        cyclonedx["review"] = review
-        metadata["cyclonedx"] = cyclonedx
-        threat_model.format_metadata = metadata
-        update_fields.append("format_metadata")
-        context.warn(
-            "The document carries a review or approval; it is shown as approved in "
-            "the source document and the imported model starts unapproved."
-        )
-    if update_fields:
-        threat_model.save(update_fields=list(dict.fromkeys(update_fields)))
+    for lifecycles in [
+        *(block.get("lifecycles") for block in blocks),
+        as_dict(context.document.get("metadata")).get("lifecycles"),
+    ]:
+        phases = [row.get("phase") for row in dicts_in(lifecycles)]
+        found = next((phase for phase in phases if phase in LIFECYCLE_PHASES), None)
+        if found:
+            threat_model.lifecycle_phase = found
+            break
+    for block in blocks:
+        if block.get("approver") or block.get("approvalDate"):
+            name = context.party_name(context.party_of(block.get("approver")))
+            date = text_of(block.get("approvalDate"), 10)
+            who = " ".join(
+                part
+                for part in (f"by {name}" if name else "", f"on {date}" if date else "")
+                if part
+            )
+            context.warn(
+                f"The file was signed{' ' + who if who else ''}. The imported threat "
+                "model starts as a draft."
+            )
+            break

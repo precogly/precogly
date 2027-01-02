@@ -6,6 +6,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from django.utils.translation import gettext_lazy as _
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -26,6 +27,10 @@ SECRET_KEY = env("SECRET_KEY", default="django-insecure-change-me-in-production"
 DEBUG = env("DEBUG")
 
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+
+# The Django admin site at /admin/ reads and writes nearly everything, past the
+# access levels and approvals. Off unless an operator asks for it.
+DJANGO_ADMIN_ENABLED = env.bool("DJANGO_ADMIN_ENABLED", default=False)
 
 
 # Application definition
@@ -67,6 +72,9 @@ LOCAL_APPS = [
     "apps.threat_models",
     "apps.diagrams",
     "apps.compliance",
+    "apps.controls",
+    "apps.risks",
+    "apps.references",
     "apps.packs",
     "apps.oauth",
 ]
@@ -77,6 +85,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -139,7 +148,12 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/
 
-LANGUAGE_CODE = "en-us"
+# A second language is another line here and its folder in `locale/`. API calls are
+# signed in after the middleware runs, so `LocaleMiddleware` goes by the
+# Accept-Language header, which the frontend sets to the person's language.
+LANGUAGE_CODE = "en"
+LANGUAGES = [("en", _("English"))]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 
 TIME_ZONE = "UTC"
 
@@ -160,18 +174,17 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Library packs
 #
-# The directory holding the pack sources, containing `packs/`. It is one setting
-# rather than a search of paths relative to BASE_DIR, because the container mounts
-# it somewhere BASE_DIR cannot reach: a guess that misses leaves every library
-# catalog empty, which reads as an empty database rather than as a missing mount.
-LIBRARIES_PATH = Path(env("LIBRARIES_PATH", default=str(BASE_DIR.parent / "libraries")))
+# A folder on this server with packs to offer next to the catalog's, in `packs/`.
+# Empty means none. Development uses the three small packs the tests work with.
+LIBRARIES_PATH = env("LIBRARIES_PATH", default="")
 
 # The pack catalog: catalog.json of a precogly/library-packs release, listing
-# every full pack. The Libraries page shows those packs next to the bundled demo
-# packs, and downloads one only to preview, validate or import it.
+# every pack. The Libraries page shows them, and downloads one only to preview,
+# validate or import it.
 #
-# The default follows the latest library-packs release, so a pack merged there
-# reaches this install without an app release. To freeze the packs, set this
+# The default follows the library-packs branch for v0.6, so a pack merged there
+# reaches this install without an app release. An older app reads its own
+# catalog, whose packs have the older format. To freeze the packs, set this
 # to one release: .../releases/download/<tag>/catalog.json. For an offline site,
 # host a release's catalog.json and archives in one folder on an internal web
 # server and point this at that catalog.json. Empty turns the catalog off. Any
@@ -179,7 +192,7 @@ LIBRARIES_PATH = Path(env("LIBRARIES_PATH", default=str(BASE_DIR.parent / "libra
 # apps/core/checks.py).
 PACK_CATALOG_URL = env(
     "PACK_CATALOG_URL",
-    default="https://github.com/precogly/library-packs/releases/latest/download/catalog.json",
+    default="https://github.com/precogly/library-packs/releases/download/catalog-v0.6/catalog.json",
 )
 # The largest pack archive the app downloads, in bytes. library-packs CI holds
 # every pack under the same 20 MB.
@@ -257,6 +270,9 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
+    # A new password ends every sign-in made with the old one. apps/core/sign_ins.py
+    # ends the rest.
+    "CHECK_REVOKE_TOKEN": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
@@ -269,19 +285,35 @@ REST_AUTH = {
     "JWT_AUTH_HTTPONLY": False,
     "JWT_AUTH_RETURN_EXPIRATION": True,
     "OLD_PASSWORD_FIELD_ENABLED": True,
+    "USER_DETAILS_SERIALIZER": "apps.core.serializers.ProfileSerializer",
     # Use custom serializer that generates frontend URLs for password reset
     "PASSWORD_RESET_SERIALIZER": "apps.core.serializers.CustomPasswordResetSerializer",
+    "PASSWORD_RESET_CONFIRM_SERIALIZER": (
+        "apps.core.serializers.EndingPasswordResetConfirmSerializer"
+    ),
+    "PASSWORD_CHANGE_SERIALIZER": (
+        "apps.core.serializers.EndingPasswordChangeSerializer"
+    ),
+    "REGISTER_SERIALIZER": "apps.core.serializers.SignUpSerializer",
 }
 
 
+# Precogly's own user model: the email address is the sign-in name.
+AUTH_USER_MODEL = "organizations.User"
+
+
 # django-allauth settings
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
-ACCOUNT_EMAIL_VERIFICATION = "optional"
+# Email is used for invitations and password resets only. An account is made only
+# with an invitation link, for the address the invitation names, so there is
+# nothing left to verify.
+ACCOUNT_EMAIL_VERIFICATION = "none"
 
 # Authentication backends
 AUTHENTICATION_BACKENDS = [
-    # Needed to login by username in Django admin
+    # Signs in to the Django admin
     "django.contrib.auth.backends.ModelBackend",
     # allauth specific authentication methods, such as login by email
     "allauth.account.auth_backends.AuthenticationBackend",
@@ -305,9 +337,8 @@ OAUTH2_PROVIDER = {
             "organizations' members and settings"
         ),
         "write": (
-            "Create, edit and delete your threat models, diagrams, risks and "
-            "libraries, invite people to your teams, share by link, and change your "
-            "organizations' settings, on your behalf"
+            "Create, edit and delete your threat models, diagrams, controls and "
+            "risks, on your behalf. Not people, access or settings"
         ),
     },
     # The default is ["__all__"], which would hand every new client write access
@@ -440,25 +471,27 @@ SPECTACULAR_SETTINGS = {
     "POSTPROCESSING_HOOKS": [
         "drf_spectacular.hooks.postprocess_schema_enums",
         "drf_spectacular.contrib.djangorestframework_camel_case.camelize_serializer_fields",
+        "config.schema.mark_version_for_release_please",
     ],
 }
 
 
 # CORS Settings
-CORS_ALLOWED_ORIGINS = env.list(
-    "CORS_ALLOWED_ORIGINS",
-    default=["http://localhost:5173", "http://127.0.0.1:5173"],
-)
+# None by default: the app and its API share one address.
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CORS_ALLOW_CREDENTIALS = True
 
 
 # Email Settings
 # Console backend for development - prints emails to terminal
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# The mail server an Admin sets in Settings > Organization.
+EMAIL_BACKEND = "apps.organizations.mail.OrganizationEmailBackend"
 DEFAULT_FROM_EMAIL = "noreply@precogly.dev"
 
-# Frontend URL for password reset links
-FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:5173")
+# The address people open, such as https://precogly.example.com. Without it an Admin
+# still copies and sends working links (apps/core/address.py), but nobody can ask for
+# a password reset by email.
+FRONTEND_URL = env("FRONTEND_URL", default="").rstrip("/")
 
 
 # AI threat suggestions
@@ -489,19 +522,18 @@ AI_REQUEST_TIMEOUT = env.int("AI_REQUEST_TIMEOUT", default=60)
 #   deny-private     public addresses only
 #
 # Permissive here because running a model beside Precogly is what a local install
-# is for — docker-compose.yml carries a socat sidecar so that http://localhost:1234
-# reaches the host. production.py tightens it, which is where the deployment has
+# is for — docker-compose.dev.yml carries a socat sidecar so that
+# http://localhost:1234 reaches the host. production.py tightens it, which is where the deployment has
 # already said it is exposed.
 AI_PROVIDER_URL_POLICY = env.str("AI_PROVIDER_URL_POLICY", default="allow-loopback")
 
 # The AI_* values above act as the *fallback* provider: a single operator-wide
 # config used when an organization has not saved its own AIProviderConfig. Orgs
-# that bring their own model override it per-tenant in the database.
+# that bring their own model override it in the database.
 #
-# AI_SECRET_KEY encrypts those per-tenant API keys at rest (Fernet). It is kept
+# AI_SECRET_KEY encrypts those API keys at rest (Fernet). It is kept
 # separate from SECRET_KEY so the model-key encryption secret can be rotated or
-# scoped independently of Django's signing key. It is only required once an
-# operator stores a non-empty API key; local setups with no key (e.g. LM Studio)
-# can leave it unset. Rotating it invalidates already-stored keys, which must
+# scoped independently of Django's signing key. The mail password is encrypted with
+# it too. Production makes one itself when it has KEYS_DIR. Rotating it invalidates already-stored keys, which must
 # then be re-entered.
 AI_SECRET_KEY = env("AI_SECRET_KEY", default="")

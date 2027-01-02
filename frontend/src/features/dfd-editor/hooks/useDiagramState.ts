@@ -9,10 +9,13 @@ import { api } from '@/lib/api'
 import { invalidateUseCaseReaders } from '@/features/threat-models/api/threat-models'
 // Undo feature - remove this import to disable undo functionality
 import { useUndoHistory } from './useUndoHistory'
+import { isDisplayOnlyChange } from '../lib/display-changes'
 
 interface UseDiagramStateOptions {
   diagramId: string
   autoSaveInterval?: number // ms, 0 to disable
+  /** Nothing is marked as changed or saved. */
+  readOnly?: boolean
 }
 
 interface UseDiagramStateReturn {
@@ -96,13 +99,15 @@ async function updateDiagramTitle(
 export function useDiagramState({
   diagramId,
   autoSaveInterval = 30000, // 30 seconds default
+  readOnly = false,
 }: UseDiagramStateOptions): UseDiagramStateReturn {
   const queryClient = useQueryClient()
 
   // Local state for nodes and edges
   const [nodes, setNodesInternal] = useState<DiagramNode[]>([])
   const [edges, setEdgesInternal] = useState<DiagramEdge[]>([])
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const [hasChanges, setHasUnsavedChanges] = useState(false)
+  const hasUnsavedChanges = hasChanges && !readOnly
   const [lastSaved, setLastSaved] = useState<Date | null>(null)
   const [initialNotationStyle, setInitialNotationStyle] = useState<DFDNotationStyle>('yourdon')
   const notationStyleRef = useRef<DFDNotationStyle>('yourdon')
@@ -167,7 +172,6 @@ export function useDiagramState({
       // Invalidate related queries so Threat Analysis and other views get fresh data
       const threatModelId = String(updatedDiagram.threatModel)
       queryClient.invalidateQueries({ queryKey: ['threat-models', threatModelId] })
-      queryClient.invalidateQueries({ queryKey: ['threat-model-threats', threatModelId] })
       queryClient.invalidateQueries({ queryKey: ['components', 'analysis', threatModelId] })
       // The blueprint-scoped rows sync rewrote: zones, boundaries, flows
       // (useZones, useBoundaries, useFlows key on these roots).
@@ -179,7 +183,7 @@ export function useDiagramState({
       // A save can delete components and flows that use cases and abuse cases link to
       invalidateUseCaseReaders(queryClient, threatModelId)
 
-      // Merge backend-generated IDs (componentId, trustZoneId, orgsystemId)
+      // Merge backend-generated IDs (componentId, trustZoneId, portfolioItemId)
       // back into local node state so features like Data Assets become available
       // without requiring a page reload
       const savedNodes = (updatedDiagram.canvasData?.nodes || []) as DiagramNode[]
@@ -190,7 +194,7 @@ export function useDiagramState({
         currentNodes.map((node) => {
           const savedData = savedNodeMap.get(node.id)
           if (!savedData) return node
-          const backendKeys = ['componentId', 'trustZoneId', 'orgsystemId'] as const
+          const backendKeys = ['componentId', 'trustZoneId', 'portfolioItemId'] as const
           let updated = false
           const mergedData = { ...node.data }
           for (const key of backendKeys) {
@@ -254,6 +258,8 @@ export function useDiagramState({
       setInitialVisibleFlowTypes(loadedVisibleFlowTypes)
       visibleFlowTypesRef.current = loadedVisibleFlowTypes
       const updatedAt = diagram.updatedAt
+      // The server's copy becomes the editable copy, once per diagram.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (updatedAt) setLastSaved(new Date(updatedAt))
       initialLoadRef.current = true
     }
@@ -266,9 +272,9 @@ export function useDiagramState({
 
   // Track changes to nodes
   const handleNodesChange = useCallback((changes: NodeChange<DiagramNode>[]) => {
-    // Only mark as changed for meaningful changes (not selection)
+    // Only mark as changed for meaningful changes (not selection or display flags)
     const hasRealChanges = changes.some(
-      (c) => c.type !== 'select' && c.type !== 'dimensions'
+      (c) => c.type !== 'select' && c.type !== 'dimensions' && !isDisplayOnlyChange(c, nodesRef.current)
     )
     const hasDraggingChange = changes.some(
       (c) => c.type === 'position' && c.dragging === true
@@ -299,7 +305,9 @@ export function useDiagramState({
   // Track changes to edges
   const handleEdgesChange = useCallback((changes: EdgeChange<DiagramEdge>[]) => {
     // Only mark as changed for meaningful changes
-    const hasRealChanges = changes.some((c) => c.type !== 'select')
+    const hasRealChanges = changes.some(
+      (c) => c.type !== 'select' && !isDisplayOnlyChange(c, edgesRef.current)
+    )
     // Undo feature - push to history before meaningful changes
     if (hasRealChanges) {
       pushToHistory({ nodes: nodesRef.current, edges: edgesRef.current })
@@ -330,6 +338,7 @@ export function useDiagramState({
 
   // Save now function: accepts an optional notationStyle override to capture the latest value
   const saveNow = useCallback(async (currentNotationStyle?: DFDNotationStyle) => {
+    if (readOnly) return
     const styleToSave = currentNotationStyle ?? notationStyleRef.current
     notationStyleRef.current = styleToSave
     await saveMutation.mutateAsync({
@@ -339,7 +348,7 @@ export function useDiagramState({
       visibleFlowTypes: visibleFlowTypesRef.current,
       blueprint: diagram?.blueprint,
     })
-  }, [nodes, edges, saveMutation, diagram?.blueprint])
+  }, [nodes, edges, readOnly, saveMutation, diagram?.blueprint])
 
   // The flow type filter is canvas data (plan F22): changing it is a change to save.
   const setVisibleFlowTypes = useCallback((visibleFlowTypes: FlowType[] | undefined) => {

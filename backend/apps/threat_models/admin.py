@@ -4,16 +4,16 @@ from .models import (
     Blueprint,
     OutOfScopeItem,
     ThreatModel,
-    ThreatModelFramework,
+    ThreatModelChange,
     ThreatModelReferenceImage,
     ThreatModelRelationship,
+    ThreatModelVersion,
 )
 
 
 @admin.register(ThreatModel)
 class ThreatModelAdmin(admin.ModelAdmin):
-    list_display = ["name", "organization", "created_by", "updated_at"]
-    list_filter = ["organization"]
+    list_display = ["name", "portfolio_item", "is_main", "created_by", "updated_at"]
     search_fields = ["name", "description"]
     readonly_fields = ["created_at", "updated_at"]
 
@@ -38,10 +38,16 @@ class ThreatModelReferenceImageAdmin(admin.ModelAdmin):
     readonly_fields = ["created_at", "uploaded_by"]
 
 
-@admin.register(ThreatModelFramework)
-class ThreatModelFrameworkAdmin(admin.ModelAdmin):
-    list_display = ["threat_model", "framework"]
-    list_filter = ["framework"]
+@admin.register(ThreatModelVersion)
+class ThreatModelVersionAdmin(admin.ModelAdmin):
+    list_display = ["threat_model", "number", "state", "signed_by", "signed_at"]
+    list_filter = ["state"]
+
+
+@admin.register(ThreatModelChange)
+class ThreatModelChangeAdmin(admin.ModelAdmin):
+    list_display = ["threat_model", "kind", "summary", "actor", "client", "created_at"]
+    list_filter = ["kind"]
 
 
 @admin.register(Blueprint)

@@ -3,6 +3,7 @@
  * file names that are not on this diagram (plan 11.9, G8).
  */
 
+import i18n from '@/i18n'
 import { ArrowRight, Box, Building2, Cog, Database, Shield, ShieldCheck, User } from 'lucide-react'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { GuestTargetRef, GuestTargetType } from '../types'
@@ -17,10 +18,18 @@ export interface TargetOption {
 
 const GROUP_ORDER: Record<GuestTargetType, number> = { component: 0, flow: 1, zone: 2, boundary: 3 }
 const GROUP_LABELS: Record<GuestTargetType, string> = {
-  component: 'Components',
-  flow: 'Flows',
-  zone: 'Zones',
-  boundary: 'Boundaries',
+  get component() {
+    return i18n.t('guest-editor:groupLabels.component')
+  },
+  get flow() {
+    return i18n.t('guest-editor:groupLabels.flow')
+  },
+  get zone() {
+    return i18n.t('guest-editor:groupLabels.zone')
+  },
+  get boundary() {
+    return i18n.t('guest-editor:groupLabels.boundary')
+  },
 }
 
 function iconForNode(node: DiagramNode): typeof Cog {
@@ -64,10 +73,10 @@ export function hiddenTargetsNote(hiddenRefs: readonly string[], hiddenBlueprint
   const elsewhere = hiddenRefs.length - hiddenBlueprintTargetCount
   const parts: string[] = []
   if (hiddenBlueprintTargetCount > 0) {
-    parts.push(`also targets ${hiddenBlueprintTargetCount} element${hiddenBlueprintTargetCount === 1 ? '' : 's'} in another blueprint`)
+    parts.push(i18n.t('guest-editor:guestTargets.alsoTargetsElementsInAnother', { count: hiddenBlueprintTargetCount }))
   }
   if (elsewhere > 0) {
-    parts.push(`also targets ${elsewhere} element${elsewhere === 1 ? '' : 's'} not on the diagram`)
+    parts.push(i18n.t('guest-editor:guestTargets.alsoTargetsElementsNotOnThe', { count: elsewhere }))
   }
   return parts.join('; ')
 }

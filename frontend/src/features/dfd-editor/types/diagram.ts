@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import type { Node, Edge } from '@xyflow/react'
 import type { DFDNotationStyle } from './notation'
 
@@ -101,7 +102,7 @@ export interface SystemScopeNodeData extends BaseNodeData, ComponentNodeDataFiel
   classification?: string
   technology?: string
   // The inventory system this scope stands for (optional, plan F20)
-  orgsystemId?: number
+  portfolioItemId?: number
 }
 
 export type StickyNoteColor = 'yellow' | 'blue' | 'green' | 'pink' | 'orange'
@@ -730,7 +731,7 @@ export interface DataFlowEdgeData {
 // values are the spec's lists from types/domain.ts.
 export type AccessControlMethod = AuthorizationType
 export const ACCESS_CONTROL_METHODS: { value: AccessControlMethod; label: string }[] = [
-  { value: 'none', label: 'None' },
+  { value: 'none', get label() { return i18n.t('dfd-editor:accessControlMethods.none') } },
   { value: 'acl', label: 'ACL' },
   { value: 'rbac', label: 'RBAC' },
   { value: 'mac', label: 'MAC' },

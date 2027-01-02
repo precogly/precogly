@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, CheckCircle2, Circle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,22 +16,20 @@ import { cn } from '@/lib/utils'
 import type {
   CompletionStatus,
   CoverageItem,
-  ProgressChecklistItem,
   QualitySignal,
   SystemDefinitionItem,
-} from '@/features/dfd-editor/types/threat-analysis'
+} from '../../types/completion'
 
 interface CompletionStatusCardProps {
   completionStatus?: CompletionStatus
-  progressChecklist?: ProgressChecklistItem[]
 }
 
-export function CompletionStatusCard({ completionStatus, progressChecklist }: CompletionStatusCardProps) {
+export function CompletionStatusCard({ completionStatus }: CompletionStatusCardProps) {
+  const { t } = useTranslation('threat-models')
   const [crossCheckOpen, setCrossCheckOpen] = useState(false)
 
-  // Fall back to legacy rendering if no completionStatus available
   if (!completionStatus) {
-    return <LegacyChecklist items={progressChecklist || []} />
+    return <p className="text-sm text-muted-foreground">{t('completionStatusCard.noCompletionDataYet')}</p>
   }
 
   return (
@@ -40,7 +39,7 @@ export function CompletionStatusCard({ completionStatus, progressChecklist }: Co
         {/* Left: System Definition */}
         <div>
           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-            System Definition
+            {t('completionStatusCard.systemDefinition')}
           </h4>
           <div className="space-y-2">
             {completionStatus.systemDefinition.map((item) => (
@@ -52,7 +51,7 @@ export function CompletionStatusCard({ completionStatus, progressChecklist }: Co
         {/* Right: Coverage */}
         <div>
           <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
-            Coverage
+            {t('completionStatusCard.coverage')}
           </h4>
           <div className="space-y-3">
             {completionStatus.coverage.map((item) => (
@@ -119,6 +118,7 @@ function PackCrossCheckSummary({
   signals: QualitySignal[]
   onViewDetails: () => void
 }) {
+  const { t } = useTranslation('threat-models')
   const flaggedCount = signals.reduce(
     (count, s) => count + (s.status === 'warning' ? s.flaggedItems.length : 0),
     0,
@@ -130,19 +130,19 @@ function PackCrossCheckSummary({
         {flaggedCount === 0 ? (
           <>
             <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
-            <span className="text-sm text-green-700 dark:text-green-300">All entries match installed packs</span>
+            <span className="text-sm text-green-700 dark:text-green-300">{t('packCrossCheckSummary.allEntriesMatchTheItemsLibrary')}</span>
           </>
         ) : (
           <>
             <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 dark:text-amber-400" />
             <span className="text-sm text-amber-700 dark:text-amber-300">
-              {flaggedCount} {flaggedCount === 1 ? 'item' : 'items'} flagged
+              {t('packCrossCheckSummary.itemsFlagged', { count: flaggedCount })}
             </span>
           </>
         )}
       </div>
       <Button variant="ghost" size="sm" onClick={onViewDetails}>
-        View Details
+        {t('packCrossCheckSummary.viewDetails')}
       </Button>
     </div>
   )
@@ -157,13 +157,14 @@ function PackCrossCheckModal({
   onOpenChange: (open: boolean) => void
   signals: QualitySignal[]
 }) {
+  const { t } = useTranslation('threat-models')
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Pack Cross-Check</DialogTitle>
+          <DialogTitle>{t('packCrossCheckModal.packCrossCheck')}</DialogTitle>
           <DialogDescription>
-            Entries cross-checked against installed library packs
+            {t('packCrossCheckModal.entriesCrossCheckedAgainstTheItems')}
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[60vh]">
@@ -179,6 +180,7 @@ function PackCrossCheckModal({
 }
 
 function QualitySignalRow({ signal }: { signal: QualitySignal }) {
+  const { t } = useTranslation('threat-models')
   const isOk = signal.status === 'ok'
 
   return (
@@ -203,7 +205,7 @@ function QualitySignalRow({ signal }: { signal: QualitySignal }) {
           ))}
           {signal.flaggedItems.length > 5 && (
             <li className="text-xs text-muted-foreground italic">
-              +{signal.flaggedItems.length - 5} more
+              {t('qualitySignalRow.more', { count: signal.flaggedItems.length - 5 })}
             </li>
           )}
         </ul>
@@ -211,44 +213,3 @@ function QualitySignalRow({ signal }: { signal: QualitySignal }) {
     </div>
   )
 }
-
-/** Legacy fallback rendering using the old ProgressChecklistItem format */
-function LegacyChecklist({ items }: { items: ProgressChecklistItem[] }) {
-  const midpoint = Math.ceil(items.length / 2)
-  const leftColumn = items.slice(0, midpoint)
-  const rightColumn = items.slice(midpoint)
-
-  return (
-    <div className="grid grid-cols-2 gap-x-8 gap-y-2">
-      <div className="space-y-2">
-        {leftColumn.map((item) => (
-          <div key={item.id} className="flex items-center gap-2">
-            {item.checked ? (
-              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
-            ) : (
-              <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
-            )}
-            <span className={cn('text-sm', !item.checked && 'text-muted-foreground')}>
-              {item.label}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="space-y-2">
-        {rightColumn.map((item) => (
-          <div key={item.id} className="flex items-center gap-2">
-            {item.checked ? (
-              <CheckCircle2 className="h-4 w-4 text-green-500 shrink-0 dark:text-green-400" />
-            ) : (
-              <Circle className="h-4 w-4 text-muted-foreground shrink-0" />
-            )}
-            <span className={cn('text-sm', !item.checked && 'text-muted-foreground')}>
-              {item.label}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-

@@ -1,15 +1,18 @@
-/** The state pill of a threat ("exposed", "addressable", "mitigated"): colour and word together. */
-
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
-import type { ThreatStatus } from '../../types/threat-analysis'
-import { THREAT_STATUS_CONFIG } from '../../types/threat-analysis'
+import { THREAT_STATUS_LABELS, type ThreatStatus } from '@/features/threat-models/types/threat'
 
+const STATUS_CLASSES: Record<ThreatStatus, string> = {
+  exposed: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
+  'being-addressed': 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  mitigated: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+}
+
+/** Worked out from the threat's controls. */
 export function ThreatStatusBadge({ status }: { status: ThreatStatus }) {
-  const config = THREAT_STATUS_CONFIG[status]
   return (
-    <Badge variant="outline" className={cn('shrink-0 text-xs', config.bgColor)} data-threat-status={status}>
-      {config.label}
+    <Badge variant="outline" className={cn('shrink-0 border-transparent', STATUS_CLASSES[status])}>
+      {THREAT_STATUS_LABELS[status]}
     </Badge>
   )
 }

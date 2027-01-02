@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -31,10 +33,11 @@ export function GuestTargetPicker({
   onChange,
   wholeSystem,
   onWholeSystemChange,
-  wholeSystemLabel = 'Whole system',
+  wholeSystemLabel = i18n.t('guest-editor:guestTargetPicker.wholeSystem'),
   hiddenNote,
   idPrefix = 'target',
 }: GuestTargetPickerProps) {
+  const { t } = useTranslation('guest-editor')
   const options = useMemo(() => targetOptions(nodes, edges), [nodes, edges])
   const selectedIds = new Set(selected.map((target) => target.id))
   const groups = useMemo(() => {
@@ -69,7 +72,7 @@ export function GuestTargetPicker({
       )}
       <div className={`rounded-md border p-2 max-h-48 overflow-y-auto space-y-2 ${wholeSystem ? 'opacity-50 pointer-events-none' : ''}`}>
         {groups.length === 0 && (
-          <p className="text-xs text-muted-foreground px-1 py-2">No elements on the diagram yet.</p>
+          <p className="text-xs text-muted-foreground px-1 py-2">{t('guestTargetPicker.noElementsOnTheDiagramYet')}</p>
         )}
         {groups.map(([group, items]) => (
           <div key={group}>

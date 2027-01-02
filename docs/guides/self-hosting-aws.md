@@ -1,13 +1,13 @@
 # Self-Hosting Precogly on AWS with Docker Compose, Caddy, and Remote MCP
 
-Deploy Precogly on a single EC2 instance with TLS and a publicly reachable MCP endpoint. This setup is suitable for workshops, demos, and small-team deployments.
+Deploy Precogly on a single EC2 instance with TLS and a publicly reachable MCP endpoint. It suits workshops and small teams.
 
 ## What you get
 
 | Component | Role |
 | --- | --- |
 | EC2 (t3.medium) | Hosts everything |
-| Docker Compose | Runs Postgres, Django/Gunicorn, Nginx (frontend), and Caddy |
+| Docker Compose | Runs Precogly: the database, the backend and the web page |
 | Caddy | Reverse proxy with automatic Let's Encrypt TLS |
 | MCP endpoint | OAuth-protected, reachable by Claude.ai, Claude Code, and other MCP clients |
 
@@ -24,7 +24,7 @@ Deploy Precogly on a single EC2 instance with TLS and a publicly reachable MCP e
 
 | Setting | Value |
 | --- | --- |
-| Name | `precogly-workshop` (or any name) |
+| Name | `precogly` (or any name) |
 | AMI | Ubuntu Server 26.04 LTS |
 | Instance type | `t3.medium` (2 vCPU, 4 GiB RAM) |
 | Key pair | Select or create one (.pem format for macOS/Linux) |
@@ -56,7 +56,7 @@ In your DNS provider, add an A record:
 
 | Type | Host | Value |
 | --- | --- | --- |
-| A | `demo` (or your chosen subdomain) | Your Elastic IP |
+| A | `precogly` (or your chosen subdomain) | Your Elastic IP |
 
 DNS propagation can take a few minutes to a couple of hours.
 
@@ -78,211 +78,68 @@ ssh -i ~/Downloads/your-key.pem ubuntu@<your-elastic-ip>
 ## 5. Clone the repo
 
 ```bash
-git clone https://github.com/precogly/precogly.git
+git clone --branch v0.6.0 https://github.com/precogly/precogly.git
 cd precogly
 ```
 
-## 6. Create the environment file
+## 6. Set the address and the database password
 
-Generate two secrets:
+Make a random password:
 
 ```bash
-python3 -c "import secrets; print(secrets.token_urlsafe(50))"
-python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Create `.env` with those values (replace the placeholders):
+Create `.env` with your own domain and that password:
 
 ```bash
 cat > .env << 'EOF'
-SECRET_KEY=<first-secret>
-POSTGRES_PASSWORD=<second-secret>
-POSTGRES_USER=precogly
-POSTGRES_DB=precogly
-ALLOWED_HOSTS=precogly.example.com,<your-elastic-ip>
-CORS_ALLOWED_ORIGINS=https://precogly.example.com
 FRONTEND_URL=https://precogly.example.com
-MCP_RESOURCE_URL=https://precogly.example.com/mcp
-MCP_ISSUER_URL=https://precogly.example.com
+POSTGRES_PASSWORD=<the password>
+PRECOGLY_PORT=127.0.0.1:8080
 EOF
 ```
 
-Replace `precogly.example.com` with your actual domain throughout.
+`PRECOGLY_PORT` opens Precogly only to this machine, so that everyone else comes in through Caddy. The other settings follow the address. See [Configuration](../getting-started/configuration.md).
 
-## 7. Create the Caddyfile
+## 7. Install Caddy
 
-Caddy sits in front of everything, terminates TLS, and routes requests to the backend or frontend.
+Caddy holds the certificate, and gets and renews it by itself.
 
 ```bash
-cat > Caddyfile << 'EOF'
+sudo apt install -y caddy
+sudo tee /etc/caddy/Caddyfile << 'EOF'
 precogly.example.com {
-    handle /api/* {
-        reverse_proxy backend:8000 {
-            header_up Host {host}
-        }
-    }
-    handle /admin/* {
-        reverse_proxy backend:8000 {
-            header_up Host {host}
-        }
-    }
-    handle /media/* {
-        reverse_proxy backend:8000 {
-            header_up Host {host}
-        }
-    }
-    handle /mcp {
-        reverse_proxy backend:8000 {
-            header_up Host {host}
-        }
-    }
-    handle /o/* {
-        reverse_proxy backend:8000 {
-            header_up Host {host}
-        }
-    }
-    handle /.well-known/* {
-        reverse_proxy backend:8000 {
-            header_up Host {host}
-        }
-    }
-    handle {
-        reverse_proxy frontend:80
-    }
+    reverse_proxy 127.0.0.1:8080
 }
 EOF
+sudo systemctl reload caddy
 ```
 
 Replace `precogly.example.com` with your domain.
 
-## 8. Create the workshop compose file
-
-This is a standalone compose file that runs the full stack in production mode with Caddy in front.
+## 8. Start Precogly
 
 ```bash
-cat > docker-compose.workshop.yml << 'EOF'
-services:
-  db:
-    image: postgres:16-alpine
-    container_name: precogly-postgres
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-precogly}
-      POSTGRES_USER: ${POSTGRES_USER:-precogly}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-precogly} -d ${POSTGRES_DB:-precogly}"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
-  backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-      target: prod
-    container_name: precogly-backend
-    environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-precogly}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-precogly}
-      DJANGO_SETTINGS_MODULE: config.settings.workshop
-      SECRET_KEY: ${SECRET_KEY}
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
-      MCP_RESOURCE_URL: ${MCP_RESOURCE_URL}
-      MCP_ISSUER_URL: ${MCP_ISSUER_URL}
-    depends_on:
-      db:
-        condition: service_healthy
-
-  frontend:
-    build:
-      context: ./frontend
-      target: prod
-    container_name: precogly-frontend
-    depends_on:
-      - backend
-
-  caddy:
-    image: caddy:alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-    dns:
-      - 8.8.8.8
-      - 8.8.4.4
-    depends_on:
-      - frontend
-      - backend
-
-volumes:
-  postgres_data:
-  caddy_data:
-EOF
+docker compose up --build -d
 ```
 
-## 9. Create the workshop settings file
+The database is set up by itself. `docker compose ps` shows when the backend is healthy.
 
-The production settings enable `SECURE_SSL_REDIRECT`, which causes redirect loops behind a TLS-terminating proxy. The workshop settings file adds the proxy header that tells Django the connection is already secure.
+## 9. Create the organization
 
-```bash
-cat > backend/config/settings/workshop.py << 'EOF'
-from .production import *  # noqa: F401, F403
+Open `https://precogly.example.com` straight away and create your account and organization. **Whoever opens it first can claim it.** After that, the first screen is closed for good and people need an invitation.
 
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-EOF
-```
+The full packs come from the **Libraries** page. Import them, then set them on your portfolio items. See [Library Packs](../concepts/library-packs.md), and [Configuration](../getting-started/configuration.md#library-packs) for a server without internet access.
 
-## 10. Start the stack
-
-```bash
-docker compose -f docker-compose.workshop.yml up --build -d
-```
-
-Wait for all containers to start, then seed the database:
-
-```bash
-docker compose -f docker-compose.workshop.yml exec backend python manage.py seed
-```
-
-Seed installs the demo accounts, the three demo packs (STRIDE, "Demo: OWASP ASVS subset" and "Demo: AWS") and two sample threat models. It does not install the full packs. The production image does not run seed on its own, so a fresh install has no packs until you run it or import packs on the Libraries page.
-
-The full packs come from the **Libraries** page. It reads the library-packs catalog, and each pack imports in one click together with its dependencies. See [Pack catalog](#pack-catalog) below.
-
-## 11. Verify
-
-Open `https://precogly.example.com` in a browser and log in:
-
-| Email | Password |
-| --- | --- |
-| `admin@precogly.dev` | `admin123` |
-
-## Pack catalog
-
-The Libraries page lists packs from the [library-packs](https://github.com/precogly/library-packs) catalog.
-
-- **Network.** The backend server needs outbound HTTPS to github.com and GitHub's release download hosts. Without it the page shows "The pack library could not be reached. Bundled and imported packs are shown."
-- **Default.** `PACK_CATALOG_URL` defaults to `https://github.com/precogly/library-packs/releases/latest/download/catalog.json`. That follows the latest library-packs release, so a pack merged there reaches your install within about 10 minutes.
-- **Freeze to one release.** Set `PACK_CATALOG_URL` to `https://github.com/precogly/library-packs/releases/download/<tag>/catalog.json`, using a release tag such as `v2026.11.26.1`.
-- **Turn it off.** Set `PACK_CATALOG_URL` to an empty value. No notice is shown, and only bundled and already imported packs are listed. Only `http://` and `https://` addresses are accepted. With any other address, such as `file://`, the backend does not start, and the error `precogly.E002` names the address.
-- **Update available.** An imported pack shows "Update available" when the catalog's version differs from the installed one. It means the versions differ, not that the library's version is newer. If you pin an older release, you see it too.
-- **Offline sites.** On another machine, download a release's `catalog.json` and every `.tar.gz` archive from [github.com/precogly/library-packs/releases](https://github.com/precogly/library-packs/releases). Put them in one folder on an internal web server and set `PACK_CATALOG_URL` to that `catalog.json`.
-- **Worker timeout.** The production image runs gunicorn with its default 30 second worker timeout. A large import with many dependencies on a slow server could hit it. Raise it with gunicorn's `--timeout` option.
-
-The workshop compose file above does not pass `PACK_CATALOG_URL` to the backend, so the default applies. To change it, add `PACK_CATALOG_URL` to the backend `environment` list and set a value in `.env`.
-
-## 12. Connect an MCP client
+## 10. Connect an MCP client
 
 ### Claude.ai
 
 1. Go to **Settings > Connectors > Add custom connector**.
 2. Name: `Precogly`, URL: `https://precogly.example.com/mcp`.
 3. Keep the detected defaults (Sign in now, Register automatically).
-4. Authorize with `admin@precogly.dev` / `admin123`.
+4. Sign in with your Precogly account and approve access.
 
 ### Claude Code
 
@@ -313,13 +170,16 @@ Any client that supports the MCP remote transport can connect to `https://precog
 
 ## Updating
 
-After pushing changes to the repo, SSH in and pull:
+SSH in, move to the new release and rebuild:
 
 ```bash
 cd ~/precogly
-git pull
-docker compose -f docker-compose.workshop.yml up --build -d
+git fetch --tags
+git checkout <release-tag>
+docker compose up --build -d
 ```
+
+Upgrading from v0.5 needs an empty database. Read [Upgrading to v0.6.0](../getting-started/upgrading.md) first.
 
 ## Stopping and cost management
 
@@ -333,12 +193,10 @@ You only pay for EBS storage (~$1.60/mo for 20 GiB) while stopped. The Elastic I
 
 ## Troubleshooting
 
-**Backend not starting:** Check logs with `docker compose -f docker-compose.workshop.yml logs backend`. Common causes: wrong `POSTGRES_PASSWORD` (if the volume was created with a different password, run `docker compose -f docker-compose.workshop.yml down -v` to reset), missing `SECRET_KEY`.
+**The page does not open:** `docker compose ps` and `docker compose logs backend`. A common cause is a `POSTGRES_PASSWORD` changed after the first start: put the old one back.
 
-**HTTPS not working:** Check Caddy logs with `docker compose -f docker-compose.workshop.yml logs caddy`. Caddy needs ports 80 and 443 open in the security group, and the DNS record must resolve to your Elastic IP for Let's Encrypt validation.
+**HTTPS does not work:** `sudo journalctl -u caddy`. Caddy needs ports 80 and 443 open in the security group, and the DNS record must point to your Elastic IP.
 
-**MCP connection fails with 502:** The backend container is not running. Check `docker compose -f docker-compose.workshop.yml ps` and backend logs.
+**An MCP client cannot sign in:** check that `FRONTEND_URL` is the exact address you open, without a `/` at the end, and run `docker compose up -d` again.
 
-**MCP "Invalid Host header":** The MCP SDK's DNS rebinding protection is rejecting the host. Ensure the `transport_security` parameter is set to disable DNS rebinding protection in `mcp/src/precogly_mcp/server.py` (see the `streamable_http_app` call in the `asgi_app` function).
-
-**Redirect loop on login:** The `SECURE_PROXY_SSL_HEADER` setting is missing. Ensure `DJANGO_SETTINGS_MODULE` is set to `config.settings.workshop` (not `config.settings.production`) in the compose file.
+**Locked out:** `docker compose exec backend python manage.py admin_link` prints a password reset link for an Admin. Add `--email` to choose which one.

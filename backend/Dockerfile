@@ -6,7 +6,7 @@
 # ---- Base ----
 FROM python:3.12-slim AS base
 
-# uv defaults the venv to $PROJECT/.venv, which docker-compose.yml's
+# uv defaults the venv to $PROJECT/.venv, which docker-compose.dev.yml's
 # ./backend:/app/backend mount would shadow. uv's Docker guide masks it with an
 # anonymous volume; compose carries those across container recreation (-V opts
 # out), so a rebuild after a dependency change would silently serve the old venv.
@@ -47,10 +47,7 @@ ENV DJANGO_SETTINGS_MODULE=config.settings.development
 
 COPY backend/ backend/
 COPY mcp/ mcp/
-# The three bundled demo packs settings.LIBRARIES_PATH points at. Copied rather than
-# left to a mount, because production runs this image with no volumes and an image
-# that cannot seed its demo packs comes up with every catalog empty. The full packs
-# are not in the image: they come from the pack catalog (settings.PACK_CATALOG_URL).
+# The three small packs the tests use.
 COPY libraries/ libraries/
 
 # Now that mcp/ exists, install the member itself. uv installs workspace members
@@ -62,7 +59,15 @@ WORKDIR /app/backend
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed && python manage.py runserver 0.0.0.0:8000"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"]
+
+# ---- Commit ----
+# Which commit this is, for exported files. `.gi[t]` matches nothing in a source
+# zip, where a plain `.git` would fail the build.
+FROM base AS commit
+
+COPY docker/read-commit.sh .gi[t] /source/
+RUN sh /source/read-commit.sh /source > /commit.txt
 
 # ---- Production ----
 FROM base AS prod
@@ -76,17 +81,17 @@ ENV DJANGO_SETTINGS_MODULE=config.settings.production
 
 COPY backend/ backend/
 COPY mcp/ mcp/
-# The three bundled demo packs settings.LIBRARIES_PATH points at. Copied rather than
-# left to a mount, because production runs this image with no volumes and an image
-# that cannot seed its demo packs comes up with every catalog empty. The full packs
-# are not in the image: they come from the pack catalog (settings.PACK_CATALOG_URL).
-COPY libraries/ libraries/
 
 RUN uv sync --frozen --no-default-groups --group prod
 
 WORKDIR /app/backend
 
-RUN python manage.py collectstatic --noinput 2>/dev/null || true
+# The production settings want a real key. This one is only for this command.
+RUN SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" \
+    python manage.py collectstatic --noinput
+
+# Last, so a new commit rebuilds nothing else.
+COPY --from=commit /commit.txt /app/commit.txt
 
 EXPOSE 8000
 

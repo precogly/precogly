@@ -3,6 +3,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Loader2, Package } from 'lucide-react'
 import {
   Dialog,
@@ -21,6 +22,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import type { PackContentSummary } from '@/features/libraries/types/packs'
+import { packLabel } from '../lib/pack-types'
 import { serverErrorMessage } from './pack-list-helpers'
 import {
   usePackPreview,
@@ -49,6 +52,7 @@ export function PreviewPackDialog({
   open,
   onOpenChange,
 }: PreviewPackDialogProps) {
+  const { t } = useTranslation('libraries')
   // Use the appropriate hook based on what's provided
   const dbPreview = usePackPreview(packPath ? null : packId ?? null)
   const sourcePreview = useSourcePackPreview(packId ? null : packPath ?? null)
@@ -63,9 +67,9 @@ export function PreviewPackDialog({
         {isLoading ? (
           <>
             <DialogHeader>
-              <DialogTitle>Loading Pack Preview</DialogTitle>
+              <DialogTitle>{t('previewPackDialog.loadingPackPreview')}</DialogTitle>
               <DialogDescription>
-                {isCatalogPack ? 'Downloading pack...' : 'Please wait while we load the pack details.'}
+                {isCatalogPack ? t('previewPackDialog.downloadingPack') : t('previewPackDialog.pleaseWaitWhileWeLoadThe')}
               </DialogDescription>
             </DialogHeader>
             <div className="flex items-center justify-center py-12">
@@ -80,9 +84,9 @@ export function PreviewPackDialog({
                 {preview.pack.name}
               </DialogTitle>
               <DialogDescription className="flex items-center gap-2 flex-wrap">
-                <PackTypeBadge type={preview.pack.packType} />
+                <span className="text-xs">{packLabel(previewCounts(preview))}</span>
                 {preview.pack.author && (
-                  <span className="text-xs">by {preview.pack.author}</span>
+                  <span className="text-xs">{t('previewPackDialog.by', { author: preview.pack.author })}</span>
                 )}
               </DialogDescription>
             </DialogHeader>
@@ -95,7 +99,7 @@ export function PreviewPackDialog({
 
             {sourceLink && (
               <p className="text-xs text-muted-foreground" data-testid="pack-source-link">
-                Source:{' '}
+                {t('previewPackDialog.source')}{' '}
                 {sourceLink.url ? (
                   <a href={sourceLink.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
                     {sourceLink.label}
@@ -111,11 +115,11 @@ export function PreviewPackDialog({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>Pack Preview</DialogTitle>
-              <DialogDescription>Unable to load pack details.</DialogDescription>
+              <DialogTitle>{t('previewPackDialog.packPreview')}</DialogTitle>
+              <DialogDescription>{t('previewPackDialog.unableToLoadPackDetails')}</DialogDescription>
             </DialogHeader>
             <div className="text-center py-12 text-muted-foreground">
-              {serverErrorMessage(loadError) ?? 'Failed to load pack preview.'}
+              {serverErrorMessage(loadError) ?? t('previewPackDialog.failedToLoadPackPreview')}
             </div>
           </>
         )}
@@ -125,6 +129,7 @@ export function PreviewPackDialog({
 }
 
 function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
+  const { t } = useTranslation(['libraries', 'common'])
   const componentCount = preview.components.length
   const threatCount = preview.threats.length
   const countermeasureCount = preview.countermeasures.length
@@ -133,11 +138,11 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
   // Build list of available sections with counts
   const sections = [
-    ...(taxonomyEntryCount > 0 ? [{ value: 'taxonomies', label: 'Taxonomy Entries', count: taxonomyEntryCount }] : []),
-    { value: 'components', label: 'Components', count: componentCount },
-    { value: 'threats', label: 'Threats', count: threatCount },
-    { value: 'countermeasures', label: 'Countermeasures', count: countermeasureCount },
-    { value: 'requirements', label: 'Requirements', count: requirementCount },
+    ...(taxonomyEntryCount > 0 ? [{ value: 'taxonomies', label: t('previewTabs.taxonomyEntries'), count: taxonomyEntryCount }] : []),
+    { value: 'components', label: t('common:components'), count: componentCount },
+    { value: 'threats', label: t('common:threats'), count: threatCount },
+    { value: 'countermeasures', label: t('previewTabs.countermeasures'), count: countermeasureCount },
+    { value: 'requirements', label: t('previewTabs.requirements'), count: requirementCount },
   ]
 
   // Default to first section with content, or first section overall
@@ -194,7 +199,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
         {activeSection === 'components' && (
           componentCount === 0 ? (
-            <EmptyState text="No components in this pack" />
+            <EmptyState text={t('previewTabs.noComponentsInThisPack')} />
           ) : (
             <div className="space-y-2 pr-4">
               {preview.components.map((comp, idx) => (
@@ -230,7 +235,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
         {activeSection === 'threats' && (
           threatCount === 0 ? (
-            <EmptyState text="No threats in this pack" />
+            <EmptyState text={t('previewTabs.noThreatsInThisPack')} />
           ) : (
             <div className="space-y-2 pr-4">
               {preview.threats.map((threat, idx) => (
@@ -242,9 +247,6 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
                     <span className="font-medium text-sm">{threat.name}</span>
                     <div className="flex gap-1">
                       <TaxonomyBadges entries={threat.taxonomyEntries} maxVisible={3} size="sm" />
-                      {threat.severity && (
-                        <SeverityBadge severity={threat.severity} />
-                      )}
                     </div>
                   </div>
                   {threat.description && (
@@ -260,7 +262,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
         {activeSection === 'countermeasures' && (
           countermeasureCount === 0 ? (
-            <EmptyState text="No countermeasures in this pack" />
+            <EmptyState text={t('previewTabs.noCountermeasuresInThisPack')} />
           ) : (
             <div className="space-y-2 pr-4">
               {preview.countermeasures.map((cm, idx) => (
@@ -271,17 +273,11 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
                   <div className="flex items-center justify-between">
                     <span className="font-medium text-sm">{cm.name}</span>
                     <div className="flex gap-1">
-                      {cm.defaultStatus === 'platform' && (
-                        <Badge variant="secondary" className="bg-blue-100 text-blue-800 text-xs dark:bg-blue-950 dark:text-blue-300">
-                          Platform
+                      {cm.category && (
+                        <Badge variant="secondary" className="text-xs capitalize">
+                          {cm.category}
                         </Badge>
                       )}
-                      {cm.controlFunctions?.map((fn) => (
-                        <Badge key={fn} variant="secondary" className="text-xs capitalize">
-                          {fn}
-                        </Badge>
-                      ))}
-                      {cm.cost && <CostBadge cost={cm.cost} />}
                     </div>
                   </div>
                   {cm.description && (
@@ -297,7 +293,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
 
         {activeSection === 'requirements' && (
           requirementCount === 0 ? (
-            <EmptyState text="No requirements in this pack" />
+            <EmptyState text={t('previewTabs.noRequirementsInThisPack')} />
           ) : (
             <div className="space-y-2 pr-4">
               {preview.requirements.map((req, idx) => (
@@ -306,7 +302,7 @@ function PreviewTabs({ preview }: { preview: PackPreviewResponse }) {
                   className="border rounded-lg p-3 space-y-1"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-sm">{req.sectionCode}</span>
+                    <span className="font-medium text-sm">{req.sectionCode} {req.name}</span>
                     {req.frameworkName && (
                       <Badge variant="outline" className="text-xs">
                         {req.frameworkName}
@@ -336,46 +332,18 @@ function EmptyState({ text }: { text: string }) {
   )
 }
 
-function PackTypeBadge({ type }: { type: string }) {
-  const colors: Record<string, string> = {
-    technology: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-    threat: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
-    countermeasure: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
-    compliance: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
-    template: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
-    full: 'bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300',
-    taxonomy: 'bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300',
+/** A preview has no diagram templates in it, so they are left out of the label. */
+function previewCounts(preview: PackPreviewResponse): PackContentSummary {
+  const requirements = preview.requirements ?? []
+  const taxonomies = preview.taxonomies ?? []
+  return {
+    components: preview.components.length,
+    threats: preview.threats.length,
+    countermeasures: preview.countermeasures.length,
+    templates: 0,
+    frameworks: new Set(requirements.map((requirement) => requirement.frameworkName)).size,
+    requirements: requirements.length,
+    taxonomies: taxonomies.length,
+    taxonomyEntries: taxonomies.reduce((sum, taxonomy) => sum + taxonomy.entryCount, 0),
   }
-  return (
-    <Badge variant="secondary" className={colors[type] || ''}>
-      {type}
-    </Badge>
-  )
-}
-
-function SeverityBadge({ severity }: { severity: string }) {
-  const colors: Record<string, string> = {
-    critical: 'bg-red-600 text-white',
-    high: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
-    medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
-    low: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
-  }
-  return (
-    <Badge variant="secondary" className={colors[severity] || ''}>
-      {severity}
-    </Badge>
-  )
-}
-
-function CostBadge({ cost }: { cost: string }) {
-  const colors: Record<string, string> = {
-    low: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
-    medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
-    high: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
-  }
-  return (
-    <Badge variant="outline" className={colors[cost] || ''}>
-      {cost} cost
-    </Badge>
-  )
 }

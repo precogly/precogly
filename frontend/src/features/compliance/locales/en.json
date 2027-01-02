@@ -1,0 +1,10 @@
+{
+  "frameworkKindLabels": {
+    "regulation": "Regulation",
+    "certification": "Certification",
+    "guidance": "Guidance",
+    "verification": "Verification",
+    "awareness": "Awareness",
+    "unspecified": "Other"
+  }
+}

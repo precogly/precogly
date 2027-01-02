@@ -13,18 +13,16 @@ from mcp.server.auth.provider import AccessToken
 
 from apps.core.mcp import api as mcp
 from apps.core.mcp.errors import APIError
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization, root_item
 from apps.threat_models.models import ThreatModel
 
 User = get_user_model()
 
 
-def member_of(organization, email, role="member"):
-    """A user whose only membership is `organization`, whatever the signal granted."""
-    user = User.objects.create_user(username=email, email=email, password="testpass123")
-    user.organization_memberships.all().delete()
-    user.team_memberships.all().delete()
-    OrganizationMember.objects.create(organization=organization, user=user, role=role)
+def member_of(organization, email, preset="auditor"):
+    """A user in the root OU of `organization`."""
+    user = User.objects.create_user(email=email, password="testpass123")
+    add_member(organization, user, preset)
     return user
 
 
@@ -36,10 +34,14 @@ def member_of(organization, email, role="member"):
 class DispatchTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        kestrel = Organization.objects.create(name="Kestrel", domain="kestrel.test")
-        contoso = Organization.objects.create(name="Contoso", domain="contoso.test")
-        ThreatModel.objects.create(organization=kestrel, name="Ingest pipeline")
-        ThreatModel.objects.create(organization=contoso, name="Contoso ledger")
+        kestrel = make_organization("Kestrel")
+        contoso = make_organization("Contoso")
+        ThreatModel.objects.create(
+            portfolio_item=root_item(kestrel), name="Ingest pipeline"
+        )
+        ThreatModel.objects.create(
+            portfolio_item=root_item(contoso), name="Contoso ledger"
+        )
         cls.kestrel_user = member_of(kestrel, "ana@kestrel.test")
         cls.contoso_user = member_of(contoso, "raj@contoso.test")
 
@@ -56,7 +58,9 @@ class DispatchTests(TestCase):
 
     def test_params_become_the_query_string(self):
         ThreatModel.objects.create(
-            organization=self.kestrel_user.organization_memberships.get().organization,
+            portfolio_item=root_item(
+                self.kestrel_user.organization_memberships.get().organization
+            ),
             name="Card vault",
         )
 
@@ -72,8 +76,8 @@ class DispatchTests(TestCase):
 
     def test_body_is_sent_as_json(self):
         model = ThreatModel.objects.get(name="Ingest pipeline")
-        # A plain member gets 403 here: editing a threat model is security team work.
-        editor = member_of(model.organization, "lee@kestrel.test", role="security_team")
+        # An auditor gets 403 here: they only read.
+        editor = member_of(model.organization, "lee@kestrel.test", preset="engineer")
 
         status, body, _ = mcp.dispatch(
             editor,
@@ -133,14 +137,14 @@ class DispatchTests(TestCase):
 
         assert str(raised.value) == (
             f"GET /api/threat-models/{contoso_model.pk}/ returned 404: "
-            "No ThreatModel matches the given query."
+            "This page doesn't exist, or you don't have access to it."
         )
 
     def test_request_raises_on_a_redirect_with_where_it_points(self):
         # Without the trailing slash, Django answers 301 before the view runs, so
         # `request` used to return None as though the PATCH had saved.
         model = ThreatModel.objects.get(name="Ingest pipeline")
-        editor = member_of(model.organization, "lee@kestrel.test", role="security_team")
+        editor = member_of(model.organization, "lee@kestrel.test", preset="engineer")
         access_token = AccessToken(
             token="t",
             client_id="c",
@@ -165,7 +169,7 @@ class DispatchTests(TestCase):
         # The execute description promises the error says which field was invalid.
         # The key is camelCase, as in every body the model reads.
         organization = ThreatModel.objects.get(name="Ingest pipeline").organization
-        editor = member_of(organization, "lee@kestrel.test", role="security_team")
+        editor = member_of(organization, "lee@kestrel.test", preset="engineer")
         access_token = AccessToken(
             token="t",
             client_id="c",
@@ -178,14 +182,10 @@ class DispatchTests(TestCase):
                 access_token,
                 "POST",
                 "/api/threat-models/",
-                body={
-                    "organization": organization.pk,
-                    "name": "Card vault",
-                    "owningTeam": 999999,
-                },
+                body={"name": "Card vault"},
             )
 
         assert str(raised.value) == (
             "POST /api/threat-models/ returned 400: "
-            'owningTeam: Invalid pk "999999" - object does not exist.'
+            "portfolioItem: This field is required."
         )

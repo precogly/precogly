@@ -10,6 +10,7 @@
  */
 
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useWorkspace } from '@/contexts/WorkspaceContext'
 import {
@@ -69,9 +70,10 @@ const EMPTY_FORM: ProviderForm = {
 }
 
 export function AIProviderSettings() {
-  const { currentOrganization, isLoading: workspaceLoading } = useWorkspace()
+  const { t } = useTranslation(['ai', 'common'])
+  const { organization, isAdmin, isLoading: workspaceLoading } = useWorkspace()
   const { data: providers = [], isLoading: providersLoading } = useAIProviders(
-    currentOrganization?.id
+    organization?.id
   )
   const createMutation = useCreateAIProvider()
   const updateMutation = useUpdateAIProvider()
@@ -86,11 +88,15 @@ export function AIProviderSettings() {
   const [testingId, setTestingId] = useState<number | null>(null)
 
   if (workspaceLoading || providersLoading) {
-    return <div>Loading...</div>
+    return <div>{t('common:loading')}</div>
   }
 
-  if (!currentOrganization) {
-    return <div>No organization selected.</div>
+  if (!organization) {
+    return <div>{t('aiProviderSettings.youAreNotPartOfAn')}</div>
+  }
+
+  if (!isAdmin) {
+    return <div>{t('aiProviderSettings.onlyAdminsCanManageAiProviders')}</div>
   }
 
   const openCreate = () => {
@@ -139,16 +145,16 @@ export function AIProviderSettings() {
         },
         {
           onSuccess: () => {
-            toast.success('Provider updated')
+            toast.success(t('aiProviderSettings.providerUpdated'))
             closeDialog()
           },
-          onError: () => toast.error('Could not update provider'),
+          onError: () => toast.error(t('aiProviderSettings.couldNotUpdateProvider')),
         }
       )
     } else {
       createMutation.mutate(
         {
-          organization: currentOrganization.id,
+          organization: organization.id,
           name: form.name,
           baseUrl: form.baseUrl,
           model: form.model,
@@ -159,20 +165,20 @@ export function AIProviderSettings() {
         },
         {
           onSuccess: () => {
-            toast.success('Provider added')
+            toast.success(t('aiProviderSettings.providerAdded'))
             closeDialog()
           },
-          onError: () => toast.error('Could not add provider'),
+          onError: () => toast.error(t('aiProviderSettings.couldNotAddProvider')),
         }
       )
     }
   }
 
   const handleDelete = (config: AIProviderConfig) => {
-    if (!confirm(`Delete the provider "${config.name}"?`)) return
+    if (!confirm(t('aiProviderSettings.deleteTheProvider', { name: config.name }))) return
     deleteMutation.mutate(config.id, {
-      onSuccess: () => toast.success('Provider deleted'),
-      onError: () => toast.error('Could not delete provider'),
+      onSuccess: () => toast.success(t('aiProviderSettings.providerDeleted')),
+      onError: () => toast.error(t('aiProviderSettings.couldNotDeleteProvider')),
     })
   }
 
@@ -186,7 +192,7 @@ export function AIProviderSettings() {
           toast.error(`${config.name}: ${health.detail}`)
         }
       },
-      onError: () => toast.error(`${config.name}: connection test failed`),
+      onError: () => toast.error(t('aiProviderSettings.connectionTestFailed', { name: config.name })),
       onSettled: () => setTestingId(null),
     })
   }
@@ -194,8 +200,8 @@ export function AIProviderSettings() {
   return (
     <Tabs defaultValue="providers" className="space-y-6">
       <TabsList>
-        <TabsTrigger value="providers">Providers</TabsTrigger>
-        <TabsTrigger value="usage">Usage</TabsTrigger>
+        <TabsTrigger value="providers">{t('aiProviderSettings.providers')}</TabsTrigger>
+        <TabsTrigger value="usage">{t('aiProviderSettings.usage')}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="providers" className="space-y-6">
@@ -203,35 +209,32 @@ export function AIProviderSettings() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>AI Providers</CardTitle>
+              <CardTitle>{t('aiProviderSettings.aiProviders')}</CardTitle>
               <CardDescription>
-                Connect {currentOrganization.name} to your own AI model endpoint. The
-                provider marked <span className="font-medium">Default</span> is used by
-                AI features; if none is set, the deployment-wide default applies.
+                <Trans t={t} i18nKey="aiProviderSettings.connectToYourOwnAiModel" values={{ name: organization.name }} components={{ span: <span className="font-medium" /> }} />
               </CardDescription>
             </div>
             <Button onClick={openCreate}>
               <Plus className="mr-2 h-4 w-4" />
-              Add Provider
+              {t('aiProviderSettings.addProvider')}
             </Button>
           </div>
         </CardHeader>
         <CardContent>
           {providers.length === 0 ? (
             <p className="text-muted-foreground">
-              No AI providers configured. Add one to point this organization at your
-              own model.
+              {t('aiProviderSettings.noAiProvidersConfiguredAddOne')}
             </p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Model</TableHead>
-                  <TableHead>Base URL</TableHead>
-                  <TableHead>API Key</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="w-32">Actions</TableHead>
+                  <TableHead>{t('common:name')}</TableHead>
+                  <TableHead>{t('aiProviderSettings.model')}</TableHead>
+                  <TableHead>{t('aiProviderSettings.baseUrl')}</TableHead>
+                  <TableHead>{t('aiProviderSettings.apiKey')}</TableHead>
+                  <TableHead>{t('common:status')}</TableHead>
+                  <TableHead className="w-32">{t('common:actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -243,7 +246,7 @@ export function AIProviderSettings() {
                         {provider.isDefault && (
                           <Badge className="bg-blue-100 text-blue-800 gap-1 dark:bg-blue-950 dark:text-blue-300">
                             <Star className="h-3 w-3" />
-                            Default
+                            {t('aiProviderSettings.default')}
                           </Badge>
                         )}
                       </div>
@@ -254,16 +257,16 @@ export function AIProviderSettings() {
                     </TableCell>
                     <TableCell>
                       {provider.hasApiKey ? (
-                        <Badge className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">Set</Badge>
+                        <Badge className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">{t('aiProviderSettings.set')}</Badge>
                       ) : (
-                        <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300">None</Badge>
+                        <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300">{t('common:none')}</Badge>
                       )}
                     </TableCell>
                     <TableCell>
                       {provider.enabled ? (
-                        <Badge className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">Enabled</Badge>
+                        <Badge className="bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">{t('aiProviderSettings.enabled')}</Badge>
                       ) : (
-                        <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300">Disabled</Badge>
+                        <Badge className="bg-gray-100 text-gray-800 dark:bg-gray-950 dark:text-gray-300">{t('aiProviderSettings.disabled')}</Badge>
                       )}
                     </TableCell>
                     <TableCell>
@@ -272,7 +275,7 @@ export function AIProviderSettings() {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          title="Test connection"
+                          title={t('aiProviderSettings.testConnection')}
                           onClick={() => handleTest(provider)}
                           disabled={testingId === provider.id}
                         >
@@ -286,7 +289,7 @@ export function AIProviderSettings() {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8"
-                          title="Edit"
+                          title={t('common:edit')}
                           onClick={() => openEdit(provider)}
                         >
                           <Pencil className="h-4 w-4" />
@@ -295,7 +298,7 @@ export function AIProviderSettings() {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-destructive hover:text-destructive"
-                          title="Delete"
+                          title={t('common:delete')}
                           onClick={() => handleDelete(provider)}
                           disabled={deleteMutation.isPending}
                         >
@@ -314,25 +317,24 @@ export function AIProviderSettings() {
       <Dialog open={!!form} onOpenChange={(open) => !open && closeDialog()}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit Provider' : 'Add Provider'}</DialogTitle>
+            <DialogTitle>{editing ? t('aiProviderSettings.editProvider') : t('aiProviderSettings.addProvider')}</DialogTitle>
             <DialogDescription>
-              Point an OpenAI-compatible endpoint (LM Studio, Ollama, a hosted API)
-              at this organization.
+              {t('aiProviderSettings.pointAnOpenAiCompatibleEndpointLm')}
             </DialogDescription>
           </DialogHeader>
           {form && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="provider-name">Name</Label>
+                <Label htmlFor="provider-name">{t('common:name')}</Label>
                 <Input
                   id="provider-name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g., Local LM Studio"
+                  placeholder={t('aiProviderSettings.eGLocalLmStudio')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="provider-base-url">Base URL</Label>
+                <Label htmlFor="provider-base-url">{t('aiProviderSettings.baseUrl')}</Label>
                 <Input
                   id="provider-base-url"
                   value={form.baseUrl}
@@ -341,16 +343,16 @@ export function AIProviderSettings() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="provider-model">Model</Label>
+                <Label htmlFor="provider-model">{t('aiProviderSettings.model')}</Label>
                 <Input
                   id="provider-model"
                   value={form.model}
                   onChange={(e) => setForm({ ...form, model: e.target.value })}
-                  placeholder="e.g., gpt-oss-20b"
+                  placeholder={t('aiProviderSettings.eGGptOss20b')}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="provider-key">API Key</Label>
+                <Label htmlFor="provider-key">{t('aiProviderSettings.apiKey')}</Label>
                 <Input
                   id="provider-key"
                   type="password"
@@ -358,13 +360,13 @@ export function AIProviderSettings() {
                   onChange={(e) => setForm({ ...form, apiKey: e.target.value })}
                   placeholder={
                     editing?.hasApiKey
-                      ? 'Leave blank to keep the existing key'
-                      : 'Optional — local servers usually need none'
+                      ? t('aiProviderSettings.leaveBlankToKeepTheExisting')
+                      : t('aiProviderSettings.optionalLocalServersUsuallyNeedNone')
                   }
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="provider-timeout">Request timeout (seconds)</Label>
+                <Label htmlFor="provider-timeout">{t('aiProviderSettings.requestTimeoutSeconds')}</Label>
                 <Input
                   id="provider-timeout"
                   type="number"
@@ -376,9 +378,9 @@ export function AIProviderSettings() {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <Label htmlFor="provider-default">Default provider</Label>
+                  <Label htmlFor="provider-default">{t('aiProviderSettings.defaultProvider')}</Label>
                   <p className="text-sm text-muted-foreground">
-                    Use this endpoint for AI features in this organization.
+                    {t('aiProviderSettings.useThisEndpointForAiFeatures')}
                   </p>
                 </div>
                 <Switch
@@ -389,9 +391,9 @@ export function AIProviderSettings() {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <Label htmlFor="provider-enabled">Enabled</Label>
+                  <Label htmlFor="provider-enabled">{t('aiProviderSettings.enabled')}</Label>
                   <p className="text-sm text-muted-foreground">
-                    Disabled providers are kept but never used.
+                    {t('aiProviderSettings.disabledProvidersAreKeptButNever')}
                   </p>
                 </div>
                 <Switch
@@ -404,11 +406,11 @@ export function AIProviderSettings() {
           )}
           <DialogFooter>
             <Button variant="outline" onClick={closeDialog}>
-              Cancel
+              {t('common:cancel')}
             </Button>
             <Button onClick={handleSubmit} disabled={!form?.name.trim() || isSaving}>
               {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {editing ? 'Save' : 'Add'}
+              {editing ? t('common:save') : t('common:add')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -416,7 +418,7 @@ export function AIProviderSettings() {
       </TabsContent>
 
       <TabsContent value="usage">
-        <AIUsageReport organizationId={currentOrganization.id} />
+        <AIUsageReport organizationId={organization.id} />
       </TabsContent>
     </Tabs>
   )

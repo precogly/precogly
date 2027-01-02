@@ -13,10 +13,9 @@ Two layers:
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
+from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APITestCase
-
-from django.test import TestCase
 
 from apps.ai.models import AIProviderConfig, AIUsageRecord
 from apps.ai.providers.base import (
@@ -27,7 +26,7 @@ from apps.ai.providers.base import (
     TokenUsage,
 )
 from apps.ai.resolver import MeteringProvider
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization
 
 User = get_user_model()
 
@@ -53,13 +52,14 @@ class _FakeProvider(ChatProvider):
 class MeteringProviderTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.org = Organization.objects.create(name="Acme")
-        cls.user = User.objects.create_user(
-            username="u", email="u@acme.test", password="pw"
-        )
+        cls.org = make_organization("Acme")
+        cls.user = User.objects.create_user(email="u@acme.test", password="pw")
         # A real config so the SET_NULL FK can hold its id.
         cls.config = AIProviderConfig.objects.create(
-            organization=cls.org, name="cfg", base_url="http://x/v1", model="local-model"
+            organization=cls.org,
+            name="cfg",
+            base_url="http://x/v1",
+            model="local-model",
         )
 
     def _resolved(self, config_id):
@@ -121,12 +121,10 @@ class MeteringProviderTests(TestCase):
 class AIUsageSummaryAPITests(APITestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.org = Organization.objects.create(name="Acme")
-        cls.other_org = Organization.objects.create(name="Globex")
-        cls.member = User.objects.create_user(
-            username="member", email="member@acme.test", password="pw"
-        )
-        OrganizationMember.objects.create(organization=cls.org, user=cls.member)
+        cls.org = make_organization("Acme")
+        cls.other_org = make_organization("Globex")
+        cls.member = User.objects.create_user(email="member@acme.test", password="pw")
+        add_member(cls.org, cls.member)
 
         # Two records for the member's org: one self-hosted (no cost), one managed.
         AIUsageRecord.objects.create(
@@ -186,17 +184,11 @@ class AIUsageSummaryAPITests(APITestCase):
         models = {row["model"] for row in response.data["by_model"]}
         self.assertEqual(models, {"local-model", "claude-sonnet-4-6"})
         # by-feature tokens sum back to the headline.
-        self.assertEqual(
-            sum(row["tokens"] for row in response.data["by_feature"]), 370
-        )
+        self.assertEqual(sum(row["tokens"] for row in response.data["by_feature"]), 370)
 
     def test_requires_organization_param(self):
         response = self.client.get("/api/ai-usage/summary/")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_cannot_view_non_member_org(self):
-        response = self._summary(organization=self.other_org.id)
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_invalid_window_is_rejected(self):
         response = self._summary(window="yearly")

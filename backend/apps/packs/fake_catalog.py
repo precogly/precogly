@@ -73,8 +73,14 @@ class FakeCatalog:
     def add_pack(
         self, category: str, pack_meta: dict, files: dict | None = None
     ) -> dict:
-        """Add one pack. pack_meta needs at least slug; version defaults to 1.0.0."""
-        pack_meta = {"version": "1.0.0", "name": pack_meta["slug"], **pack_meta}
+        """Add one pack. pack_meta needs at least slug; version defaults to
+        1.0.0 and pack_type to components."""
+        pack_meta = {
+            "version": "1.0.0",
+            "name": pack_meta["slug"],
+            "pack_type": "components",
+            **pack_meta,
+        }
         slug = pack_meta["slug"]
         pack_dir = write_pack_folder(self.work_dir / category / slug, pack_meta, files)
 
@@ -95,10 +101,9 @@ class FakeCatalog:
             "name": pack_meta["name"],
             "description": pack_meta.get("description", ""),
             "version": str(pack_meta["version"]),
-            "packType": pack_meta.get("pack_type", "technology"),
+            "packType": pack_meta.get("pack_type", "components"),
             "schemaVersion": 1,
             "author": "",
-            "tags": [],
             # Counted from the files, as library-packs' build_release.py does.
             "componentCount": count_items("components.yaml", "components"),
             "threatCount": count_items("threats.yaml", "threats"),
@@ -107,6 +112,7 @@ class FakeCatalog:
             ),
             "taxonomyCount": count_items("taxonomy.yaml", "taxonomies"),
             "dependsOn": pack_meta.get("depends_on", []),
+            "linksTo": pack_meta.get("links_to", []),
             "archive": archive_name,
             "archiveSize": len(archive_bytes),
             "sha256": hashlib.sha256(archive_bytes).hexdigest(),

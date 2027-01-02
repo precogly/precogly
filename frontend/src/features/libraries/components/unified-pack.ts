@@ -1,3 +1,5 @@
+import type { PackContentSummary, PackLink } from '@/features/libraries/types/packs'
+
 // Unified pack type that can represent both source and database packs
 export interface UnifiedPack {
   slug: string
@@ -5,7 +7,6 @@ export interface UnifiedPack {
   description: string
   version: string
   packType: string
-  tags: string[]
   relativePath: string
   componentCount: number
   threatCount: number
@@ -15,17 +16,34 @@ export interface UnifiedPack {
   frameworkCount: number
   requirementCount: number
   templateCount: number
+  /** This very version is imported. */
   isInDatabase: boolean
+  /** Some version is imported. */
   isImported: boolean
+  /** Newest first. */
+  importedVersions: string[]
+  /** Another version is imported, and this one is newer. */
+  isNewer: boolean
+  /** The row to preview from: this version, when it is imported. */
   databaseId: number | null
-  dependsOn: Array<{ slug: string; name: string; isImported: boolean }>
+  dependsOn: PackLink[]
+  linksTo: PackLink[]
   /** Where the pack's files come from. A database-only pack (imported earlier,
    * offered by neither source now) has none. */
   source?: 'bundled' | 'catalog'
   /** A small demo pack bundled with the app. The server decides, from the slug. */
   isDemo: boolean
-  /** In the database at a version that differs from the offered one. */
-  needsUpdate: boolean
-  /** The imported version, or null when the pack is not imported. */
-  databaseVersion: string | null
+}
+
+export function countsOf(pack: UnifiedPack): PackContentSummary {
+  return {
+    components: pack.componentCount,
+    threats: pack.threatCount,
+    countermeasures: pack.countermeasureCount,
+    templates: pack.templateCount,
+    frameworks: pack.frameworkCount,
+    requirements: pack.requirementCount,
+    taxonomies: pack.taxonomyCount,
+    taxonomyEntries: pack.taxonomyEntryCount,
+  }
 }

@@ -2,6 +2,99 @@
 
 All notable releases of Precogly are documented here.
 
+## v0.6.0
+
+This release is built around one organization per installation. Threat models, risk assessments and verifications sit on your products and systems, and each has its own levels of access. Start with [Upgrading to v0.6.0](getting-started/upgrading.md).
+
+### Breaking changes
+
+- **The database starts empty.** There is no data migration from v0.5. Run `docker compose down -v`.
+- **v0.5 files are refused by the server.** They use an earlier draft of CycloneDX 2.0. The guest editor opens them; save, then import.
+- **Removed:** teams, business units, the system inventory, magic links and sharing, the old review flow, the Risk Analysis and Pentest tabs, sufficiency, waivers, compliance drift, and file uploads as evidence.
+- **One organization per installation** is the intended use. Running several in one installation is not supported. Use one installation for each.
+- **Roles are replaced** by access levels and presets.
+- **Import library packs again** from the v0.6 catalog.
+- **The pack format changed.** Three pack types: `components`, `requirements` and `taxonomy`. New `links_to` key. Folders are `component-libraries`, `requirements` and `taxonomies`. Pack `tags`, countermeasure `cost` and `control_nature`, worksheets and other unused fields are gone, and unknown fields are errors. "Framework" is now "requirement set" on screen.
+- **One way to run Precogly.** `docker compose up --build` starts it on port 80, on a laptop and on a server. `docker-compose.prod.yml` is gone. Remove your old `.env`: Precogly makes its own keys, and a server needs only `FRONTEND_URL` and a database password. Needs Docker Compose 2.24 or newer.
+- **Demo accounts and sample data are gone.** Precogly starts empty.
+- **Working on the code** uses `docker-compose.dev.yml`.
+- **The REST API changed** throughout. See the [API overview](api/overview.md).
+
+### Organization and access
+
+- One organization, with an OU tree and a portfolio tree of products and systems. You name the types of both before you add anything.
+- Import and export the OU tree and the portfolio tree as CSV. Add an OU or item right under a row.
+- Three areas: Threat Models, Risk Assessments, Verifications. Levels are Invisible, Read, Write and Approve, set per person on an OU. Presets: Engineer, Security, GRC, Auditor.
+- The first screen of a new installation creates the organization and its first Admin. Others need an invitation: nobody can sign up without one.
+- A setup guide lists the first steps. You tick them yourself and can hide the list.
+- **Share** gives one item to a person, by email address, or to an OU. **Settings > Item access** shows it for all items.
+- **OU admins** manage the people of their OU and share its items, up to their own levels.
+- Admins can delete an OU or an item with everything below it. The dialog says what goes.
+- `python manage.py admin_link` prints a password reset link for an Admin who is locked out.
+- A new password, or deactivating an account, ends all its sign-ins and disconnects its apps.
+- Every object has a link you can copy and share. Only people with access can open it.
+- Email is set up in the app and is optional.
+- **Settings > Change history** shows Admins who changed access, settings and portfolio items.
+
+- Items have a version, a date of placing on the market and an end of support.
+
+### Threat models
+
+- Threat models sit on portfolio items. One can be the item's Main model.
+- Versions: the working copy stays editable. A version is attested by the team, or submitted and approved, as the organization chooses.
+- Severity is one box: Critical, High, Medium, Low, Negligible or Not rated.
+- Library threats are suggested. You add them; nothing is added for you.
+- Threat Analysis: shorter threat and control cards, in the style of the guest editor. Change triage and severity right on the card.
+- Threat Analysis: components, zones, flows, threats and controls each have a **Details** button. Rename a component, zone or flow there, and the diagram gets the new name too.
+- Forms ask before they close over changes you haven't saved, and keep their buttons in view while you scroll.
+- The Django admin at `/admin/` is off by default. See [The Django admin](getting-started/configuration.md#the-django-admin) to turn it on.
+- Threat Analysis: an Exposed threat says why, the open threat stays open when you switch views, and **Remove** on a control only takes it off the threat.
+- Fixed: the threats in a control's details open the threat, not only its threat model.
+
+### Controls, requirements and verification
+
+- Controls belong to portfolio items, are inherited by items below, and are numbered across the organization.
+- Evidence is text and links. Someone else reviews it.
+- Requirements come from requirement sets, threats, tests, or are written by hand.
+- Verification plans hold pentests and other checks, with tests and results.
+
+### Risks
+
+- Risks sit on portfolio items, with inherent, residual and target ratings and responses.
+- Risk assessments are submitted and approved, and keep a frozen copy.
+
+### Libraries
+
+- Packs and requirement sets are set on portfolio items. Several versions of a pack can be in use side by side.
+- Libraries lists packs as Components, Requirements and Taxonomies.
+- Importing a pack lists the taxonomies and requirement sets it links to. You choose which to bring along. Only STRIDE is ticked at the start. The rest can be imported later, and their links switch on by themselves.
+- A threat model offers only the taxonomies set on its item or above.
+- OU admins can import catalog packs, and set, switch or remove packs on the items their OUs own.
+- Taking a pack off an item deletes no work. An OU admin cannot drop a requirement that is Failing, or has evidence or an opt-out.
+
+### External references
+
+- Portfolio items, OUs, requirements, controls, risks, components and threats can point to the same or a related record in another tool, such as a GRC tool, Jira or a CMDB. See [External References](concepts/external-references.md).
+- They replace the ticket link of a control.
+
+### Files and agents
+
+- TM-BOM import and export use a newer CycloneDX 2.0 draft.
+- Every file names the Precogly version and commit that made it, so you can [open it in that version](guides/importing-exporting.md#open-a-file-from-another-version) later. The user menu shows yours.
+- MCP `whoami` reports levels per area. Agents cannot attest a version, submit a risk assessment, or do what only an Admin can.
+
+### Also
+
+- "Data Flow Diagram" and "DFD" are now "Diagram" on screen, since a diagram can show other flows too. Diagrams you already have keep their names.
+- Flows that carry no data, such as energy and signals, no longer show as unencrypted.
+- Dates and numbers look the same for everyone, whatever the browser: Nov 15, 2026.
+- Precogly is ready for other languages: all words on screen sit in language files, `frontend/src/features/<feature>/locales/en.json`. English is still the only one. Messages from the server are not translatable yet.
+- API: an id that isn't a number is refused with a `400` instead of a server error, and every action is described in the schema at `/api/schema/`.
+- A 3D view of the diagram.
+- Light, dark and automatic appearance.
+
+---
+
 ## v0.5.0
 
 This release aligns Precogly's data model with the CycloneDX 2.0 Threat Modeling BOM (issues #583 and #584). What you draw, rate, and approve is what the export contains, and a file from any tool that writes the schema imports with warnings instead of errors.
@@ -11,7 +104,7 @@ This release aligns Precogly's data model with the CycloneDX 2.0 Threat Modeling
 - **Local development databases must be recreated.** The migrations assume no existing data. Run `docker compose down -v`, then `docker compose up`, and seed again.
 - **Files exported by earlier versions do not import into the workspace.** There is no converter in the backend. To open such a file as it was, run the previous version of Precogly in Docker. The guest editor is the exception: it converts files saved by its earlier version when it opens them (see Guest editor below).
 - **The TM-Library format is removed.** CycloneDX 2.0 TM-BOM is the one interchange format, in the signed-in workspace and the guest editor. The `import/tm-library` and `export/tm-library` endpoints are gone.
-- **API paths renamed.** `/api/component-threats/` and `/api/flow-threats/` are one `/api/threats/`; `/api/trust-zones/` is `/api/zones/`; `/api/trust-boundaries/` is `/api/boundaries/`; `/api/data-flows/` and `/api/data-flow-assets/` are `/api/flows/` and `/api/flow-assets/`. The zone protection, `add_system`, `remove_system`, and `assign_system` actions are removed. Threat severity fields are replaced by `rating`; risk score columns by `inherent`, `residual`, and `target`; the risk `response` by `status` and a responses endpoint; flow and boundary authentication booleans by lists. `format_metadata` is read-only. The full table is in the [API overview](api/overview.md#changes-in-this-release).
+- **API paths renamed.** `/api/component-threats/` and `/api/flow-threats/` are one `/api/threats/`; `/api/trust-zones/` is `/api/zones/`; `/api/trust-boundaries/` is `/api/boundaries/`; `/api/data-flows/` and `/api/data-flow-assets/` are `/api/flows/` and `/api/flow-assets/`. The zone protection, `add_system`, `remove_system`, and `assign_system` actions are removed. Threat severity fields are replaced by `rating`; risk score columns by `inherent`, `residual`, and `target`; the risk `response` by `status` and a responses endpoint; flow and boundary authentication booleans by lists. `format_metadata` is read-only.
 - **MCP tools replaced.** `list_threat_models`, `search_threat_library`, `search_countermeasure_library` and `search_component_library` are removed. Agents use `whoami`, `search` and `execute`, which find and call the REST API as the signed-in user, so they reach every area the user can. The stdio transport is removed; clients connect over HTTP at `/mcp`.
 - **Library pack templates.** The template keys `authenticated` and the old `zoneType` family are refused; packs use `authentication` lists, spec zone types with an explicit `trustLevel`, `flowType`, `boundaryType`, and `kind`. All shipped packs are converted.
 - **The shared magic-link payload** uses the unified threat shape: one list of threats with `number`, `display_number`, `whole_system`, and `targets`.
@@ -69,7 +162,7 @@ This release aligns Precogly's data model with the CycloneDX 2.0 Threat Modeling
 - The `precogly:` property registry is one list, generated into the guest editor and printed in [Importing and Exporting](guides/importing-exporting.md).
 - A threat typed in by hand exports the categories picked on it in its threat definition's `categories`, where other CycloneDX tools and the guest editor read them; a library threat's own categories stay in `precogly:instance-categories` on the scenario, since its definition is shared. On import, a custom threat's categories that name an installed taxonomy entry become editable entries on the threat instead of a locked snapshot.
 - Passthrough keeps attack trees, attack paths, abuse cases, other tools' properties, and unknown fields; stale references are repaired on export with a warning.
-- Values Precogly holds only in part are written back while the row still holds what it was imported as: an owner who is not a member (controls, risks, responses), an effectiveness rating, a response status stored as planned (such as `proposed`), a risk domain's priority and description, custom risk domains, and `satisfies` refs to engineering requirements. An imported file's `definitions.standards` is written back whole, with its refs, and mappings made in Precogly are added to it. What Precogly does not model is listed in [Importing and Exporting](guides/importing-exporting.md#what-precogly-does-not-model).
+- Values Precogly holds only in part are written back while the row still holds what it was imported as: an owner who is not a member (controls, risks, responses), an effectiveness rating, a response status stored as planned (such as `proposed`), a risk domain's priority and description, custom risk domains, and `satisfies` refs to engineering requirements. An imported file's `definitions.standards` is written back whole, with its refs, and mappings made in Precogly are added to it. What Precogly does not model is listed in [Importing and Exporting](guides/importing-exporting.md).
 
 ### Workspace
 

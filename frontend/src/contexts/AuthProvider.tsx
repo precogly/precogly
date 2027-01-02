@@ -8,10 +8,12 @@ import {
   isAuthenticated,
   clearTokens,
   onSessionExpired,
+  type CurrentUser,
   type LoginCredentials,
   type RegisterInput,
 } from '@/lib/api'
-import { AuthContext, type AuthContextType, type User } from './AuthContext'
+import i18n, { browserLanguage } from '@/i18n'
+import { AuthContext, type AuthContextType } from './AuthContext'
 
 interface AuthProviderProps {
   children: ReactNode
@@ -19,14 +21,18 @@ interface AuthProviderProps {
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const queryClient = useQueryClient()
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<CurrentUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   // True after the user signs out from the menu, so RootRoute sends them to a plain
   // /login rather than to /login?redirect=<the page they left>.
   const [signedOutByUser, setSignedOutByUser] = useState(false)
-  const userRef = useRef<User | null>(null)
+  const userRef = useRef<CurrentUser | null>(null)
   useEffect(() => {
     userRef.current = user
+  }, [user])
+
+  useEffect(() => {
+    void i18n.changeLanguage(user?.language ?? browserLanguage())
   }, [user])
 
   // Check for existing auth on mount
@@ -55,10 +61,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // mount, can get 401 with nobody signed in, and clearing the cache then
       // would refetch and 401 again.
       if (!userRef.current) return
-      // Unlike logout(), keep the selected organization and team: the same user
-      // usually signs back in, and WorkspaceProvider ignores a saved selection
-      // that is not one of the signed-in user's. The cache goes, so another
-      // user signing in on this browser never sees the previous user's data.
+      // The cache goes, so another user signing in on this browser never sees the
+      // previous user's data.
       queryClient.clear()
       setUser(null)
     })
@@ -83,8 +87,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Ignore logout API errors - we still want to clear local state
     }
     queryClient.clear()
-    localStorage.removeItem('precogly_current_org')
-    localStorage.removeItem('precogly_current_team')
     setSignedOutByUser(true)
     setUser(null)
   }, [queryClient])

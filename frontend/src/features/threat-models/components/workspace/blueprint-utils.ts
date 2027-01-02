@@ -3,6 +3,7 @@
  * how rows are grouped by blueprint, and what a delete preview says.
  */
 
+import i18n from '@/i18n'
 import type { Blueprint, BlueprintDeletePreview } from '@/features/threat-models/types/core'
 
 /** Blueprints in display order, then by id so the order is stable. */
@@ -61,11 +62,7 @@ export function groupByBlueprint<T extends { blueprint?: number | null }>(
 }
 
 export function blueprintName(blueprintId: number | null | undefined, blueprints: Blueprint[]): string {
-  return blueprints.find((blueprint) => blueprint.id === blueprintId)?.name ?? 'No blueprint'
-}
-
-function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`
+  return blueprints.find((blueprint) => blueprint.id === blueprintId)?.name ?? i18n.t('threat-models:blueprintUtils.noBlueprint')
 }
 
 /**
@@ -75,22 +72,43 @@ function plural(count: number, singular: string, pluralForm = `${singular}s`): s
  */
 export function deletePreviewLines(preview: BlueprintDeletePreview): string[] {
   const parts: string[] = []
-  if (preview.components > 0) parts.push(plural(preview.components, 'component'))
-  if (preview.flows > 0) parts.push(plural(preview.flows, 'flow'))
-  if (preview.zones > 0) parts.push(plural(preview.zones, 'zone'))
-  if (preview.boundaries > 0) parts.push(plural(preview.boundaries, 'boundary', 'boundaries'))
-  if (preview.diagrams > 0) parts.push(plural(preview.diagrams, 'diagram'))
-  if (preview.dataAssets > 0) parts.push(plural(preview.dataAssets, 'data asset'))
-  if (preview.outOfScopeItems > 0) parts.push(plural(preview.outOfScopeItems, 'out-of-scope item'))
-  if (preview.assumptions > 0) parts.push(plural(preview.assumptions, 'assumption'))
+  if (preview.components > 0) {
+    parts.push(i18n.t('threat-models:blueprintUtils.components', { count: preview.components }))
+  }
+  if (preview.flows > 0) {
+    parts.push(i18n.t('threat-models:blueprintUtils.flows', { count: preview.flows }))
+  }
+  if (preview.zones > 0) {
+    parts.push(i18n.t('threat-models:blueprintUtils.zones', { count: preview.zones }))
+  }
+  if (preview.boundaries > 0) {
+    parts.push(i18n.t('threat-models:blueprintUtils.boundaries', { count: preview.boundaries }))
+  }
+  if (preview.diagrams > 0) {
+    parts.push(i18n.t('threat-models:blueprintUtils.diagrams', { count: preview.diagrams }))
+  }
+  if (preview.dataAssets > 0) {
+    parts.push(i18n.t('threat-models:blueprintUtils.dataAssets', { count: preview.dataAssets }))
+  }
+  if (preview.outOfScopeItems > 0) {
+    parts.push(i18n.t('threat-models:blueprintUtils.outOfScopeItems', { count: preview.outOfScopeItems }))
+  }
+  if (preview.assumptions > 0) {
+    parts.push(i18n.t('threat-models:blueprintUtils.assumptions', { count: preview.assumptions }))
+  }
   const lines: string[] = []
   if (parts.length > 0) lines.push(parts.join(', '))
   if (preview.threatsDeleted > 0) {
-    lines.push(`${plural(preview.threatsDeleted, 'threat')} that only sit on things in this blueprint`)
+    lines.push(
+      i18n.t('threat-models:blueprintUtils.threatsDeleted', { count: preview.threatsDeleted })
+    )
   }
   if (preview.threatsLosingTargets > 0) {
-    const count = preview.threatsLosingTargets
-    lines.push(`${plural(count, 'threat')} also on other blueprints ${count === 1 ? 'stays' : 'stay'} and ${count === 1 ? 'loses' : 'lose'} the targets here`)
+    lines.push(
+      i18n.t('threat-models:blueprintUtils.threatsLosingTargets', {
+        count: preview.threatsLosingTargets,
+      })
+    )
   }
   return lines
 }
@@ -108,8 +126,12 @@ export interface BlueprintFormErrors {
  */
 export function blueprintFormErrors(form: { name: string; modelTypes: readonly string[] }): BlueprintFormErrors {
   const errors: BlueprintFormErrors = {}
-  if (!form.name.trim()) errors.name = 'Give the blueprint a name.'
-  if (form.modelTypes.length === 0) errors.modelTypes = 'Choose at least one model type.'
+  if (!form.name.trim()) {
+    errors.name = i18n.t('threat-models:blueprintUtils.nameNeeded')
+  }
+  if (form.modelTypes.length === 0) {
+    errors.modelTypes = i18n.t('threat-models:blueprintUtils.modelTypeNeeded')
+  }
   return errors
 }
 

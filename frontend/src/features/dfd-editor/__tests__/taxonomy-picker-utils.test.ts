@@ -3,13 +3,9 @@ import type { TaxonomyEntry } from '@/types/domain'
 import {
   MAX_CHIP_ENTRIES,
   chipGroups,
-  diffTaxonomyLinks,
-  fixedEntryHint,
-  fixedTaxonomyEntries,
   groupTaxonomyEntries,
   methodologyTaxonomySlugs,
   orderedSearchGroups,
-  taxonomyEntryKey,
   taxonomyEntryLabel,
   taxonomyEntrySearchText,
   toggleEntryId,
@@ -74,35 +70,5 @@ describe('selection', () => {
   it('toggles an id in and out, keeping the order', () => {
     expect(toggleEntryId([3, 5], 7)).toEqual([3, 5, 7])
     expect(toggleEntryId([3, 5, 7], 5)).toEqual([3, 7])
-  })
-
-  it('diffs instance links against the wanted ids', () => {
-    const links = [
-      { id: 100, taxonomyEntry: 3 },
-      { id: 101, taxonomyEntry: 5 },
-    ]
-    expect(diffTaxonomyLinks(links, [5, 9])).toEqual({ entryIdsToCreate: [9], linkIdsToDelete: [100] })
-    expect(diffTaxonomyLinks(links, [])).toEqual({ entryIdsToCreate: [], linkIdsToDelete: [100, 101] })
-  })
-})
-
-describe('fixed categories', () => {
-  const library: TaxonomyEntry = { id: 1, taxonomySlug: 'stride', externalId: 'spoofing', title: 'Spoofing', source: 'library' }
-  const snapshot: TaxonomyEntry = { taxonomySlug: 'mitre-attack', externalId: 'T1005', title: 'Data', source: 'snapshot' }
-  const instance: TaxonomyEntry = { id: 2, taxonomySlug: 'capec', externalId: 'CAPEC-66', title: 'SQLi', source: 'instance' }
-  const unmarked: TaxonomyEntry = { id: 3, taxonomySlug: 'capec', externalId: '1', title: 'One' }
-
-  it('keep library, snapshot and unmarked entries, and leave out editable instance ones', () => {
-    expect(fixedTaxonomyEntries([library, snapshot, instance, unmarked])).toEqual([library, snapshot, unmarked])
-    expect(fixedTaxonomyEntries(undefined)).toEqual([])
-  })
-
-  it('match entries by taxonomy and external id, since snapshots have no id', () => {
-    expect(taxonomyEntryKey(snapshot)).toBe('mitre-attack:T1005')
-  })
-
-  it('explain why a snapshot entry is fixed', () => {
-    expect(fixedEntryHint(snapshot)).toContain('not installed')
-    expect(fixedEntryHint(library)).toBe('From the library threat')
   })
 })

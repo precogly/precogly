@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import { givePixels, needsPixels } from './kit.js'
 import { RECIPES, type TextureName, type TexturePixels } from './pixels.js'
 
@@ -20,7 +21,7 @@ export function missingTextures(zoneColors: string[]): TextureJob[] {
 function paintIn(worker: Worker, job: TextureJob): Promise<TexturePixels> {
   return new Promise((resolve, reject) => {
     worker.onmessage = ({ data }: MessageEvent<TexturePixels>) => resolve(data)
-    worker.onerror = () => reject(new Error('The texture worker failed'))
+    worker.onerror = () => reject(new Error(i18n.t('dfd-editor:paintTextures.theTextureWorkerFailed')))
     worker.postMessage(job)
   })
 }

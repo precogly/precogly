@@ -42,20 +42,20 @@ def catalog_document(packs: list[dict], **overrides) -> bytes:
 def raw_entry(slug: str = "azure", **overrides) -> dict:
     entry = {
         "slug": slug,
-        "path": f"threat-libraries/{slug}",
+        "path": f"component-libraries/{slug}",
         "name": slug.title(),
         "description": "A pack",
         "version": "2.0.0",
-        "packType": "technology",
+        "packType": "components",
         "schemaVersion": 1,
         "author": "Precogly",
-        "tags": ["cloud"],
         "componentCount": 3,
         "threatCount": 0,
         "countermeasureCount": 0,
         "taxonomyCount": 0,
         "dependsOn": ["taxonomies/stride-taxonomy"],
-        "archive": f"threat-libraries__{slug}-2.0.0.tar.gz",
+        "linksTo": ["taxonomies/cwe"],
+        "archive": f"component-libraries__{slug}-2.0.0.tar.gz",
         "archiveSize": 100,
         "sha256": "a" * 64,
     }
@@ -99,20 +99,20 @@ def good_archive(extra_members=(), pack_yaml: bytes = PACK_YAML) -> bytes:
 def entry_for(archive_bytes: bytes, **overrides) -> CatalogEntry:
     values = {
         "slug": "azure",
-        "path": "threat-libraries/azure",
+        "path": "component-libraries/azure",
         "name": "Azure",
         "description": "",
         "version": "2.0.0",
-        "pack_type": "technology",
+        "pack_type": "components",
         "schema_version": 1,
         "author": "",
-        "tags": [],
         "component_count": 0,
         "threat_count": 0,
         "countermeasure_count": 0,
         "taxonomy_count": 0,
         "depends_on": [],
-        "archive": "threat-libraries__azure-2.0.0.tar.gz",
+        "links_to": [],
+        "archive": "component-libraries__azure-2.0.0.tar.gz",
         "archive_size": len(archive_bytes),
         "sha256": hashlib.sha256(archive_bytes).hexdigest(),
         "release": "v1",
@@ -139,6 +139,7 @@ class LoadCatalogTests(SimpleTestCase):
         self.assertEqual([entry.slug for entry in first.entries], ["azure"])
         entry = first.entries[0]
         self.assertEqual(entry.depends_on, ["taxonomies/stride-taxonomy"])
+        self.assertEqual(entry.links_to, ["taxonomies/cwe"])
         self.assertEqual(entry.release, "v2026.11.26.1")
         self.assertEqual(entry.component_count, 3)
         self.assertEqual(second, first)
@@ -188,7 +189,7 @@ class LoadCatalogTests(SimpleTestCase):
             raw_entry("Bad_Slug"),
             raw_entry("demo-aws"),
             raw_entry("p1", path="../p1"),
-            raw_entry("p2", path="threat-libraries/other"),
+            raw_entry("p2", path="component-libraries/other"),
             raw_entry("p3", path="a/b/p3"),
             raw_entry("p4", archive="../../other/file.tar.gz"),
             raw_entry("p5", archive="p5.zip"),
@@ -289,11 +290,11 @@ class LoadCatalogTests(SimpleTestCase):
         self.assertEqual(
             archive_url(entry, LATEST_URL),
             "https://github.com/precogly/library-packs/releases/download/v2026.11.26.1/"
-            "threat-libraries__azure-2.0.0.tar.gz",
+            "component-libraries__azure-2.0.0.tar.gz",
         )
         self.assertEqual(
             archive_url(entry, "http://intranet.test/packs/catalog.json?token=1"),
-            "http://intranet.test/packs/threat-libraries__azure-2.0.0.tar.gz",
+            "http://intranet.test/packs/component-libraries__azure-2.0.0.tar.gz",
         )
 
 
@@ -324,7 +325,7 @@ class DownloadedPackTests(SimpleTestCase):
 
         self.assertEqual(
             self.mock_get.call_args.args[0],
-            "https://packs.example.test/releases/download/v1/threat-libraries__azure-2.0.0.tar.gz",
+            "https://packs.example.test/releases/download/v1/component-libraries__azure-2.0.0.tar.gz",
         )
         self.assert_nothing_left_behind()
 

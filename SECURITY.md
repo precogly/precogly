@@ -4,9 +4,16 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.5.x   | Yes                |
-| 0.4.x   | Security fixes only|
-| < 0.4   | No                 |
+| 0.6.x   | Yes                |
+| < 0.6   | No, please upgrade |
+
+## Security Model
+
+Precogly is designed for **one organization per installation**.
+
+- The data model keeps an organization field for possible future use. It is not a security boundary, and running several organizations in one installation is not supported.
+- To keep organizations apart, such as two companies or two customers, give each its own installation with its own database.
+- Inside the organization, access is controlled by org units (OUs), portfolio items and access levels. These are security boundaries, and we want to hear about ways around them. See [Roles and Permissions](docs/concepts/roles-and-permissions.md).
 
 ## Reporting a Vulnerability
 
@@ -33,10 +40,13 @@ If you discover a security vulnerability in Precogly, please report it responsib
 
 - The Precogly web application and its API endpoints
 - Authentication and authorization flows
+- Access control inside the organization: seeing or changing something that a person's OUs, access levels or shared items do not allow
+- Anything reachable without signing in that should not be
 - Data handling and storage within the platform
 
 ### Out of Scope
 
+- Issues that need more than one organization in the same installation (see [Security Model](#security-model)). If the same flaw also works inside one organization, it is in scope.
 - Third-party dependencies (report these to the upstream project)
 - Social engineering attacks against contributors or users
 - Denial of service attacks

@@ -1,14 +1,12 @@
 # Zones and Boundaries
 
-Zones group the components of a system by where they sit: a network segment, a physical site, a tenant, a trust level. Boundaries join two zones and record what a crossing has to satisfy. Both follow the CycloneDX 2.0 TM-BOM vocabulary, so what you draw in the DFD editor is what the export contains.
-
-This page replaces the older Zone Protections feature. Countermeasures are no longer inherited across zones; a countermeasure now has a scope of its own, described in [Platform Controls](platform-controls.md).
+Zones group the components of a system by where they sit: a network segment, a physical site, a tenant, a trust level. Boundaries join two zones and record what a crossing has to satisfy. Both follow the CycloneDX 2.0 TM-BOM vocabulary, so what you draw in the diagram editor is what the export contains.
 
 ## Zones
 
-A zone is a container node in the DFD editor. Drag components into it to assign them. Zones can be nested to model layered architectures, for example a Database Tier zone inside an Internal zone, or Purdue levels 0 to 3 inside an OT Network zone.
+A zone is a container node in the diagram editor. Drag components into it to assign them. Zones can be nested to model layered architectures, for example a Database Tier zone inside an Internal zone, or Purdue levels 0 to 3 inside an OT Network zone.
 
-![DFD editor showing zones with components inside them](../assets/images/zone-protections-dfd-zones.png)
+![Diagram editor showing zones with components inside them](../assets/images/zone-protections-dfd-zones.png)
 
 Select a zone to edit it in the side panel:
 
@@ -28,8 +26,8 @@ Select a zone to edit it in the side panel:
 | `physical` | A site, building, or room |
 | `geographic` | A country or region, for data residency |
 | `logical` | A grouping that exists in software only |
-| `organizational` | A team, department, or company boundary |
-| `tenant` | One tenant of a shared platform |
+| `organizational` | A department or company boundary |
+| `tenant` | One customer's part of a shared service |
 | `deployment` | A deployment environment such as production or staging |
 | `availability` | An availability zone or failure domain |
 | `compliance` | A regulated scope such as a cardholder data environment |
@@ -54,7 +52,7 @@ A level that is not set is exported as absent. Nothing guesses a level for you: 
 
 ## Boundaries
 
-A boundary joins two zones. Create one in boundary mode in the DFD editor: click **Boundary**, click the first zone, then the second. Two boundaries between the same two zones are allowed, for example a `network` boundary and a `trust` boundary on the same pair.
+A boundary joins two zones. Create one in boundary mode in the diagram editor: click **Boundary**, click the first zone, then the second. Two boundaries between the same two zones are allowed, for example a `network` boundary and a `trust` boundary on the same pair.
 
 A new boundary starts with nothing recorded and appears as a red dashed line. (The line turns blue while the boundary is selected and its panel is open.)
 
@@ -86,7 +84,7 @@ Authentication and authorization are lists. The specification's own lists includ
 - **Explicitly none**: the list is `["none"]`. The boundary states that no authentication (or authorization) happens at the crossing.
 - **Not recorded**: the list is empty. Nothing is claimed.
 
-`none` cannot be combined with other values; a mixed list is refused in the panel and in the API, and an import that carries one stores an empty list and warns. One helper answers "is authentication required" on the backend and in the browser, and every reader uses it, so the canvas color, the report, and the pentest scope agree.
+`none` cannot be combined with other values; a mixed list is refused in the panel and in the API, and an import that carries one stores an empty list and warns. One helper answers "is authentication required" on the backend and in the browser, and every reader uses it, so the canvas color, the report, and the Pentest scope report agree.
 
 The authentication picker offers the specification's values (`oauth2`, `oidc`, `jwt`, `mtls`, `certificate`, `api-key`, `hmac`, `saml`, `kerberos`, `fido2`, `session-cookie`, and the rest) plus any custom name you type. Where the method is known, use the real value.
 
@@ -110,16 +108,16 @@ A flow crosses a boundary when a boundary exists whose two zones hold the flow's
 
 Two ends in different zones is not enough on its own: with nested zones that is true even when no boundary is drawn. Draw the boundary, and the flows that cross it are marked.
 
-Flows have their own type and their own authentication list, with the same `none` rule. See [DFD Editor](dfd-editor.md).
+Flows have their own type and their own authentication list, with the same `none` rule. See [Diagram Editor](dfd-editor.md).
 
 ## Zones and boundaries in threat analysis
 
-A threat can target a zone or a boundary directly, as well as components and flows. The threat analysis tree lists zones (nested as on the canvas) with their components and their own threats, and a **Boundaries** group per blueprint. A countermeasure can be scoped to a zone or boundary through **Applies to**. See [Threat Analysis](threat-analysis.md).
+A threat can target a zone or a boundary directly, as well as components and flows. The threat analysis tree lists zones (nested as on the canvas) with their components and their own threats, and a **Boundaries** group per blueprint. A control can apply to a zone or boundary. See [Threat Analysis](threat-analysis.md).
 
 Target a zone when the threat spreads across it or affects everything in it, such as ransomware moving through a corporate intranet. When a threat starts at or affects one element, such as a flaw in a load balancer in the DMZ, target that component, flow or boundary instead.
 
 ## What the export contains
 
-Each zone is exported with its type and, when set, a `precogly:trust-level` property. Each boundary is exported with its type, `crossingRequirements`, and `sessionManagement`. For every boundary of type `trust`, the export also writes a `trustBoundaries` entry under `threats`, listing the scenarios that target the boundary and the controls scoped to it. Its `trustLevel` is written only when both zones have a level, and is then the lower of the two by the ranges above. With one side unset the entry has no trust level, because guessing from the known side could label an Internet to DMZ boundary as highly trusted.
+Each zone is exported with its type and, when set, a `precogly:trust-level` property. Each boundary is exported with its type, `crossingRequirements`, and `sessionManagement`. For every boundary of type `trust`, the export also writes a `trustBoundaries` entry under `threats`, listing the threats on the boundary and the controls that apply to it. Its `trustLevel` is written only when both zones have a level, and is then the lower of the two by the ranges above. With one side unset the entry has no trust level, because guessing from the known side could label an Internet to DMZ boundary as highly trusted.
 
 See [Importing and Exporting](../guides/importing-exporting.md) for the full mapping.

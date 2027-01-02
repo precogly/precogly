@@ -9,6 +9,9 @@ sit in another blueprint.
 
 from rest_framework import serializers
 
+from apps.organizations.access import levels_by_item
+from apps.references.serializers import WithExternalReferences
+
 from .crossing import clean_session_management, clean_type_list, is_data_like
 from .models import (
     Boundary,
@@ -17,8 +20,6 @@ from .models import (
     DataAsset,
     Flow,
     FlowAsset,
-    IntegrationSource,
-    Orgsystem,
     OrgsystemComponent,
     Zone,
 )
@@ -58,115 +59,6 @@ def _refuse_cross_blueprint_asset(owner, data_asset, field_name):
                 "data_asset": f"The data asset must belong to the {field_name}'s blueprint."
             }
         )
-
-
-class OrgsystemUsageMixin:
-    """Usage counts of an inventory system (plan J1): the threat models whose
-    primary system it is and the system assets linked to it. The viewset
-    annotates both; a row without the annotation (the response to a create)
-    counts them. The two fields are declared on each serializer, because DRF
-    only collects fields declared on serializer classes."""
-
-    def get_primary_model_count(self, obj):
-        annotated = getattr(obj, "primary_model_count", None)
-        if annotated is not None:
-            return annotated
-        return obj.primary_threat_models.count()
-
-    def get_linked_component_count(self, obj):
-        annotated = getattr(obj, "linked_component_count", None)
-        if annotated is not None:
-            return annotated
-        return obj.components.count()
-
-
-class OrgsystemSerializer(OrgsystemUsageMixin, serializers.ModelSerializer):
-    """Serializer for Orgsystem model."""
-
-    # Map to frontend expected fields for response
-    type = serializers.SerializerMethodField()
-    environment = serializers.CharField(source="lifecycle_state", read_only=True)
-    primary_model_count = serializers.SerializerMethodField()
-    linked_component_count = serializers.SerializerMethodField()
-    primary_models = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Orgsystem
-        fields = [
-            "id",
-            "name",
-            "description",
-            "owner",
-            "type",
-            "environment",
-            "criticality",
-            "lifecycle_state",
-            "format_metadata",
-            "organization",
-            "primary_model_count",
-            "linked_component_count",
-            "primary_models",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = [
-            "format_metadata",
-            "id",
-            "organization",
-            "created_at",
-            "updated_at",
-        ]
-
-    def get_type(self, obj):
-        """Return type for frontend compatibility."""
-        return "system"
-
-    def get_primary_models(self, obj):
-        """The threat models whose primary system this is, as ``{id, name}``."""
-        return list(obj.primary_threat_models.order_by("name").values("id", "name"))
-
-    def create(self, validated_data):
-        """Auto-populate organization from the request user."""
-        request = self.context.get("request")
-        if request and hasattr(request, "user"):
-            # Get user's first organization membership
-            membership = request.user.organization_memberships.first()
-            if membership:
-                validated_data["organization"] = membership.organization
-            else:
-                raise serializers.ValidationError(
-                    {"organization": "User has no organization membership."}
-                )
-        return super().create(validated_data)
-
-
-class OrgsystemListSerializer(OrgsystemUsageMixin, serializers.ModelSerializer):
-    """Lightweight serializer for Orgsystem listing."""
-
-    # Map to frontend expected fields
-    type = serializers.SerializerMethodField()
-    environment = serializers.CharField(source="lifecycle_state")
-    primary_model_count = serializers.SerializerMethodField()
-    linked_component_count = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Orgsystem
-        fields = [
-            "id",
-            "name",
-            "description",
-            "type",
-            "owner",
-            "environment",
-            "criticality",
-            "lifecycle_state",
-            "primary_model_count",
-            "linked_component_count",
-        ]
-
-    def get_type(self, obj):
-        """Return type based on lifecycle state."""
-        return "system"
 
 
 class ZoneSerializer(serializers.ModelSerializer):
@@ -293,7 +185,6 @@ class ComponentLibrarySerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "slug",
-            "qualified_slug",
             "name",
             "category",
             "kind",
@@ -309,7 +200,6 @@ class ComponentLibrarySerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id",
-            "qualified_slug",
             "icon_svg",
             "effective_kind",
             "created_at",
@@ -319,7 +209,7 @@ class ComponentLibrarySerializer(serializers.ModelSerializer):
         ]
 
 
-class OrgsystemComponentSerializer(serializers.ModelSerializer):
+class OrgsystemComponentSerializer(WithExternalReferences, serializers.ModelSerializer):
     """Serializer for OrgsystemComponent model."""
 
     component_library_name = serializers.CharField(
@@ -333,6 +223,7 @@ class OrgsystemComponentSerializer(serializers.ModelSerializer):
         model = OrgsystemComponent
         fields = [
             "id",
+            "ref_id",
             "name",
             "description",
             "category",
@@ -341,14 +232,14 @@ class OrgsystemComponentSerializer(serializers.ModelSerializer):
             "actor_type",
             "data_store_type",
             "data_sensitivity_level",
-            "orgsystem",
+            "portfolio_item",
             "component_library",
             "component_library_name",
             "zone",
-            "source_integration",
             "blueprint",
             "threat_model",
             "parent_component",
+            "external_references",
             "format_metadata",
             "created_at",
             "updated_at",
@@ -358,6 +249,7 @@ class OrgsystemComponentSerializer(serializers.ModelSerializer):
             "id",
             "created_at",
             "updated_at",
+            "ref_id",
             "component_library_name",
             "effective_kind",
             "threat_model",
@@ -377,19 +269,12 @@ class OrgsystemComponentSerializer(serializers.ModelSerializer):
                     "to the component's blueprint."
                 }
             )
-        organization_id = blueprint.threat_model.organization_id if blueprint else None
-        orgsystem = attrs.get("orgsystem")
-        if orgsystem is not None and orgsystem.organization_id != organization_id:
+        item = attrs.get("portfolio_item")
+        if item is not None and item.pk not in levels_by_item(
+            self.context["request"].user
+        ):
             raise serializers.ValidationError(
-                {"orgsystem": "The system must belong to this model's organization."}
-            )
-        source = attrs.get("source_integration")
-        if source is not None and source.orgsystem.organization_id != organization_id:
-            raise serializers.ValidationError(
-                {
-                    "source_integration": "The integration must belong to this "
-                    "model's organization."
-                }
+                {"portfolio_item": "Choose a portfolio item you can open."}
             )
         return attrs
 
@@ -521,25 +406,6 @@ class FlowSerializer(serializers.ModelSerializer):
         if not is_data_like(flow_type):
             attrs.update(protocol="", port=None, encrypted=None)
         return attrs
-
-
-class IntegrationSourceSerializer(serializers.ModelSerializer):
-    """Serializer for IntegrationSource model."""
-
-    class Meta:
-        model = IntegrationSource
-        fields = [
-            "id",
-            "name",
-            "source_type",
-            "connection_details",
-            "status",
-            "last_sync_at",
-            "orgsystem",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = ["id", "created_at", "updated_at"]
 
 
 class ComponentDataAssetSerializer(serializers.ModelSerializer):

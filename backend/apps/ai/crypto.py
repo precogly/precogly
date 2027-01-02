@@ -1,8 +1,8 @@
-"""Symmetric encryption for per-tenant provider API keys at rest.
+"""Symmetric encryption for the organization's provider API keys at rest.
 
-Bringing your own model means tenants hand us a provider API key, and per-tenant
-config means that key lives in our database. We never store it in the clear: a
-database compromise alone should not leak customers' provider credentials. This
+Bringing your own model means the organization hands us a provider API key,
+and that key lives in our database. We never store it in the clear: a
+database compromise alone should not leak provider credentials. This
 is straightforward Fernet (AES-CBC + HMAC) encryption keyed off ``AI_SECRET_KEY``
 — deliberately *not* a full KMS. The trade-off: it protects data at rest and
 keeps the secret out of query results and backups, but it is only as strong as
@@ -17,9 +17,9 @@ Fernet-format key by hand.
 import base64
 import hashlib
 
+from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from cryptography.fernet import Fernet, InvalidToken
 
 from .providers.base import AIProviderError
 

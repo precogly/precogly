@@ -14,7 +14,7 @@ Requires **Podman 4.0+** and **podman-compose 1.0+** (for `userns_mode:
 
 !!! note "Docker users"
     If you have Docker Desktop or Docker Engine with normal permissions, use
-    the [Installation](installation.md) guide instead — none of the
+    the [Installation](installation.md) guide instead. None of the
     workarounds here are needed.
 
 ## Symptoms of missing subuid/subgid delegation
@@ -81,28 +81,28 @@ skip that confirmation prompt; it does not change what gets deleted.
 
 ## Compose overlay
 
-The canonical stack lives in `docker-compose.yml` and is shared with Docker,
-which already pins `db.image` to the fully qualified
+The development stack lives in `docker-compose.dev.yml` and is shared with Docker.
+It already pins `db.image` to the fully qualified
 `docker.io/library/postgres:16-alpine` reference so rootless Podman never
 prompts for a registry. For rootless Podman without subuid delegation, layer
 the small
 [podman-compose.override.yml](https://github.com/precogly/precogly/blob/main/podman-compose.override.yml)
 overlay on top of it. The overlay adds only:
 
-- **`db.userns_mode: "keep-id:uid=70,gid=70"`** — maps the container's
+- **`db.userns_mode: "keep-id:uid=70,gid=70"`**: maps the container's
   postgres user (uid 70) to the host user. Without this, the postgres
   entrypoint's `chown` on `/var/lib/postgresql/data` fails inside the
   restricted user namespace.
 
 Docker users and hosts with subuid delegation don't need it. Everything else
-(image, build targets, mounts, ports, env) comes from `docker-compose.yml`
+(image, build targets, mounts, ports, env) comes from `docker-compose.dev.yml`
 unchanged.
 
 ## Bringing up the stack
 
 ```bash
 cd precogly
-podman-compose -f docker-compose.yml -f podman-compose.override.yml up -d
+podman-compose -f docker-compose.dev.yml -f podman-compose.override.yml up -d
 ```
 
 Verify:
@@ -122,13 +122,16 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5173/
 # 200
 ```
 
-Open `http://localhost:5173` in a browser and log in with the seeded demo
-credentials from the [Installation](installation.md) guide.
+Open `http://localhost:5173` in a browser and create your organization.
+
+To use Precogly rather than work on its code, layer the overlay on
+`docker-compose.yml` instead. It opens port 80, which rootless Podman may not
+use, so put `PRECOGLY_PORT=8080` in `.env` and open `http://localhost:8080`.
 
 ## Tearing down
 
 ```bash
-podman-compose -f docker-compose.yml -f podman-compose.override.yml down
+podman-compose -f docker-compose.dev.yml -f podman-compose.override.yml down
 podman volume rm precogly_postgres_data     # optional: wipe database
 ```
 
@@ -139,7 +142,7 @@ podman volume rm precogly_postgres_data     # optional: wipe database
 | `insufficient UIDs or GIDs available` during pull | Add `ignore_chown_errors = "true"` to `storage.conf`, then `podman system reset`. |
 | `chown: /var/lib/postgresql/data: Invalid argument` | Ensure the compose service has `userns_mode: "keep-id:uid=70,gid=70"`. |
 | `write to /proc/sys/net/ipv4/ping_group_range: Invalid argument` | Add `default_sysctls = []` under `[containers]` in `containers.conf`. |
-| Container starts then exits with no logs | Usually the postgres `chown` failure — check `podman inspect <name> --format '{{.State.ExitCode}}'` and re-verify `userns_mode`. |
+| Container starts then exits with no logs | Usually the postgres `chown` failure: check `podman inspect <name> --format '{{.State.ExitCode}}'` and re-verify `userns_mode`. |
 | Warnings `Additional gid=N is not present in the user namespace` | Harmless; they're the postgres entrypoint's supplementary groups the single-UID mapping cannot represent. |
 
 ## When to switch to full Podman rootless
@@ -147,5 +150,5 @@ podman volume rm precogly_postgres_data     # optional: wipe database
 If your host administrator adds an entry to `/etc/subuid` and
 `/etc/subgid` for your account (e.g. `youruser:100000:65536`), you can
 remove `ignore_chown_errors`, `default_sysctls`, and drop the overlay,
-then `podman system migrate` to pick up the new range. `docker-compose.yml`
-works on its own either way.
+then `podman system migrate` to pick up the new range. The compose files
+work on their own either way.

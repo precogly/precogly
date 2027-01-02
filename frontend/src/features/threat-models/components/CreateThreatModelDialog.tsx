@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -12,21 +14,20 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MultiSelectCombobox } from '@/components/ui/multi-select-combobox'
 import { DEFAULT_METHODOLOGIES, METHODOLOGIES } from '@/types/domain'
+import { errorMessage } from '@/lib/error-message'
 import { useCreateThreatModel } from '@/features/threat-models/api/threat-models'
-import { useWorkspace } from '@/contexts/WorkspaceContext'
-
-const METHODOLOGY_OPTIONS = METHODOLOGIES.map((option) => ({ value: option.value, label: option.label }))
 
 interface CreateThreatModelDialogProps {
+  portfolioItemId: number
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function CreateThreatModelDialog({ open, onOpenChange }: CreateThreatModelDialogProps) {
+export function CreateThreatModelDialog({ portfolioItemId, open, onOpenChange }: CreateThreatModelDialogProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const [name, setName] = useState('')
   const [methodologies, setMethodologies] = useState<string[]>(DEFAULT_METHODOLOGIES)
   const navigate = useNavigate()
-  const { currentTeam } = useWorkspace()
   const createMutation = useCreateThreatModel()
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -36,7 +37,7 @@ export function CreateThreatModelDialog({ open, onOpenChange }: CreateThreatMode
     createMutation.mutate(
       {
         name: name.trim(),
-        owningTeam: currentTeam?.id,
+        portfolioItem: portfolioItemId,
         methodologies: methodologies.length > 0 ? methodologies : DEFAULT_METHODOLOGIES,
       },
       {
@@ -46,6 +47,7 @@ export function CreateThreatModelDialog({ open, onOpenChange }: CreateThreatMode
           onOpenChange(false)
           navigate(`/threat-models/${threatModel.id}`)
         },
+        onError: (error) => toast.error(errorMessage(error)),
       }
     )
   }
@@ -62,33 +64,33 @@ export function CreateThreatModelDialog({ open, onOpenChange }: CreateThreatMode
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New Threat Model</DialogTitle>
+          <DialogTitle>{t('createThreatModelDialog.newThreatModel')}</DialogTitle>
           <DialogDescription>
-            Give your threat model a name. You can configure everything else from the workspace.
+            {t('createThreatModelDialog.giveYourThreatModelAName')}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="threat-model-name">Name</Label>
+            <Label htmlFor="threat-model-name">{t('common:name')}</Label>
             <Input
               id="threat-model-name"
-              placeholder="e.g. Payment Processing System"
+              placeholder={t('createThreatModelDialog.eGPaymentProcessingSystem')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
             />
           </div>
           <div className="space-y-2">
-            <Label>Methodologies</Label>
+            <Label>{t('createThreatModelDialog.methodologies')}</Label>
             <MultiSelectCombobox
-              options={METHODOLOGY_OPTIONS}
+              options={METHODOLOGIES}
               selected={methodologies}
               onChange={setMethodologies}
-              placeholder="Choose methodologies"
-              searchPlaceholder="Search or type a custom name"
+              placeholder={t('createThreatModelDialog.chooseMethodologies')}
+              searchPlaceholder={t('createThreatModelDialog.searchOrTypeACustomName')}
               allowCustom
             />
-            <p className="text-xs text-muted-foreground">STRIDE is the default. Custom names are allowed.</p>
+            <p className="text-xs text-muted-foreground">{t('createThreatModelDialog.strideIsTheDefaultCustomNames')}</p>
           </div>
           <div className="flex justify-end gap-2">
             <Button
@@ -96,13 +98,13 @@ export function CreateThreatModelDialog({ open, onOpenChange }: CreateThreatMode
               variant="outline"
               onClick={() => handleOpenChange(false)}
             >
-              Cancel
+              {t('common:cancel')}
             </Button>
             <Button
               type="submit"
               disabled={!name.trim() || createMutation.isPending}
             >
-              {createMutation.isPending ? 'Creating...' : 'Create'}
+              {createMutation.isPending ? t('createThreatModelDialog.creating') : t('common:create')}
             </Button>
           </div>
         </form>

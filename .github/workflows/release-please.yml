@@ -38,7 +38,7 @@ jobs:
             target: prod
             name: backend-sbom.cdx.json
           - image: ghcr.io/${{ github.repository }}-frontend
-            context: ./frontend
+            context: .
             dockerfile: frontend/Dockerfile
             target: prod
             name: frontend-sbom.cdx.json

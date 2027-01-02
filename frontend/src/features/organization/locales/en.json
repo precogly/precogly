@@ -1,0 +1,555 @@
+{
+  "copyText": {
+    "linkCopied": "Link copied",
+    "couldNotCopySelectTheLink": "Could not copy. Select the link and copy it."
+  },
+  "confirmDialog": {
+    "typeToConfirm": "Type {{nameToType}} to confirm"
+  },
+  "listState": {
+    "couldNotLoadThisPageRefresh": "Could not load this page. Refresh to try again."
+  },
+  "itemPacksFrameworkForm": {
+    "on": "{{name}} on {{item}}",
+    "addARequirementSetTo": "Add a requirement set to {{name}}",
+    "saved": "Saved {{name}}",
+    "allRequirements": "All requirements ({{requirementCount}})",
+    "onlySomeTickWholeSectionsOr": "Only some: tick whole sections or single requirements",
+    "requirementsItemsToMeet": "{{requirements}} requirements × {{items}} items = {{toMeet}} to meet"
+  },
+  "frameworkSelect": {
+    "requirementSet": "Requirement set",
+    "chooseOne": "Choose one",
+    "noOtherRequirementSetIsImported": "No other requirement set is imported. Import one on the Libraries page.",
+    "option_one": "{{name}} {{version}}, {{count}} requirements",
+    "option_other": "{{name}} {{version}}, {{count}} requirements",
+    "optionWithPack_one": "{{name}} {{version}} (pack {{packVersion}}), {{count}} requirements",
+    "optionWithPack_other": "{{name}} {{version}} (pack {{packVersion}}), {{count}} requirements"
+  },
+  "requirementChoices": {
+    "searchRequirements": "Search requirements",
+    "section": "Section {{name}}",
+    "sectionOf_one": "Section {{name}}<span> · {{chosen}} of {{count}}</span>",
+    "sectionOf_other": "Section {{name}}<span> · {{chosen}} of {{count}}</span>"
+  },
+  "itemPacksRemove": {
+    "removeFrom": "Remove {{name}} from {{itemName}}?",
+    "itStaysInPrecoglyAndOther": "It stays in Precogly, and other items keep using it."
+  },
+  "itemPacksSwitch": {
+    "requirementsWithTheSameSectionAnd": "Requirements with the same section and text keep their control links, opt-outs and test results. Changed ones are listed for you to decide again.",
+    "thisChangesWhatIsSuggestedFrom": "This changes what is suggested from now on. Threats and controls already there stay as they are.",
+    "switch": "Switch",
+    "requirements": "Requirements",
+    "components": "Components",
+    "threats": "Threats",
+    "countermeasures": "Countermeasures"
+  },
+  "itemPacksFrameworks": {
+    "requirements": "Requirements",
+    "none": "None.",
+    "versionOf": "Version of {{name}}",
+    "inheritedFrom": "inherited from {{portfolioItemName}}",
+    "newerVersionAvailable": "Newer version available: {{packVersion}}",
+    "remove": "Remove {{name}}",
+    "addRequirementSet": "Add requirement set",
+    "switchTo": "Switch {{name}} to {{packVersion}}?",
+    "switchedTo": "Switched to {{packVersion}}",
+    "requirementCount_one": "{{count}} requirements",
+    "requirementCount_other": "{{count}} requirements",
+    "chosenCount_one": "{{count}} chosen",
+    "chosenCount_other": "{{count}} chosen"
+  },
+  "toDecideDialog": {
+    "toDecideAgain": "To decide again",
+    "theseRequirementsChangedOrAreGone": "These requirements changed or are gone, so their control links did not carry over.",
+    "requirementHasNewText": "<code>{{code}}</code> has new text, was linked to {{controls}}",
+    "requirementIsGone": "<code>{{code}}</code> is gone, was linked to {{controls}}"
+  },
+  "lists": {
+    "componentsHeading": "Components",
+    "componentsNoun": "component pack",
+    "taxonomyHeading": "Taxonomies",
+    "taxonomyNoun": "taxonomy"
+  },
+  "itemPacksList": {
+    "none": "None.",
+    "versionOf": "Version of {{name}}",
+    "inheritedFrom": "inherited from {{portfolioItemName}}",
+    "newerVersionAvailable": "Newer version available: {{version}}",
+    "remove": "Remove {{name}}",
+    "add": "Add {{noun}}",
+    "importOneOnTheLibrariesPage": "Import one on the Libraries page first.",
+    "switchTo": "Switch {{name}} to {{version}}?",
+    "switchedTo": "Switched to {{version}}"
+  },
+  "addPackDialog": {
+    "addATo": "Add a {{noun}} to {{name}}",
+    "chooseOne": "Choose one",
+    "version": "Version"
+  },
+  "itemPacksDialog": {
+    "edit": "Edit {{name}}",
+    "changesAreSavedAtOnce": "Changes here are saved at once.",
+    "packsApplyBelowToo": "The components, requirements and taxonomies you add apply to this item and every item below it.",
+    "nameAndDetails": "Name and details"
+  },
+  "changeList": {
+    "nothingYet": "Nothing yet.",
+    "precogly": "Precogly",
+    "via": "via {{client}}",
+    "showOlderChanges": "Show older changes"
+  },
+  "presetLabels": {
+    "engineer": "Engineer",
+    "security": "Security",
+    "auditor": "Auditor",
+    "custom": "custom"
+  },
+  "levelLabels": {
+    "invisible": "Invisible",
+    "read": "Read",
+    "write": "Write",
+    "approve": "Approve"
+  },
+  "areas": {
+    "threatModelsLevel": "Threat Models",
+    "riskAssessmentsLevel": "Risk Assessments",
+    "verificationsLevel": "Verifications"
+  },
+  "levelSelects": {
+    "preset": "Preset"
+  },
+  "linkField": {
+    "copy": "Copy"
+  },
+  "invitationMessage": {
+    "weEmailedTheInvitationToYou": "We emailed the invitation to {{email}}. You can also send the link.",
+    "emailCouldNotBeSentCopy": "Email could not be sent.{{reason}} Copy the link and send it to {{email}}."
+  },
+  "linksInput": {
+    "links": "Links",
+    "linkLabel": "Link {{index}} label",
+    "label": "Label",
+    "linkAddress": "Link {{index}} address",
+    "removeLink": "Remove link {{index}}",
+    "link": "Link"
+  },
+  "settingsNavItems": {
+    "settingsProfile": "Profile",
+    "settingsOrganization": "Organization",
+    "settingsOrgUnits": "OU tree",
+    "settingsPortfolio": "Portfolio tree",
+    "settingsPeople": "People and access",
+    "settingsOrgUnitAccess": "Item access",
+    "settingsChangeHistory": "Change history",
+    "settingsAiProviders": "AI providers",
+    "settingsAuthorizedApps": "Authorized apps"
+  },
+  "settingsLayout": {
+    "settings": "Settings"
+  },
+  "profileSettings": {
+    "failedToChangePasswordPleaseTry": "Failed to change password. Please try again.",
+    "currentPasswordIsIncorrect": "Current password is incorrect: {{msgs}}",
+    "profileInformation": "Profile Information",
+    "yourPersonalAccountInformation": "Your personal account information.",
+    "contactSupportToChangeYourEmail": "Contact support to change your email address.",
+    "changePassword": "Change Password",
+    "updateYourAccountPassword": "Update your account password.",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "confirmNewPassword": "Confirm New Password",
+    "passwordChangedSuccessfully": "Password changed successfully"
+  },
+  "securityChoices": {
+    "none": "None"
+  },
+  "emailCard": {
+    "usedForInvitationsAndPasswordResets": "Used for invitations and password resets only. Without it, you copy links and send them yourself."
+  },
+  "emailForm": {
+    "emailSettingsSaved": "Email settings saved",
+    "mailServer": "Mail server",
+    "port": "Port",
+    "security": "Security",
+    "username": "Username",
+    "password": "Password",
+    "saved": "saved",
+    "replace": "Replace",
+    "fromAddress": "From address",
+    "testEmailSentTo": "Test email sent to {{sentTo}}.",
+    "forgotPasswordSendsNoEmailYet": "\"Forgot password\" sends no email yet: this server doesn't know its own address. Set FRONTEND_URL on the server, for example https://precogly.example.com. Until then, copy a reset link under People and access.",
+    "saveEmail": "Save email",
+    "saveFirst": "Save first",
+    "sendTestEmail": "Send test email",
+    "removeEmailSettings": "Remove email settings?",
+    "invitationsAndPasswordResetsWillNo": "Invitations and password resets will no longer be emailed.",
+    "emailSettingsRemoved": "Email settings removed"
+  },
+  "signoffOptions": {
+    "teamAttests": "Team attests",
+    "teamAttestsExplanation": "Anyone with Write on Threat Models attests a version. Security can review any version; a review never holds it up. Most organizations.",
+    "securityApproves": "Security approves",
+    "securityApprovesExplanation": "A version is submitted, and someone with Approve on Threat Models approves it. Banks and others that need a security gate."
+  },
+  "secondApproverOptions": {
+    "off": "Off",
+    "offExplanation": "Anyone with Approve can approve their own submission. Suits one security engineer.",
+    "adminOverride": "On, Admin may override",
+    "adminOverrideExplanation": "A second person approves; an Admin can approve their own with a written reason. Most organizations.",
+    "strict": "Strict",
+    "strictExplanation": "Always a second person. Banks and other regulated companies."
+  },
+  "organizationSettings": {
+    "lastChange": "Last change: {{changedBy}}, {{date}}",
+    "nobodyHasAddedYouToAn": "Nobody has added you to an OU yet. Ask an Admin.",
+    "organization": "Organization",
+    "oneOrganizationPerInstallation": "{{name}} · one organization per installation"
+  },
+  "organizationForm": {
+    "organizationSaved": "Organization saved",
+    "organizationName": "Organization name",
+    "threatModelSignOff": "Threat model sign-off",
+    "secondApprover": "Second approver",
+    "coversEvidenceRiskAssessmentsOptOuts": "Covers evidence, risk assessments, opt-outs and control changes, and threat model versions with \"Security approves\". Every approval still records how it was given.",
+    "riskAssessments": "Risk Assessments",
+    "on": "On",
+    "riskAssessmentsRisksAndTheRisk": "· Risk assessments, risks and the Risk Register. Turn off if your organization assesses risk elsewhere: the Risk Assessments tab and the Risk Register menu disappear, and nothing is deleted."
+  },
+  "deleteNodeDialog": {
+    "delete": "Delete {{name}}?",
+    "thisCantBeUndoneItAlso": "This can't be undone. It also affects:",
+    "thisCantBeUndone": "This can't be undone."
+  },
+  "editTypesDialog": {
+    "typesSaved": "Types saved",
+    "type": "Type {{index}}",
+    "canContainTheSameType": "Can contain the same type",
+    "moveTypeUp": "Move type {{index}} up",
+    "moveTypeDown": "Move type {{index}} down",
+    "removeType": "Remove type {{index}}",
+    "inOrder": "In order, from the top. A child's type comes later in the list than its parent's.",
+    "suggestionInOrder": "A suggestion. Use the names your organization uses. In order, from the top. A child's type comes later in the list than its parent's."
+  },
+  "moveDialog": {
+    "moved": "Moved {{name}}",
+    "move": "Move {{name}}",
+    "whatIsBelowItMovesWith": "What is below it moves with it.",
+    "moveButton": "Move",
+    "newParent": "New parent"
+  },
+  "orgUnitFormDialog": {
+    "noType": "No type",
+    "ouSaved": "OU saved",
+    "added": "Added {{name}}",
+    "edit": "Edit {{name}}",
+    "addOu": "Add OU",
+    "parent": "Parent",
+    "code": "Code"
+  },
+  "typesLine": {
+    "canNest": "{{name}} (can nest)",
+    "typesInOrder": "Types in order: {{names}}",
+    "noneYet": "none yet",
+    "editTypes": "Edit types"
+  },
+  "treePageHeader": {
+    "firstNameTheTypesYourOrganization": "First name the types your organization uses. You can change them later.",
+    "defineYourTypes": "Define your types"
+  },
+  "treeTable": {
+    "edit": "Edit {{name}}",
+    "move": "Move {{name}}",
+    "moveButton": "Move",
+    "delete": "Delete {{name}}"
+  },
+  "treeCsv": {
+    "import": "Import",
+    "export": "Export",
+    "importOus": "Import OUs",
+    "importItems": "Import portfolio items",
+    "aboutOus": "Add many OUs at once. You see a preview before anything is saved.",
+    "aboutItems": "Add many portfolio items at once. You see a preview before anything is saved.",
+    "makeAFile": "1. Make a file like this",
+    "chooseYourFile": "2. Choose your CSV file",
+    "exampleCopied": "Example copied",
+    "couldNotCopy": "Could not copy. Select the text instead.",
+    "pathMeans": "{{path}} means {{child}} sits under {{parent}}.",
+    "rulesOus": "Type and code are optional.",
+    "rulesItems": "Path and type are required. owning_ou is the path of an OU that exists already, so import the OUs first.",
+    "file": "CSV file",
+    "counts": "{{added}} new, {{changed}} changed, {{unchanged}} already there",
+    "ignoredColumns": "Not imported, unknown columns: {{columns}}",
+    "nothingSaved": "Fix these rows and choose the file again. Nothing is saved.",
+    "rowError": "Row {{row}}: {{message}}",
+    "newTypes": "New types: {{types}}",
+    "new": "New",
+    "changed": "Changed",
+    "imported": "Imported: {{added}} new, {{changed}} changed"
+  },
+  "orgUnitTreeSettings": {
+    "ouTree": "OU tree",
+    "addOu": "Add OU",
+    "addUnder": "Add an OU under {{name}}",
+    "root": "Root",
+    "members": "Members",
+    "hasAccessTo": "Has access to",
+    "ouTypes": "OU types",
+    "deleted": "Deleted {{name}}",
+    "department": "Department",
+    "team": "Team"
+  },
+  "itemPacksCell": {
+    "inherited": ", + inherited",
+    "inheritedLowercase": "inherited"
+  },
+  "certificationsInput": {
+    "certifications": "Certifications",
+    "certificationStandard": "Certification {{index}} standard",
+    "standard": "Standard",
+    "certificationExpiry": "Certification {{index}} expiry",
+    "removeCertification": "Remove certification {{index}}",
+    "certification": "Certification"
+  },
+  "portfolioDetailsFields": {
+    "noOwner": "No owner",
+    "typeAName": "Type a name",
+    "ownerName": "Owner name",
+    "dataHandled": "Data handled",
+    "separateWordsWithCommas": "Separate words with commas.",
+    "dataClassification": "Data classification"
+  },
+  "portfolioItemFormDialog": {
+    "notSet": "Not set",
+    "itemSaved": "Item saved",
+    "added": "Added {{name}}",
+    "edit": "Edit {{name}}",
+    "addPortfolioItem": "Add portfolio item",
+    "addItem": "Add item",
+    "chooseAType": "Choose a type",
+    "parent": "Parent",
+    "owningOu": "Owning OU",
+    "criticality": "Criticality",
+    "lifecycle": "Lifecycle",
+    "versionOptional": "Version (optional)",
+    "versionExample": "4.2.1 or 2026 Q1",
+    "dateOfPlacingOnTheMarket": "Date of placing on the market (optional)",
+    "endOfSupportDateOptional": "End of support date (optional)"
+  },
+  "portfolioTreeSettings": {
+    "portfolioTree": "Portfolio tree",
+    "addItem": "Add item",
+    "addUnder": "Add an item under {{name}}",
+    "organization": "Organization",
+    "owningOu": "Owning OU",
+    "requirements": "Requirements",
+    "taxonomies": "Taxonomies",
+    "criticality": "Criticality",
+    "portfolioTypes": "Portfolio types",
+    "deleted": "Deleted {{name}}",
+    "productLine": "Product line",
+    "product": "Product",
+    "system": "System",
+    "item": "Item"
+  },
+  "invitationResultDialog": {
+    "invitationLink": "Invitation link"
+  },
+  "orgUnitAdminField": {
+    "adminOfThisOu": "Admin of this OU",
+    "addsAndRemovesPeopleInAnd": "· Adds and removes people in {{orgUnitName}} and the OUs below, and shares their items. Gives at most their own levels."
+  },
+  "addMemberDialog": {
+    "addedTo": "Added {{address}} to {{name}}",
+    "invited": "Invited {{address}}",
+    "addMember": "Add member",
+    "someoneWithoutAnAccountGetsAn": "Someone without an account gets an invitation.",
+    "ou": "OU",
+    "chooseAnOu": "Choose an OU",
+    "isTheRootOuItsMembers": "{{name}} is the root OU. Its members reach every item, including ones added later."
+  },
+  "editInvitationDialog": {
+    "editInvitationFor": "Edit invitation for {{email}}",
+    "invitationSaved": "Invitation saved"
+  },
+  "editMemberDialog": {
+    "saved": "Saved {{name}}",
+    "removeFrom": "Remove {{name}} from {{orgUnitName}}?",
+    "theyLoseWhatThisMembershipGave": "They lose what this membership gave them. The account stays.",
+    "removedFrom": "Removed {{name}} from {{orgUnitName}}",
+    "edit": "Edit {{name}}",
+    "removeFromOrgUnit": "Remove from {{orgUnitName}}",
+    "admin": "Admin",
+    "managesTheOuTreePortfolioTree": "· Manages the OU tree, portfolio tree, people, library packs and settings",
+    "onlySomeoneWhoHasSignedIn": "Only someone who has signed in can be made Admin.",
+    "active": "Active",
+    "canSignIn": "· Can sign in",
+    "password": "Password",
+    "resetEmailSentTo": "Reset email sent to {{sentTo}}",
+    "sendResetEmail": "Send reset email",
+    "copyResetLink": "Copy reset link",
+    "resetLink": "Reset link"
+  },
+  "peopleTableRow": {
+    "admin": "Admin",
+    "ouAdmin": "OU admin",
+    "sharedItem": "Shared item",
+    "notInAnyOuYet": "Not in any OU yet",
+    "invited": "Invited",
+    "copyLink": "Copy link",
+    "active": "Active",
+    "deactivated": "Deactivated",
+    "renew": "Renew",
+    "addToAnOu": "Add {{name}} to an OU",
+    "addToOrgUnitButton": "Add to an OU",
+    "edit": "Edit {{name}}"
+  },
+  "peopleSettings": {
+    "invitationFor": "Invitation for {{email}}",
+    "sendThisLinkToThem": "Send this link to them.",
+    "renewedTheInvitationFor": "Renewed the invitation for {{email}}",
+    "peopleAndAccess": "People and access",
+    "oneRowPerMembershipAPerson": "One row per membership. A person can be in several OUs.",
+    "thePeopleInYourOUsYou": "The people in your OUs. You can give at most your own levels.",
+    "addMember": "Add member",
+    "person": "Person",
+    "ou": "OU",
+    "preset": "Preset",
+    "cancelTheInvitationFor": "Cancel the invitation for {{email}}?",
+    "itsLinkStopsWorking": "Its link stops working.",
+    "cancelInvitation": "Cancel invitation",
+    "invitationCancelled": "Invitation cancelled"
+  },
+  "orgUnitAccessSettings": {
+    "removed": "Removed {{name}}",
+    "itemAccess": "Item access",
+    "theOuThatOwnsAnItem": "The OU that owns an item always has access. Access to an item includes every item below it.",
+    "portfolioItem": "Portfolio item",
+    "owningOu": "Owning OU",
+    "sharedWith": "Shared with",
+    "givenBy": "Given by",
+    "removeFrom": "Remove {{name}} from {{item}}",
+    "removeAccess": "Remove access",
+    "share": "Share {{name}}",
+    "shareButton": "Share",
+    "threatModelSignOffSecondApprover": "Threat model sign-off: {{signOff}} · Second approver: {{secondApprover}} · set in Settings › Organization{{lastChange}}"
+  },
+  "changeHistorySettings": {
+    "changeHistory": "Change history",
+    "whoChangedAccessAndSettingsWho": "Who changed access and settings, who created, renamed or deleted portfolio items, and who deleted threat models, controls and risks."
+  },
+  "acceptInvitation": {
+    "youveAlreadyUsedThisInvitation": "You've already used this invitation.",
+    "couldNotOpenThisInvitation": "Could not open this invitation.",
+    "openPrecogly": "Open Precogly",
+    "signIn": "Sign in",
+    "youreInvitedToAtAs": "You're invited to <strong>{{placeName}}</strong> at <strong>{{organizationName}}</strong>, as <strong>{{email}}</strong>."
+  },
+  "invitationActions": {
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "youAreSignedInAsSign": "You are signed in as {{email}}. Sign out, then use {{invitedEmail}}.",
+    "signOut": "Sign out",
+    "accept": "Accept"
+  },
+  "frame": {
+    "precogly": "Precogly",
+    "invitation": "Invitation"
+  },
+  "whatGoes": {
+    "itemsBelow_one": "{{count}} item below: {{names}}",
+    "itemsBelow_other": "{{count}} items below: {{names}}",
+    "threatModels_one": "{{count}} threat model: {{names}}",
+    "threatModels_other": "{{count}} threat models: {{names}}",
+    "withSignedVersions_one": "{{what}}, with {{count}} signed version",
+    "withSignedVersions_other": "{{what}}, with {{count}} signed versions",
+    "controls_one": "{{count}} control",
+    "controls_other": "{{count}} controls",
+    "requirements_one": "{{count}} requirement",
+    "requirements_other": "{{count}} requirements",
+    "evidence_one": "{{count}} evidence record",
+    "evidence_other": "{{count}} evidence records",
+    "verificationPlans_one": "{{count}} verification plan",
+    "verificationPlans_other": "{{count}} verification plans",
+    "risks_one": "{{count}} risk",
+    "risks_other": "{{count}} risks",
+    "riskAssessments_one": "{{count}} risk assessment",
+    "riskAssessments_other": "{{count}} risk assessments",
+    "orgUnitsBelow_one": "{{count}} OU below: {{names}}",
+    "orgUnitsBelow_other": "{{count}} OUs below: {{names}}",
+    "memberships_one": "The membership of {{count}} person: {{names}}. Their accounts stay.",
+    "memberships_other": "The membership of {{count}} people: {{names}}. Their accounts stay.",
+    "openInvitations_one": "{{count}} open invitation",
+    "openInvitations_other": "{{count}} open invitations",
+    "itemsMove": "Nothing in the portfolio is deleted. {{orgUnit}} becomes the owner of {{items}}.",
+    "orgUnitAbove": "The OU above"
+  },
+  "accessChange": {
+    "someone": "someone",
+    "deletedOrgUnit": "a deleted OU",
+    "deletedItem": "a deleted item",
+    "reactivated": "reactivated {{person}}",
+    "deactivated": "deactivated {{person}}",
+    "memberRemoved": "removed {{person}} from {{orgUnit}}",
+    "memberAdded": "added {{person}} to {{orgUnit}} as {{access}}",
+    "memberChanged": "changed {{person}} in {{orgUnit}} from {{before}} to {{after}}",
+    "sharingStopped": "stopped sharing {{item}} with {{person}}",
+    "shared": "shared {{item}} with {{person}} as {{access}}",
+    "sharingChanged": "changed the access of {{person}} to {{item}} from {{before}} to {{after}}",
+    "adminAdded": "made {{person}} an Admin",
+    "adminRemoved": "removed {{person}} as Admin",
+    "resetLinkCreated": "created a password reset link for {{person}}",
+    "owningOrgUnitChanged": "changed the owning OU of {{item}} from {{before}} to {{after}}",
+    "orgUnitAccessGiven": "gave {{orgUnit}} access to {{item}}",
+    "orgUnitAccessRemoved": "removed the access of {{orgUnit}} to {{item}}",
+    "itemCreated": "created the portfolio item {{name}}",
+    "itemDeleted": "deleted the portfolio item {{name}}",
+    "itemDeletedWithContents": "deleted the portfolio item {{name}}, and with it {{contents}}",
+    "itemRenamed": "renamed the portfolio item {{before}} to {{after}}",
+    "librarySet": "set {{library}} on {{item}}",
+    "libraryRemoved": "removed {{library}} from {{item}}",
+    "libraryChanged": "changed {{before}} on {{item}} to {{after}}",
+    "orgUnitDeleted": "deleted the OU {{name}}",
+    "threatModelDeleted": "deleted the threat model {{name}} of {{item}}",
+    "controlDeleted": "deleted the control {{name}} of {{item}}",
+    "riskDeleted": "deleted the risk {{name}} of {{item}}",
+    "madeAChange": "made a change",
+    "customLevels": "custom ({{levels}})",
+    "andOrgUnitAdmin": "{{access}} and OU admin",
+    "withOrgUnitsBelow": "with {{orgUnits}} below it",
+    "membersRemoved": "removed {{members}} from it",
+    "itemsMoved": "moved {{items}} to {{movedTo}}",
+    "organizationRenamed": "renamed the organization from {{before}} to {{after}}",
+    "signoffSet": "set Threat model sign-off to \"{{option}}\"",
+    "secondApproverSet": "set Second approver to \"{{option}}\"",
+    "riskAssessmentsOn": "turned risk assessments on",
+    "riskAssessmentsOff": "turned risk assessments off",
+    "mailServerSet": "set the mail server to {{server}}",
+    "mailServerRemoved": "removed the mail server",
+    "settingChanged": "changed a setting",
+    "and": " and "
+  },
+  "removal": {
+    "componentsStay": "Its components, templates, threats and controls are no longer offered. Those already in use stay.",
+    "taxonomyStays": "Its categories are no longer offered. Categories already on threats stay.",
+    "requirementsStay": "Evidence, opt-outs and control links are kept, and count again if you put it back.",
+    "stillApplies": "{{name}} is also set on {{stillAppliesFrom}}, so it still applies to {{itemName}}.",
+    "stopsApplying": "{{name}} stops applying to {{itemName}}.",
+    "stopsApplyingWithItemsBelow_one": "{{name}} stops applying to {{itemName}} and {{count}} item below.",
+    "stopsApplyingWithItemsBelow_other": "{{name}} stops applying to {{itemName}} and {{count}} items below.",
+    "requirementsWithWork_one": "{{count}} requirement is Failing or has evidence or an opt-out.",
+    "requirementsWithWork_other": "{{count}} requirements are Failing or have evidence or an opt-out.",
+    "nothingIsDeleted": "Nothing is deleted."
+  },
+  "switchPreview": {
+    "noRequirementChanges": "No requirement is added, changed or removed.",
+    "noEntryChanges": "No entry is added, changed or removed."
+  },
+  "discardPrompt": {
+    "discardChanges": "Discard changes?",
+    "notSavedYet": "What you entered here isn't saved yet.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard"
+  }
+}

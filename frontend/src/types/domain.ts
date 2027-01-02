@@ -3,6 +3,8 @@
  * These types match backend TextChoices exactly.
  */
 
+import i18n from '@/i18n'
+
 // STRIDE Categories - kebab-case IDs matching TaxonomyEntry.external_id
 export type STRIDECategory =
   | 'spoofing'
@@ -13,12 +15,12 @@ export type STRIDECategory =
   | 'elevation-of-privilege'
 
 export const STRIDE_CATEGORIES: { value: STRIDECategory; label: string }[] = [
-  { value: 'spoofing', label: 'Spoofing' },
-  { value: 'tampering', label: 'Tampering' },
-  { value: 'repudiation', label: 'Repudiation' },
-  { value: 'information-disclosure', label: 'Information Disclosure' },
-  { value: 'denial-of-service', label: 'Denial of Service' },
-  { value: 'elevation-of-privilege', label: 'Elevation of Privilege' },
+  { value: 'spoofing', get label() { return i18n.t('common:strideCategories.spoofing') } },
+  { value: 'tampering', get label() { return i18n.t('common:strideCategories.tampering') } },
+  { value: 'repudiation', get label() { return i18n.t('common:strideCategories.repudiation') } },
+  { value: 'information-disclosure', get label() { return i18n.t('common:strideCategories.informationDisclosure') } },
+  { value: 'denial-of-service', get label() { return i18n.t('common:strideCategories.denialOfService') } },
+  { value: 'elevation-of-privilege', get label() { return i18n.t('common:strideCategories.elevationOfPrivilege') } },
 ]
 
 // STRIDE display configuration with colors
@@ -27,39 +29,63 @@ export const STRIDE_CONFIG: Record<
   { label: string; shortLabel: string; description: string; color: string }
 > = {
   spoofing: {
-    label: 'Spoofing',
+    get label() {
+      return i18n.t('common:strideConfig.spoofing')
+    },
     shortLabel: 'S',
-    description: 'Pretending to be something or someone else',
+    get description() {
+      return i18n.t('common:strideConfig.spoofingDescription')
+    },
     color: '#ef4444', // red
   },
   tampering: {
-    label: 'Tampering',
+    get label() {
+      return i18n.t('common:strideConfig.tampering')
+    },
     shortLabel: 'T',
-    description: 'Modifying data or code without authorization',
+    get description() {
+      return i18n.t('common:strideConfig.tamperingDescription')
+    },
     color: '#f97316', // orange
   },
   repudiation: {
-    label: 'Repudiation',
+    get label() {
+      return i18n.t('common:strideConfig.repudiation')
+    },
     shortLabel: 'R',
-    description: 'Denying having performed an action',
+    get description() {
+      return i18n.t('common:strideConfig.repudiationDescription')
+    },
     color: '#eab308', // yellow
   },
   'information-disclosure': {
-    label: 'Information Disclosure',
+    get label() {
+      return i18n.t('common:strideConfig.informationDisclosure')
+    },
     shortLabel: 'I',
-    description: 'Exposing information to unauthorized parties',
+    get description() {
+      return i18n.t('common:strideConfig.informationDisclosureDescription')
+    },
     color: '#22c55e', // green
   },
   'denial-of-service': {
-    label: 'Denial of Service',
+    get label() {
+      return i18n.t('common:strideConfig.denialOfService')
+    },
     shortLabel: 'D',
-    description: 'Making a system unavailable or degraded',
+    get description() {
+      return i18n.t('common:strideConfig.denialOfServiceDescription')
+    },
     color: '#3b82f6', // blue
   },
   'elevation-of-privilege': {
-    label: 'Elevation of Privilege',
+    get label() {
+      return i18n.t('common:strideConfig.elevationOfPrivilege')
+    },
     shortLabel: 'E',
-    description: 'Gaining unauthorized capabilities or access',
+    get description() {
+      return i18n.t('common:strideConfig.elevationOfPrivilegeDescription')
+    },
     color: '#8b5cf6', // purple
   },
 }
@@ -79,16 +105,6 @@ export interface TaxonomyEntry {
 // Lightweight subset used by TaxonomyBadges and helper functions (e.g. pack previews)
 export type TaxonomyBadgeEntry = Pick<TaxonomyEntry, 'taxonomySlug' | 'externalId' | 'title'> & {
   referenceUrl?: string
-}
-
-/**
- * Extract the first STRIDE category from taxonomy entries.
- * Returns the externalId of the first entry where taxonomySlug === 'stride'.
- */
-export function getStrideFromTaxonomy(entries?: TaxonomyEntry[]): STRIDECategory | undefined {
-  if (!entries) return undefined
-  const strideEntry = entries.find((e) => e.taxonomySlug === 'stride')
-  return strideEntry?.externalId as STRIDECategory | undefined
 }
 
 // Taxonomy-agnostic color configuration per taxonomy slug
@@ -155,19 +171,16 @@ export type InstallationStatus = 'installed' | 'pendingUpdate' | 'failed'
 // Criticality levels
 export type Criticality = 'low' | 'medium' | 'high' | 'critical'
 
-// System types
-export type SystemType = 'system' | 'process'
-
 // Zone color options for the color picker
 export const ZONE_COLOR_OPTIONS = [
-  { label: 'Red', borderColor: '#ef4444', color: 'rgba(239, 68, 68, 0.1)' },
-  { label: 'Orange', borderColor: '#f97316', color: 'rgba(249, 115, 22, 0.1)' },
-  { label: 'Amber', borderColor: '#f59e0b', color: 'rgba(245, 158, 11, 0.1)' },
-  { label: 'Green', borderColor: '#22c55e', color: 'rgba(34, 197, 94, 0.1)' },
-  { label: 'Teal', borderColor: '#14b8a6', color: 'rgba(20, 184, 166, 0.1)' },
-  { label: 'Blue', borderColor: '#3b82f6', color: 'rgba(59, 130, 246, 0.1)' },
-  { label: 'Purple', borderColor: '#8b5cf6', color: 'rgba(139, 92, 246, 0.1)' },
-  { label: 'Pink', borderColor: '#ec4899', color: 'rgba(236, 72, 153, 0.1)' },
+  { get label() { return i18n.t('common:zoneColorOptions.red') }, borderColor: '#ef4444', color: 'rgba(239, 68, 68, 0.1)' },
+  { get label() { return i18n.t('common:zoneColorOptions.orange') }, borderColor: '#f97316', color: 'rgba(249, 115, 22, 0.1)' },
+  { get label() { return i18n.t('common:zoneColorOptions.amber') }, borderColor: '#f59e0b', color: 'rgba(245, 158, 11, 0.1)' },
+  { get label() { return i18n.t('common:zoneColorOptions.green') }, borderColor: '#22c55e', color: 'rgba(34, 197, 94, 0.1)' },
+  { get label() { return i18n.t('common:zoneColorOptions.teal') }, borderColor: '#14b8a6', color: 'rgba(20, 184, 166, 0.1)' },
+  { get label() { return i18n.t('common:zoneColorOptions.blue') }, borderColor: '#3b82f6', color: 'rgba(59, 130, 246, 0.1)' },
+  { get label() { return i18n.t('common:zoneColorOptions.purple') }, borderColor: '#8b5cf6', color: 'rgba(139, 92, 246, 0.1)' },
+  { get label() { return i18n.t('common:zoneColorOptions.pink') }, borderColor: '#ec4899', color: 'rgba(236, 72, 153, 0.1)' },
 ] as const
 
 /**
@@ -186,10 +199,10 @@ export function getZoneColorConfig(zoneColor?: string): { color: string; borderC
 export type TrustZonePresetName = 'internal' | 'external' | 'dmz' | 'partner'
 
 export const TRUST_ZONE_PRESET_NAMES: { value: TrustZonePresetName; label: string; description: string }[] = [
-  { value: 'internal', label: 'Internal', description: 'Trusted internal network or zone' },
-  { value: 'external', label: 'External', description: 'Untrusted external network (internet-facing)' },
-  { value: 'dmz', label: 'DMZ', description: 'Demilitarized zone between trusted and untrusted networks' },
-  { value: 'partner', label: 'Partner Network', description: 'Semi-trusted partner or third-party network' },
+  { value: 'internal', get label() { return i18n.t('common:trustZonePresetNames.internal') }, get description() { return i18n.t('common:trustZonePresetNames.internalDescription') } },
+  { value: 'external', get label() { return i18n.t('common:trustZonePresetNames.external') }, get description() { return i18n.t('common:trustZonePresetNames.externalDescription') } },
+  { value: 'dmz', label: 'DMZ', get description() { return i18n.t('common:trustZonePresetNames.dmzDescription') } },
+  { value: 'partner', get label() { return i18n.t('common:trustZonePresetNames.partner') }, get description() { return i18n.t('common:trustZonePresetNames.partnerDescription') } },
 ]
 
 // ---------------------------------------------------------------------------
@@ -220,19 +233,19 @@ export type ZoneType =
   | 'trust'
 
 export const ZONE_TYPES: LabeledValue<ZoneType>[] = [
-  { value: 'trust', label: 'Trust zone' },
-  { value: 'network', label: 'Network zone' },
-  { value: 'availability', label: 'Availability zone' },
-  { value: 'compliance', label: 'Compliance zone' },
-  { value: 'data', label: 'Data zone' },
-  { value: 'deployment', label: 'Deployment zone' },
-  { value: 'functional', label: 'Functional zone' },
-  { value: 'geographic', label: 'Geographic zone' },
-  { value: 'logical', label: 'Logical zone' },
-  { value: 'organizational', label: 'Organizational zone' },
-  { value: 'physical', label: 'Physical zone' },
-  { value: 'process', label: 'Process zone' },
-  { value: 'tenant', label: 'Tenant zone' },
+  { value: 'trust', get label() { return i18n.t('common:zoneTypes.trust') } },
+  { value: 'network', get label() { return i18n.t('common:zoneTypes.network') } },
+  { value: 'availability', get label() { return i18n.t('common:zoneTypes.availability') } },
+  { value: 'compliance', get label() { return i18n.t('common:zoneTypes.compliance') } },
+  { value: 'data', get label() { return i18n.t('common:zoneTypes.data') } },
+  { value: 'deployment', get label() { return i18n.t('common:zoneTypes.deployment') } },
+  { value: 'functional', get label() { return i18n.t('common:zoneTypes.functional') } },
+  { value: 'geographic', get label() { return i18n.t('common:zoneTypes.geographic') } },
+  { value: 'logical', get label() { return i18n.t('common:zoneTypes.logical') } },
+  { value: 'organizational', get label() { return i18n.t('common:zoneTypes.organizational') } },
+  { value: 'physical', get label() { return i18n.t('common:zoneTypes.physical') } },
+  { value: 'process', get label() { return i18n.t('common:zoneTypes.process') } },
+  { value: 'tenant', get label() { return i18n.t('common:zoneTypes.tenant') } },
 ]
 export const DEFAULT_ZONE_TYPE: ZoneType = 'trust'
 /** Zone types that carry a trust level (plan 11.11: trust and network zones). */
@@ -249,13 +262,13 @@ export type BoundaryType =
   | 'trust'
 
 export const BOUNDARY_TYPES: LabeledValue<BoundaryType>[] = [
-  { value: 'trust', label: 'Trust boundary' },
-  { value: 'network', label: 'Network boundary' },
-  { value: 'data', label: 'Data boundary' },
-  { value: 'functional', label: 'Functional boundary' },
-  { value: 'organizational', label: 'Organizational boundary' },
-  { value: 'physical', label: 'Physical boundary' },
-  { value: 'process', label: 'Process boundary' },
+  { value: 'trust', get label() { return i18n.t('common:boundaryTypes.trust') } },
+  { value: 'network', get label() { return i18n.t('common:boundaryTypes.network') } },
+  { value: 'data', get label() { return i18n.t('common:boundaryTypes.data') } },
+  { value: 'functional', get label() { return i18n.t('common:boundaryTypes.functional') } },
+  { value: 'organizational', get label() { return i18n.t('common:boundaryTypes.organizational') } },
+  { value: 'physical', get label() { return i18n.t('common:boundaryTypes.physical') } },
+  { value: 'process', get label() { return i18n.t('common:boundaryTypes.process') } },
 ]
 export const DEFAULT_BOUNDARY_TYPE: BoundaryType = 'trust'
 
@@ -272,15 +285,15 @@ export type FlowType =
   | 'signal'
 
 export const FLOW_TYPES: LabeledValue<FlowType>[] = [
-  { value: 'data', label: 'Data flow' },
-  { value: 'message', label: 'Message flow' },
-  { value: 'event', label: 'Event flow' },
-  { value: 'control', label: 'Control flow' },
-  { value: 'process', label: 'Process flow' },
-  { value: 'signal', label: 'Signal flow' },
-  { value: 'financial', label: 'Financial flow' },
-  { value: 'energy', label: 'Energy flow' },
-  { value: 'physical', label: 'Physical flow' },
+  { value: 'data', get label() { return i18n.t('common:flowTypes.data') } },
+  { value: 'message', get label() { return i18n.t('common:flowTypes.message') } },
+  { value: 'event', get label() { return i18n.t('common:flowTypes.event') } },
+  { value: 'control', get label() { return i18n.t('common:flowTypes.control') } },
+  { value: 'process', get label() { return i18n.t('common:flowTypes.process') } },
+  { value: 'signal', get label() { return i18n.t('common:flowTypes.signal') } },
+  { value: 'financial', get label() { return i18n.t('common:flowTypes.financial') } },
+  { value: 'energy', get label() { return i18n.t('common:flowTypes.energy') } },
+  { value: 'physical', get label() { return i18n.t('common:flowTypes.physical') } },
 ]
 export const DEFAULT_FLOW_TYPE: FlowType = 'data'
 /** Flow types that carry protocol, port and encryption (plan 11.11). */
@@ -321,32 +334,32 @@ export type ComponentKind =
   | 'tool'
 
 export const COMPONENT_KINDS: LabeledValue<ComponentKind>[] = [
-  { value: 'actor', label: 'Actor' },
-  { value: 'agent', label: 'Agent' },
+  { value: 'actor', get label() { return i18n.t('common:componentKinds.actor') } },
+  { value: 'agent', get label() { return i18n.t('common:componentKinds.agent') } },
   { value: 'api', label: 'API' },
-  { value: 'broker', label: 'Broker' },
-  { value: 'cache', label: 'Cache' },
-  { value: 'component', label: 'Component' },
-  { value: 'container', label: 'Container' },
-  { value: 'data', label: 'Data' },
-  { value: 'data-store', label: 'Data store' },
-  { value: 'device', label: 'Device' },
-  { value: 'endpoint', label: 'Endpoint' },
-  { value: 'function', label: 'Function' },
-  { value: 'gateway', label: 'Gateway' },
-  { value: 'infrastructure', label: 'Infrastructure' },
-  { value: 'interface', label: 'Interface' },
-  { value: 'model', label: 'Model' },
-  { value: 'module', label: 'Module' },
-  { value: 'network', label: 'Network' },
-  { value: 'process', label: 'Process' },
-  { value: 'queue', label: 'Queue' },
-  { value: 'resource', label: 'Resource' },
-  { value: 'service', label: 'Service' },
-  { value: 'stream', label: 'Stream' },
-  { value: 'subsystem', label: 'Subsystem' },
-  { value: 'system', label: 'System' },
-  { value: 'tool', label: 'Tool' },
+  { value: 'broker', get label() { return i18n.t('common:componentKinds.broker') } },
+  { value: 'cache', get label() { return i18n.t('common:componentKinds.cache') } },
+  { value: 'component', get label() { return i18n.t('common:componentKinds.component') } },
+  { value: 'container', get label() { return i18n.t('common:componentKinds.container') } },
+  { value: 'data', get label() { return i18n.t('common:componentKinds.data') } },
+  { value: 'data-store', get label() { return i18n.t('common:componentKinds.dataStore') } },
+  { value: 'device', get label() { return i18n.t('common:componentKinds.device') } },
+  { value: 'endpoint', get label() { return i18n.t('common:componentKinds.endpoint') } },
+  { value: 'function', get label() { return i18n.t('common:componentKinds.function') } },
+  { value: 'gateway', get label() { return i18n.t('common:componentKinds.gateway') } },
+  { value: 'infrastructure', get label() { return i18n.t('common:componentKinds.infrastructure') } },
+  { value: 'interface', get label() { return i18n.t('common:componentKinds.interface') } },
+  { value: 'model', get label() { return i18n.t('common:componentKinds.model') } },
+  { value: 'module', get label() { return i18n.t('common:componentKinds.module') } },
+  { value: 'network', get label() { return i18n.t('common:componentKinds.network') } },
+  { value: 'process', get label() { return i18n.t('common:componentKinds.process') } },
+  { value: 'queue', get label() { return i18n.t('common:componentKinds.queue') } },
+  { value: 'resource', get label() { return i18n.t('common:componentKinds.resource') } },
+  { value: 'service', get label() { return i18n.t('common:componentKinds.service') } },
+  { value: 'stream', get label() { return i18n.t('common:componentKinds.stream') } },
+  { value: 'subsystem', get label() { return i18n.t('common:componentKinds.subsystem') } },
+  { value: 'system', get label() { return i18n.t('common:componentKinds.system') } },
+  { value: 'tool', get label() { return i18n.t('common:componentKinds.tool') } },
 ]
 export const DEFAULT_COMPONENT_KIND: ComponentKind = 'component'
 
@@ -397,34 +410,34 @@ export const NO_AUTHENTICATION: AuthenticationType = 'none'
 
 /** The spec list with the common methods first, as the pickers show it. */
 export const AUTHENTICATION_TYPES: LabeledValue<AuthenticationType>[] = [
-  { value: 'none', label: 'None' },
-  { value: 'unspecified', label: 'Method not specified' },
+  { value: 'none', get label() { return i18n.t('common:authenticationTypes.none') } },
+  { value: 'unspecified', get label() { return i18n.t('common:authenticationTypes.unspecified') } },
   { value: 'oauth2', label: 'OAuth 2.0' },
-  { value: 'oidc', label: 'OpenID Connect' },
+  { value: 'oidc', get label() { return i18n.t('common:authenticationTypes.oidc') } },
   { value: 'saml', label: 'SAML' },
   { value: 'jwt', label: 'JWT' },
   { value: 'bearer', label: 'Bearer token' },
-  { value: 'api-key', label: 'API key' },
-  { value: 'session-cookie', label: 'Session cookie' },
-  { value: 'form', label: 'Form login' },
-  { value: 'basic', label: 'HTTP basic' },
-  { value: 'mtls', label: 'Mutual TLS' },
-  { value: 'certificate', label: 'Certificate' },
+  { value: 'api-key', get label() { return i18n.t('common:authenticationTypes.apiKey') } },
+  { value: 'session-cookie', get label() { return i18n.t('common:authenticationTypes.sessionCookie') } },
+  { value: 'form', get label() { return i18n.t('common:authenticationTypes.form') } },
+  { value: 'basic', get label() { return i18n.t('common:authenticationTypes.basic') } },
+  { value: 'mtls', get label() { return i18n.t('common:authenticationTypes.mtls') } },
+  { value: 'certificate', get label() { return i18n.t('common:authenticationTypes.certificate') } },
   { value: 'totp', label: 'TOTP' },
   { value: 'fido2', label: 'FIDO2' },
-  { value: 'biometric', label: 'Biometric' },
-  { value: 'push', label: 'Push notification' },
+  { value: 'biometric', get label() { return i18n.t('common:authenticationTypes.biometric') } },
+  { value: 'push', get label() { return i18n.t('common:authenticationTypes.push') } },
   { value: 'pin', label: 'PIN' },
-  { value: 'magic-link', label: 'Magic link' },
-  { value: 'kerberos', label: 'Kerberos' },
+  { value: 'magic-link', get label() { return i18n.t('common:authenticationTypes.magicLink') } },
+  { value: 'kerberos', get label() { return i18n.t('common:authenticationTypes.kerberos') } },
   { value: 'ldap', label: 'LDAP' },
   { value: 'ntlm', label: 'NTLM' },
   { value: 'radius', label: 'RADIUS' },
   { value: 'eap', label: 'EAP' },
-  { value: 'digest', label: 'HTTP digest' },
+  { value: 'digest', get label() { return i18n.t('common:authenticationTypes.digest') } },
   { value: 'hmac', label: 'HMAC' },
   { value: 'oauth1', label: 'OAuth 1.0' },
-  { value: 'psk', label: 'Pre-shared key' },
+  { value: 'psk', get label() { return i18n.t('common:authenticationTypes.psk') } },
   { value: 'scram', label: 'SCRAM' },
   { value: 'ssh', label: 'SSH' },
 ]
@@ -443,16 +456,16 @@ export type AuthorizationType =
   | 'rebac'
 
 export const AUTHORIZATION_TYPES: LabeledValue<AuthorizationType>[] = [
-  { value: 'none', label: 'None' },
+  { value: 'none', get label() { return i18n.t('common:authorizationTypes.none') } },
   { value: 'rbac', label: 'RBAC' },
   { value: 'abac', label: 'ABAC' },
   { value: 'acl', label: 'ACL' },
   { value: 'mac', label: 'MAC' },
   { value: 'dac', label: 'DAC' },
   { value: 'pbac', label: 'PBAC' },
-  { value: 'rebac', label: 'ReBAC' },
+  { value: 'rebac', get label() { return i18n.t('common:authorizationTypes.rebac') } },
   { value: 'radac', label: 'RAdAC' },
-  { value: 'capability', label: 'Capability' },
+  { value: 'capability', get label() { return i18n.t('common:authorizationTypes.capability') } },
 ]
 
 // backend/apps/threats/serializers.py RISK_DOMAINS
@@ -476,23 +489,23 @@ export type RiskDomain =
   | 'legal'
 
 export const RISK_DOMAINS: LabeledValue<RiskDomain>[] = [
-  { value: 'security', label: 'Security' },
-  { value: 'privacy', label: 'Privacy' },
-  { value: 'safety', label: 'Safety' },
-  { value: 'operational', label: 'Operational' },
-  { value: 'financial', label: 'Financial' },
-  { value: 'compliance', label: 'Compliance' },
-  { value: 'legal', label: 'Legal' },
-  { value: 'strategic', label: 'Strategic' },
-  { value: 'reputational', label: 'Reputational' },
-  { value: 'environmental', label: 'Environmental' },
-  { value: 'supply-chain', label: 'Supply chain' },
-  { value: 'technical', label: 'Technical' },
-  { value: 'project', label: 'Project' },
-  { value: 'ethical', label: 'Ethical' },
-  { value: 'societal', label: 'Societal' },
-  { value: 'human-rights', label: 'Human rights' },
-  { value: 'health', label: 'Health' },
+  { value: 'security', get label() { return i18n.t('common:riskDomains.security') } },
+  { value: 'privacy', get label() { return i18n.t('common:riskDomains.privacy') } },
+  { value: 'safety', get label() { return i18n.t('common:riskDomains.safety') } },
+  { value: 'operational', get label() { return i18n.t('common:riskDomains.operational') } },
+  { value: 'financial', get label() { return i18n.t('common:riskDomains.financial') } },
+  { value: 'compliance', get label() { return i18n.t('common:riskDomains.compliance') } },
+  { value: 'legal', get label() { return i18n.t('common:riskDomains.legal') } },
+  { value: 'strategic', get label() { return i18n.t('common:riskDomains.strategic') } },
+  { value: 'reputational', get label() { return i18n.t('common:riskDomains.reputational') } },
+  { value: 'environmental', get label() { return i18n.t('common:riskDomains.environmental') } },
+  { value: 'supply-chain', get label() { return i18n.t('common:riskDomains.supplyChain') } },
+  { value: 'technical', get label() { return i18n.t('common:riskDomains.technical') } },
+  { value: 'project', get label() { return i18n.t('common:riskDomains.project') } },
+  { value: 'ethical', get label() { return i18n.t('common:riskDomains.ethical') } },
+  { value: 'societal', get label() { return i18n.t('common:riskDomains.societal') } },
+  { value: 'human-rights', get label() { return i18n.t('common:riskDomains.humanRights') } },
+  { value: 'health', get label() { return i18n.t('common:riskDomains.health') } },
 ]
 
 // backend/apps/threats/serializers.py IMPACT_CATEGORIES
@@ -518,25 +531,25 @@ export type ImpactCategory =
   | 'health'
 
 export const IMPACT_CATEGORIES: LabeledValue<ImpactCategory>[] = [
-  { value: 'confidentiality', label: 'Confidentiality' },
-  { value: 'integrity', label: 'Integrity' },
-  { value: 'availability', label: 'Availability' },
-  { value: 'financial', label: 'Financial' },
-  { value: 'reputation', label: 'Reputation' },
-  { value: 'regulatory', label: 'Regulatory' },
-  { value: 'safety', label: 'Safety' },
-  { value: 'privacy', label: 'Privacy' },
-  { value: 'operational', label: 'Operational' },
-  { value: 'strategic', label: 'Strategic' },
-  { value: 'bias', label: 'Bias' },
-  { value: 'discrimination', label: 'Discrimination' },
-  { value: 'fairness', label: 'Fairness' },
-  { value: 'human-rights', label: 'Human rights' },
-  { value: 'environmental', label: 'Environmental' },
-  { value: 'societal', label: 'Societal' },
-  { value: 'psychological', label: 'Psychological' },
-  { value: 'physical', label: 'Physical' },
-  { value: 'health', label: 'Health' },
+  { value: 'confidentiality', get label() { return i18n.t('common:impactCategories.confidentiality') } },
+  { value: 'integrity', get label() { return i18n.t('common:impactCategories.integrity') } },
+  { value: 'availability', get label() { return i18n.t('common:impactCategories.availability') } },
+  { value: 'financial', get label() { return i18n.t('common:impactCategories.financial') } },
+  { value: 'reputation', get label() { return i18n.t('common:impactCategories.reputation') } },
+  { value: 'regulatory', get label() { return i18n.t('common:impactCategories.regulatory') } },
+  { value: 'safety', get label() { return i18n.t('common:impactCategories.safety') } },
+  { value: 'privacy', get label() { return i18n.t('common:impactCategories.privacy') } },
+  { value: 'operational', get label() { return i18n.t('common:impactCategories.operational') } },
+  { value: 'strategic', get label() { return i18n.t('common:impactCategories.strategic') } },
+  { value: 'bias', get label() { return i18n.t('common:impactCategories.bias') } },
+  { value: 'discrimination', get label() { return i18n.t('common:impactCategories.discrimination') } },
+  { value: 'fairness', get label() { return i18n.t('common:impactCategories.fairness') } },
+  { value: 'human-rights', get label() { return i18n.t('common:impactCategories.humanRights') } },
+  { value: 'environmental', get label() { return i18n.t('common:impactCategories.environmental') } },
+  { value: 'societal', get label() { return i18n.t('common:impactCategories.societal') } },
+  { value: 'psychological', get label() { return i18n.t('common:impactCategories.psychological') } },
+  { value: 'physical', get label() { return i18n.t('common:impactCategories.physical') } },
+  { value: 'health', get label() { return i18n.t('common:impactCategories.health') } },
 ]
 
 // backend/apps/threat_models/models.py METHODOLOGIES (custom names are also
@@ -561,7 +574,7 @@ export const METHODOLOGIES: LabeledValue<Methodology>[] = [
   { value: 'TRIKE', label: 'TRIKE' },
   { value: 'VAST', label: 'VAST' },
   { value: 'ATFAA', label: 'ATFAA' },
-  { value: 'attack-tree', label: 'Attack tree' },
+  { value: 'attack-tree', get label() { return i18n.t('common:methodologies.attackTree') } },
 ]
 export const DEFAULT_METHODOLOGIES: Methodology[] = ['STRIDE']
 
@@ -576,21 +589,13 @@ export type LifecyclePhase =
   | 'decommission'
 
 export const LIFECYCLE_PHASES: LabeledValue<LifecyclePhase>[] = [
-  { value: 'design', label: 'Design' },
-  { value: 'pre-build', label: 'Pre-build' },
-  { value: 'build', label: 'Build' },
-  { value: 'post-build', label: 'Post-build' },
-  { value: 'operations', label: 'Operations' },
-  { value: 'discovery', label: 'Discovery' },
-  { value: 'decommission', label: 'Decommission' },
-]
-
-/** Review frequency presets as ISO 8601 durations (ThreatModel.review_frequency). */
-export const REVIEW_FREQUENCY_PRESETS: LabeledValue<string>[] = [
-  { value: 'P1M', label: 'Monthly' },
-  { value: 'P3M', label: 'Quarterly' },
-  { value: 'P6M', label: 'Half-yearly' },
-  { value: 'P1Y', label: 'Yearly' },
+  { value: 'design', get label() { return i18n.t('common:lifecyclePhases.design') } },
+  { value: 'pre-build', get label() { return i18n.t('common:lifecyclePhases.preBuild') } },
+  { value: 'build', get label() { return i18n.t('common:lifecyclePhases.build') } },
+  { value: 'post-build', get label() { return i18n.t('common:lifecyclePhases.postBuild') } },
+  { value: 'operations', get label() { return i18n.t('common:lifecyclePhases.operations') } },
+  { value: 'discovery', get label() { return i18n.t('common:lifecyclePhases.discovery') } },
+  { value: 'decommission', get label() { return i18n.t('common:lifecyclePhases.decommission') } },
 ]
 
 // backend/apps/threat_models/models.py ASSUMPTION_TOPICS and Assumption.Validity
@@ -604,33 +609,33 @@ export type AssumptionTopic =
   | 'technical'
 
 export const ASSUMPTION_TOPICS: LabeledValue<AssumptionTopic>[] = [
-  { value: 'security', label: 'Security' },
-  { value: 'technical', label: 'Technical' },
-  { value: 'business', label: 'Business' },
-  { value: 'compliance', label: 'Compliance' },
-  { value: 'operational', label: 'Operational' },
-  { value: 'availability', label: 'Availability' },
-  { value: 'performance', label: 'Performance' },
+  { value: 'security', get label() { return i18n.t('common:assumptionTopics.security') } },
+  { value: 'technical', get label() { return i18n.t('common:assumptionTopics.technical') } },
+  { value: 'business', get label() { return i18n.t('common:assumptionTopics.business') } },
+  { value: 'compliance', get label() { return i18n.t('common:assumptionTopics.compliance') } },
+  { value: 'operational', get label() { return i18n.t('common:assumptionTopics.operational') } },
+  { value: 'availability', get label() { return i18n.t('common:assumptionTopics.availability') } },
+  { value: 'performance', get label() { return i18n.t('common:assumptionTopics.performance') } },
 ]
 
 export type AssumptionValidity = 'unverified' | 'verified' | 'invalid' | 'unknown'
 
 export const ASSUMPTION_VALIDITY: LabeledValue<AssumptionValidity>[] = [
-  { value: 'unverified', label: 'Unverified' },
-  { value: 'verified', label: 'Verified' },
-  { value: 'invalid', label: 'Invalid' },
-  { value: 'unknown', label: 'Unknown' },
+  { value: 'unverified', get label() { return i18n.t('common:assumptionValidity.unverified') } },
+  { value: 'verified', get label() { return i18n.t('common:assumptionValidity.verified') } },
+  { value: 'invalid', get label() { return i18n.t('common:assumptionValidity.invalid') } },
+  { value: 'unknown', get label() { return i18n.t('common:assumptionValidity.unknown') } },
 ]
 
 // backend/apps/threat_models/models.py BusinessObjective.Criticality
 export type BusinessObjectiveCriticality = 'minimal' | 'low' | 'moderate' | 'high' | 'critical'
 
 export const BUSINESS_OBJECTIVE_CRITICALITIES: LabeledValue<BusinessObjectiveCriticality>[] = [
-  { value: 'minimal', label: 'Minimal' },
-  { value: 'low', label: 'Low' },
-  { value: 'moderate', label: 'Moderate' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
+  { value: 'minimal', get label() { return i18n.t('common:businessObjectiveCriticalities.minimal') } },
+  { value: 'low', get label() { return i18n.t('common:businessObjectiveCriticalities.low') } },
+  { value: 'moderate', get label() { return i18n.t('common:businessObjectiveCriticalities.moderate') } },
+  { value: 'high', get label() { return i18n.t('common:businessObjectiveCriticalities.high') } },
+  { value: 'critical', get label() { return i18n.t('common:businessObjectiveCriticalities.critical') } },
 ]
 
 // backend/apps/threat_models/models.py MODEL_TYPES (Blueprint.model_types)
@@ -647,65 +652,75 @@ export type ModelType =
   | 'process'
 
 export const MODEL_TYPES: LabeledValue<ModelType>[] = [
-  { value: 'data-flow', label: 'Data flow' },
-  { value: 'architecture', label: 'Architecture' },
-  { value: 'behavioral', label: 'Behavioral' },
-  { value: 'conceptual', label: 'Conceptual' },
-  { value: 'deployment', label: 'Deployment' },
-  { value: 'logical', label: 'Logical' },
-  { value: 'network', label: 'Network' },
-  { value: 'operational', label: 'Operational' },
-  { value: 'physical', label: 'Physical' },
-  { value: 'process', label: 'Process' },
+  { value: 'data-flow', get label() { return i18n.t('common:modelTypes.dataFlow') } },
+  { value: 'architecture', get label() { return i18n.t('common:modelTypes.architecture') } },
+  { value: 'behavioral', get label() { return i18n.t('common:modelTypes.behavioral') } },
+  { value: 'conceptual', get label() { return i18n.t('common:modelTypes.conceptual') } },
+  { value: 'deployment', get label() { return i18n.t('common:modelTypes.deployment') } },
+  { value: 'logical', get label() { return i18n.t('common:modelTypes.logical') } },
+  { value: 'network', get label() { return i18n.t('common:modelTypes.network') } },
+  { value: 'operational', get label() { return i18n.t('common:modelTypes.operational') } },
+  { value: 'physical', get label() { return i18n.t('common:modelTypes.physical') } },
+  { value: 'process', get label() { return i18n.t('common:modelTypes.process') } },
 ]
-
-// backend/apps/threat_models/models.py ThreatModelRelationship.RelationType,
-// worded from this model's side (plan J15).
-export type RelationType = 'depends_on' | 'subsystem_of' | 'related_to' | 'superseded_by'
-
-export const RELATION_TYPES: LabeledValue<RelationType>[] = [
-  { value: 'related_to', label: 'is related to' },
-  { value: 'depends_on', label: 'depends on' },
-  { value: 'subsystem_of', label: 'is a subsystem of' },
-  { value: 'superseded_by', label: 'is superseded by' },
-]
-export const DEFAULT_RELATION_TYPE: RelationType = 'related_to'
 
 // backend/apps/threats/models.py ThreatIntent and ThreatAccessLevel
 export type ThreatIntent = 'accidental' | 'opportunistic' | 'targeted' | 'persistent'
 export const THREAT_INTENTS: LabeledValue<ThreatIntent>[] = [
-  { value: 'accidental', label: 'Accidental' },
-  { value: 'opportunistic', label: 'Opportunistic' },
-  { value: 'targeted', label: 'Targeted' },
-  { value: 'persistent', label: 'Persistent' },
+  { value: 'accidental', get label() { return i18n.t('common:threatIntents.accidental') } },
+  { value: 'opportunistic', get label() { return i18n.t('common:threatIntents.opportunistic') } },
+  { value: 'targeted', get label() { return i18n.t('common:threatIntents.targeted') } },
+  { value: 'persistent', get label() { return i18n.t('common:threatIntents.persistent') } },
 ]
 
 export type ThreatAccessLevel = 'none' | 'external' | 'internal' | 'privileged' | 'physical'
 export const THREAT_ACCESS_LEVELS: LabeledValue<ThreatAccessLevel>[] = [
-  { value: 'none', label: 'None' },
-  { value: 'external', label: 'External' },
-  { value: 'internal', label: 'Internal' },
-  { value: 'privileged', label: 'Privileged' },
-  { value: 'physical', label: 'Physical' },
+  { value: 'none', get label() { return i18n.t('common:threatAccessLevels.none') } },
+  { value: 'external', get label() { return i18n.t('common:threatAccessLevels.external') } },
+  { value: 'internal', get label() { return i18n.t('common:threatAccessLevels.internal') } },
+  { value: 'privileged', get label() { return i18n.t('common:threatAccessLevels.privileged') } },
+  { value: 'physical', get label() { return i18n.t('common:threatAccessLevels.physical') } },
 ]
 
 // Template Categories (freeform — labels for known slugs, auto-format for unknown)
 export type TemplateCategory = string
 
 const KNOWN_CATEGORY_LABELS: Record<string, string> = {
-  webApplication: 'Web Application',
-  mobileApplication: 'Mobile Application',
-  microservices: 'Microservices',
-  dataPipeline: 'Data Pipeline',
-  authentication: 'Authentication',
-  paymentProcessing: 'Payment Processing',
-  cloudInfrastructure: 'Cloud Infrastructure',
-  serverless: 'Serverless',
+  get webApplication() {
+    return i18n.t('common:knownCategoryLabels.webApplication')
+  },
+  get mobileApplication() {
+    return i18n.t('common:knownCategoryLabels.mobileApplication')
+  },
+  get microservices() {
+    return i18n.t('common:knownCategoryLabels.microservices')
+  },
+  get dataPipeline() {
+    return i18n.t('common:knownCategoryLabels.dataPipeline')
+  },
+  get authentication() {
+    return i18n.t('common:knownCategoryLabels.authentication')
+  },
+  get paymentProcessing() {
+    return i18n.t('common:knownCategoryLabels.paymentProcessing')
+  },
+  get cloudInfrastructure() {
+    return i18n.t('common:knownCategoryLabels.cloudInfrastructure')
+  },
+  get serverless() {
+    return i18n.t('common:knownCategoryLabels.serverless')
+  },
   ai: 'AI',
-  iot: 'IoT',
+  get iot() {
+    return i18n.t('common:knownCategoryLabels.iot')
+  },
   api: 'API',
-  apiGateway: 'API Gateway',
-  other: 'Other',
+  get apiGateway() {
+    return i18n.t('common:knownCategoryLabels.apiGateway')
+  },
+  get other() {
+    return i18n.t('common:knownCategoryLabels.other')
+  },
 }
 
 export function formatCategoryLabel(category: string): string {
@@ -724,15 +739,15 @@ export function formatCategoryLabel(category: string): string {
 export type DataSensitivityTag = string
 
 export const DATA_SENSITIVITY_TAG_CONFIG: Record<string, { label: string; description: string }> = {
-  pii: { label: 'PII', description: 'Personally Identifiable Information' },
-  phi: { label: 'PHI', description: 'Protected Health Information' },
-  fin: { label: 'Financial', description: 'Financial Data' },
-  ip: { label: 'IP', description: 'Intellectual Property' },
-  cred: { label: 'Credentials', description: 'Credentials & Secrets' },
-  biz: { label: 'Business', description: 'Business Critical Data' },
-  gov: { label: 'Government', description: 'Government/Regulatory Data' },
-  pci: { label: 'PCI', description: 'Payment Card Industry Data' },
-  op: { label: 'Operational', description: 'Operational Data' },
+  pii: { label: 'PII', get description() { return i18n.t('common:dataSensitivityTagConfig.piiDescription') } },
+  phi: { label: 'PHI', get description() { return i18n.t('common:dataSensitivityTagConfig.phiDescription') } },
+  fin: { get label() { return i18n.t('common:dataSensitivityTagConfig.fin') }, get description() { return i18n.t('common:dataSensitivityTagConfig.finDescription') } },
+  ip: { label: 'IP', get description() { return i18n.t('common:dataSensitivityTagConfig.ipDescription') } },
+  cred: { get label() { return i18n.t('common:dataSensitivityTagConfig.cred') }, get description() { return i18n.t('common:dataSensitivityTagConfig.credDescription') } },
+  biz: { get label() { return i18n.t('common:dataSensitivityTagConfig.biz') }, get description() { return i18n.t('common:dataSensitivityTagConfig.bizDescription') } },
+  gov: { get label() { return i18n.t('common:dataSensitivityTagConfig.gov') }, get description() { return i18n.t('common:dataSensitivityTagConfig.govDescription') } },
+  pci: { label: 'PCI', get description() { return i18n.t('common:dataSensitivityTagConfig.pciDescription') } },
+  op: { get label() { return i18n.t('common:dataSensitivityTagConfig.op') }, get description() { return i18n.t('common:dataSensitivityTagConfig.opDescription') } },
 }
 
 // DataClassification is the same tag set, used on edges
@@ -769,9 +784,9 @@ export const PROTOCOLS: Protocol[] = [
 export type DataSensitivity = 'public' | 'internal' | 'confidential'
 
 export const DATA_SENSITIVITY_CONFIG: Record<DataSensitivity, { label: string; color: string }> = {
-  public: { label: 'Public', color: '#22c55e' },
-  internal: { label: 'Internal', color: '#eab308' },
-  confidential: { label: 'Confidential', color: '#ef4444' },
+  public: { get label() { return i18n.t('common:dataSensitivityConfig.public') }, color: '#22c55e' },
+  internal: { get label() { return i18n.t('common:dataSensitivityConfig.internal') }, color: '#eab308' },
+  confidential: { get label() { return i18n.t('common:dataSensitivityConfig.confidential') }, color: '#ef4444' },
 }
 
 // Diagram types
@@ -784,54 +799,3 @@ export type ThreatFramework = 'stride' | 'linddun' | 'cia'
 // stickyNote and table carry no DFD semantics — they annotate the diagram and
 // are excluded from threat analysis.
 export type DiagramNodeType = 'process' | 'datastore' | 'humanActor' | 'systemActor' | 'trustZone' | 'systemScope' | 'stickyNote' | 'table'
-
-// Compliance/Security Standards
-export type SecurityStandard =
-  | 'PCI-DSS'
-  | 'SOC2'
-  | 'ISO27001'
-  | 'NIST'
-  | 'OWASP'
-  | 'GDPR'
-  | 'HIPAA'
-  | 'DORA'
-  | 'CRA'
-
-export const SECURITY_STANDARDS: Record<SecurityStandard, { label: string; description: string }> = {
-  'PCI-DSS': {
-    label: 'PCI-DSS',
-    description: 'Payment Card Industry Data Security Standard',
-  },
-  SOC2: {
-    label: 'SOC 2',
-    description: 'Service Organization Control 2',
-  },
-  ISO27001: {
-    label: 'ISO 27001',
-    description: 'Information Security Management System',
-  },
-  NIST: {
-    label: 'NIST CSF',
-    description: 'NIST Cybersecurity Framework',
-  },
-  OWASP: {
-    label: 'OWASP',
-    description: 'Open Web Application Security Project',
-  },
-  GDPR: {
-    label: 'GDPR',
-    description: 'General Data Protection Regulation',
-  },
-  HIPAA: {
-    label: 'HIPAA',
-    description: 'Health Insurance Portability and Accountability Act',
-  },
-  DORA: {
-    label: 'DORA',
-    description: 'Digital Operational Resilience Act',
-  },
-  CRA: {
-    label: 'CRA',
-    description: 'Cyber Resilience Act',
-  },
-}

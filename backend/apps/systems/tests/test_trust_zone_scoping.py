@@ -14,7 +14,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization, root_item
 from apps.systems.models import Boundary, Zone
 from apps.threat_models.models import Blueprint, ThreatModel
 
@@ -24,27 +24,23 @@ User = get_user_model()
 class ZoneScopingTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.organization = Organization.objects.create(name="Acme")
-        cls.other_organization = Organization.objects.create(name="Globex")
-        cls.member = User.objects.create_user(
-            username="member", email="member@acme.test", password="pw"
-        )
-        OrganizationMember.objects.create(
-            organization=cls.organization, user=cls.member
-        )
+        cls.organization = make_organization("Acme")
+        cls.other_organization = make_organization("Globex")
+        cls.member = User.objects.create_user(email="member@acme.test", password="pw")
+        add_member(cls.organization, cls.member, "engineer")
 
         cls.threat_model = ThreatModel.objects.create(
-            organization=cls.organization,
+            portfolio_item=root_item(cls.organization),
             created_by=cls.member,
             name="Acme threat model",
         )
         cls.second_model = ThreatModel.objects.create(
-            organization=cls.organization,
+            portfolio_item=root_item(cls.organization),
             created_by=cls.member,
             name="Acme second model",
         )
         cls.other_threat_model = ThreatModel.objects.create(
-            organization=cls.other_organization,
+            portfolio_item=root_item(cls.other_organization),
             created_by=cls.member,
             name="Globex threat model",
         )
@@ -139,19 +135,17 @@ class ZoneScopingTests(APITestCase):
 class BoundaryScopingTests(APITestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.organization = Organization.objects.create(name="Acme")
-        cls.other_organization = Organization.objects.create(name="Globex")
-        cls.member = User.objects.create_user(
-            username="member", email="member@acme.test", password="pw"
-        )
-        OrganizationMember.objects.create(
-            organization=cls.organization, user=cls.member
-        )
+        cls.organization = make_organization("Acme")
+        cls.other_organization = make_organization("Globex")
+        cls.member = User.objects.create_user(email="member@acme.test", password="pw")
+        add_member(cls.organization, cls.member, "engineer")
         cls.threat_model = ThreatModel.objects.create(
-            organization=cls.organization, created_by=cls.member, name="Acme model"
+            portfolio_item=root_item(cls.organization),
+            created_by=cls.member,
+            name="Acme model",
         )
         cls.other_threat_model = ThreatModel.objects.create(
-            organization=cls.other_organization,
+            portfolio_item=root_item(cls.other_organization),
             created_by=cls.member,
             name="Globex model",
         )

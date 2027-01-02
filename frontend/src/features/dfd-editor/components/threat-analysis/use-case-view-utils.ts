@@ -8,8 +8,7 @@
 
 import { getUseCaseGaps, type UseCaseGap } from '@/features/threat-models/components/use-cases/use-case-utils'
 import type { AbuseCase, UseCase } from '@/features/threat-models/types/core'
-import type { TargetRef } from '@/features/threat-models/api/threats'
-import type { AnalysisThreat } from '../../types/threat-analysis'
+import type { TargetRef, Threat } from '@/features/threat-models/types/threat'
 import type { ActorValue } from './actor-utils'
 
 // ---- Selection ----
@@ -24,13 +23,6 @@ export type UseCaseViewSelection =
   | { kind: 'useCase'; useCaseId: number }
   | { kind: 'noUseCase' }
   | { kind: 'abuseCase'; abuseCaseId: number; useCaseId?: number | null }
-
-export function useCaseSelectionKey(selection: UseCaseViewSelection | null): string | null {
-  if (!selection) return null
-  if (selection.kind === 'abuseCase') return `abuse-case:${selection.abuseCaseId}`
-  if (selection.kind === 'noUseCase') return 'no-use-case'
-  return `${selection.kind}:${selection.useCaseId}`
-}
 
 /** The first column's entry: a use case id, the "Not linked" group, or nothing. */
 export type UseCaseColumnEntry = { kind: 'useCase'; useCaseId: number } | { kind: 'noUseCase' } | null
@@ -101,8 +93,8 @@ export function buildUseCaseTree(useCases: UseCase[], abuseCases: AbuseCase[]): 
 export function threatsForUseCaseSelection(
   selection: UseCaseViewSelection | null,
   abuseCases: AbuseCase[],
-  analysisThreats: AnalysisThreat[]
-): AnalysisThreat[] {
+  analysisThreats: Threat[]
+): Threat[] {
   if (!selection || selection.kind === 'noUseCase') return []
   let backendIds: number[] = []
   if (selection.kind === 'abuseCase') {
@@ -113,9 +105,9 @@ export function threatsForUseCaseSelection(
       .filter((abuseCase) => abuseCase.useCases.some((linked) => linked.id === selection.useCaseId))
       .flatMap((abuseCase) => abuseCase.threats.map((threat) => threat.id))
   }
-  const byBackendId = new Map(analysisThreats.map((threat) => [threat.backendThreatId, threat]))
+  const byBackendId = new Map(analysisThreats.map((threat) => [threat.id, threat]))
   const seen = new Set<number>()
-  const result: AnalysisThreat[] = []
+  const result: Threat[] = []
   for (const backendId of backendIds) {
     if (seen.has(backendId)) continue
     seen.add(backendId)
@@ -175,18 +167,18 @@ export function buildAddThreatPreset(abuseCase: AbuseCase, useCases: UseCase[]):
  * T number ("T7" or "7") or the name. An empty query lists them all.
  */
 export function filterLinkableThreats(
-  threats: Pick<AnalysisThreat, 'backendThreatId' | 'displayNumber' | 'threatName'>[],
+  threats: Pick<Threat, 'id' | 'displayNumber' | 'name'>[],
   linkedBackendIds: number[],
   query: string
 ): typeof threats {
   const linked = new Set(linkedBackendIds)
   const needle = query.trim().toLowerCase()
   return threats.filter((threat) => {
-    if (linked.has(threat.backendThreatId)) return false
+    if (linked.has(threat.id)) return false
     if (!needle) return true
     return (
       threat.displayNumber.toLowerCase().includes(needle) ||
-      (threat.threatName ?? '').toLowerCase().includes(needle)
+      threat.name.toLowerCase().includes(needle)
     )
   })
 }

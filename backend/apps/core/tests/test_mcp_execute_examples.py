@@ -12,7 +12,7 @@ from precogly_mcp.tools import EXECUTE_EXAMPLES
 from pydantic_monty import AsyncMonty
 
 from apps.core.mcp import api
-from apps.organizations.models import Organization, OrganizationMember
+from apps.organizations.testing import add_member, make_organization, root_item
 from apps.threat_models.models import ThreatModel
 
 User = get_user_model()
@@ -35,19 +35,17 @@ async def run_examples(access_token: AccessToken) -> list[object]:
 class ExecuteExampleTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        org = Organization.objects.create(name="Kestrel", domain="kestrel.test")
+        org = make_organization("Kestrel")
         # 25 models: more than one page of 20, so the paging example pages.
-        ThreatModel.objects.create(organization=org, name="Payments gateway")
+        ThreatModel.objects.create(
+            portfolio_item=root_item(org), name="Payments gateway"
+        )
         for i in range(24):
-            ThreatModel.objects.create(organization=org, name=f"Service {i}")
-        # Security team, so the PATCH example is allowed.
-        cls.user = User.objects.create_user(
-            username="lee@kestrel.test", email="lee@kestrel.test", password="pw"
-        )
-        cls.user.organization_memberships.all().delete()
-        OrganizationMember.objects.create(
-            organization=org, user=cls.user, role="security_team"
-        )
+            ThreatModel.objects.create(
+                portfolio_item=root_item(org), name=f"Service {i}"
+            )
+        cls.user = User.objects.create_user(email="lee@kestrel.test", password="pw")
+        add_member(org, cls.user)
 
     def setUp(self):
         # Middleware reads settings when it is built; another test may have cached a
@@ -69,4 +67,5 @@ class ExecuteExampleTests(TestCase):
                 assert result, f"example returned nothing: {result!r}"
         # The paging example read every model, not one page of them.
         assert results[1] == 25
-        assert ThreatModel.objects.get(name="Payments gateway").criticality == "high"
+        changed = ThreatModel.objects.get(name="Payments gateway")
+        assert changed.lifecycle_phase == "build"

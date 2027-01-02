@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, Check, AlertTriangle } from 'lucide-react'
 import {
   Dialog,
@@ -65,10 +66,11 @@ function GuestThreatDialogForm({
   targetName,
   editThreat,
 }: GuestThreatDialogProps) {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const guestEditor = useGuestEditor()
   const [name, setName] = useState(editThreat?.name ?? '')
   const [description, setDescription] = useState(editThreat?.description ?? '')
-  const [level, setLevel] = useState<GuestRatingLevel>(editThreat?.level ?? 'medium')
+  const [level, setLevel] = useState<GuestRatingLevel>(editThreat?.level ?? '')
   const [category, setCategory] = useState(editThreat?.category ?? '')
   const [status, setStatus] = useState<ThreatStatus>(editThreat?.status ?? 'open')
   const [decisionRationale, setDecisionRationale] = useState(editThreat?.decisionRationale ?? '')
@@ -90,7 +92,7 @@ function GuestThreatDialogForm({
     if (showRationaleWarning) {
       const statusLabel = GUEST_THREAT_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status
       setConfirmMessage(
-        `A decision rationale is recommended for "${statusLabel}" status. Are you sure you want to proceed without one?`
+        t('guestThreatDialogForm.aDecisionRationaleIsRecommendedFor', { statusLabel })
       )
       return
     }
@@ -103,8 +105,8 @@ function GuestThreatDialogForm({
       if (countermeasureCount === 0) {
         setConfirmMessage(
           isEditMode
-            ? 'This threat has no countermeasures yet. At least one countermeasure is expected for "Mitigate" status. You can add countermeasures in the Threat Analysis view.'
-            : 'At least one countermeasure is expected for "Mitigate" status. You can add countermeasures in the Threat Analysis view after saving.'
+            ? t('guestThreatDialogForm.thisThreatHasNoControlsYet')
+            : t('guestThreatDialogForm.atLeastOneControlIsExpected')
         )
         return
       }
@@ -143,25 +145,25 @@ function GuestThreatDialogForm({
   }
 
   const subtitle = isEditMode
-    ? `Editing ${threatDisplayNumber(editThreat)}`
+    ? t('guestThreatDialogForm.editing', { threatDisplayNumber: threatDisplayNumber(editThreat) })
     : targetName
-      ? `Add a threat to ${targetName}`
-      : 'Add a threat'
+      ? t('guestThreatDialogForm.addAThreatTo', { targetName })
+      : t('guestThreatDialogForm.addAThreat')
 
   return (
     <>
       <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEditMode ? 'Edit Threat' : 'Add Threat'}</DialogTitle>
+          <DialogTitle>{isEditMode ? t('guestThreatDialogForm.editThreat') : t('guestThreatDialogForm.addThreat')}</DialogTitle>
           <DialogDescription>{subtitle}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="threat-name">Threat Name *</Label>
+            <Label htmlFor="threat-name">{t('guestThreatDialogForm.threatName')}</Label>
             <Input
               id="threat-name"
-              placeholder="Enter threat name..."
+              placeholder={t('guestThreatDialogForm.enterThreatName')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               onKeyDown={(e) => {
@@ -171,10 +173,10 @@ function GuestThreatDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="threat-description">Description</Label>
+            <Label htmlFor="threat-description">{t('common:description')}</Label>
             <Textarea
               id="threat-description"
-              placeholder="Describe the threat..."
+              placeholder={t('guestThreatDialogForm.describeTheThreat')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
@@ -182,7 +184,7 @@ function GuestThreatDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label>Applies to *</Label>
+            <Label>{t('guestThreatDialogForm.appliesTo')}</Label>
             <GuestTargetPicker
               nodes={guestEditor?.nodes ?? []}
               edges={guestEditor?.edges ?? []}
@@ -194,17 +196,18 @@ function GuestThreatDialogForm({
               idPrefix="threat-target"
             />
             {!hasTargets && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">Pick at least one element, or mark the threat as whole system.</p>
+              <p className="text-xs text-amber-600 dark:text-amber-400">{t('guestThreatDialogForm.pickAtLeastOneElementOr')}</p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="threat-level">Severity *</Label>
-            <Select value={level} onValueChange={(v) => setLevel(v as GuestRatingLevel)}>
+            <Label htmlFor="threat-level">{t('common:severity')}</Label>
+            <Select value={level || 'none'} onValueChange={(value) => setLevel(value === 'none' ? '' : (value as GuestRatingLevel))}>
               <SelectTrigger id="threat-level">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="none">{t('guestThreatDialogForm.notRated')}</SelectItem>
                 {GUEST_RATING_LEVELS.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
@@ -215,16 +218,16 @@ function GuestThreatDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="threat-category">STRIDE Category</Label>
+            <Label htmlFor="threat-category">{t('guestThreatDialogForm.strideCategory')}</Label>
             <Select
               value={category || 'none'}
               onValueChange={(value) => setCategory(value === 'none' ? '' : value)}
             >
               <SelectTrigger id="threat-category">
-                <SelectValue placeholder="Select a category..." />
+                <SelectValue placeholder={t('guestThreatDialogForm.selectACategory')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="none">{t('common:none')}</SelectItem>
                 {STRIDE_CATEGORIES.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
@@ -235,7 +238,7 @@ function GuestThreatDialogForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="threat-status">Triage *</Label>
+            <Label htmlFor="threat-status">{t('guestThreatDialogForm.triage')}</Label>
             <Select value={status} onValueChange={(v) => setStatus(v as ThreatStatus)}>
               <SelectTrigger id="threat-status">
                 <SelectValue />
@@ -256,11 +259,13 @@ function GuestThreatDialogForm({
           {status !== 'open' && (
             <div className="space-y-2">
               <Label htmlFor="threat-rationale">
-                Decision Rationale {rationaleRequired ? '*' : '(optional)'}
+                {rationaleRequired
+                  ? t('guestThreatDialogForm.decisionRationaleRequired')
+                  : t('guestThreatDialogForm.decisionRationaleOptional')}
               </Label>
               <Textarea
                 id="threat-rationale"
-                placeholder="Explain the rationale for this decision..."
+                placeholder={t('guestThreatDialogForm.explainTheRationaleForThisDecision')}
                 value={decisionRationale}
                 onChange={(e) => setDecisionRationale(e.target.value)}
                 rows={2}
@@ -268,7 +273,7 @@ function GuestThreatDialogForm({
               {showRationaleWarning && (
                 <div className="flex items-center gap-1.5 text-amber-600 text-xs dark:text-amber-400">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                  <span>Rationale is recommended for &ldquo;{status}&rdquo; status</span>
+                  <span>{t('guestThreatDialogForm.rationaleIsRecommendedForStatus', { status })}</span>
                 </div>
               )}
             </div>
@@ -277,18 +282,18 @@ function GuestThreatDialogForm({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t('common:cancel')}
           </Button>
           <Button onClick={handleSubmit} disabled={!name.trim() || !hasTargets}>
             {isEditMode ? (
               <>
                 <Check className="h-4 w-4 mr-2" />
-                Save
+                {t('common:save')}
               </>
             ) : (
               <>
                 <Plus className="h-4 w-4 mr-2" />
-                Add Threat
+                {t('guestThreatDialogForm.addThreat')}
               </>
             )}
           </Button>
@@ -299,16 +304,16 @@ function GuestThreatDialogForm({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {showRationaleWarning ? 'Missing Decision Rationale' : 'Countermeasures Required'}
+              {showRationaleWarning ? t('guestThreatDialogForm.missingDecisionRationale') : t('guestThreatDialogForm.controlsRequired')}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {confirmMessage}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Go Back</AlertDialogCancel>
+            <AlertDialogCancel>{t('guestThreatDialogForm.goBack')}</AlertDialogCancel>
             <AlertDialogAction onClick={commitThreat}>
-              {showRationaleWarning ? 'Proceed Anyway' : 'Proceed'}
+              {showRationaleWarning ? t('guestThreatDialogForm.proceedAnyway') : t('guestThreatDialogForm.proceed')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -9,6 +9,7 @@ import type {
   ControlFunction,
   ControlNature,
 } from '../types'
+import type { ControlStatus } from '@/types/verification'
 import type { STRIDECategory } from '@/types/domain'
 import { newDocumentState } from '../lib/cyclonedx-guest'
 import { removeDiagramElements as applyElementRemoval, removeThreats as applyThreatRemoval } from '../lib/guest-model'
@@ -32,13 +33,14 @@ export interface NewCountermeasureInput {
   threatIds: string[]
   name: string
   description: string
+  status: ControlStatus
   controlFunction: ControlFunction[]
   controlNature: ControlNature | ''
   targets: GuestTargetRef[]
 }
 
 export type CountermeasureUpdates = Partial<
-  Pick<GuestCountermeasure, 'threatIds' | 'name' | 'description' | 'controlFunction' | 'controlNature' | 'targets'>
+  Pick<GuestCountermeasure, 'threatIds' | 'name' | 'description' | 'status' | 'controlFunction' | 'controlNature' | 'targets'>
 >
 
 export interface LoadedModel {
@@ -130,6 +132,7 @@ export function useGuestModel() {
         threatIds: [...input.threatIds],
         name: input.name,
         description: input.description,
+        status: input.status,
         controlFunction: [...input.controlFunction],
         controlNature: input.controlNature,
         targets: [...input.targets],

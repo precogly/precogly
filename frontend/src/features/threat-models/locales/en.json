@@ -1,0 +1,973 @@
+{
+  "threatStatusLabels": {
+    "exposed": "Exposed",
+    "beingAddressed": "Being addressed",
+    "mitigated": "Mitigated"
+  },
+  "deleteWarnings": {
+    "wasDeletedWithIt": "{{threat}} was deleted with it.",
+    "staysOpenCloseItIfNobody": "{{code}} {{name}} stays open. Close it if nobody needs it any more.",
+    "thisChangedToo": "This changed too"
+  },
+  "createThreatModelDialog": {
+    "newThreatModel": "New Threat Model",
+    "giveYourThreatModelAName": "Give your threat model a name. You can configure everything else from the workspace.",
+    "eGPaymentProcessingSystem": "e.g. Payment Processing System",
+    "methodologies": "Methodologies",
+    "chooseMethodologies": "Choose methodologies",
+    "searchOrTypeACustomName": "Search or type a custom name",
+    "strideIsTheDefaultCustomNames": "STRIDE is the default. Custom names are allowed.",
+    "creating": "Creating..."
+  },
+  "threats": {
+    "requirementWasAddedForThisThreat": "Requirement {{code}} was added for this threat.",
+    "isClosedReopenItIfIt": "{{codes}} is closed. Reopen it if it applies again.",
+    "staysOpenCloseItIfNobody": "{{codes}} stays open. Close it if nobody needs it any more."
+  },
+  "useCreateThreat": {
+    "requirementWasAddedForThisThreat": "Requirement {{code}} was added for this threat."
+  },
+  "controlsForThreat": {
+    "satisfies": "satisfies {{framework}} {{sectionCode}}",
+    "satisfiesAndMore_one": "satisfies {{framework}} {{sectionCode}} and {{count}} more",
+    "satisfiesAndMore_other": "satisfies {{framework}} {{sectionCode}} and {{count}} more"
+  },
+  "controlVerification": {
+    "evidenceFrom": "evidence from {{date}}"
+  },
+  "linkableControlList": {
+    "searchSControls": "Search {{itemName}}'s controls",
+    "noControlMatches": "No control matches.",
+    "noOtherControlsYetAddOne": "No other controls yet. Add one from the library, or write your own.",
+    "item": "Item",
+    "implementationStatus": "Implementation status",
+    "verification": "Verification",
+    "suggested": "suggested",
+    "inherited": "inherited"
+  },
+  "countermeasureList": {
+    "searchAllTheItemsPacks": "Search all the item's packs",
+    "nothingInTheItemsPacksMatches": "Nothing in the item's packs matches.",
+    "theLibrarySuggestsNothingMoreFor": "The library suggests nothing more for this threat. Search, or write your own under Custom.",
+    "already": "already {{displayNumber}}",
+    "notRelevant": "· Not relevant"
+  },
+  "targetChecklist": {
+    "appliesTo": "Applies to"
+  },
+  "addControlForm": {
+    "addedTo": "{{names}} added to {{displayNumber}}",
+    "addControls_one": "Add control",
+    "addControls_other": "Add {{count}} controls",
+    "bringBackAndAdd": "Bring back and add",
+    "createAndAdd": "Create and add",
+    "addControlTo": "Add control to {{displayNumber}}",
+    "alreadyOn": "Already on {{itemName}}",
+    "fromLibrary": "From library",
+    "custom": "Custom",
+    "createASeparateControl": "Create a separate control",
+    "anotherNameThan": "Another name than \"{{name}}\"",
+    "createsAControlOnSharedBy": "Creates a control on {{itemName}}, shared by all its threat models and the items below it. It counts as Verified only once evidence is accepted.",
+    "threatAlreadyHas": "{{threat}} already has {{control}}.",
+    "itemAlreadyHas": "{{item}} already has {{control}} {{name}} for this."
+  },
+  "deleteComponentDialog": {
+    "delete": "Delete {{name}}?",
+    "aThreatThatAppliesOnlyHere": "A threat that applies only here goes with it. One that applies to other places too keeps those."
+  },
+  "deleteThreatDialog": {
+    "itsControlsStayOnTheItem": "Its controls stay on the item.",
+    "staysOpenUntilSomeoneClosesIt": "{{code}} stays open until someone closes it.",
+    "delete": "Delete {{displayNumber}} {{name}}?",
+    "itGoesFromEveryPlaceIt": "It goes from every place it applies to, and its number isn't used again. {{keeps}}"
+  },
+  "libraryThreatPicker": {
+    "searchTheItemsPacks": "Search the item's packs",
+    "searchAllTheItemsPacks": "Search all the item's packs",
+    "everythingThatMatches": "Everything that matches",
+    "suggestedForMostSevereFirst": "Suggested for {{placeName}}, most severe first",
+    "thisThreatModel": "this threat model",
+    "rank": "Rank",
+    "showThemBySeverity": "Show them by severity",
+    "askTheAiWhichMatterMost": "Ask the AI which matter most here",
+    "somethingWentWrongRankingThese": "Something went wrong ranking these threats.",
+    "nothingInTheItemsPacksMatches": "Nothing in the item's packs matches.",
+    "nothingLeftToSuggestHereSearch": "Nothing left to suggest here. Search, or write your own under Custom."
+  },
+  "libraryThreatRow": {
+    "already": "· already {{map}}",
+    "addAgain": "Add again",
+    "notRelevant": "· Not relevant"
+  },
+  "notRelevantList": {
+    "markedNotRelevant_one": "{{count}} marked not relevant",
+    "markedNotRelevant_other": "{{count}} marked not relevant",
+    "bringBack": "Bring back"
+  },
+  "severitySelect": {
+    "notRated": "Not rated"
+  },
+  "vulnerabilityFields": {
+    "relatedCvEs": "Related CVEs",
+    "cveOrAnotherPublicId": "CVE or another public ID",
+    "cve202612345": "CVE-2026-12345",
+    "reportedSeverity": "Reported severity",
+    "severityNotGiven": "Severity not given",
+    "remove": "Remove {{vulnerabilityId}}",
+    "thisCve": "this CVE",
+    "link": "Link",
+    "addCve": "Add CVE"
+  },
+  "detailFields": {
+    "likelihood": "Likelihood",
+    "impact": "Impact",
+    "whatTheImpactIs": "What the impact is",
+    "attacker": "Attacker",
+    "intent": "Intent",
+    "accessNeeded": "Access needed",
+    "dataAtStake": "Data at stake",
+    "threatSources": "Threat sources"
+  },
+  "objectivesField": {
+    "businessObjectives": "Business objectives"
+  },
+  "pickSeveral": {
+    "pick": "Pick",
+    "nothingMatches": "Nothing matches"
+  },
+  "optionalSelect": {
+    "notSet": "Not set"
+  },
+  "threatFields": {
+    "name": "Name *",
+    "fromLikelihoodAndImpactClearOne": "From likelihood and impact. Clear one of them under More details to choose it yourself.",
+    "taxonomies": "Taxonomies"
+  },
+  "placeField": {
+    "appliesTo": "Applies to *",
+    "pickAtLeastOnePlaceOr": "Pick at least one place, or the whole system."
+  },
+  "triageFields": {
+    "triage": "Triage",
+    "rationale": "Rationale",
+    "whyThisDecision": "Why this decision",
+    "theNextVersionCantBeAttested": "The next version can't be attested until this has a rationale."
+  },
+  "singleLibraryThreat": {
+    "from": "From {{packName}}"
+  },
+  "addThreatDialog": {
+    "added": "{{map}} added",
+    "addThreat": "Add threat",
+    "on": "On {{name}}",
+    "addThreats_one": "Add {{count}} threats",
+    "addThreats_other": "Add {{count}} threats",
+    "fromLibrary": "From library",
+    "custom": "Custom",
+    "eachOneIsAddedWhereIt": "Each one is added where it is suggested, with its pack's severity."
+  },
+  "cardSeverity": {
+    "severityOf": "Severity of {{displayNumber}}",
+    "workedOut": "Worked out from likelihood and impact.",
+    "changeInDetails": "Worked out from likelihood and impact. Change them in Details."
+  },
+  "triageSelect": {
+    "triageOf": "Triage of {{displayNumber}}"
+  },
+  "triageDialog": {
+    "triage": "Triage {{displayNumber}}"
+  },
+  "threatCard": {
+    "dragToReorder": "Drag to reorder",
+    "stillRelevantAComponentChangedType": "Still relevant? A component changed type.",
+    "needsARationale": "Needs a rationale."
+  },
+  "exposedBecause": {
+    "failing_one": "{{controls}} is failing.",
+    "failing_other": "{{controls}} are failing.",
+    "noControl": "It has no controls yet.",
+    "onlyProposed": "{{controls}} is only proposed.",
+    "onlyRecommended": "{{controls}} is only recommended.",
+    "noneAgreed": "Its controls are only proposed or recommended.",
+    "noneApplies": "Its controls don't apply to this item any more."
+  },
+  "openThreat": {
+    "where": "Where",
+    "on": "On: {{places}}",
+    "fromAbuseCases": "From: {{names}}",
+    "rationaleIs": "Rationale: {{rationale}}",
+    "likelihoodImpact": "likelihood {{likelihood}} × impact {{impact}}",
+    "triage": "Triage",
+    "rationale": "Rationale",
+    "requirement": "Requirement",
+    "from": "From",
+    "relatedCvEs": "Related CVEs",
+    "reported": "reported {{severity}}",
+    "aComponentOfThisThreatChanged": "A component of this threat changed type. Is it still relevant?",
+    "triageIt": "Triage it",
+    "needsARationaleBeforeAVersion": "Needs a rationale before a version can be attested.",
+    "addRationale": "Add rationale"
+  },
+  "detailFacts": {
+    "attacker": "Attacker",
+    "intent": "Intent",
+    "accessNeeded": "Access needed",
+    "impact": "Impact",
+    "dataAtStake": "Data at stake",
+    "businessObjectives": "Business objectives",
+    "threatSources": "Threat sources"
+  },
+  "setAside": {
+    "setAside_one": "{{count}} set aside",
+    "setAside_other": "{{count}} set aside"
+  },
+  "threatControls": {
+    "noControlsYet": "No controls yet.",
+    "hideDeleted_one": "Hide {{count}} deleted",
+    "hideDeleted_other": "Hide {{count}} deleted",
+    "showDeleted_one": "Show {{count}} deleted",
+    "showDeleted_other": "Show {{count}} deleted"
+  },
+  "controlCard": {
+    "from": "from {{itemName}}",
+    "onlyOn": "only on {{map}}",
+    "removedFrom": "{{control}} removed from {{threat}}. {{staysBecause}}",
+    "whereItApplies": "Where it applies"
+  },
+  "controlPlaceDialog": {
+    "on": "{{control}} on {{threat}}"
+  },
+  "componentAnalysis": {
+    "on_one": "on {{names}}",
+    "on_other": "on {{names}} +{{total}}"
+  },
+  "treeAndThreats": {
+    "componentsZones": "Components & Zones",
+    "suggested": "{{suggestedCount}} suggested",
+    "noThreatsHereYet": "No threats here yet.",
+    "for": "For {{displayNumber}}",
+    "selectAThreatToSeeIts": "Select a threat to see its controls."
+  },
+  "targetDetails": {
+    "component": "Component",
+    "zone": "Zone",
+    "flow": "Flow",
+    "technology": "Technology",
+    "zoneType": "Type",
+    "trustLevel": "Trust level",
+    "between": "Between",
+    "aNewNameShowsOnTheDiagram": "A new name shows on the diagram too.",
+    "leaveBlankToUse": "Leave it blank to use \"{{ends}}\"."
+  },
+  "threatTable": {
+    "wholeSystem": "Whole system",
+    "searchThreats": "Search threats",
+    "searchSuchAsT7OrA": "Search, such as T7 or a name",
+    "taxonomies": "Taxonomies",
+    "setAside": "Set aside",
+    "noThreatsYet": "No threats yet.",
+    "noThreatMatches": "No threat matches."
+  },
+  "columns": {
+    "number": "Threat",
+    "place": "Where",
+    "severity": "Severity",
+    "triage": "Triage",
+    "status": "Status"
+  },
+  "useCaseUtils": {
+    "to": "{{sourceName}} to {{destinationName}}"
+  },
+  "useCaseGapLabels": {
+    "notAnalyzed": "Not analyzed",
+    "notLinked": "Not linked to the diagram"
+  },
+  "componentFlowPicker": {
+    "flows": "Flows",
+    "componentsAndFlows": "Components and flows",
+    "selected": "{{selectedCount}} selected",
+    "searchComponentsAndFlows": "Search components and flows",
+    "thisModelHasNoComponentsOr": "This model has no components or flows yet.",
+    "nothingMatches": "Nothing matches.",
+    "noBlueprint": "No blueprint"
+  },
+  "useCaseExamples": {
+    "name": "e.g. Place an order",
+    "description": "e.g. A signed-in customer buys the items in their cart and pays by card.",
+    "alternativeFlow": "e.g. Pay with a saved card",
+    "alternativeFlowCondition": "e.g. The customer has a saved card",
+    "alternativeFlowDescription": "e.g. Skips entering payment details",
+    "exception": "e.g. Card declined",
+    "exceptionCondition": "e.g. The payment provider declines the card",
+    "exceptionDescription": "e.g. The order cannot be paid",
+    "exceptionHandling": "e.g. Show the decline reason and keep the cart",
+    "mainFlow": {
+      "item1": "e.g. Add items to the cart",
+      "item2": "e.g. Enter payment details",
+      "item3": "e.g. Submit the order"
+    },
+    "preconditions": {
+      "item1": "e.g. The customer is signed in",
+      "item2": "e.g. The cart is not empty"
+    },
+    "postconditions": {
+      "item1": "e.g. The order is stored and the card is charged",
+      "item2": "e.g. The customer gets a confirmation email"
+    },
+    "successCriteria": {
+      "item1": "e.g. The order shows in the customer's order history"
+    },
+    "alternativeFlowSteps": {
+      "item1": "e.g. Pick the saved card",
+      "item2": "e.g. Submit the order"
+    }
+  },
+  "abuseCaseExamples": {
+    "name": "e.g. Card testing at checkout",
+    "description": "e.g. A fraudster tests stolen card numbers by placing small orders until one goes through.",
+    "preconditions": {
+      "item1": "e.g. The actor has card numbers that are not theirs"
+    },
+    "mainFlow": {
+      "item1": "e.g. Add a low-value item to the cart",
+      "item2": "e.g. Enter card details that are not the actor's",
+      "item3": "e.g. Submit, and repeat at a volume no real customer would"
+    },
+    "detectionOpportunities": {
+      "item1": "e.g. Many declined payments from one account or address",
+      "item2": "e.g. Many small orders in a short time"
+    },
+    "whatItIs": "An abuse case is how an attacker misuses this use case, step by step, in the use case's own terms. Link the threats it leads to; you rate those and add countermeasures."
+  },
+  "flowStepsEditor": {
+    "whatHappensNext": "What happens next",
+    "actorFromTheImportedFile": "Actor from the imported file",
+    "step": "{{label}} step {{index}}",
+    "moveStepUp": "Move step {{index}} up",
+    "moveStepDown": "Move step {{index}} down",
+    "removeStep": "Remove step {{index}}",
+    "addStep": "Add step"
+  },
+  "stringListEditor": {
+    "remove": "Remove {{label}} {{index}}"
+  },
+  "abuseCaseDialog": {
+    "editAbuseCase": "Edit abuse case",
+    "addAbuseCase": "Add abuse case",
+    "onlyTheNameIsRequired": "{{whatItIs}} Only the name is required."
+  },
+  "abuseCaseForm": {
+    "abuseCaseSaved": "Abuse case saved",
+    "abuseCaseAdded": "Abuse case added",
+    "threatActor": "Threat actor",
+    "useCases": "Use cases",
+    "addAUseCase": "Add a use case",
+    "searchUseCases": "Search use cases",
+    "noUseCaseMatches": "No use case matches",
+    "preconditions": "Preconditions",
+    "addPrecondition": "Add precondition",
+    "mainFlow": "Main flow",
+    "detectionOpportunities": "Detection opportunities",
+    "addDetectionOpportunity": "Add detection opportunity",
+    "controlsNamedByTheImportedFile": "Controls named by the imported file",
+    "addAbuseCase": "Add abuse case"
+  },
+  "alternativeFlowsEditor": {
+    "alternativeFlows": "Alternative flows",
+    "alternativeFlowName": "Alternative flow {{index}} name",
+    "removeAlternativeFlow": "Remove alternative flow {{index}}",
+    "alternativeFlowCondition": "Alternative flow {{index}} condition",
+    "alternativeFlowDescription": "Alternative flow {{index}} description",
+    "steps": "Steps",
+    "addAlternativeFlow": "Add alternative flow"
+  },
+  "exceptionsEditor": {
+    "exceptions": "Exceptions",
+    "exceptionName": "Exception {{index}} name",
+    "removeException": "Remove exception {{index}}",
+    "exceptionCondition": "Exception {{index}} condition",
+    "exceptionDescription": "Exception {{index}} description",
+    "exceptionHandling": "Exception {{index}} handling",
+    "addException": "Add exception"
+  },
+  "useCaseDialog": {
+    "editUseCase": "Edit use case",
+    "addUseCase": "Add use case",
+    "whatTheSystemIsForStep": "What the system is for, step by step, from the user's side. Only the name is required."
+  },
+  "useCaseForm": {
+    "useCaseSaved": "Use case saved",
+    "useCaseAdded": "Use case added",
+    "businessObjectives": "Business objectives",
+    "addAnObjective": "Add an objective",
+    "searchObjectives": "Search objectives",
+    "noObjectiveMatches": "No objective matches",
+    "mainFlow": "Main flow",
+    "preconditions": "Preconditions",
+    "addPrecondition": "Add precondition",
+    "postconditions": "Postconditions",
+    "addPostcondition": "Add postcondition",
+    "successCriteria": "Success criteria",
+    "addCriterion": "Add criterion",
+    "more": "More",
+    "addUseCase": "Add use case"
+  },
+  "useCaseAnalysis": {
+    "abuseCase": "{{name}} (abuse case)",
+    "selectAnAbuseCase": "Select an abuse case",
+    "removedFromTheAbuseCaseIt": "{{displayNumber}} removed from the abuse case. It stays in the threat model.",
+    "couldNotRemoveTheThreat": "Could not remove the threat",
+    "abuseCaseDeleted": "Abuse case deleted",
+    "couldNotDeleteTheAbuseCase": "Could not delete the abuse case",
+    "misuses": "Misuses {{map}}",
+    "shared": "shared",
+    "noThreat": "No threat",
+    "editAbuseCase": "Edit abuse case",
+    "edit": "Edit {{name}}",
+    "deleteAbuseCase": "Delete abuse case",
+    "delete": "Delete {{name}}",
+    "existingThreat": "Existing threat",
+    "useCases": "Use cases",
+    "whatTheSystemIsFor": "What the system is for",
+    "noUseCasesYetStartWith": "No use cases yet. Start with what the system is for, such as Place order.",
+    "addUseCase": "Add use case",
+    "abuseCases": "Abuse cases",
+    "notLinkedToAUseCase": "Not linked to a use case",
+    "howCanBeMisused": "How {{name}} can be misused",
+    "selectAUseCase": "Select a use case",
+    "noAbuseCasesYetAskHow": "No abuse cases yet. Ask how someone could misuse {{name}}.",
+    "this": "this",
+    "addAbuseCase": "Add abuse case",
+    "addTheThreatsThisAbuseCase": "Add the threats this abuse case leads to.",
+    "removeFromTheAbuseCase": "Remove from the abuse case",
+    "removeThreatFromAbuseCase": "Remove {{displayNumber}} from the abuse case",
+    "for": "For {{displayNumber}}",
+    "selectAThreat": "Select a threat",
+    "deleteAbuseCaseTitle": "Delete abuse case?",
+    "thisDeletesItsThreatsStayIn": "This deletes \"{{name}}\". Its threats stay in the model. This cannot be undone.",
+    "deleting": "Deleting"
+  },
+  "views": {
+    "components": "Component View",
+    "useCases": "By Use Case",
+    "table": "Table View"
+  },
+  "threatAnalysisTab": {
+    "isNoLongerInThisThreat": "{{missing}} is no longer in this threat model.",
+    "thisComponent": "This component"
+  },
+  "completionStatusCard": {
+    "noCompletionDataYet": "No completion data yet.",
+    "systemDefinition": "System Definition",
+    "coverage": "Coverage"
+  },
+  "packCrossCheckSummary": {
+    "allEntriesMatchTheItemsLibrary": "All entries match the item's library packs",
+    "itemsFlagged_one": "{{count}} item flagged",
+    "itemsFlagged_other": "{{count}} items flagged",
+    "viewDetails": "View Details"
+  },
+  "packCrossCheckModal": {
+    "packCrossCheck": "Pack Cross-Check",
+    "entriesCrossCheckedAgainstTheItems": "Entries cross-checked against the item's library packs"
+  },
+  "qualitySignalRow": {
+    "more_one": "+{{count}} more",
+    "more_other": "+{{count}} more"
+  },
+  "useReferenceImageSource": {
+    "couldNotLoadThePicture": "Could not load the picture: {{status}}"
+  },
+  "blueprintSwitcher": {
+    "blueprint": "Blueprint:",
+    "blueprints": "Blueprints"
+  },
+  "diagramCard": {
+    "diagram_one": "Diagram {{count}}",
+    "diagram_other": "Diagram {{count}}",
+    "newDiagram": "New diagram",
+    "open": "Open",
+    "noDiagramsYetCreateOneTo": "No diagrams yet. Create one to start threat modeling.",
+    "noDiagramsYet": "No diagrams yet.",
+    "referenceDiagrams": "Reference diagrams:",
+    "referenceImages_one": "{{count}} reference image",
+    "referenceImages_other": "{{count}} reference images",
+    "createAReferenceDiagram": "Create a reference diagram",
+    "thisThreatModelAlreadyHasA": "This threat model already has a primary diagram. A reference diagram adds no components to Threat Analysis.",
+    "createReferenceDiagram": "Create reference diagram",
+    "primaryDiagram": "Primary diagram"
+  },
+  "effects": {
+    "blocks": "Blocks",
+    "listed": "Listed",
+    "info": "Info"
+  },
+  "checksList": {
+    "nothingToList": "Nothing to list."
+  },
+  "setAsideTable": {
+    "setAside": "Set aside",
+    "decision": "Decision",
+    "reason": "Reason",
+    "noReasonGiven": "No reason given"
+  },
+  "stateLabels": {
+    "draft": "Draft",
+    "attested": "Attested",
+    "approved": "Approved",
+    "inReview": "In review",
+    "changesRequested": "Changes requested",
+    "replaced": "Draft"
+  },
+  "labels": {
+    "changedSince": "{{label}}, changed since",
+    "approvedBy": "approved {{date}} by {{person}}",
+    "attestedBy": "attested {{date}} by {{person}}"
+  },
+  "versions": {
+    "exportFailed": "Export failed: {{status}}"
+  },
+  "statusCard": {
+    "lastVersion": "Last version",
+    "noneYet": "None yet",
+    "reviewedBy": "· reviewed by {{reviewer}}, {{reviewKind}}",
+    "changesRequested": "Changes requested",
+    "notesSince": "Notes since",
+    "versionSigned": "v{{number}} · {{date}} · {{person}}"
+  },
+  "threatCountsCard": {
+    "beingAddressed": "being addressed",
+    "setAsideHighOrAbove": "set aside ({{setAsideHigh}} High or above)",
+    "setAside": "set aside",
+    "threats": "Threats ({{total}})",
+    "exposed": "exposed",
+    "mitigated": "mitigated"
+  },
+  "attentionLabels": {
+    "noRationale": "No reason",
+    "notRated": "Not rated",
+    "notTriaged": "Triage",
+    "exposed": "Exposed",
+    "typeChanged": "No longer matches",
+    "failing": "Failing",
+    "noLongerInherited": "Not inherited",
+    "openAssumptions": "Assumptions"
+  },
+  "needsAttentionCard": {
+    "needsAttention_one": "Needs attention ({{count}})",
+    "needsAttention_other": "Needs attention ({{count}})",
+    "nothingNeedsAttention": "Nothing needs attention.",
+    "openDetails": "Open model details"
+  },
+  "overviewTab": {
+    "completionStatus": "Completion Status",
+    "didWeDoAGoodJob": "Did We Do a Good Job?"
+  },
+  "kindsOfChange": {
+    "added": "Added",
+    "changed": "Changed",
+    "removed": "Removed"
+  },
+  "changeGroups": {
+    "noDifferences": "No differences.",
+    "hideChangedFields": "Hide changed fields",
+    "showChangedFields": "Show changed fields",
+    "nothing": "nothing"
+  },
+  "exportButton": {
+    "theExportLeftSomeReferencesOut": "The export left some references out",
+    "couldNotExportTheThreatModel": "Could not export the threat model",
+    "cycloneDx20TmBom": "CycloneDX 2.0 TM-BOM",
+    "exportV": "Export v{{version}}",
+    "export": "Export"
+  },
+  "reviewPage": {
+    "nothingIsInReview": "Nothing is in review."
+  },
+  "submittedChanges": {
+    "changesSinceV": "Changes since v{{lastNumber}}",
+    "thisIsTheFirstVersion": "This is the first version"
+  },
+  "currentChecks": {
+    "checks": "Checks",
+    "readFromTheWorkingCopyAs": "Read from the working copy as it is now. Edits made after submitting are not part of the submitted copy."
+  },
+  "decision": {
+    "review": "Review",
+    "submittedBy": "Submitted by {{personName}}, {{date}}",
+    "comment": "Comment",
+    "reasonForApprovingYourOwnSubmission": "Reason for approving your own submission",
+    "writeWhatHasToChangeFirst": "Write what has to change first",
+    "changesRequested": "Changes requested",
+    "requestChanges": "Request changes",
+    "approvedAsV": "Approved as v{{number}}",
+    "approveAndFreeze": "Approve and freeze"
+  },
+  "markReviewedDialog": {
+    "markVReviewed": "Mark v{{versionNumber}} reviewed",
+    "aReviewNeverChangesTheVersion": "A review never changes the version and holds nothing up.",
+    "markReviewed": "Mark reviewed",
+    "markedReviewed": "Marked reviewed",
+    "commentOptional": "Comment (optional)",
+    "commentSuggestions": "Comment: which changes do you suggest?"
+  },
+  "versionFacts": {
+    "selfApproved": "Self-approved",
+    "adminOverride": "Admin override: {{overrideReason}}",
+    "approvedByASecondPerson": "Approved by a second person",
+    "version": "Version",
+    "submittedBy": "Submitted by",
+    "how": "How",
+    "note": "Note",
+    "reviews": "Reviews",
+    "notReviewed": "Not reviewed",
+    "versionAndSignature": "v{{number}} {{signature}}"
+  },
+  "versionPage": {
+    "nothing": "Nothing",
+    "workingCopy": "Working copy",
+    "vReadOnly": "v{{versionNumber}}, read-only",
+    "markReviewed": "Mark reviewed",
+    "compareWith": "Compare with"
+  },
+  "abuseCasesCard": {
+    "abuseCases": "Abuse cases",
+    "abuseCase": "Abuse case",
+    "noAbuseCases": "No abuse cases.",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "deleteTitle": "Delete \"{{name}}\"?",
+    "theAbuseCaseIsRemovedFrom": "The abuse case is removed from this model and from its exports."
+  },
+  "assumptionsEditor": {
+    "couldNotAddTheAssumption": "Could not add the assumption",
+    "couldNotSaveTheAssumption": "Could not save the assumption",
+    "couldNotDeleteTheAssumption": "Could not delete the assumption",
+    "loadingAssumptions": "Loading assumptions",
+    "noAssumptionsYetAnAssumptionIs": "No assumptions yet. An assumption is something the model takes as true until it is checked.",
+    "newAssumption": "New assumption",
+    "eGTheControlNetworkHas": "e.g. The control network has no direct internet route.",
+    "validity": "Validity",
+    "addAssumption": "Add assumption"
+  },
+  "assumptionRow": {
+    "assumption": "Assumption",
+    "validity": "Validity",
+    "more": "More",
+    "topic": "Topic",
+    "notSet": "Not set",
+    "ifThisTurnsOutFalse": "If this turns out false",
+    "howItIsChecked": "How it is checked",
+    "eGGateLogAudit": "e.g. Gate log audit",
+    "lastChecked": "Last checked",
+    "relatedComponents": "Related components",
+    "componentsOfThisBlueprint": "Components of this blueprint",
+    "noComponentsInThisBlueprint": "No components in this blueprint"
+  },
+  "businessObjectivesList": {
+    "noBusinessObjectives": "No business objectives.",
+    "businessObjectivesAreEditedInThe": "Business objectives are edited in the Details of <link>{{portfolioItemName}}</link>.",
+    "from": "from {{name}}"
+  },
+  "manageBlueprintsModal": {
+    "blueprintDeleted": "Blueprint \"{{name}}\" deleted",
+    "couldNotDeleteTheBlueprint": "Could not delete the blueprint",
+    "manageBlueprints": "Manage blueprints",
+    "aBlueprintIsOneStructuralView": "A blueprint is one structural view of the system: its components, zones, flows and diagrams. Threats, controls and risks belong to the model, not to a blueprint.",
+    "delete": "Delete \"{{name}}\"?",
+    "checkingWhatGoesWithIt": "Checking what goes with it",
+    "theLastBlueprintOfAModel": "The last blueprint of a model cannot be deleted.",
+    "thisWillDelete": "This will delete:",
+    "theBlueprintIsEmpty": "The blueprint is empty.",
+    "threatsWhoseOtherTargetsSitIn": "Threats whose other targets sit in another blueprint stay but lose those targets.",
+    "deleteBlueprint": "Delete blueprint",
+    "components_one": "{{count}} component",
+    "components_other": "{{count}} components",
+    "flows_one": "{{count}} flow",
+    "flows_other": "{{count}} flows"
+  },
+  "manageBlueprintsBody": {
+    "couldNotSaveTheBlueprint": "Could not save the blueprint",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "theLastBlueprintOfAModel": "The last blueprint of a model cannot be deleted",
+    "noBlueprintsYet": "No blueprints yet",
+    "edit": "Edit \"{{name}}\"",
+    "newBlueprint": "New blueprint",
+    "closeForm": "Close form",
+    "name": "Name *",
+    "eGPlantNetworkView": "e.g. Plant network view",
+    "modelTypes": "Model types *",
+    "chooseModelTypes": "Choose model types",
+    "scopeDescription": "Scope description",
+    "addBlueprint": "Add blueprint"
+  },
+  "modelBasicsForm": {
+    "noDescription": "No description.",
+    "methodologies": "Methodologies: {{methodologies}}",
+    "saved": "Saved",
+    "whatTheSystemIs": "What the system is",
+    "methodologiesLabel": "Methodologies",
+    "chooseMethodologies": "Choose methodologies",
+    "searchOrTypeACustomName": "Search or type a custom name"
+  },
+  "referenceImageGallery": {
+    "noReferenceImagesUploadedYet": "No reference images uploaded yet",
+    "deleteReferenceImage": "Delete reference image?",
+    "thisActionCannotBeUndoneThis": "This action cannot be undone. This will permanently delete the image."
+  },
+  "referenceImageUploader": {
+    "onlyJpegPngAndWebPImages": "Only JPEG, PNG, and WebP images are allowed",
+    "imageMustBeSmallerThanMb": "Image must be smaller than {{maxSizeMB}}MB",
+    "failedToUploadImage": "Failed to upload image",
+    "dragAndDropAnImageHere": "Drag and drop an image here, or click to select",
+    "selectImage": "Select Image",
+    "jpegPngOrWebPMaxMb": "JPEG, PNG, or WebP • Max {{maxSizeMB}}MB",
+    "preview": "Preview",
+    "descriptionOptional": "Description (optional)",
+    "describeWhatThisImageShows": "Describe what this image shows...",
+    "uploading": "Uploading...",
+    "uploadImage": "Upload Image"
+  },
+  "referenceImageViewer": {
+    "uploadedBy": "Uploaded by {{uploadedByEmail}}"
+  },
+  "referenceImagesSection": {
+    "noReferenceImages": "No reference images."
+  },
+  "modelRelationTypes": {
+    "relatedTo": "is related to",
+    "dependsOn": "depends on",
+    "supersededBy": "is superseded by"
+  },
+  "relationUtils": {
+    "thisModel": "This model {{label}} {{name}}",
+    "otherToThisModel": "{{name}} {{label}} this model"
+  },
+  "manageThreatModelsModal": {
+    "couldNotLinkTheModel": "Could not link the model",
+    "relatedModels": "Related models",
+    "linkThisModelToOthersAnd": "Link this model to others and say how they relate.",
+    "relationships": "Relationships",
+    "removeLinkTo": "Remove link to {{name}}",
+    "setOnTheOtherModel": "Set on the other model",
+    "noRelatedModels": "No related models",
+    "addARelationship": "Add a relationship",
+    "relationship": "Relationship",
+    "thisModel": "This model {{label}}",
+    "model": "Model",
+    "chooseAModel": "Choose a model",
+    "noOtherModels": "No other models"
+  },
+  "relatedModelsSection": {
+    "noRelatedModels": "No related models.",
+    "manageRelatedModels": "Manage related models"
+  },
+  "manageRelated": {
+    "couldNotLinkTheModel": "Could not link the model"
+  },
+  "assetClassificationConfig": {
+    "pii": "PII (Personal Identifiable Information)",
+    "phi": "PHI (Protected Health Information)",
+    "financial": "Financial Data",
+    "credentials": "Credentials / Secrets",
+    "intellectualProperty": "Intellectual Property",
+    "businessCritical": "Business Critical",
+    "public": "Public Data",
+    "other": "Other"
+  },
+  "assetsModal": {
+    "dataAssets": "Data assets",
+    "thePrimaryAssetsThatNeedProtection": "The primary assets that need protection in this system.",
+    "noDataAssetsDefinedYet": "No data assets defined yet",
+    "noBlueprint": "No blueprint",
+    "editAsset": "Edit asset",
+    "newAsset": "New asset",
+    "blueprint": "Blueprint",
+    "chooseABlueprint": "Choose a blueprint",
+    "eGCustomerData": "e.g., Customer Data",
+    "classification": "Classification",
+    "describeTheAsset": "Describe the asset...",
+    "dataSensitivity": "Data sensitivity",
+    "selectOrAddTags": "Select or add tags...",
+    "searchOrTypeCustom": "Search or type custom...",
+    "addDataAsset": "Add data asset"
+  },
+  "outOfScopeModal": {
+    "reason": "Reason:",
+    "outOfScope": "Out of scope",
+    "componentsSystemsOrAreasThatAre": "Components, systems or areas that are explicitly excluded from this threat model.",
+    "noOutOfScopeItemsDefined": "No out of scope items defined yet",
+    "noBlueprint": "No blueprint",
+    "editItem": "Edit item",
+    "newItem": "New item",
+    "blueprint": "Blueprint",
+    "chooseABlueprint": "Choose a blueprint",
+    "eGLegacyPaymentGateway": "e.g., Legacy Payment Gateway",
+    "reasonForExclusion": "Reason for exclusion",
+    "explainWhyThisIsOutOf": "Explain why this is out of scope...",
+    "addOutOfScopeItem": "Add out of scope item"
+  },
+  "dataAssetsList": {
+    "noDataAssets": "No data assets.",
+    "editDataAssets": "Edit data assets"
+  },
+  "outOfScopeList": {
+    "nothingIsMarkedOutOfScope": "Nothing is marked out of scope.",
+    "editOutOfScope": "Edit out of scope"
+  },
+  "useCasesCard": {
+    "useCaseDeleted": "Use case deleted",
+    "couldNotDeleteTheUseCase": "Could not delete the use case",
+    "useCases": "Use cases",
+    "useCase": "Use case",
+    "loadingUseCases": "Loading use cases",
+    "describeWhatTheSystemIsFor": "Describe what the system is for. Then ask how each use case can be abused.",
+    "noUseCases": "No use cases.",
+    "abuseCases": "Abuse cases",
+    "gaps": "Gaps",
+    "edit": "Edit {{name}}",
+    "delete": "Delete {{name}}",
+    "deleteTitle": "Delete \"{{name}}\"?",
+    "theUseCaseIsRemovedFrom": "The use case is removed from this model and from its exports. Its abuse cases are kept."
+  },
+  "detailsDialog": {
+    "title": "Model details",
+    "whatCoversAndWhatItTakes": "What {{name}} covers and what it takes as true.",
+    "basics": "Basics",
+    "dataAssets": "Data assets",
+    "outOfScope": "Out of scope",
+    "assumptions": "Assumptions",
+    "businessObjectives": "Business objectives",
+    "referenceImages": "Reference images",
+    "relatedModels": "Related models",
+    "blueprints": "Blueprints",
+    "libraryPacks": "Library packs",
+    "noLibraryPacks": "No library packs.",
+    "anAdminOrAnAdminOf": "An Admin, or an admin of the OU that owns the item, sets them under Details on the item.",
+    "serialNumber": "Serial number: {{serialNumber}}"
+  },
+  "assumptions": {
+    "blueprint": "Blueprint"
+  },
+  "blueprints": {
+    "whatABlueprintIs": "Separate views of the system, each with its own diagrams and components. Most models need only one.",
+    "manageBlueprints": "Manage blueprints"
+  },
+  "noteDialog": {
+    "addANote": "Add a note",
+    "aLabelInTheChangeLog": "A label in the change log, such as a pull request, a story or a release.",
+    "addNote": "Add note",
+    "noteAdded": "Note added",
+    "note": "Note",
+    "pr482RefundExport": "PR 482: refund export",
+    "latestChangesSinceTheLastNote": "Latest changes since the last note:"
+  },
+  "signDialog": {
+    "submittedForReview": "Submitted for review",
+    "attestedAsV": "Attested as v{{nextNumber}}",
+    "submitForReview": "Submit for review",
+    "attestAsV": "Attest as v{{nextNumber}}",
+    "attest": "Attest",
+    "checks": "Checks",
+    "giveTheReasonForEachSet": "Give the reason for each set-aside threat that has none, then try again.",
+    "noteOptional": "Note (optional)",
+    "iConfirmThisThreatModelDescribes": "I confirm this threat model describes {{portfolioItemName}} as it is today, to the best of my knowledge."
+  },
+  "comparison": {
+    "changesSinceV": "Changes since v{{number}} · {{date}} · {{signedBy}}",
+    "thisIsTheFirstVersion": "This is the first version",
+    "changesToWorkingCopy": "Changes from v{{from}} to the working copy",
+    "changesBetween": "Changes from v{{from}} to v{{to}}"
+  },
+  "versionPicker": {
+    "workingCopy": "Working copy",
+    "inReview": "In review",
+    "version": "Version",
+    "approvedOn": "v{{number}} · approved {{date}}",
+    "attestedOn": "v{{number}} · attested {{date}}"
+  },
+  "modelHeader": {
+    "modelDetails": "Model details",
+    "reviewSubmittedCopy": "Review submitted copy",
+    "compareWithV": "Compare with v{{lastNumber}}",
+    "note": "Note",
+    "submitForReview": "Submit for review",
+    "attestAsV": "Attest as v{{lastNumber}}"
+  },
+  "itemPath": {
+    "breadcrumb": "Breadcrumb"
+  },
+  "retiredBanner": {
+    "bringBack": "Bring back",
+    "retired": "<strong>Retired</strong> {{date}}. This threat model is read-only.",
+    "retiredBy": "<strong>Retired</strong> {{date}} by {{email}}. This threat model is read-only."
+  },
+  "modelTabs": {
+    "overview": "Overview",
+    "threatAnalysis": "Threat Analysis",
+    "reports": "Reports"
+  },
+  "deleteDfdDialog": {
+    "deleteDiagram": "Delete diagram",
+    "areYouSureYouWantTo": "Are you sure you want to delete <strong>\"{{dfdName}}\"</strong>? This action cannot be undone.",
+    "loadingPreview": "Loading preview...",
+    "nodes": "Nodes:",
+    "components": "Components:",
+    "thisIsThePrimaryDiagramAnother": "This is the primary diagram. Another diagram will be automatically promoted to primary.",
+    "thisDiagramWillBeRemovedFrom": "This diagram will be removed from: <strong>{{name}}</strong>",
+    "orphanedComponents_one": "Orphaned Components ({{count}})",
+    "orphanedComponents_other": "Orphaned Components ({{count}})",
+    "theseComponentsAreOnlyUsedIn": "These components are only used in this diagram and will become orphaned:",
+    "andMore_one": "... and {{count}} more",
+    "andMore_other": "... and {{count}} more",
+    "alsoDeleteOrphanedComponentsAndTheir": "Also delete orphaned components and their threats",
+    "willBeDeleted": "Will be deleted:",
+    "theDiagramAndAllItsNodes": "The diagram and all its nodes/edges",
+    "associationWithTheThreatModel": "Association with the threat model",
+    "orphanedComponentSAndTheirThreats_one": "{{count}} orphaned component(s) and their threats",
+    "orphanedComponentSAndTheirThreats_other": "{{count}} orphaned component(s) and their threats"
+  },
+  "likelihoodLevels": {
+    "veryLow": "Very low",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "certain": "Certain"
+  },
+  "impactLevels": {
+    "negligible": "Negligible",
+    "low": "Low",
+    "moderate": "Moderate",
+    "major": "Major",
+    "catastrophic": "Catastrophic"
+  },
+  "blueprintUtils": {
+    "components_one": "{{count}} component",
+    "components_other": "{{count}} components",
+    "flows_one": "{{count}} flow",
+    "flows_other": "{{count}} flows",
+    "zones_one": "{{count}} zone",
+    "zones_other": "{{count}} zones",
+    "boundaries_one": "{{count}} boundary",
+    "boundaries_other": "{{count}} boundaries",
+    "diagrams_one": "{{count}} diagram",
+    "diagrams_other": "{{count}} diagrams",
+    "dataAssets_one": "{{count}} data asset",
+    "dataAssets_other": "{{count}} data assets",
+    "outOfScopeItems_one": "{{count}} out-of-scope item",
+    "outOfScopeItems_other": "{{count}} out-of-scope items",
+    "assumptions_one": "{{count}} assumption",
+    "assumptions_other": "{{count}} assumptions",
+    "noBlueprint": "No blueprint",
+    "threatsDeleted_one": "{{count}} threat that only sit on things in this blueprint",
+    "threatsDeleted_other": "{{count}} threats that only sit on things in this blueprint",
+    "threatsLosingTargets_one": "{{count}} threat also on other blueprints stays and loses the targets here",
+    "threatsLosingTargets_other": "{{count}} threats also on other blueprints stay and lose the targets here",
+    "nameNeeded": "Give the blueprint a name.",
+    "modelTypeNeeded": "Choose at least one model type."
+  },
+  "requirementLink": {
+    "closed": "{{code}} (closed)"
+  }
+}

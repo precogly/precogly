@@ -5,17 +5,17 @@ CI runs this same test against its full set, with LIBRARIES_PATH pointing at its
 checkout, so the test discovers every pack.yaml instead of naming folders.
 
 Packs are imported in dependency order, so cross-pack references, taxonomy joins
-and framework overlays resolve the way they do when a user imports a pack and its
+and requirement links resolve the way they do when a user imports a pack and its
 dependencies. A pack comes after:
-  1. every pack its depends_on names (by slug), and
+  1. every pack its depends_on and links_to name (by slug), and
   2. the pack that defines a framework or taxonomy one of its join files points
      at: `framework:` in countermeasures-*.yaml, `framework:` and
      `source_framework:` in requirements-*.yaml, `taxonomy:` in threats-*.yaml.
-Ties go taxonomy packs first, then compliance packs, then the rest, then by
+Ties go taxonomy packs first, then requirement packs, then the rest, then by
 path, so the order is stable.
 
-Warnings count as failures too: the seed skips a pack that validates with a
-warning, so a warning on a shipped pack is a pack the demo database would not get.
+Warnings count as failures too: a person importing a shipped pack should never
+have to choose "Import anyway".
 """
 
 import heapq
@@ -25,14 +25,11 @@ from pathlib import Path
 import yaml
 from django.test import SimpleTestCase, TestCase
 
-from apps.packs.services import (
-    _dependency_slug,
-    get_libraries_path,
-    import_pack_from_path,
-    validate_pack,
-)
+from apps.organizations.testing import make_organization
+from apps.packs.importing import import_pack_from_path
+from apps.packs.services import _dependency_slug, get_libraries_path, validate_pack
 
-TYPE_ORDER = {"taxonomy": 0, "compliance": 1}
+TYPE_ORDER = {"taxonomy": 0, "requirements": 1}
 
 
 def _read_yaml(file_path: Path) -> dict:
@@ -84,7 +81,8 @@ def packs_in_import_order(root: Path) -> list[Path]:
         framework_slugs, taxonomy_slugs = _overlay_targets(pack_dir)
         needed = {
             pack_dir_by_slug.get(_dependency_slug(entry))
-            for entry in pack_meta_by_dir[pack_dir].get("depends_on") or []
+            for key in ("depends_on", "links_to")
+            for entry in pack_meta_by_dir[pack_dir].get(key) or []
         }
         needed |= {pack_dir_by_framework.get(slug) for slug in framework_slugs}
         needed |= {pack_dir_by_taxonomy.get(slug) for slug in taxonomy_slugs}
@@ -130,6 +128,7 @@ def packs_in_import_order(root: Path) -> list[Path]:
 
 class ShippedPacksValidateTests(TestCase):
     def test_every_shipped_pack_validates_and_imports(self):
+        make_organization()
         root = get_libraries_path()
         pack_paths = packs_in_import_order(root)
         self.assertTrue(pack_paths, f"no packs found under {root}")
@@ -169,8 +168,8 @@ class ImportOrderTests(SimpleTestCase):
             # put the mapping pack first: only the overlay edge can order them.
             self._write(
                 root,
-                "standards/aaa-pci",
-                {"pack": {"slug": "aaa-pci", "pack_type": "compliance"}},
+                "requirements/aaa-pci",
+                {"pack": {"slug": "aaa-pci", "pack_type": "requirements"}},
                 {
                     "joins/requirements-aisvs.yaml": {
                         "framework": "zzz-aisvs-1",
@@ -181,20 +180,20 @@ class ImportOrderTests(SimpleTestCase):
             )
             self._write(
                 root,
-                "standards/zzz-aisvs",
+                "requirements/zzz-aisvs",
                 {
-                    "pack": {"slug": "zzz-aisvs", "pack_type": "compliance"},
+                    "pack": {"slug": "zzz-aisvs", "pack_type": "requirements"},
                     "frameworks": [{"slug": "zzz-aisvs-1"}],
                 },
             )
             self._write(
                 root,
-                "threat-libraries/aws",
+                "component-libraries/aws",
                 {
                     "pack": {
                         "slug": "aws",
-                        "pack_type": "full",
-                        "depends_on": ["taxonomies/stride-taxonomy"],
+                        "pack_type": "components",
+                        "links_to": ["taxonomies/stride-taxonomy"],
                     }
                 },
                 {"joins/threats-cwe.yaml": {"taxonomy": "cwe", "mappings": []}},
@@ -207,7 +206,7 @@ class ImportOrderTests(SimpleTestCase):
             self._write(
                 root,
                 "zzz/cwe-pack",
-                {"pack": {"slug": "cwe-pack", "pack_type": "full"}},
+                {"pack": {"slug": "cwe-pack", "pack_type": "taxonomy"}},
                 {"taxonomy.yaml": {"taxonomies": [{"slug": "cwe"}]}},
             )
 
@@ -217,16 +216,20 @@ class ImportOrderTests(SimpleTestCase):
             ]
 
             self.assertLess(
-                order.index("standards/zzz-aisvs"), order.index("standards/aaa-pci")
+                order.index("requirements/zzz-aisvs"),
+                order.index("requirements/aaa-pci"),
             )
             self.assertLess(
                 order.index("demo-taxonomies/stride-taxonomy"),
-                order.index("threat-libraries/aws"),
+                order.index("component-libraries/aws"),
             )
             self.assertLess(
-                order.index("zzz/cwe-pack"), order.index("threat-libraries/aws")
+                order.index("zzz/cwe-pack"), order.index("component-libraries/aws")
             )
-            self.assertEqual(order[0], "demo-taxonomies/stride-taxonomy")
+            # Ties go taxonomy packs first, then by path.
+            self.assertEqual(
+                order[:2], ["demo-taxonomies/stride-taxonomy", "zzz/cwe-pack"]
+            )
 
     def test_a_cycle_fails_with_the_packs_named(self):
         with tempfile.TemporaryDirectory() as tmp:

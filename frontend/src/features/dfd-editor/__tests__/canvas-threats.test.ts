@@ -1,63 +1,57 @@
 import { describe, expect, it } from 'vitest'
-import type { AnalysisTarget, AnalysisThreat } from '../types/threat-analysis'
-import { canvasThreats, openCanvasThreat } from '../lib/canvas-threats'
+import { makeTarget, makeThreat } from '@/features/threat-models/__tests__/threat-fixtures'
+import { countActiveOnCanvas, nameOfShape, targetOfShape, threatsOn } from '../lib/canvas-threats'
+import type { DiagramEdge, DiagramNode } from '../types'
 
-function nodeTarget(nodeId: string): AnalysisTarget {
-  return { type: 'component', id: 1, name: nodeId, blueprintId: 1, nodeId, edgeId: null, dfdId: '1', dfdName: 'Main' }
-}
+const onGateway = { ...makeTarget('component', 7), nodeId: 'node-1' }
+const onFlow = { ...makeTarget('flow', 21), edgeId: 'edge-1' }
 
-function makeThreat(backendThreatId: number, nodeId: string, triageStatus: AnalysisThreat['triageStatus'] = 'open'): AnalysisThreat {
-  return {
-    id: `threat-${backendThreatId}`,
-    backendThreatId,
-    number: backendThreatId,
-    displayNumber: `T${backendThreatId}`,
-    threatName: `Threat ${backendThreatId}`,
-    triageStatus,
-    targets: [nodeTarget(nodeId)],
-  } as AnalysisThreat
-}
+describe('the threats of a shape', () => {
+  const both = makeThreat(1, { targets: [onGateway, onFlow] })
+  const accepted = makeThreat(2, { targets: [onGateway], triageStatus: 'accept' })
+  const wholeSystem = makeThreat(3, { wholeSystem: true })
+  const threats = [both, accepted, wholeSystem]
 
-const ids = (threats: AnalysisThreat[]) => threats.map((threat) => threat.id)
-
-describe('canvasThreats', () => {
-  it('lists the active threats targeting the canvas element, in payload order', () => {
-    const threats = [makeThreat(2, 'node-a'), makeThreat(1, 'node-b'), makeThreat(3, 'node-a')]
-    expect(ids(canvasThreats(threats, 'node-a').active)).toEqual(['threat-2', 'threat-3'])
+  it('are those that apply to it, not to the whole system', () => {
+    expect(threatsOn({ type: 'component', id: 7 }, threats)).toEqual([both, accepted])
+    expect(threatsOn({ type: 'zone', id: 7 }, threats)).toEqual([])
+    expect(threatsOn({ type: 'component', id: 7 }, undefined)).toEqual([])
   })
 
-  it('puts a triaged threat in the collapsed group, not the cards', () => {
-    const threats = [makeThreat(1, 'node-a', 'accept'), makeThreat(2, 'node-a', 'eliminate'), makeThreat(3, 'node-a')]
-    const split = canvasThreats(threats, 'node-a')
-    expect(ids(split.active)).toEqual(['threat-3'])
-    expect(ids(split.triaged)).toEqual(['threat-1', 'threat-2'])
-  })
-
-  it('leaves out a triaged threat of another element', () => {
-    expect(canvasThreats([makeThreat(1, 'node-b', 'accept')], 'node-a')).toEqual({ active: [], triaged: [] })
-  })
-
-  it('is empty before the payload arrives', () => {
-    expect(canvasThreats(undefined, 'node-a')).toEqual({ active: [], triaged: [] })
+  it('are counted on its badge unless they were set aside', () => {
+    expect(countActiveOnCanvas(threats, 'node-1')).toBe(1)
+    expect(countActiveOnCanvas(threats, 'edge-1')).toBe(1)
+    expect(countActiveOnCanvas(threats, 'node-2')).toBe(0)
   })
 })
 
-describe('openCanvasThreat', () => {
-  const threats = canvasThreats([makeThreat(1, 'node-a'), makeThreat(2, 'node-a', 'accept')], 'node-a')
+describe('targetOfShape', () => {
+  const analysis = {
+    nodeComponentMap: { 'node-1': { componentId: 7, dfdId: null, dfdName: null } },
+    edgeFlowMap: { 'edge-1': { flowId: 21, dfdId: null, dfdName: null } },
+  }
+  const node = (type: string, data = {}) => ({ id: 'node-1', type, data }) as unknown as DiagramNode
+  const edge = (type: string, data = {}) =>
+    ({ id: 'edge-1', type, source: 'a', target: 'b', data }) as unknown as DiagramEdge
 
-  it('returns the fresh row for the open id', () => {
-    expect(openCanvasThreat(threats, 'threat-1')?.backendThreatId).toBe(1)
+  it('finds each kind of shape', () => {
+    expect(targetOfShape(node('process'), analysis)).toEqual({ type: 'component', id: 7 })
+    expect(targetOfShape(node('process', { componentId: 9 }), analysis)).toEqual({ type: 'component', id: 9 })
+    expect(targetOfShape(node('trustZone', { trustZoneId: 3 }), analysis)).toEqual({ type: 'zone', id: 3 })
+    expect(targetOfShape(edge('dataFlow'), analysis)).toEqual({ type: 'flow', id: 21 })
+    expect(targetOfShape(edge('trustBoundary', { trustBoundaryId: 5 }), analysis)).toEqual({
+      type: 'boundary',
+      id: 5,
+    })
   })
 
-  it('still finds a threat once it is triaged, so the modal stays open on it', () => {
-    expect(openCanvasThreat(threats, 'threat-2')?.triageStatus).toBe('accept')
+  it('has none before the first save', () => {
+    expect(targetOfShape(node('process'), undefined)).toBeNull()
+    expect(targetOfShape(node('trustZone'), analysis)).toBeNull()
   })
 
-  it('is null with nothing open', () => {
-    expect(openCanvasThreat(threats, null)).toBeNull()
-  })
-
-  it('is null once the open threat has left the element, so the modal closes', () => {
-    expect(openCanvasThreat(threats, 'threat-9')).toBeNull()
+  it('names a shape without a label by its kind', () => {
+    expect(nameOfShape(node('trustZone', { label: '' }))).toBe('Zone')
+    expect(nameOfShape(edge('dataFlow', { label: 'Payment' }))).toBe('Payment')
   })
 })

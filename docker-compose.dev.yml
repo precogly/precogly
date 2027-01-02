@@ -1,0 +1,70 @@
+# For working on Precogly's own code. Edits to the code show at once:
+#
+#   docker compose -f docker-compose.dev.yml up --build
+#
+# Then open http://localhost:5173. It keeps its data in the same volume as
+# docker-compose.yml, so run one of the two at a time.
+services:
+  db:
+    extends:
+      file: docker-compose.yml
+      service: db
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: dev
+    volumes:
+      - ./backend:/app/backend
+      # The three small packs the tests use, offered in Libraries too.
+      - ./libraries:/app/libraries
+      # Read-only: the docs example test validates the TM-BOM sample in the guides.
+      - ./docs:/app/docs:ro
+      # The MCP server is served from this process (backend/config/mcp_mount.py).
+      # uv installs the workspace member editable, so this mount is what makes an
+      # edit under mcp/ take effect without a rebuild.
+      - ./mcp:/app/mcp
+    ports:
+      - "127.0.0.1:8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-precogly}:${POSTGRES_PASSWORD:-precogly_dev_password}@db:5432/${POSTGRES_DB:-precogly}
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      # See docker-compose.yml.
+      OPENSSL_armcap: "0"
+    # For lmstudio-proxy, which shares this network and so can't set it itself.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: dev
+    volumes:
+      - ./frontend/src:/app/src
+    ports:
+      - "127.0.0.1:5173:5173"
+    environment:
+      API_URL: http://backend:8000
+    depends_on:
+      - backend
+
+  # A model server on this machine, at http://localhost:1234. See docker-compose.yml.
+  lmstudio-proxy:
+    image: alpine/socat
+    network_mode: "service:backend"
+    command: TCP-LISTEN:1234,fork,reuseaddr TCP:host.docker.internal:1234
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

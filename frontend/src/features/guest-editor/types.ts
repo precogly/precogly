@@ -1,6 +1,8 @@
+import i18n from '@/i18n'
 import type { STRIDECategory, AssumptionValidity } from '@/types/domain'
 import { ASSUMPTION_VALIDITY } from '@/types/domain'
-import type { RatingLevel } from '@/types/risk'
+import { SEVERITIES, SEVERITY_LABELS, type Severity } from '@/types/severity'
+import type { ControlStatus } from '@/types/verification'
 
 /**
  * The guest editor's data model (plan section 11.9).
@@ -22,16 +24,15 @@ export interface GuestTargetRef {
   type: GuestTargetType
 }
 
-/** Level-only rating, with `info` (plan 11.9). */
-export type GuestRatingLevel = RatingLevel
+/** One severity box. Empty is "Not rated". */
+export type GuestRatingLevel = Severity | ''
 
-export const GUEST_RATING_LEVELS: { value: GuestRatingLevel; label: string }[] = [
-  { value: 'info', label: 'Info' },
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
-]
+export const GUEST_RATING_LEVELS: { value: Severity; label: string }[] = SEVERITIES.map((value) => ({
+  value,
+  get label() {
+    return SEVERITY_LABELS[value]
+  },
+}))
 
 /** Keys and values an opened file carried that the guest editor does not model. */
 export type GuestPassthrough = Record<string, unknown>
@@ -55,9 +56,9 @@ export interface GuestThreat {
   /** How many of the hidden refs point into another blueprint (G8, L10). */
   hiddenBlueprintTargetCount: number
   createdAt: string
-  /** The scenario's bom-ref when it came from a file, so it stays stable. */
-  bomRef?: string
-  /** The abstract threat refs the scenario realizes, in file order. */
+  /** The scenario's refId when it came from a file, so it stays stable. */
+  refId?: string
+  /** The refs of the threats the scenario realizes, in file order. */
   abstractRefs?: string[]
   /** Scenario keys and properties the guest editor does not model. */
   passthrough?: GuestPassthrough
@@ -74,32 +75,33 @@ export interface GuestCountermeasure {
   threatIds: string[]
   name: string
   description: string
+  status: ControlStatus
   /** May be empty for a control from a file that names none; the dialog asks for one. */
   controlFunction: ControlFunction[]
   /** Empty for a control from a file that names none. */
   controlNature: ControlNature | ''
-  /** What the control applies to. Empty means the whole system (as the backend reads it). */
+  /** What the control applies to. Empty means wherever its threats apply. */
   targets: GuestTargetRef[]
   /** `appliesTo` refs that are not on this diagram. */
   hiddenTargetRefs: string[]
   createdAt: string
-  bomRef?: string
+  refId?: string
   passthrough?: GuestPassthrough
 }
 
 export const GUEST_CONTROL_FUNCTIONS = [
-  { value: 'preventive' as const, label: 'Preventive', description: 'Stops an attack or fault from occurring. E.g. input validation, access control, encryption at rest.' },
-  { value: 'detective' as const, label: 'Detective', description: 'Identifies an attack or fault during or after the fact. E.g. audit logging, intrusion detection, anomaly alerting.' },
-  { value: 'corrective' as const, label: 'Corrective', description: 'Limits damage and fixes the problem once detected. E.g. applying a patch, revoking a compromised token.' },
-  { value: 'deterrent' as const, label: 'Deterrent', description: 'Discourages a threat actor from attempting an attack. E.g. warning banners, visible monitoring, legal notices.' },
-  { value: 'recovery' as const, label: 'Recovery', description: 'Restores systems or data to normal after an incident. E.g. restoring from backup, failover, disaster-recovery procedures.' },
-  { value: 'compensating' as const, label: 'Compensating', description: 'Alternative control when the primary is not feasible. E.g. enforced manual review where automated gating is unavailable.' },
+  { value: 'preventive' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.preventive') }, get description() { return i18n.t('guest-editor:guestControlFunctions.preventiveDescription') } },
+  { value: 'detective' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.detective') }, get description() { return i18n.t('guest-editor:guestControlFunctions.detectiveDescription') } },
+  { value: 'corrective' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.corrective') }, get description() { return i18n.t('guest-editor:guestControlFunctions.correctiveDescription') } },
+  { value: 'deterrent' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.deterrent') }, get description() { return i18n.t('guest-editor:guestControlFunctions.deterrentDescription') } },
+  { value: 'recovery' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.recovery') }, get description() { return i18n.t('guest-editor:guestControlFunctions.recoveryDescription') } },
+  { value: 'compensating' as const, get label() { return i18n.t('guest-editor:guestControlFunctions.compensating') }, get description() { return i18n.t('guest-editor:guestControlFunctions.compensatingDescription') } },
 ] as const
 
 export const GUEST_CONTROL_NATURES = [
-  { value: 'technical' as const, label: 'Technical', description: 'Implemented in software, firmware, or hardware and enforced by the system. E.g. firewall rules, cryptographic controls, ACLs.' },
-  { value: 'administrative' as const, label: 'Administrative / Procedural', description: 'Implemented through policies, processes, and human behaviour. E.g. secure-coding standards, code-review steps, security training.' },
-  { value: 'physical' as const, label: 'Physical', description: 'Implemented through physical-world barriers and safeguards. E.g. locked server rooms, badge readers, tamper-evident seals.' },
+  { value: 'technical' as const, get label() { return i18n.t('guest-editor:guestControlNatures.technical') }, get description() { return i18n.t('guest-editor:guestControlNatures.technicalDescription') } },
+  { value: 'administrative' as const, get label() { return i18n.t('guest-editor:guestControlNatures.administrative') }, get description() { return i18n.t('guest-editor:guestControlNatures.administrativeDescription') } },
+  { value: 'physical' as const, get label() { return i18n.t('guest-editor:guestControlNatures.physical') }, get description() { return i18n.t('guest-editor:guestControlNatures.physicalDescription') } },
 ] as const
 
 // --- System Context types ---
@@ -125,7 +127,7 @@ export interface GuestDataAsset {
   availability: 'low' | 'medium' | 'high'
   complianceTags: string[]
   dataSensitivity: string[]
-  bomRef?: string
+  refId?: string
   passthrough?: GuestPassthrough
 }
 
@@ -136,7 +138,7 @@ export interface GuestAssumption {
   validity: AssumptionValidity
   /** One spec topic, or empty. A custom topic object from a file is kept in passthrough. */
   topic: string
-  bomRef?: string
+  refId?: string
   passthrough?: GuestPassthrough
 }
 
@@ -177,28 +179,33 @@ export interface GuestKeptContent {
   document: Record<string, unknown>
   /** `metadata` keys other than timestamp and tools. */
   metadata: Record<string, unknown>
-  /** The whole `metadata.component` as it arrived (name and parties included). */
-  metadataComponent: Record<string, unknown> | null
+  /** The system's entry in `definitions.components`, as it arrived. */
+  itemComponent: Record<string, unknown> | null
   /** Document-level properties, in order, for order-preserving write-back. */
   documentProperties: { name: string; value?: string }[]
   /** The first blueprint's keys the guest editor does not regenerate. */
   blueprint: Record<string, unknown>
-  /** The first blueprint's bom-ref, name and model types. */
+  /** The first blueprint's refId, name (when it is not the title) and model types. */
   blueprintRef: string | null
+  blueprintName: string | null
   blueprintModelTypes: unknown[] | null
   /** Blueprints after the first, written back unchanged (G8). */
   extraBlueprints: unknown[]
   /** First-blueprint entries that are not on the diagram, by section, written back whole. */
   hiddenEntries: Record<string, Record<string, unknown>[]>
-  /** The bom-refs of each section's entries in file order, so a save keeps the order. */
+  /** The refIds of each section's entries in file order, so a save keeps the order. */
   entryOrder: Record<string, string[]>
-  /** Unknown keys and properties of each diagram element's entry, by bom-ref. */
+  /** Unknown keys and properties of each diagram element's entry, by refId. */
   entries: Record<string, Record<string, unknown>>
-  /** `threats` section keys other than threats, scenarios and trustBoundaries. */
+  /** `threats` section keys other than threats, threatScenarios and trustBoundaries. */
   threatsSection: Record<string, unknown>
-  /** Abstract threats by bom-ref, as they arrived. */
+  /** `threats.threats` entries by refId, as they arrived. */
   abstractThreats: Record<string, Record<string, unknown>>
   abstractThreatOrder: string[]
+  /** Those whose name and description are the threat's own, so edits go there. */
+  ownedThreats: string[]
+  /** Those no scenario realizes: not shown, written back. */
+  unrealizedThreats: string[]
   /** Trust boundary entries by boundary ref, as they arrived. */
   trustBoundaries: Record<string, Record<string, unknown>>
   /** The Precogly visualization entry's keys other than the attachment. */
@@ -215,10 +222,11 @@ export function emptyKeptContent(): GuestKeptContent {
   return {
     document: {},
     metadata: {},
-    metadataComponent: null,
+    itemComponent: null,
     documentProperties: [],
     blueprint: {},
     blueprintRef: null,
+    blueprintName: null,
     blueprintModelTypes: null,
     extraBlueprints: [],
     hiddenEntries: {},
@@ -227,6 +235,8 @@ export function emptyKeptContent(): GuestKeptContent {
     threatsSection: {},
     abstractThreats: {},
     abstractThreatOrder: [],
+    ownedThreats: [],
+    unrealizedThreats: [],
     trustBoundaries: {},
     visualization: null,
     canvasExtras: {},
@@ -236,28 +246,32 @@ export function emptyKeptContent(): GuestKeptContent {
 }
 
 export const GUEST_CRITICALITY_OPTIONS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'critical', label: 'Critical' },
+  { value: 'low', get label() { return i18n.t('guest-editor:guestCriticalityOptions.low') } },
+  { value: 'medium', get label() { return i18n.t('guest-editor:guestCriticalityOptions.medium') } },
+  { value: 'high', get label() { return i18n.t('guest-editor:guestCriticalityOptions.high') } },
+  { value: 'critical', get label() { return i18n.t('guest-editor:guestCriticalityOptions.critical') } },
 ] as const
 
 export const GUEST_CIA_LEVELS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
+  { value: 'low', get label() { return i18n.t('guest-editor:guestCiaLevels.low') } },
+  { value: 'medium', get label() { return i18n.t('guest-editor:guestCiaLevels.medium') } },
+  { value: 'high', get label() { return i18n.t('guest-editor:guestCiaLevels.high') } },
 ] as const
 
 /** The spec's assumption validity vocabulary (plan 11.9). */
 export const GUEST_ASSUMPTION_VALIDITY = ASSUMPTION_VALIDITY
 
 export const GUEST_THREAT_STATUS_OPTIONS = [
-  { value: 'open', label: 'Open', description: 'Not yet triaged. Needs a decision' },
-  { value: 'accept', label: 'Accept', description: 'Risk is tolerable. No action needed' },
-  { value: 'mitigate', label: 'Mitigate', description: 'Reduce risk with countermeasures' },
-  { value: 'delegate', label: 'Delegate', description: 'Transfer risk to another party' },
-  { value: 'eliminate', label: 'Eliminate', description: 'Remove the threat source entirely' },
+  { value: 'open', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.open') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.openDescription') } },
+  { value: 'accept', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.accept') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.acceptDescription') } },
+  { value: 'mitigate', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.mitigate') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.mitigateDescription') } },
+  { value: 'delegate', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.delegate') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.delegateDescription') } },
+  { value: 'eliminate', get label() { return i18n.t('guest-editor:guestThreatStatusOptions.eliminate') }, get description() { return i18n.t('guest-editor:guestThreatStatusOptions.eliminateDescription') } },
 ] as const
+
+export function threatStatusLabel(status: ThreatStatus): string {
+  return GUEST_THREAT_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status
+}
 
 export const RATIONALE_REQUIRED_STATUSES: ThreatStatus[] = ['accept', 'delegate', 'eliminate']
 
@@ -267,14 +281,6 @@ export const STATUS_COLORS: Record<ThreatStatus, string> = {
   mitigate: 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300',
   delegate: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300',
   eliminate: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-}
-
-export const LEVEL_COLORS: Record<GuestRatingLevel, string> = {
-  info: 'bg-slate-100 text-slate-700 dark:bg-slate-950 dark:text-slate-300',
-  low: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300',
-  medium: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300',
-  high: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300',
-  critical: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300',
 }
 
 export function threatDisplayNumber(threat: Pick<GuestThreat, 'number'>): string {
@@ -298,10 +304,10 @@ export function getThreatWarning(
     RATIONALE_REQUIRED_STATUSES.includes(threat.status) &&
     !threat.decisionRationale?.trim()
   ) {
-    return `Decision rationale recommended for "${threat.status}" status`
+    return i18n.t('guest-editor:types.decisionRationaleRecommendedFor', { status: threat.status })
   }
   if (threat.status === 'mitigate' && countermeasureCount === 0) {
-    return 'Status is "mitigate" but no countermeasures defined'
+    return i18n.t('guest-editor:types.statusIsMitigateButNoControls')
   }
   return null
 }

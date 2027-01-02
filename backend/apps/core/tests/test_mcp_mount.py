@@ -98,9 +98,7 @@ class MountedEndpointTests(TransactionTestCase):
         super().tearDownClass()
 
     def setUp(self):
-        self.user = User.objects.create_user(
-            username="ana@kestrel.test", email="ana@kestrel.test", password="pw"
-        )
+        self.user = User.objects.create_user(email="ana@kestrel.test", password="pw")
         self.token = secrets.token_urlsafe(30)
         access = AccessToken(
             user=self.user,

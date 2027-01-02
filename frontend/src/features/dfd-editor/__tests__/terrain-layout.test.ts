@@ -3,6 +3,7 @@ import type { DiagramEdge, DiagramNode } from '../types'
 import {
   TERRAIN_SCALE,
   buildTerrainLayout,
+  isUnencryptedCrossing,
   summarizeThreats,
 } from '../components/terrain-view/terrain-layout'
 
@@ -54,6 +55,16 @@ describe('buildTerrainLayout', () => {
   it('skips annotations and boundary edges', () => {
     expect(layout.components.map((component) => component.id)).not.toContain('note')
     expect(layout.flows.map((flow) => flow.id)).toEqual(['f1', 'f2', 'f3'])
+  })
+
+  it('gives no encryption warning for a flow that carries no data', () => {
+    const crossing = (flowType: string) => {
+      const data = { flowType, encrypted: false }
+      return buildTerrainLayout(nodes, [{ id: 'f', source: 'user', target: 'web', type: 'dataFlow', data } as DiagramEdge]).flows[0]
+    }
+    expect(crossing('energy').crossesBoundary).toBe(true)
+    expect(isUnencryptedCrossing(crossing('energy'))).toBe(false)
+    expect(isUnencryptedCrossing(crossing('data'))).toBe(true)
   })
 
   it('marks flows that cross a trust boundary and fans out parallel flows', () => {

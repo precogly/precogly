@@ -1,11 +1,11 @@
 # Rootless-Podman overlay for local development.
 #
-# `docker-compose.yml` is the canonical local stack and works unchanged with
+# `docker-compose.dev.yml` is the development stack and works unchanged with
 # Docker. This overlay adds only the keys rootless Podman needs on hosts
 # *without* subuid/subgid delegation (common on managed Linux laptops where a
 # domain-account uid falls outside /etc/subuid). Layer it on top with:
 #
-#   podman-compose -f docker-compose.yml -f podman-compose.override.yml up -d
+#   podman-compose -f docker-compose.dev.yml -f podman-compose.override.yml up -d
 #
 # Docker users do not need this file. See docs/getting-started/local-podman.md
 # for the one-time host configuration this expects.

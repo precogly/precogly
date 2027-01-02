@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -39,6 +40,7 @@ interface TableGridPickerProps {
  * to discard; the value is read only when Create Table is pressed.
  */
 export function TableGridPicker({ onPick }: TableGridPickerProps) {
+  const { t } = useTranslation('dfd-editor')
   const [inputMode, setInputMode] = useState(false)
   const [hover, setHover] = useState<TableSize | null>(null)
   const [columnDraft, setColumnDraft] = useState(String(TABLE_DEFAULT_COLUMNS))
@@ -76,17 +78,17 @@ export function TableGridPicker({ onPick }: TableGridPickerProps) {
           className="flex items-center gap-0.5 text-xs font-medium text-primary hover:underline"
         >
           <ChevronLeft className="h-3 w-3" />
-          Back to draw grid mode
+          {t('tableGridPicker.backToDrawGridMode')}
         </button>
       ) : (
         <div className="text-xs font-medium">
-          {hover ? `${hover.columns} × ${hover.rows}` : 'Insert table'}
+          {hover ? `${hover.columns} × ${hover.rows}` : t('tableGridPicker.insertTable')}
         </div>
       )}
 
       <div
         role="grid"
-        aria-label="Table size"
+        aria-label={t('tableGridPicker.tableSize')}
         onMouseLeave={() => !inputMode && setHover(null)}
         className="grid gap-0.5"
         style={{ gridTemplateColumns: `repeat(${GRID_COLUMNS}, 1.25rem)` }}
@@ -104,7 +106,7 @@ export function TableGridPicker({ onPick }: TableGridPickerProps) {
               <button
                 key={`${rowIndex}-${colIndex}`}
                 type="button"
-                aria-label={`${columns} by ${rows}`}
+                aria-label={t('tableGridPicker.by', { columns, rows })}
                 onMouseEnter={() => !inputMode && setHover({ columns, rows })}
                 onFocus={() => !inputMode && setHover({ columns, rows })}
                 onClick={() => handleCellClick({ columns, rows })}
@@ -122,7 +124,7 @@ export function TableGridPicker({ onPick }: TableGridPickerProps) {
         <div className="space-y-2 pt-1">
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="picker-rows" className="text-sm font-normal">
-              Rows
+              {t('tableGridPicker.rows')}
             </Label>
             <Input
               id="picker-rows"
@@ -136,7 +138,7 @@ export function TableGridPicker({ onPick }: TableGridPickerProps) {
           </div>
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="picker-columns" className="text-sm font-normal">
-              Columns
+              {t('tableGridPicker.columns')}
             </Label>
             <Input
               id="picker-columns"
@@ -153,7 +155,7 @@ export function TableGridPicker({ onPick }: TableGridPickerProps) {
             disabled={!typedValid}
             onClick={() => onPick(typed)}
           >
-            Create Table
+            {t('tableGridPicker.createTable')}
           </Button>
         </div>
       ) : (
@@ -162,7 +164,7 @@ export function TableGridPicker({ onPick }: TableGridPickerProps) {
           onClick={() => setInputMode(true)}
           className="text-xs font-medium text-muted-foreground hover:text-foreground"
         >
-          Switch to input
+          {t('tableGridPicker.switchToInput')}
         </button>
       )}
     </div>

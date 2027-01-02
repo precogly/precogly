@@ -6,8 +6,7 @@
  *    Drives whether the owl is active or routes to provider setup, decided
  *    *before* the user clicks so we never fire a request that can only 400.
  *  - `suggest` (the real work, POST): grounded, ranked threat candidates for a
- *    target. Component targets only in this version; other target types
- *    answer an empty list. It persists nothing: the user reviews and accepts
+ *    component. It persists nothing: the user reviews and accepts
  *    each one through the normal create path, so this is a mutation we
  *    trigger on demand rather than a query that auto-refetches an LLM call.
  *
@@ -19,25 +18,22 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import type { RatingLevel } from '@/types/risk'
-
-export type SuggestTargetType = 'component' | 'flow' | 'zone' | 'boundary'
+import type { Severity } from '@/types/severity'
 
 export interface ThreatSuggestion {
   threatLibrary: number
   threatName: string
   threatDescription: string
-  /** The pack's default level for this component type. */
-  defaultLevel: RatingLevel
-  /** The model's pick when it is a real level, else the pack's default. */
-  suggestedSeverity: RatingLevel
+  /** The pack's severity for this component type. */
+  severity: Severity | ''
+  /** The model's pick when it is a real severity, else the pack's. */
+  suggestedSeverity: Severity | ''
   rationale: string
   taxonomy: string[]
   source: { qualifiedSlug: string; packName: string | null }
 }
 
 export interface SuggestThreatsResponse {
-  targetType: SuggestTargetType
   targetId: number
   suggestions: ThreatSuggestion[]
 }
@@ -66,12 +62,11 @@ export function useAiAvailability(componentId: number | null) {
 }
 
 /**
- * Request ranked, grounded threat suggestions for a target. Triggered when
- * the owl popover opens; re-run via "Regenerate".
+ * Ranked, grounded threat suggestions for a component, on demand.
  */
 export function useSuggestThreats() {
   return useMutation({
-    mutationFn: ({ targetType = 'component', targetId }: { targetType?: SuggestTargetType; targetId: number }) =>
-      api.post<SuggestThreatsResponse>('/threats/suggest/', { targetType, targetId }),
+    mutationFn: (componentId: number) =>
+      api.post<SuggestThreatsResponse>('/threats/suggest/', { targetId: componentId }),
   })
 }

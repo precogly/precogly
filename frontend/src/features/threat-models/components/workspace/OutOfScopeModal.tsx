@@ -6,6 +6,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, Trash2, Pencil, X, Check, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -52,6 +53,7 @@ export function OutOfScopeModal({
   blueprints,
   selectedBlueprintId,
 }: OutOfScopeModalProps) {
+  const { t } = useTranslation(['threat-models', 'common'])
   const { data: items = [], isLoading } = useOutOfScopeItems(threatModelId)
   const createItemMutation = useCreateOutOfScopeItem()
   const updateItemMutation = useUpdateOutOfScopeItem()
@@ -142,7 +144,7 @@ export function OutOfScopeModal({
         <div className="text-sm font-medium">{item.name}</div>
         {item.reason && (
           <div className="text-xs text-muted-foreground mt-1">
-            <span className="font-medium">Reason:</span> {item.reason}
+            <span className="font-medium">{t('outOfScopeModal.reason')}</span> {item.reason}
           </div>
         )}
       </div>
@@ -164,11 +166,11 @@ export function OutOfScopeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Out of scope</DialogTitle>
+          <DialogTitle>{t('outOfScopeModal.outOfScope')}</DialogTitle>
           <DialogDescription>
-            Components, systems or areas that are explicitly excluded from this threat model.
+            {t('outOfScopeModal.componentsSystemsOrAreasThatAre')}
           </DialogDescription>
         </DialogHeader>
 
@@ -181,12 +183,12 @@ export function OutOfScopeModal({
                   <Loader2 className="h-5 w-5 animate-spin mx-auto text-muted-foreground" />
                 </div>
               ) : items.length === 0 ? (
-                <div className="p-8 text-center text-sm text-muted-foreground">No out of scope items defined yet</div>
+                <div className="p-8 text-center text-sm text-muted-foreground">{t('outOfScopeModal.noOutOfScopeItemsDefined')}</div>
               ) : showBlueprintChoice ? (
                 groupByBlueprint(items, blueprints).map((group) => (
                   <div key={group.blueprint?.id ?? 'unassigned'} className="space-y-1">
                     <div className="px-3 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {group.blueprint?.name ?? 'No blueprint'}
+                      {group.blueprint?.name ?? t('outOfScopeModal.noBlueprint')}
                     </div>
                     {group.items.map(renderItem)}
                   </div>
@@ -201,7 +203,7 @@ export function OutOfScopeModal({
           {(isAdding || editingId) && (
             <div className="border rounded-md p-4 space-y-3 bg-muted/50">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">{editingId ? 'Edit item' : 'New item'}</span>
+                <span className="text-sm font-medium">{editingId ? t('outOfScopeModal.editItem') : t('outOfScopeModal.newItem')}</span>
                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={resetForm}>
                   <X className="h-4 w-4" />
                 </Button>
@@ -209,13 +211,13 @@ export function OutOfScopeModal({
               <div className="space-y-3">
                 {showBlueprintChoice && (
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium">Blueprint</label>
+                    <label className="text-xs font-medium">{t('outOfScopeModal.blueprint')}</label>
                     <Select
                       value={formBlueprintId !== null ? String(formBlueprintId) : ''}
                       onValueChange={(value) => setFormBlueprintId(Number(value))}
                     >
-                      <SelectTrigger className="h-8 text-sm" aria-label="Blueprint">
-                        <SelectValue placeholder="Choose a blueprint" />
+                      <SelectTrigger className="h-8 text-sm" aria-label={t('outOfScopeModal.blueprint')}>
+                        <SelectValue placeholder={t('outOfScopeModal.chooseABlueprint')} />
                       </SelectTrigger>
                       <SelectContent>
                         {sortBlueprints(blueprints).map((blueprint) => (
@@ -228,17 +230,17 @@ export function OutOfScopeModal({
                   </div>
                 )}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium">Name</label>
+                  <label className="text-xs font-medium">{t('common:name')}</label>
                   <Input
-                    placeholder="e.g., Legacy Payment Gateway"
+                    placeholder={t('outOfScopeModal.eGLegacyPaymentGateway')}
                     value={formName}
                     onChange={(e) => setFormName(e.target.value)}
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium">Reason for exclusion</label>
+                  <label className="text-xs font-medium">{t('outOfScopeModal.reasonForExclusion')}</label>
                   <Textarea
-                    placeholder="Explain why this is out of scope..."
+                    placeholder={t('outOfScopeModal.explainWhyThisIsOutOf')}
                     value={formReason}
                     onChange={(e) => setFormReason(e.target.value)}
                     rows={2}
@@ -248,7 +250,7 @@ export function OutOfScopeModal({
               <div className="flex justify-end">
                 <Button size="sm" onClick={handleSaveItem} disabled={!formName.trim() || isSaving} className="gap-1">
                   {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                  {editingId ? 'Update' : 'Add'}
+                  {editingId ? t('common:update') : t('common:add')}
                 </Button>
               </div>
             </div>
@@ -258,14 +260,14 @@ export function OutOfScopeModal({
           {!isAdding && !editingId && (
             <Button variant="outline" onClick={handleStartAdd} className="w-full gap-2">
               <Plus className="h-4 w-4" />
-              Add out of scope item
+              {t('outOfScopeModal.addOutOfScopeItem')}
             </Button>
           )}
 
           {/* Actions */}
           <div className="flex justify-end pt-2 border-t">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Close
+              {t('common:close')}
             </Button>
           </div>
         </div>

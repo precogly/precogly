@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -7,7 +8,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import type { ReferenceImage } from '@/types'
+import type { ReferenceImage } from '@/features/threat-models/types/core'
+import { formatDate } from '@/lib/format'
+import { ReferenceImagePicture } from './ReferenceImagePicture'
 
 interface ReferenceImageViewerProps {
   images: ReferenceImage[]
@@ -22,6 +25,7 @@ export function ReferenceImageViewer({
   open,
   onOpenChange,
 }: ReferenceImageViewerProps) {
+  const { t } = useTranslation('threat-models')
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
 
   const currentImage = images[currentIndex]
@@ -38,7 +42,7 @@ export function ReferenceImageViewer({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl h-[90vh] flex flex-col">
+      <DialogContent className="sm:max-w-4xl h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             <span>{currentImage.filename}</span>
@@ -50,9 +54,9 @@ export function ReferenceImageViewer({
 
         {/* Image */}
         <div className="flex-1 relative flex items-center justify-center bg-muted rounded-lg overflow-hidden">
-          <img
-            src={currentImage.imageUrl}
-            alt={currentImage.filename}
+          <ReferenceImagePicture
+            key={currentImage.id}
+            image={currentImage}
             className="max-w-full max-h-full object-contain"
           />
 
@@ -91,11 +95,11 @@ export function ReferenceImageViewer({
         {/* Metadata */}
         <div className="text-xs text-muted-foreground">
           {currentImage.uploadedByEmail && (
-            <span>Uploaded by {currentImage.uploadedByEmail}</span>
+            <span>{t('referenceImageViewer.uploadedBy', { uploadedByEmail: currentImage.uploadedByEmail })}</span>
           )}
           {currentImage.createdAt && (
             <span className="ml-2">
-              • {new Date(currentImage.createdAt).toLocaleDateString()}
+              • {formatDate(currentImage.createdAt)}
             </span>
           )}
         </div>

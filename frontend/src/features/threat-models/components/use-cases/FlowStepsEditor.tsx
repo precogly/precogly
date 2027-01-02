@@ -1,5 +1,7 @@
 /** Ordered steps: add, edit, remove, move up and down. An imported `actor` shows read-only and is kept. */
 
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,10 +23,11 @@ export function FlowStepsEditor({
   label,
   steps: savedSteps,
   onChange,
-  placeholder = 'What happens next',
+  placeholder = i18n.t('threat-models:flowStepsEditor.whatHappensNext'),
   placeholders,
   disabled,
 }: FlowStepsEditorProps) {
+  const { t } = useTranslation('threat-models')
   // An empty list shows one blank row, so its example is visible before
   // anything is added; blank rows are never saved.
   const showsBlankRow = savedSteps.length === 0
@@ -45,7 +48,7 @@ export function FlowStepsEditor({
         <div key={index} className="flex items-center gap-1.5">
           <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{index + 1}</span>
           {step.actor && (
-            <Badge variant="outline" className="shrink-0 text-[10px]" title="Actor from the imported file">
+            <Badge variant="outline" className="shrink-0 text-[10px]" title={t('flowStepsEditor.actorFromTheImportedFile')}>
               {step.actor}
             </Badge>
           )}
@@ -55,7 +58,7 @@ export function FlowStepsEditor({
               onChange(steps.map((current, stepIndex) => (stepIndex === index ? { ...current, description: event.target.value } : current)))
             }
             placeholder={placeholderFor(placeholders, index, placeholder)}
-            aria-label={`${label} step ${index + 1}`}
+            aria-label={t('flowStepsEditor.step', { label, index: index + 1 })}
             disabled={disabled}
           />
           <Button
@@ -65,7 +68,7 @@ export function FlowStepsEditor({
             className="h-8 w-8 shrink-0"
             onClick={() => move(index, -1)}
             disabled={disabled || index === 0}
-            aria-label={`Move step ${index + 1} up`}
+            aria-label={t('flowStepsEditor.moveStepUp', { index: index + 1 })}
           >
             <ArrowUp className="h-3.5 w-3.5" />
           </Button>
@@ -76,7 +79,7 @@ export function FlowStepsEditor({
             className="h-8 w-8 shrink-0"
             onClick={() => move(index, 1)}
             disabled={disabled || index === steps.length - 1}
-            aria-label={`Move step ${index + 1} down`}
+            aria-label={t('flowStepsEditor.moveStepDown', { index: index + 1 })}
           >
             <ArrowDown className="h-3.5 w-3.5" />
           </Button>
@@ -87,7 +90,7 @@ export function FlowStepsEditor({
             className="h-8 w-8 shrink-0"
             onClick={() => onChange(steps.filter((_, stepIndex) => stepIndex !== index))}
             disabled={disabled || showsBlankRow}
-            aria-label={`Remove step ${index + 1}`}
+            aria-label={t('flowStepsEditor.removeStep', { index: index + 1 })}
           >
             <X className="h-3.5 w-3.5" />
           </Button>
@@ -102,7 +105,7 @@ export function FlowStepsEditor({
         disabled={disabled}
       >
         <Plus className="h-3 w-3" />
-        Add step
+        {t('flowStepsEditor.addStep')}
       </Button>
     </div>
   )

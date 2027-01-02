@@ -12,9 +12,9 @@ test('a long title is cut off before the context button', async ({ page }) => {
   await expect(page.locator('text=Components')).toBeVisible({ timeout: 10_000 })
 
   await page.locator('h1').first().click()
-  await page.keyboard.press('ControlOrMeta+A')
-  await page.keyboard.type(LONG_TITLE)
-  await page.keyboard.press('Enter')
+  const titleInput = page.locator('input:focus')
+  await titleInput.fill(LONG_TITLE)
+  await titleInput.press('Enter')
 
   const title = page.locator('h1', { hasText: 'AWS E-Commerce' })
   await expect(title).toBeVisible()

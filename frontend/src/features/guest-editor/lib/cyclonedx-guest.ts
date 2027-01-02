@@ -1,25 +1,25 @@
 /**
- * CycloneDX 2.0 TM-BOM reader and writer for the guest editor (plan 11.9).
+ * CycloneDX 2.0 TM-BOM reader and writer for the guest editor.
  *
- * Written slice for slice in the shape the backend adapter emits
+ * Written in the shapes the backend exporter emits
  * (`backend/apps/threat_models/tmbom/exporter/*`): one blueprint with zones,
- * assets, data stores, data sets, boundaries with crossing requirements,
- * flows with type and authentication, the canvas as a visualization
- * attachment, scenarios with `threats` and every affected asset, abstract
- * threats, controls with every link, derived trust boundaries, the number
- * counters and the document identity. Enum values and property names come
- * from `cyclonedx-spec.generated.ts`.
+ * assets, data stores, data sets, boundaries, flows and the canvas as a
+ * visualization attachment; one threat and one threatScenario per threat;
+ * controls, derived trust boundaries, the system in `definitions.components`
+ * and the document identity. Enum values and property names come from
+ * `cyclonedx-spec.generated.ts`.
  *
  * Everything the guest editor does not model is kept as it arrived and
- * written back in place (plan 9.7): further blueprints, risks, business
- * objectives, the review block, actors, use cases, ratings beyond the level,
- * other tools' properties. Opening a file is editing that document: the
- * serial number stays and the version rises when the content changed (I4).
+ * written back in place: further blueprints, risks, requirements, actors, use
+ * cases, other tools' properties. Opening a file is editing that document: the
+ * serial number stays and the version rises when the content changed.
  *
+ * Files of the draft Precogly 0.5 used are converted first (`draft-upgrade.ts`).
  * Import is lenient: anything that cannot be read as it is becomes a warning
- * for the UI, never a silent drop (decision D17: no run-time schema check).
+ * for the UI, never a silent drop.
  */
 
+import i18n from '@/i18n'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import type { DFDNotationStyle } from '@/features/dfd-editor/types/notation'
 import {
@@ -40,7 +40,6 @@ import {
   type GuestDocumentState,
   type GuestKeptContent,
   type GuestOutOfScopeItem,
-  type GuestRatingLevel,
   type GuestSystemContext,
   type GuestTargetRef,
   type GuestThreat,
@@ -59,7 +58,7 @@ import type {
   CycloneDxDataStore,
   CycloneDxDocument,
   CycloneDxFlow,
-  CycloneDxMetadataComponent,
+  CycloneDxComponent,
   CycloneDxProperty,
   CycloneDxScenario,
   CycloneDxThreat,
@@ -76,6 +75,7 @@ import {
   BOUNDARY_TYPES,
   CANVAS_SESSION_KEYS,
   CONTROL_CATEGORIES,
+  IMPLEMENTATION_STATUSES,
   DATA_CLASSIFICATIONS,
   DATA_STORE_TYPES,
   DATA_STORE_TYPE_TO_SPEC,
@@ -102,31 +102,32 @@ import {
   keysToCamelCase,
   nodeForFile,
 } from './cyclonedx-canvas'
+import { NEW_CONTROL_STATUS, targetTypeForEdge, targetTypeForNode } from './guest-model'
 import {
-  countermeasureFileStatus,
-  deriveThreatStatus,
-  targetTypeForEdge,
-  targetTypeForNode,
-} from './guest-model'
-import {
-  LEGACY_FILE_WARNING,
+  legacyFileWarning,
   LEGACY_VISUALIZATION_TYPE,
   applyLegacySystemContext,
   legacyCanvas,
   upgradeLegacyGuestFile,
 } from './legacy-guest-file'
+import { olderDraftWarning, isOlderDraft, upgradeOlderDraft } from './draft-upgrade'
+import {
+  GUEST_CONTROL_FUNCTIONS_PROPERTY,
+  GUEST_CONTROL_NATURE_PROPERTY,
+  GUEST_CONTROL_NUMBER_PROPERTY,
+  GUEST_NEXT_CONTROL_NUMBER_PROPERTY,
+  GUEST_SESSION_PROPERTY,
+} from './guest-properties'
+import { computedSeverity, toSeverity } from './severity'
+import { madeByWords, toolComponent } from '@/lib/precogly-version'
+import { CONTROL_STATUS_LABELS, type ControlStatus } from '@/types/verification'
 
 // ---------------------------------------------------------------------------
 // Shared constants
 // ---------------------------------------------------------------------------
 
 export const GUEST_TOOL_NAME = 'Precogly Guest Editor'
-export const GUEST_TOOL_VERSION = '2.0.0'
 
-/** Session facts travel as a foreign property so the backend keeps them untouched. */
-export const GUEST_SESSION_PROPERTY = 'precogly-guest:session'
-
-const RATING_LEVELS: readonly GuestRatingLevel[] = ['info', 'low', 'medium', 'high', 'critical']
 const THREAT_STATUSES: readonly ThreatStatus[] = ['open', 'accept', 'mitigate', 'delegate', 'eliminate']
 const CONTROL_FUNCTIONS: readonly ControlFunction[] = ['preventive', 'detective', 'corrective', 'deterrent', 'recovery', 'compensating']
 const CONTROL_NATURES: readonly ControlNature[] = ['technical', 'administrative', 'physical']
@@ -167,28 +168,28 @@ const SESSION_SPEC_TO_CANVAS: Record<string, string> = Object.fromEntries(
 const REF_KEY_SET = new Set<string>(REF_KEYS)
 
 const BLUEPRINT_KNOWN_KEYS = new Set([
-  'bom-ref', 'name', 'description', 'modelTypes', 'scope', 'assets', 'dataStores', 'dataSets',
+  'refId', 'name', 'description', 'modelTypes', 'scope', 'assets', 'dataStores', 'dataSets',
   'zones', 'boundaries', 'flows', 'assumptions', 'visualizations',
 ])
 const DOCUMENT_KNOWN_KEYS = new Set([
-  'specFormat', 'specVersion', 'serialNumber', 'version', 'metadata', 'blueprints', 'threats',
-  'controls', 'properties',
+  'specFormat', 'specVersion', 'serialNumber', 'version', 'metadata', 'definitions', 'blueprints',
+  'threats', 'controls', 'properties',
 ])
-const METADATA_KNOWN_KEYS = new Set(['timestamp', 'tools', 'component'])
-const THREATS_SECTION_KNOWN_KEYS = new Set(['threats', 'scenarios', 'trustBoundaries'])
+const METADATA_KNOWN_KEYS = new Set(['timestamp', 'tools'])
+const THREATS_SECTION_KNOWN_KEYS = new Set(['threats', 'threatScenarios', 'trustBoundaries'])
 const ENTRY_KNOWN_KEYS: Record<string, Set<string>> = {
-  zones: new Set(['bom-ref', 'name', 'description', 'type', 'parent', 'properties']),
-  assets: new Set(['bom-ref', 'name', 'description', 'type', 'zone', 'properties']),
-  dataStores: new Set(['bom-ref', 'name', 'description', 'type', 'zone', 'properties']),
+  zones: new Set(['refId', 'name', 'description', 'type', 'parent', 'properties']),
+  assets: new Set(['refId', 'name', 'description', 'type', 'zone', 'properties']),
+  dataStores: new Set(['refId', 'name', 'description', 'type', 'zone', 'properties']),
   flows: new Set([
-    'bom-ref', 'name', 'description', 'type', 'source', 'destination', 'encrypted', 'protocols',
+    'refId', 'name', 'description', 'type', 'source', 'destination', 'encrypted', 'protocols',
     'authentication', 'properties',
   ]),
-  boundaries: new Set(['bom-ref', 'name', 'type', 'zones', 'crossingRequirements', 'sessionManagement', 'properties']),
-  dataSets: new Set(['bom-ref', 'name', 'description', 'dataProfiles', 'properties']),
-  assumptions: new Set(['bom-ref', 'description', 'validity', 'topic']),
-  scenarios: new Set(['bom-ref', 'name', 'threats', 'description', 'affectedAssets', 'riskScore', 'properties']),
-  controls: new Set(['bom-ref', 'name', 'description', 'category', 'status', 'appliesTo', 'properties']),
+  boundaries: new Set(['refId', 'name', 'type', 'zones', 'crossingRequirements', 'sessionManagement', 'properties']),
+  dataSets: new Set(['refId', 'name', 'description', 'dataProfiles', 'properties']),
+  assumptions: new Set(['refId', 'description', 'validity', 'topic']),
+  scenarios: new Set(['refId', 'name', 'threats', 'description', 'affects', 'likelihood', 'properties']),
+  controls: new Set(['refId', 'name', 'description', 'category', 'status', 'appliesTo', 'properties']),
 }
 
 type JsonObject = Record<string, unknown>
@@ -298,7 +299,7 @@ function collectRefs(node: unknown, found: Set<string>): Set<string> {
   if (Array.isArray(node)) {
     for (const item of node) collectRefs(item, found)
   } else if (isObject(node)) {
-    if (typeof node['bom-ref'] === 'string') found.add(node['bom-ref'])
+    if (typeof node.refId === 'string') found.add(node.refId)
     for (const value of Object.values(node)) collectRefs(value, found)
   }
   return found
@@ -329,7 +330,7 @@ class RefBook {
 }
 
 function storedRef(data: unknown): string | undefined {
-  return isObject(data) && typeof data.bomRef === 'string' && data.bomRef ? data.bomRef : undefined
+  return isObject(data) && typeof data.refId === 'string' && data.refId ? data.refId : undefined
 }
 
 // ---------------------------------------------------------------------------
@@ -361,6 +362,8 @@ interface ElementRefs {
   nodeRefs: Map<string, string>
   edgeRefs: Map<string, string>
   threatRefs: Map<string, string>
+  /** GuestThreat id -> the refs of the threats its scenario realizes. */
+  abstractRefs: Map<string, string[]>
   countermeasureRefs: Map<string, string>
   dataSetRefs: Map<string, string>
   assumptionRefs: Map<string, string>
@@ -419,7 +422,7 @@ function orderSection<T extends JsonObject>(
   for (const [ref, entry] of generated) byRef.set(ref, entry)
   const hiddenWithoutRef: JsonObject[] = []
   for (const entry of hidden) {
-    const ref = entry['bom-ref']
+    const ref = entry.refId
     if (typeof ref === 'string' && ref) byRef.set(ref, deepClone(entry))
     else hiddenWithoutRef.push(deepClone(entry))
   }
@@ -485,7 +488,7 @@ function buildZone(node: DiagramNode, nodesById: Map<string, DiagramNode>, refs:
   const entry = keptEntry(kept, ref)
   const zone: CycloneDxZone = {
     ...passthroughKeys(entry, ENTRY_KNOWN_KEYS.zones),
-    'bom-ref': ref,
+    refId: ref,
     name: nodeLabel(node, 'Zone'),
     type: data.zoneType === undefined && isObject(entry.__customType) ? keptTypeValue(deepClone(entry.__customType as JsonObject)) : getZoneType(data),
   }
@@ -494,6 +497,7 @@ function buildZone(node: DiagramNode, nodesById: Map<string, DiagramNode>, refs:
   const parentRef = node.parentId ? refs.nodeRefs.get(node.parentId) : undefined
   const parent = node.parentId ? nodesById.get(node.parentId) : undefined
   if (parentRef && parent?.type === 'trustZone') zone.parent = parentRef
+  else if (entry.__parentZone) zone.parent = asString(entry.__parentZone)
   const trustLevel = getTrustLevel(data)
   return withProperties(zone, mergeProperties(keptProperties(entry), [
     known(PROPERTY_OWNER.ZONE, 'precogly:trust-level', trustLevel ?? undefined),
@@ -506,20 +510,20 @@ function buildAsset(node: DiagramNode, nodesById: Map<string, DiagramNode>, refs
   const entry = keptEntry(kept, ref)
   const asset: CycloneDxAsset = {
     ...passthroughKeys(entry, ENTRY_KNOWN_KEYS.assets),
-    'bom-ref': ref,
+    refId: ref,
     name: nodeLabel(node, node.type ?? 'Component'),
     type: data.kind === undefined && isObject(entry.__customType) ? keptTypeValue(deepClone(entry.__customType as JsonObject)) : getComponentKind(data, node.type),
   }
   const description = asString(data.description)
   if (description) asset.description = description
-  const zoneRef = nearestZoneRef(node, nodesById, refs)
+  const zoneRef = nearestZoneRef(node, nodesById, refs) ?? (asString(entry.__zone) || undefined)
   if (zoneRef) asset.zone = zoneRef
   const actorType = node.type === 'humanActor' ? asString(data.actorType) : node.type === 'systemActor' ? asString(data.systemType) : ''
   const properties: KnownProperty[] = [
     known(PROPERTY_OWNER.ASSET, 'precogly:category', categoryForNode(node)),
     known(PROPERTY_OWNER.ASSET, 'precogly:actor-type', actorType || undefined),
     known(PROPERTY_OWNER.ASSET, 'precogly:data-sensitivity', asString(data.dataSensitivity) || asString(entry.__dataSensitivity) || undefined),
-    known(PROPERTY_OWNER.ASSET, 'precogly:parent', parentComponentRef(node, nodesById, refs)),
+    known(PROPERTY_OWNER.ASSET, 'precogly:parent', parentComponentRef(node, nodesById, refs) ?? (asString(entry.__parentComponent) || undefined)),
   ]
   return withProperties(asset, mergeProperties(keptProperties(entry), properties))
 }
@@ -542,18 +546,18 @@ function buildDataStore(node: DiagramNode, nodesById: Map<string, DiagramNode>, 
   const { type, ownValue } = dataStoreTypeForFile(data, entry)
   const store: CycloneDxDataStore = {
     ...passthroughKeys(entry, ENTRY_KNOWN_KEYS.dataStores),
-    'bom-ref': ref,
+    refId: ref,
     name: nodeLabel(node, 'Data store'),
     type,
   }
   const description = asString(data.description)
   if (description) store.description = description
-  const zoneRef = nearestZoneRef(node, nodesById, refs)
+  const zoneRef = nearestZoneRef(node, nodesById, refs) ?? (asString(entry.__zone) || undefined)
   if (zoneRef) store.zone = zoneRef
   const properties: KnownProperty[] = [
     known(PROPERTY_OWNER.DATA_STORE, 'precogly:data-store-type', ownValue),
     known(PROPERTY_OWNER.ASSET, 'precogly:data-sensitivity', asString(data.dataSensitivity) || asString(entry.__dataSensitivity) || undefined),
-    known(PROPERTY_OWNER.ASSET, 'precogly:parent', parentComponentRef(node, nodesById, refs)),
+    known(PROPERTY_OWNER.ASSET, 'precogly:parent', parentComponentRef(node, nodesById, refs) ?? (asString(entry.__parentComponent) || undefined)),
   ]
   return withProperties(store, mergeProperties(keptProperties(entry), properties))
 }
@@ -563,6 +567,7 @@ function flowNameForFile(edge: DiagramEdge, nodesById: Map<string, DiagramNode>)
   if (label) return label
   const sourceLabel = nodesById.get(edge.source) ? nodeLabel(nodesById.get(edge.source)!, edge.source) : edge.source
   const targetLabel = nodesById.get(edge.target) ? nodeLabel(nodesById.get(edge.target)!, edge.target) : edge.target
+  // Not translated: opening the file compares with these words.
   return `${sourceLabel} to ${targetLabel}`
 }
 
@@ -577,7 +582,7 @@ function buildFlow(edge: DiagramEdge, nodesById: Map<string, DiagramNode>, refs:
   const dataLike = flowType === null ? true : isDataLikeFlowType(flowType)
   const flow: CycloneDxFlow = {
     ...passthroughKeys(entry, ENTRY_KNOWN_KEYS.flows),
-    'bom-ref': ref,
+    refId: ref,
     name: flowNameForFile(edge, nodesById),
     type: flowType ?? (keptTypeValue(deepClone(entry.__customType as JsonObject))),
     source: sourceRef,
@@ -585,9 +590,9 @@ function buildFlow(edge: DiagramEdge, nodesById: Map<string, DiagramNode>, refs:
   }
   const description = asString(data.description)
   if (description) flow.description = description
-  if (dataLike && typeof data.encrypted === 'boolean') flow.encrypted = data.encrypted
+  if ((dataLike || entry.__encrypted) && typeof data.encrypted === 'boolean') flow.encrypted = data.encrypted
   const protocol = asString(data.protocol)
-  if (dataLike && protocol) flow.protocols = [protocol]
+  if ((dataLike || entry.__encrypted) && protocol) flow.protocols = [protocol, ...stringList(entry.__extraProtocols)]
   const authentication = getAuthentication(data)
   if (authentication.length > 0) flow.authentication = typeListForFile(authentication, AUTHENTICATION_TYPES)
   const port = typeof data.port === 'number' && Number.isInteger(data.port) ? data.port : undefined
@@ -621,7 +626,7 @@ function buildBoundary(edge: DiagramEdge, refs: ElementRefs, kept: GuestKeptCont
   }
   const boundary: CycloneDxBoundary = {
     ...passthroughKeys(entry, ENTRY_KNOWN_KEYS.boundaries),
-    'bom-ref': ref,
+    refId: ref,
     zones,
     type: data.boundaryType === undefined && isObject(entry.__customType) ? keptTypeValue(deepClone(entry.__customType as JsonObject)) : getBoundaryType(data),
   }
@@ -663,7 +668,7 @@ function buildDataSet(asset: GuestDataAsset, refs: ElementRefs): CycloneDxDataSe
   const passthrough = asset.passthrough ?? {}
   const entry: CycloneDxDataSet = {
     ...passthroughKeys(passthrough, ENTRY_KNOWN_KEYS.dataSets),
-    'bom-ref': ref,
+    refId: ref,
     name: asset.name,
     description: asset.description || asset.name,
   }
@@ -671,8 +676,8 @@ function buildDataSet(asset: GuestDataAsset, refs: ElementRefs): CycloneDxDataSe
   const keptProfile = isObject(passthrough.__profile) ? passthrough.__profile : null
   if (classification || asset.complianceTags.length > 0 || keptProfile) {
     const profile: CycloneDxDataProfile = {
-      ...(keptProfile ? passthroughKeys(keptProfile, ['bom-ref', 'name', 'classification', 'regulations']) : {}),
-      'bom-ref': `${ref}-profile`,
+      ...(keptProfile ? passthroughKeys(keptProfile, ['refId', 'name', 'classification', 'regulations']) : {}),
+      refId: asString(keptProfile?.refId) || `${ref}-profile`,
       name: `${asset.name} profile`,
     }
     if (classification) {
@@ -682,7 +687,7 @@ function buildDataSet(asset: GuestDataAsset, refs: ElementRefs): CycloneDxDataSe
     }
     if (asset.complianceTags.length > 0) profile.regulations = [...asset.complianceTags]
     const extraProfiles = Array.isArray(passthrough.__extraProfiles) ? deepClone(passthrough.__extraProfiles) : []
-    entry.dataProfiles = [profile, ...(extraProfiles as (CycloneDxDataProfile | string)[])]
+    entry.dataProfiles = [profile, ...(extraProfiles as (CycloneDxDataProfile | { ref: string })[])]
   }
   const properties: KnownProperty[] = [
     known(PROPERTY_OWNER.DATA_SET, 'precogly:confidentiality', asset.confidentiality !== 'medium' ? asset.confidentiality : undefined),
@@ -697,7 +702,7 @@ function buildAssumption(assumption: GuestAssumption, refs: ElementRefs): Cyclon
   const passthrough = assumption.passthrough ?? {}
   const entry: CycloneDxAssumption = {
     ...passthroughKeys(passthrough, ENTRY_KNOWN_KEYS.assumptions),
-    'bom-ref': refs.assumptionRefs.get(assumption.id)!,
+    refId: refs.assumptionRefs.get(assumption.id)!,
     description: assumption.description,
     validity: assumption.validity,
   }
@@ -734,7 +739,7 @@ function buildScope(
   }
   const scope: JsonObject = {
     ...passthroughKeys(kept.scope, ['name', 'excludedComponents', 'properties']),
-    name: `${title} scope`,
+    name: asString(kept.scope.name) || `${title} scope`,
   }
   for (const extra of stringList(kept.scope.__extraExcluded)) {
     if (!excluded.includes(extra)) excluded.push(extra)
@@ -746,45 +751,69 @@ function buildScope(
   return scope
 }
 
-function riskScoreForFile(threat: GuestThreat): JsonObject {
-  const kept = threat.passthrough?.riskScore
-  if (isObject(kept) && kept.level === threat.level) return deepClone(kept)
-  return { level: threat.level, methodology: { name: 'manual' } }
+function targetRef(target: GuestTargetRef, refs: ElementRefs): string | undefined {
+  return target.type === 'component' || target.type === 'zone' ? refs.nodeRefs.get(target.id) : refs.edgeRefs.get(target.id)
+}
+
+function targetRefs(targets: readonly GuestTargetRef[], hidden: readonly string[], refs: ElementRefs): string[] {
+  const result = targets.map((target) => targetRef(target, refs)).filter((ref): ref is string => ref !== undefined)
+  for (const ref of hidden) {
+    if (!result.includes(ref)) result.push(ref)
+  }
+  return result
+}
+
+function affectsForThreat(threat: GuestThreat, refs: ElementRefs): string[] {
+  return targetRefs(threat.wholeSystem ? [] : threat.targets, [], refs)
+    .concat(threat.wholeSystem ? [refs.systemRef] : [])
+    .concat(threat.hiddenTargetRefs)
+}
+
+/** The likelihood stays only while it does not contradict the severity shown. */
+function likelihoodForFile(threat: GuestThreat, kept: GuestKeptContent): { likelihood?: JsonObject; computed: boolean } {
+  const likelihood = threat.passthrough?.likelihood
+  if (!isObject(likelihood)) return { computed: false }
+  const severity = computedSeverity(likelihood.level, impactLevels(threat.passthrough ?? {}, kept.document))
+  if (severity && severity !== threat.level) return { computed: false }
+  return { likelihood: deepClone(likelihood), computed: severity !== '' }
+}
+
+/** The impact levels of a scenario's damage scenarios (`risks.damageScenarios`). */
+function impactLevels(scenario: JsonObject, document: JsonObject): unknown[] {
+  const risks = isObject(document.risks) ? document.risks : {}
+  const damages = Array.isArray(risks.damageScenarios) ? risks.damageScenarios.filter(isObject) : []
+  const refs = stringList(scenario.damageScenarios)
+  return damages
+    .filter((damage) => refs.includes(asString(damage.refId)))
+    .flatMap((damage) => (Array.isArray(damage.impacts) ? damage.impacts.filter(isObject) : []))
+    .map((impact) => impact.level)
 }
 
 function buildScenario(
   threat: GuestThreat,
-  countermeasures: readonly GuestCountermeasure[],
   refs: ElementRefs,
-  abstractRefs: string[]
+  kept: GuestKeptContent,
+  abstractRefs: string[],
+  abstract: CycloneDxThreat
 ): CycloneDxScenario {
   const passthrough = threat.passthrough ?? {}
   const scenario: CycloneDxScenario = {
     ...passthroughKeys(passthrough, ENTRY_KNOWN_KEYS.scenarios),
-    'bom-ref': refs.threatRefs.get(threat.id)!,
+    refId: refs.threatRefs.get(threat.id)!,
     name: threat.name,
     threats: abstractRefs,
   }
-  if (threat.description) scenario.description = threat.description
-  const affected = threat.wholeSystem
-    ? [refs.systemRef]
-    : threat.targets.map((target) => targetRef(target, refs)).filter((ref): ref is string => ref !== undefined)
-  for (const hidden of threat.hiddenTargetRefs) {
-    if (!affected.includes(hidden)) affected.push(hidden)
-  }
-  if (affected.length > 0) scenario.affectedAssets = affected
-  scenario.riskScore = riskScoreForFile(threat) as CycloneDxScenario['riskScore']
+  if (threat.description && threat.description !== asString(abstract.description)) scenario.description = threat.description
+  const affects = affectsForThreat(threat, refs)
+  if (affects.length > 0) scenario.affects = affects
+  const { likelihood } = likelihoodForFile(threat, kept)
+  if (likelihood) scenario.likelihood = likelihood
   const properties: KnownProperty[] = [
     known(PROPERTY_OWNER.SCENARIO, 'precogly:number', threat.number),
-    known(PROPERTY_OWNER.SCENARIO, 'precogly:threat-status', deriveThreatStatus(threat, countermeasures)),
     known(PROPERTY_OWNER.SCENARIO, 'precogly:triage-status', threat.status),
     known(PROPERTY_OWNER.SCENARIO, 'precogly:decision-rationale', threat.decisionRationale?.trim() || undefined),
   ]
   return withProperties(scenario, mergeProperties(keptProperties(passthrough), properties))
-}
-
-function targetRef(target: GuestTargetRef, refs: ElementRefs): string | undefined {
-  return target.type === 'component' || target.type === 'zone' ? refs.nodeRefs.get(target.id) : refs.edgeRefs.get(target.id)
 }
 
 function strideCategory(threat: GuestThreat): CycloneDxThreatCategory | null {
@@ -796,31 +825,27 @@ function buildAbstractThreats(
   countermeasures: readonly GuestCountermeasure[],
   refs: ElementRefs,
   kept: GuestKeptContent
-): { entries: CycloneDxThreat[]; byThreat: Map<string, string[]> } {
-  const byThreat = new Map<string, string[]>()
-  const order: string[] = []
+): Map<string, CycloneDxThreat> {
   const realizedBy = new Map<string, GuestThreat[]>()
   for (const threat of threats) {
-    const abstractRefs = threat.abstractRefs && threat.abstractRefs.length > 0 ? [...threat.abstractRefs] : [`threat-custom-${threat.id}`]
-    byThreat.set(threat.id, abstractRefs)
-    for (const ref of abstractRefs) {
-      if (!realizedBy.has(ref)) {
-        realizedBy.set(ref, [])
-        order.push(ref)
-      }
-      realizedBy.get(ref)!.push(threat)
+    for (const ref of refs.abstractRefs.get(threat.id)!) {
+      ;(realizedBy.get(ref) ?? realizedBy.set(ref, []).get(ref)!).push(threat)
     }
   }
-  const ordered = [...kept.abstractThreatOrder.filter((ref) => realizedBy.has(ref)), ...order.filter((ref) => !kept.abstractThreatOrder.includes(ref))]
-  const entries: CycloneDxThreat[] = []
+  const inFile = [...realizedBy.keys(), ...kept.unrealizedThreats]
+  const ordered = [...kept.abstractThreatOrder.filter((ref) => inFile.includes(ref)), ...inFile.filter((ref) => !kept.abstractThreatOrder.includes(ref))]
+  const entries = new Map<string, CycloneDxThreat>()
   for (const ref of ordered) {
-    const realizing = realizedBy.get(ref)!
-    const first = realizing[0]
     const keptEntry = kept.abstractThreats[ref]
-    const isCustom = !keptEntry || ref.startsWith('threat-custom-')
-    const entry: CycloneDxThreat = keptEntry ? (deepClone(keptEntry) as CycloneDxThreat) : { 'bom-ref': ref, name: first.name }
-    entry['bom-ref'] = ref
-    if (isCustom) {
+    const realizing = realizedBy.get(ref)
+    if (!realizing) {
+      entries.set(ref, deepClone(keptEntry) as CycloneDxThreat)
+      continue
+    }
+    const first = realizing[0]
+    const entry: CycloneDxThreat = keptEntry ? (deepClone(keptEntry) as CycloneDxThreat) : { refId: ref, name: first.name }
+    entry.refId = ref
+    if (!keptEntry || kept.ownedThreats.includes(ref)) {
       entry.name = first.name
       if (first.description) entry.description = first.description
       else delete entry.description
@@ -839,43 +864,86 @@ function buildAbstractThreats(
     } else {
       delete entry.categories
     }
-    const mitigations: string[] = []
+    const linked: string[] = []
     for (const threat of realizing) {
       for (const countermeasure of countermeasures) {
         if (!countermeasure.threatIds.includes(threat.id)) continue
         const controlRef = refs.countermeasureRefs.get(countermeasure.id)!
-        if (!mitigations.includes(controlRef)) mitigations.push(controlRef)
+        if (!linked.includes(controlRef)) linked.push(controlRef)
       }
     }
+    const before = stringList(keptEntry?.mitigations).filter((controlRef) => linked.includes(controlRef))
+    const mitigations = [...before, ...linked.filter((controlRef) => !before.includes(controlRef))]
     if (mitigations.length > 0) entry.mitigations = mitigations
     else delete entry.mitigations
-    entries.push(entry)
+    // The stored severity stays untouched while likelihood and impact give the one shown.
+    if (!likelihoodForFile(first, kept).computed) {
+      const properties = mergeProperties(keptProperties(entry), [
+        known(PROPERTY_OWNER.THREAT, 'precogly:severity', first.level || undefined),
+      ])
+      withProperties(entry, properties)
+    }
+    entries.set(ref, entry)
   }
-  return { entries, byThreat }
+  return entries
 }
 
-function buildControl(countermeasure: GuestCountermeasure, refs: ElementRefs): CycloneDxControl {
+/** Where a control's linked threats apply, which is where it applies without a scope of its own. */
+function threatPlaces(
+  countermeasure: GuestCountermeasure,
+  threats: readonly GuestThreat[],
+  refs: ElementRefs
+): string[] {
+  return [...new Set(
+    threats.filter((threat) => countermeasure.threatIds.includes(threat.id)).flatMap((threat) => affectsForThreat(threat, refs))
+  )]
+}
+
+function guestProperty(name: string, value: unknown, valueType: 'string' | 'integer' | 'json' = 'string'): KnownProperty {
+  return { name, value, valueType }
+}
+
+/** A custom status from another tool reads as Proposed and is written back until changed. */
+function controlStatusForFile(countermeasure: GuestCountermeasure): unknown {
+  const kept = countermeasure.passthrough?.status
+  if (isObject(kept) && readControlStatus(kept) === countermeasure.status) return deepClone(kept)
+  return countermeasure.status
+}
+
+function readControlStatus(value: unknown): ControlStatus {
+  const name = typeName(value)
+  if (name === 'verified') return 'implemented'
+  return name in CONTROL_STATUS_LABELS ? (name as ControlStatus) : NEW_CONTROL_STATUS
+}
+
+function buildControl(countermeasure: GuestCountermeasure, threats: readonly GuestThreat[], refs: ElementRefs): CycloneDxControl {
   const passthrough = countermeasure.passthrough ?? {}
   const control: CycloneDxControl = {
     ...passthroughKeys(passthrough, ENTRY_KNOWN_KEYS.controls),
-    'bom-ref': refs.countermeasureRefs.get(countermeasure.id)!,
+    refId: refs.countermeasureRefs.get(countermeasure.id)!,
     name: countermeasure.name,
   }
   if (countermeasure.description) control.description = countermeasure.description
   const category = countermeasure.controlFunction.find((value) => (CONTROL_CATEGORIES as readonly string[]).includes(value))
   if (category) control.category = category
-  control.status = deepClone(countermeasureFileStatus(countermeasure)) as CycloneDxTypeValue
-  const appliesTo = countermeasure.targets.map((target) => targetRef(target, refs)).filter((ref): ref is string => ref !== undefined)
-  for (const hidden of countermeasure.hiddenTargetRefs) {
-    if (!appliesTo.includes(hidden)) appliesTo.push(hidden)
-  }
+  else if (passthrough.category !== undefined) control.category = deepClone(passthrough.category) as CycloneDxTypeValue
+  control.status = controlStatusForFile(countermeasure) as CycloneDxTypeValue
+  const ownScope = countermeasure.targets.length > 0 || countermeasure.hiddenTargetRefs.length > 0 || passthrough.__appliesToSystem === true
+  const appliesTo = ownScope
+    ? targetRefs(countermeasure.targets, countermeasure.hiddenTargetRefs, refs)
+    : threatPlaces(countermeasure, threats, refs)
+  if (passthrough.__appliesToSystem === true && !appliesTo.includes(refs.systemRef)) appliesTo.push(refs.systemRef)
   if (appliesTo.length > 0) control.appliesTo = appliesTo
-  const scenarioRefs = countermeasure.threatIds.map((threatId) => refs.threatRefs.get(threatId)).filter((ref): ref is string => ref !== undefined)
   const properties: KnownProperty[] = [
-    known(PROPERTY_OWNER.CONTROL, 'precogly:number', countermeasure.number),
-    known(PROPERTY_OWNER.CONTROL, 'precogly:control-functions', countermeasure.controlFunction.length > 0 ? [...countermeasure.controlFunction] : undefined),
-    known(PROPERTY_OWNER.CONTROL, 'precogly:control-nature', countermeasure.controlNature || undefined),
-    known(PROPERTY_OWNER.CONTROL, 'precogly:mitigates', scenarioRefs.length > 0 ? scenarioRefs : undefined),
+    // The server names the owning item on every control; a new one belongs to this system.
+    ...(countermeasure.passthrough ? [] : [known(PROPERTY_OWNER.CONTROL, 'precogly:owning-item', refs.systemRef)]),
+    guestProperty(GUEST_CONTROL_NUMBER_PROPERTY, countermeasure.number, 'integer'),
+    guestProperty(
+      GUEST_CONTROL_FUNCTIONS_PROPERTY,
+      countermeasure.controlFunction.length > 1 ? [...countermeasure.controlFunction] : undefined,
+      'json'
+    ),
+    guestProperty(GUEST_CONTROL_NATURE_PROPERTY, countermeasure.controlNature || undefined),
   ]
   return withProperties(control, mergeProperties(keptProperties(passthrough), properties))
 }
@@ -906,8 +974,8 @@ function buildTrustBoundaries(
     const customType = data.boundaryType === undefined && isObject(kept.entries[boundaryRef]?.__customType)
     if (customType || getBoundaryType(data) !== 'trust') continue
     const entry: CycloneDxTrustBoundary = {
-      ...(keptEntry ? passthroughKeys(keptEntry, ['bom-ref', 'boundary', 'name', 'trustLevel', 'threatsAtBoundary', 'controlsAtBoundary']) : {}),
-      'bom-ref': keptEntry && typeof keptEntry['bom-ref'] === 'string' ? keptEntry['bom-ref'] : book.claim(undefined, `trustboundary-${edge.id}`),
+      ...(keptEntry ? passthroughKeys(keptEntry, ['refId', 'boundary', 'name', 'trustLevel', 'threatsAtBoundary', 'controlsAtBoundary']) : {}),
+      refId: keptEntry && typeof keptEntry.refId === 'string' ? keptEntry.refId : book.claim(undefined, `${boundaryRef}-trust`),
       boundary: boundaryRef,
     }
     const label = asString(data.label)
@@ -915,15 +983,17 @@ function buildTrustBoundaries(
     const levelA = getTrustLevel(nodeData(nodesById.get(edge.source)!))
     const levelB = getTrustLevel(nodeData(nodesById.get(edge.target)!))
     if (levelA !== null && levelB !== null) entry.trustLevel = trustLevelName(Math.min(levelA, levelB))
-    const threatRefs = threats
-      .filter((threat) => threat.targets.some((target) => target.type === 'boundary' && target.id === edge.id))
-      .map((threat) => refs.threatRefs.get(threat.id)!)
+    const atBoundary = threats.filter((threat) => threat.targets.some((target) => target.type === 'boundary' && target.id === edge.id))
+    const threatRefs = [...new Set(atBoundary.flatMap((threat) => refs.abstractRefs.get(threat.id)!))]
     if (threatRefs.length > 0) entry.threatsAtBoundary = threatRefs
     const controlRefs = countermeasures
-      .filter((countermeasure) => countermeasure.targets.some((target) => target.type === 'boundary' && target.id === edge.id))
+      .filter((countermeasure) =>
+        atBoundary.some((threat) => countermeasure.threatIds.includes(threat.id))
+        && (countermeasure.targets.length === 0 || countermeasure.targets.some((target) => target.id === edge.id))
+      )
       .map((countermeasure) => refs.countermeasureRefs.get(countermeasure.id)!)
     if (controlRefs.length > 0) entry.controlsAtBoundary = controlRefs
-    generated.set(entry['bom-ref'], entry)
+    generated.set(entry.refId, entry)
   }
   const hidden = Object.entries(kept.trustBoundaries)
     .filter(([boundaryRef]) => ![...refs.edgeRefs.values()].includes(boundaryRef))
@@ -935,7 +1005,7 @@ function buildTrustBoundaries(
 function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void {
   const refs = collectRefs(document, new Set<string>())
   const resolves = (value: unknown) => typeof value !== 'string' || value === '' || value.startsWith('urn:cdx:') || refs.has(value)
-  const describe = (node: JsonObject) => asString(node.name) || asString(node['bom-ref']) || 'an entry'
+  const describe = (node: JsonObject) => asString(node.name) || asString(node.refId) || i18n.t('guest-editor:cyclonedxGuest.anEntry')
 
   const repairList = (list: JsonObject[], required: (entry: JsonObject) => string[], context: string) => {
     for (let index = list.length - 1; index >= 0; index -= 1) {
@@ -945,7 +1015,7 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
       const missing = required(entry).filter((key) => entry[key] !== undefined && !resolves(entry[key]))
       const zones = Array.isArray(entry.zones) ? entry.zones.length : null
       if (missing.length > 0 || (context === 'boundaries' && zones !== null && zones < 2)) {
-        warnings.push(`${context}: ${describe(entry)} was left out of the file because what it refers to is gone.`)
+        warnings.push(i18n.t('guest-editor:cyclonedxGuest.wasLeftOutOfTheFile', { place: context, entry: describe(entry) }))
         list.splice(index, 1)
       }
     }
@@ -962,7 +1032,7 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
         if (Array.isArray(value)) {
           const kept = value.filter((item) => !(typeof item === 'string') || resolves(item))
           if (kept.length !== value.length) {
-            warnings.push(`${describe(node)}: ${value.length - kept.length} reference(s) in ${key} pointed at nothing and were dropped.`)
+            warnings.push(i18n.t('guest-editor:cyclonedxGuest.referencesPointedAtNothing', { entry: describe(node), count: value.length - kept.length, key }))
             if (kept.length > 0) node[key] = kept
             else delete node[key]
           }
@@ -970,7 +1040,7 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
           continue
         }
         if (typeof value === 'string' && !resolves(value) && !['source', 'destination', 'boundary', 'ref'].includes(key)) {
-          warnings.push(`${describe(node)}: ${key} pointed at nothing and was dropped.`)
+          warnings.push(i18n.t('guest-editor:cyclonedxGuest.pointedAtNothingAndWasDropped', { entry: describe(node), key }))
           delete node[key]
           continue
         }
@@ -979,13 +1049,27 @@ function repairStaleRefs(document: CycloneDxDocument, warnings: string[]): void 
     }
   }
 
+  // Refs one level down, where the generic walk leaves `ref` and `dataStore` alone.
+  const dropDangling = (entry: JsonObject, key: string, refKey: string) => {
+    const list = entry[key]
+    if (!Array.isArray(list)) return
+    const left = list.filter((item) => !isObject(item) || resolves(item[refKey]))
+    if (left.length === list.length) return
+    warnings.push(i18n.t('guest-editor:cyclonedxGuest.referencesPointedAtNothing', { entry: describe(entry), count: list.length - left.length, key }))
+    if (left.length > 0) entry[key] = left
+    else delete entry[key]
+  }
+
   for (const blueprint of document.blueprints ?? []) {
+    for (const flow of (blueprint.flows ?? []) as JsonObject[]) dropDangling(flow, 'dataProfiles', 'ref')
+    for (const dataSet of (blueprint.dataSets ?? []) as JsonObject[]) dropDangling(dataSet, 'placements', 'dataStore')
+    if (Array.isArray(blueprint.useCases)) repairList(blueprint.useCases as JsonObject[], () => ['ref'], i18n.t('guest-editor:cyclonedxGuest.useCases'))
     if (Array.isArray(blueprint.flows)) repairList(blueprint.flows as JsonObject[], () => ['source', 'destination'], 'flows')
     if (Array.isArray(blueprint.boundaries)) repairList(blueprint.boundaries as JsonObject[], () => [], 'boundaries')
     if (Array.isArray(blueprint.relationships)) repairList(blueprint.relationships as JsonObject[], () => ['ref'], 'relationships')
   }
   if (Array.isArray(document.threats?.trustBoundaries)) {
-    repairList(document.threats.trustBoundaries as JsonObject[], () => ['boundary'], 'trust boundaries')
+    repairList(document.threats.trustBoundaries as JsonObject[], () => ['boundary'], i18n.t('guest-editor:cyclonedxGuest.trustBoundaries'))
   }
   walk(document)
 }
@@ -1009,19 +1093,21 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
   collectRefs(kept.extraBlueprints, reserved)
   collectRefs(kept.hiddenEntries, reserved)
   collectRefs(kept.threatsSection, reserved)
-  collectRefs(kept.metadataComponent, reserved)
+  collectRefs(kept.itemComponent, reserved)
+  collectRefs(kept.abstractThreats, reserved)
   const book = new RefBook(reserved)
 
   const refs: ElementRefs = {
     nodeRefs: new Map(),
     edgeRefs: new Map(),
     threatRefs: new Map(),
+    abstractRefs: new Map(),
     countermeasureRefs: new Map(),
     dataSetRefs: new Map(),
     assumptionRefs: new Map(),
     systemRef: '',
   }
-  const keptComponentRef = kept.metadataComponent && typeof kept.metadataComponent['bom-ref'] === 'string' ? kept.metadataComponent['bom-ref'] : undefined
+  const keptComponentRef = asString(kept.itemComponent?.refId) || undefined
   refs.systemRef = book.claim(keptComponentRef, 'system-model-1')
   for (const node of nodes) {
     const targetType = targetTypeForNode(node)
@@ -1034,13 +1120,17 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
     if (!targetType) continue
     refs.edgeRefs.set(edge.id, book.claim(storedRef(edge.data), `${targetType}-${edge.id}`))
   }
-  for (const threat of threats) refs.threatRefs.set(threat.id, book.claim(threat.bomRef, `scenario-${threat.id}`))
-  for (const countermeasure of countermeasures) {
-    refs.countermeasureRefs.set(countermeasure.id, book.claim(countermeasure.bomRef, `control-${countermeasure.id}`))
+  for (const threat of threats) {
+    const abstractRefs = threat.abstractRefs?.length ? [...threat.abstractRefs] : [book.claim(undefined, threat.id)]
+    refs.abstractRefs.set(threat.id, abstractRefs)
+    refs.threatRefs.set(threat.id, book.claim(threat.refId, `${abstractRefs[0]}-scenario`))
   }
-  for (const asset of systemContext.dataAssets) refs.dataSetRefs.set(asset.id, book.claim(asset.bomRef, `dataset-${asset.id}`))
+  for (const countermeasure of countermeasures) {
+    refs.countermeasureRefs.set(countermeasure.id, book.claim(countermeasure.refId, `control-${countermeasure.id}`))
+  }
+  for (const asset of systemContext.dataAssets) refs.dataSetRefs.set(asset.id, book.claim(asset.refId, `dataset-${asset.id}`))
   for (const assumption of systemContext.assumptions) {
-    refs.assumptionRefs.set(assumption.id, book.claim(assumption.bomRef, `assumption-${assumption.id}`))
+    refs.assumptionRefs.set(assumption.id, book.claim(assumption.refId, `assumption-${assumption.id}`))
   }
 
   // --- The first blueprint ---
@@ -1062,11 +1152,11 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
     if (edge.type === 'dataFlow') {
       const flow = buildFlow(edge, nodesById, refs, kept)
       if (flow) flows.set(ref, flow)
-      else warnings.push(`Flow ${asString(edgeData(edge).label) || edge.id} was left out: one of its ends is not a component.`)
+      else warnings.push(i18n.t('guest-editor:cyclonedxGuest.flowWasLeftOutOneOf', { label: asString(edgeData(edge).label) || edge.id }))
     } else if (edge.type === 'trustBoundary') {
       const boundary = buildBoundary(edge, refs, kept)
       if (boundary) boundaries.set(ref, boundary)
-      else warnings.push(`Boundary ${asString(edgeData(edge).label) || edge.id} was left out: one of its ends is not a zone.`)
+      else warnings.push(i18n.t('guest-editor:cyclonedxGuest.boundaryWasLeftOutOneOf', { label: asString(edgeData(edge).label) || edge.id }))
     }
   }
   const dataSets = new Map<string, CycloneDxDataSet>()
@@ -1084,7 +1174,7 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
   const visualization: CycloneDxVisualization = kept.visualization
     ? { ...(deepClone(kept.visualization) as JsonObject), attachment } as CycloneDxVisualization
     : {
-        'bom-ref': book.claim(undefined, 'visualization-1'),
+        refId: book.claim(undefined, 'visualization-1'),
         name: title,
         type: { type: 'data-flow' },
         attachment,
@@ -1094,14 +1184,17 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
         ]),
       }
   const visualizations = new Map<string, CycloneDxVisualization>()
-  visualizations.set(asString(visualization['bom-ref']) || '__guest', visualization)
+  visualizations.set(asString(visualization.refId) || '__guest', visualization)
 
   const blueprint: CycloneDxBlueprint = {
-    'bom-ref': kept.blueprintRef ?? book.claim(undefined, 'blueprint-1'),
-    name: title,
+    refId: kept.blueprintRef ?? book.claim(undefined, 'blueprint-1'),
+    name: kept.blueprintName ?? title,
     modelTypes: (kept.blueprintModelTypes && kept.blueprintModelTypes.length > 0 ? deepClone(kept.blueprintModelTypes) : ['data-flow']) as CycloneDxTypeValue[],
   }
-  if (systemContext.systemInfo.description) blueprint.description = systemContext.systemInfo.description
+  const keptDescription = kept.documentProperties.find((item) => item.name === 'precogly:threat-model-description')
+  // A file may only describe the model, not the blueprint: then edits go back there.
+  const describesModel = keptDescription !== undefined && kept.blueprint.__describesModel === true
+  if (systemContext.systemInfo.description && !describesModel) blueprint.description = systemContext.systemInfo.description
   const scope = buildScope(systemContext.outOfScopeItems, nodes, refs, kept, title)
   if (scope) blueprint.scope = scope as CycloneDxBlueprint['scope']
   const sections: [string, Map<string, JsonObject>][] = [
@@ -1118,41 +1211,52 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
     const ordered = orderSection(kept, section, generated, kept.hiddenEntries[section] ?? [])
     if (ordered.length > 0) blueprint[section] = ordered
   }
-  Object.assign(blueprint, deepClone(kept.blueprint))
+  Object.assign(blueprint, passthroughKeys(kept.blueprint, []))
 
   // --- Threats and controls ---
-  const { entries: abstractThreats, byThreat } = buildAbstractThreats(threats, countermeasures, refs, kept)
-  const scenarios = threats.map((threat) => buildScenario(threat, countermeasures, refs, byThreat.get(threat.id)!))
-  const controls = countermeasures.map((countermeasure) => buildControl(countermeasure, refs))
+  const abstractThreats = buildAbstractThreats(threats, countermeasures, refs, kept)
+  const scenarios = threats.map((threat) => {
+    const abstractRefs = refs.abstractRefs.get(threat.id)!
+    return buildScenario(threat, refs, kept, abstractRefs, abstractThreats.get(abstractRefs[0])!)
+  })
+  const controls = countermeasures.map((countermeasure) => buildControl(countermeasure, threats, refs))
   const trustBoundaries = buildTrustBoundaries(edges, nodesById, threats, countermeasures, refs, kept, book)
 
   const threatsSection: JsonObject = {}
-  if (abstractThreats.length > 0) threatsSection.threats = abstractThreats
-  if (scenarios.length > 0) threatsSection.scenarios = scenarios
+  if (abstractThreats.size > 0) threatsSection.threats = [...abstractThreats.values()]
+  if (scenarios.length > 0) threatsSection.threatScenarios = scenarios
   if (trustBoundaries.length > 0) threatsSection.trustBoundaries = trustBoundaries
   Object.assign(threatsSection, deepClone(kept.threatsSection))
 
-  // --- Metadata ---
-  const component: CycloneDxMetadataComponent = kept.metadataComponent
-    ? (deepClone(kept.metadataComponent) as CycloneDxMetadataComponent)
-    : { type: 'application', 'bom-ref': refs.systemRef, name: title }
-  component['bom-ref'] = refs.systemRef
-  if (!kept.metadataComponent) component.name = title
-  const componentProperties = mergeProperties(keptProperties(component), [
-    known(PROPERTY_OWNER.SYSTEM, 'precogly:criticality', CRITICALITY_TO_SPEC[systemContext.systemInfo.criticality]),
-  ])
-  withProperties(component, componentProperties)
+  // --- The system, and metadata ---
+  const component: CycloneDxComponent = kept.itemComponent
+    ? (deepClone(kept.itemComponent) as CycloneDxComponent)
+    : { type: 'application', refId: refs.systemRef, name: title }
+  component.refId = refs.systemRef
+  if (component.__namedAfterTitle) component.name = title
+  delete component.__namedAfterTitle
+  const hadCriticality = readProperties(component.properties, PROPERTY_OWNER.ITEM).has('precogly:criticality')
+  const criticality = systemContext.systemInfo.criticality
+  withProperties(component, mergeProperties(keptProperties(component), [
+    known(PROPERTY_OWNER.ITEM, 'precogly:criticality', hadCriticality || criticality !== 'medium' ? CRITICALITY_TO_SPEC[criticality] : undefined),
+  ]))
+  const keptDefinitions = isObject(kept.document.definitions) ? deepClone(kept.document.definitions) : {}
+  const otherComponents = Array.isArray(keptDefinitions.components) ? keptDefinitions.components : []
+  const definitions = { ...keptDefinitions, components: [component, ...otherComponents] }
   const metadata: JsonObject = {
     timestamp: new Date().toISOString(),
-    tools: { components: [{ type: 'application', name: GUEST_TOOL_NAME, version: GUEST_TOOL_VERSION }] },
+    tools: { components: [toolComponent(GUEST_TOOL_NAME)] },
     ...deepClone(kept.metadata),
-    component,
   }
 
   const documentProperties = mergeProperties(kept.documentProperties, [
+    known(PROPERTY_OWNER.DOCUMENT, 'precogly:threat-model-name', title),
+    ...(describesModel
+      ? [known(PROPERTY_OWNER.DOCUMENT, 'precogly:threat-model-description', systemContext.systemInfo.description || undefined)]
+      : []),
     known(PROPERTY_OWNER.DOCUMENT, 'precogly:next-threat-number', documentState.nextThreatNumber),
-    known(PROPERTY_OWNER.DOCUMENT, 'precogly:next-countermeasure-number', documentState.nextCountermeasureNumber),
-    { name: GUEST_SESSION_PROPERTY, value: sessionPropertyValue(systemContext), valueType: 'string' },
+    guestProperty(GUEST_NEXT_CONTROL_NUMBER_PROPERTY, documentState.nextCountermeasureNumber, 'integer'),
+    guestProperty(GUEST_SESSION_PROPERTY, sessionPropertyValue(systemContext)),
   ])
 
   const document: CycloneDxDocument = {
@@ -1160,11 +1264,14 @@ export function buildGuestDocument(input: GuestExportInput): GuestExportResult {
     specVersion: '2.0',
     serialNumber: documentState.serialNumber,
     metadata,
+    definitions,
     blueprints: [blueprint, ...(deepClone(kept.extraBlueprints) as CycloneDxBlueprint[])],
   }
   if (Object.keys(threatsSection).length > 0) document.threats = threatsSection
   if (controls.length > 0) document.controls = controls
-  Object.assign(document, deepClone(kept.document))
+  const otherSections = deepClone(kept.document)
+  delete otherSections.definitions
+  Object.assign(document, otherSections)
   document.properties = documentProperties
 
   repairStaleRefs(document, warnings)
@@ -1214,7 +1321,7 @@ function emptySystemContext(): GuestSystemContext {
 }
 
 function entryLabel(entry: JsonObject, fallback: string): string {
-  return asString(entry.name) || asString(entry['bom-ref']) || fallback
+  return asString(entry.name) || asString(entry.refId) || fallback
 }
 
 /**
@@ -1229,7 +1336,7 @@ function applyCanvasValue(data: JsonObject, key: string, value: unknown, default
 }
 
 interface ElementIndex {
-  /** bom-ref -> canvas id */
+  /** refId -> canvas id */
   nodes: Map<string, string>
   edges: Map<string, string>
 }
@@ -1341,16 +1448,21 @@ class Importer {
     for (const [key, value] of Object.entries(metadata)) {
       if (!METADATA_KNOWN_KEYS.has(key)) this.kept.metadata[key] = deepClone(value)
     }
-    if (isObject(metadata.component)) {
-      this.kept.metadataComponent = deepClone(metadata.component)
-      this.systemRef = asString(metadata.component['bom-ref'])
+    if (isObject(this.document.definitions)) {
+      const { components, ...definitions } = deepClone(this.document.definitions)
+      const [item, ...others] = Array.isArray(components) ? components : []
+      if (isObject(item)) {
+        this.kept.itemComponent = item
+        this.systemRef = asString(item.refId)
+      }
+      this.kept.document.definitions = others.length > 0 ? { ...definitions, components: others } : definitions
     }
     this.kept.documentProperties = Array.isArray(this.document.properties)
       ? (this.document.properties as unknown[]).filter((item): item is CycloneDxProperty => isObject(item) && typeof item.name === 'string').map((item) => deepClone(item))
       : []
     const threatsSection = isObject(this.document.threats) ? this.document.threats : null
     if (this.document.threats !== undefined && threatsSection === null) {
-      this.warn("The 'threats' section is not an object and was skipped.")
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theThreatsSectionIsNotAn'))
     }
     for (const [key, value] of Object.entries(threatsSection ?? {})) {
       if (!THREATS_SECTION_KNOWN_KEYS.has(key)) this.kept.threatsSection[key] = deepClone(value)
@@ -1362,20 +1474,20 @@ class Importer {
   readBlueprint(): CycloneDxBlueprint | null {
     const blueprints = Array.isArray(this.document.blueprints) ? this.document.blueprints : []
     if (!Array.isArray(this.document.blueprints) || blueprints.length === 0) {
-      this.warn('The file has no blueprints; the diagram is empty.')
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theFileHasNoBlueprintsThe'))
       return null
     }
     const [first, ...rest] = blueprints
     this.kept.extraBlueprints = deepClone(rest)
     collectRefs(rest, this.extraBlueprintRefs)
     if (!isObject(first)) {
-      this.warn('The first blueprint is not an object; the diagram is empty.')
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theFirstBlueprintIsNotAn'))
       return null
     }
     for (const [key, value] of Object.entries(first)) {
       if (!BLUEPRINT_KNOWN_KEYS.has(key)) this.kept.blueprint[key] = deepClone(value)
     }
-    this.kept.blueprintRef = asString(first['bom-ref']) || null
+    this.kept.blueprintRef = asString(first.refId) || null
     this.kept.blueprintModelTypes = Array.isArray(first.modelTypes) ? deepClone(first.modelTypes) : null
     return first as CycloneDxBlueprint
   }
@@ -1384,15 +1496,15 @@ class Importer {
     const value = blueprint[section]
     if (value === undefined) return []
     if (!Array.isArray(value)) {
-      this.warn(`Blueprint section '${section}' is not a list and was skipped.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.blueprintSectionIsNotAList', { section }))
       return []
     }
     const entries: JsonObject[] = []
     value.forEach((item, position) => {
       if (isObject(item)) entries.push(item)
-      else this.warn(`Entry ${position} of '${section}' is not an object and was skipped.`)
+      else this.warn(i18n.t('guest-editor:cyclonedxGuest.entryOfIsNotAnObject', { position, section }))
     })
-    this.kept.entryOrder[section] = entries.map((entry) => asString(entry['bom-ref'])).filter((ref) => ref !== '')
+    this.kept.entryOrder[section] = entries.map((entry) => asString(entry.refId)).filter((ref) => ref !== '')
     return entries
   }
 
@@ -1420,7 +1532,7 @@ class Importer {
       if (canvas === null && attachment?.mediaType === PRECOGLY_DFD_MEDIA_TYPE) {
         const decoded = decodeCanvasContent(attachment.content, attachment.encoding)
         if (decoded === null) {
-          this.warn(`Visualization '${entryLabel(visualization, 'diagram')}' carries a Precogly canvas that could not be decoded; a layout was generated instead.`)
+          this.warn(i18n.t('guest-editor:cyclonedxGuest.visualizationCarriesAPrecoglyCanvas', { entryLabel: entryLabel(visualization, 'diagram') }))
           continue
         }
         canvas = decoded
@@ -1460,9 +1572,9 @@ class Importer {
     }
   }
 
-  /** A canvas node without a bom-ref may still match an entry by name (consumed once). */
+  /** A canvas node without a refId may still match an entry by name (consumed once). */
   private matchNode(entry: JsonObject, expectedTypes: readonly string[]): DiagramNode | null {
-    const ref = asString(entry['bom-ref'])
+    const ref = asString(entry.refId)
     const byRef = ref ? this.index.nodes.get(ref) : undefined
     if (byRef) return this.nodes.find((node) => node.id === byRef) ?? null
     if (this.generatedLayout) return null
@@ -1476,7 +1588,7 @@ class Importer {
   }
 
   private matchEdge(entry: JsonObject, expectedType: string, endRefs: [string, string]): DiagramEdge | null {
-    const ref = asString(entry['bom-ref'])
+    const ref = asString(entry.refId)
     const byRef = ref ? this.index.edges.get(ref) : undefined
     if (byRef) return this.edges.find((edge) => edge.id === byRef) ?? null
     if (this.generatedLayout) return null
@@ -1497,7 +1609,7 @@ class Importer {
     if (!name) return
     const current = asString(data.label)
     if (current && current !== name) {
-      this.warn(`Diagram ${what} '${current}' renamed to '${name}' to match the blueprint.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.diagramRenamedToToMatchThe', { what, current, name }))
     }
     data.label = name
   }
@@ -1506,7 +1618,7 @@ class Importer {
     const name = typeName(raw)
     if (!name) return { value: undefined, custom: null }
     if (allowed.includes(name)) return { value: name, custom: null }
-    this.warn(`${what} '${label}': type '${name}' is not a CycloneDX value; shown with the default type and kept for the file.`)
+    this.warn(i18n.t('guest-editor:cyclonedxGuest.typeIsNotACycloneDxValue', { what, label, name }))
     return { value: undefined, custom: isObject(raw) ? deepClone(raw) : { name } }
   }
 
@@ -1518,8 +1630,8 @@ class Importer {
     const zones = this.entries(blueprint, 'zones')
     const pending: { node: DiagramNode; parentRef: string }[] = []
     zones.forEach((entry, position) => {
-      const ref = asString(entry['bom-ref'])
-      const label = entryLabel(entry, `zone ${position}`)
+      const ref = asString(entry.refId)
+      const label = entryLabel(entry, i18n.t('guest-editor:cyclonedxGuest.zoneAtPosition', { position }))
       let node = this.matchNode(entry, ['trustZone'])
       if (!node && this.generatedLayout) {
         // Position and size are set by finishGeneratedLayout once the contents are known.
@@ -1538,24 +1650,27 @@ class Importer {
         return
       }
       const data = nodeData(node)
-      if (ref) data.bomRef = ref
+      if (ref) data.refId = ref
       this.reconcileLabel(data, asString(entry.name), 'zone')
       if (asString(entry.description)) data.description = entry.description
-      const { value, custom } = this.specType(entry.type, ZONE_TYPES, label, 'Zone')
+      const { value, custom } = this.specType(entry.type, ZONE_TYPES, label, i18n.t('guest-editor:cyclonedxGuest.zone'))
       applyCanvasValue(data, 'zoneType', value, 'trust')
       const properties = readProperties(entry.properties, PROPERTY_OWNER.ZONE)
       const trustLevel = properties.get('precogly:trust-level')
       applyCanvasValue(data, 'trustLevel', typeof trustLevel === 'number' && trustLevel >= 0 && trustLevel <= 100 ? trustLevel : undefined, undefined)
       if (ref) {
         this.nodeTypeByRef.set(ref, 'trustZone')
-        this.keepEntry(ref, entry, 'zones', custom ? { __customType: custom } : {})
+        this.keepEntry(ref, entry, 'zones', {
+          ...(custom ? { __customType: custom } : {}),
+          ...this.offCanvas('__parentZone', entry.parent),
+        })
       }
       if (asString(entry.parent)) pending.push({ node, parentRef: asString(entry.parent) })
     })
     for (const { node, parentRef } of pending) {
       const parentId = this.index.nodes.get(parentRef)
       if (!parentId) {
-        this.warn(`Zone '${nodeLabel(node, node.id)}': parent '${parentRef}' is not a zone on the diagram; shown without a parent.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.zoneParentIsNotAZone', { nodeLabel: nodeLabel(node, node.id), parentRef }))
         continue
       }
       if (this.generatedLayout) {
@@ -1564,18 +1679,25 @@ class Importer {
     }
   }
 
+  /** A link to an element the canvas does not draw, which only the file can carry. */
+  private offCanvas(key: string, ref: unknown): JsonObject {
+    return asString(ref) && !this.index.nodes.has(asString(ref)) ? { [key]: ref } : {}
+  }
+
   readAssets(blueprint: CycloneDxBlueprint, section: 'assets' | 'dataStores'): void {
     const entries = this.entries(blueprint, section)
     // Shared across assets and data stores so the two sections never land on the same grid cell.
     const zoneChildCount = this.generatedChildCount
     entries.forEach((entry, position) => {
-      const ref = asString(entry['bom-ref'])
-      const label = entryLabel(entry, `${section === 'assets' ? 'asset' : 'data store'} ${position}`)
+      const ref = asString(entry.refId)
+      const label = entryLabel(entry, `${section === 'assets' ? 'asset' : i18n.t('guest-editor:cyclonedxGuest.dataStoreLowercase')} ${position}`)
       const properties = readProperties(entry.properties, section === 'assets' ? PROPERTY_OWNER.ASSET : PROPERTY_OWNER.DATA_STORE)
       const assetProperties = readProperties(entry.properties, PROPERTY_OWNER.ASSET)
       const nodeType = section === 'dataStores' ? 'datastore' : this.nodeTypeForAsset(entry, assetProperties)
       let node = this.matchNode(entry, section === 'dataStores' ? ['datastore'] : ['process', 'humanActor', 'systemActor', 'systemScope'])
-      if (!node && this.generatedLayout) {
+      const otherModel = Array.isArray(entry.externalReferences)
+        && entry.externalReferences.some((reference) => isObject(reference) && reference.type === 'threat-model')
+      if (!node && this.generatedLayout && !otherModel) {
         const zoneId = asString(entry.zone) ? this.index.nodes.get(asString(entry.zone)) : undefined
         const childIndex = zoneChildCount.get(zoneId ?? '') ?? 0
         zoneChildCount.set(zoneId ?? '', childIndex + 1)
@@ -1595,12 +1717,15 @@ class Importer {
         return
       }
       const data = nodeData(node)
-      if (ref) data.bomRef = ref
+      if (ref) data.refId = ref
       this.reconcileLabel(data, asString(entry.name), 'element')
       if (asString(entry.description)) data.description = entry.description
-      const extra: JsonObject = {}
+      const extra: JsonObject = {
+        ...this.offCanvas('__zone', entry.zone),
+        ...this.offCanvas('__parentComponent', assetProperties.get('precogly:parent')),
+      }
       if (section === 'assets') {
-        const { value, custom } = this.specType(entry.type, ASSET_TYPES, label, 'Asset')
+        const { value, custom } = this.specType(entry.type, ASSET_TYPES, label, i18n.t('guest-editor:cyclonedxGuest.asset'))
         applyCanvasValue(data, 'kind', value, kindForNodeType(node.type))
         if (custom) extra.__customType = custom
         const actorType = asString(assetProperties.get('precogly:actor-type'))
@@ -1642,8 +1767,8 @@ class Importer {
   readFlows(blueprint: CycloneDxBlueprint): void {
     const flows = this.entries(blueprint, 'flows')
     flows.forEach((entry, position) => {
-      const ref = asString(entry['bom-ref'])
-      const label = entryLabel(entry, `flow ${position}`)
+      const ref = asString(entry.refId)
+      const label = entryLabel(entry, i18n.t('guest-editor:cyclonedxGuest.flow', { position }))
       const sourceRef = asString(entry.source)
       const destinationRef = asString(entry.destination)
       let edge = this.matchEdge(entry, 'dataFlow', [sourceRef, destinationRef])
@@ -1659,7 +1784,7 @@ class Importer {
         return
       }
       const data = edgeData(edge)
-      if (ref) data.bomRef = ref
+      if (ref) data.refId = ref
       const sourceNode = this.nodes.find((node) => node.id === edge!.source)
       const targetNode = this.nodes.find((node) => node.id === edge!.target)
       const fallbackName = `${sourceNode ? nodeLabel(sourceNode, '') : ''} to ${targetNode ? nodeLabel(targetNode, '') : ''}`
@@ -1667,7 +1792,7 @@ class Importer {
       if (name && name !== fallbackName) data.label = name
       else if (asString(data.label)) data.label = ''
       if (asString(entry.description)) data.description = entry.description
-      const { value, custom } = this.specType(entry.type, FLOW_TYPES, label, 'Flow')
+      const { value, custom } = this.specType(entry.type, FLOW_TYPES, label, i18n.t('guest-editor:cyclonedxGuest.flowType'))
       applyCanvasValue(data, 'flowType', value, 'data')
       const protocols = stringList(entry.protocols)
       applyCanvasValue(data, 'protocol', protocols[0], undefined)
@@ -1675,13 +1800,13 @@ class Importer {
       // survive, so this does not go through applyCanvasValue's default rule.
       // The file only carries encryption for data-like flows; other types keep
       // whatever the canvas holds, as the editors write it.
-      if (isDataLikeFlowType(getFlowType(data))) {
+      if (isDataLikeFlowType(getFlowType(data)) || typeof entry.encrypted === 'boolean') {
         if (typeof entry.encrypted === 'boolean') data.encrypted = entry.encrypted
         else delete data.encrypted
       }
       const authentication = Array.isArray(entry.authentication) ? entry.authentication.map(typeName).filter((item) => item !== '') : []
       if (authentication.includes('none') && authentication.length > 1) {
-        this.warn(`Flow '${label}': authentication mixes 'none' with other values; shown as not recorded.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.flowAuthenticationMixesNoneWithOther', { label }))
         data.authentication = []
       } else if (authentication.length > 0 || 'authentication' in data || 'authenticated' in data) {
         data.authentication = authentication
@@ -1693,15 +1818,22 @@ class Importer {
       applyCanvasValue(data, 'hasSensitiveData', properties.get('precogly:has-sensitive-data') === true, false)
       const classification = jsonPropertyItems(properties, 'precogly:data-classification').filter((item): item is string => typeof item === 'string')
       applyCanvasValue(data, 'dataClassification', classification.length > 0 ? classification : undefined, undefined)
-      if (ref) this.keepEntry(ref, entry, 'flows', custom ? { __customType: custom } : {})
+      if (ref) {
+        this.keepEntry(ref, entry, 'flows', {
+          ...(custom ? { __customType: custom } : {}),
+          // A file may record these on any type of flow; one the editors leave off is kept too.
+          ...(!isDataLikeFlowType(getFlowType(data)) && (entry.encrypted !== undefined || protocols.length > 0) ? { __encrypted: true } : {}),
+          ...(protocols.length > 1 ? { __extraProtocols: protocols.slice(1) } : {}),
+        })
+      }
     })
   }
 
   readBoundaries(blueprint: CycloneDxBlueprint): void {
     const boundaries = this.entries(blueprint, 'boundaries')
     boundaries.forEach((entry, position) => {
-      const ref = asString(entry['bom-ref'])
-      const label = entryLabel(entry, `boundary ${position}`)
+      const ref = asString(entry.refId)
+      const label = entryLabel(entry, i18n.t('guest-editor:cyclonedxGuest.boundary', { position }))
       const zoneRefs = stringList(entry.zones)
       let edge = this.matchEdge(entry, 'trustBoundary', [zoneRefs[0] ?? '', zoneRefs[1] ?? ''])
       const sourceId = zoneRefs[0] ? this.index.nodes.get(zoneRefs[0]) : undefined
@@ -1716,12 +1848,12 @@ class Importer {
         return
       }
       if (zoneRefs.length > 2) {
-        this.warn(`Boundary '${label}' joins ${zoneRefs.length} zones; the first two are shown and the rest are kept for the file.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.boundaryJoinsZonesTheFirstTwo', { label, count: zoneRefs.length }))
       }
       const data = edgeData(edge)
-      if (ref) data.bomRef = ref
+      if (ref) data.refId = ref
       if (asString(entry.name)) data.label = entry.name
-      const { value, custom } = this.specType(entry.type, BOUNDARY_TYPES, label, 'Boundary')
+      const { value, custom } = this.specType(entry.type, BOUNDARY_TYPES, label, i18n.t('guest-editor:cyclonedxGuest.boundaryType'))
       applyCanvasValue(data, 'boundaryType', value, 'trust')
       const requirements = isObject(entry.crossingRequirements) ? entry.crossingRequirements : {}
       const leftoverRequirements: JsonObject = {}
@@ -1729,7 +1861,7 @@ class Importer {
         if (key === 'authentication' || key === 'authorization') {
           const values = Array.isArray(raw) ? raw.map(typeName).filter((item) => item !== '') : []
           if (values.includes('none') && values.length > 1) {
-            this.warn(`Boundary '${label}': ${key} mixes 'none' with other values; shown as not recorded.`)
+            this.warn(i18n.t('guest-editor:cyclonedxGuest.boundaryMixesNoneWithOtherValues', { label, key }))
             data[key === 'authentication' ? 'authenticationMethods' : 'accessControlMethods'] = []
           } else {
             data[key === 'authentication' ? 'authenticationMethods' : 'accessControlMethods'] = values
@@ -1867,9 +1999,9 @@ class Importer {
 
   readDataSets(blueprint: CycloneDxBlueprint): GuestDataAsset[] {
     return this.entries(blueprint, 'dataSets').map((entry, position) => {
-      const ref = asString(entry['bom-ref'])
+      const ref = asString(entry.refId)
       const name = asString(entry.name)
-      if (!name) this.warn(`Data set ${ref || position} has no name.`)
+      if (!name) this.warn(i18n.t('guest-editor:cyclonedxGuest.dataSetHasNoName', { ref: ref || position }))
       const profiles = Array.isArray(entry.dataProfiles) ? entry.dataProfiles : []
       const firstProfile = isObject(profiles[0]) ? profiles[0] : null
       const classification = firstProfile ? typeName(firstProfile.classification) : ''
@@ -1887,7 +2019,7 @@ class Importer {
       if (profiles.length > 1) passthrough.__extraProfiles = deepClone(profiles.slice(1))
       return {
         id: ref || `dataset-${uuid()}`,
-        name: name || `Data set ${position + 1}`,
+        name: name || i18n.t('guest-editor:cyclonedxGuest.dataSet', { position: position + 1 }),
         description: asString(entry.description) === name ? '' : asString(entry.description),
         classification,
         confidentiality: level('precogly:confidentiality'),
@@ -1895,7 +2027,7 @@ class Importer {
         availability: level('precogly:availability'),
         complianceTags: firstProfile ? stringList(firstProfile.regulations) : [],
         dataSensitivity: jsonPropertyItems(properties, 'precogly:data-sensitivity-tags').filter((item): item is string => typeof item === 'string'),
-        ...(ref ? { bomRef: ref } : {}),
+        ...(ref ? { refId: ref } : {}),
         passthrough,
       }
     })
@@ -1903,14 +2035,14 @@ class Importer {
 
   readAssumptions(blueprint: CycloneDxBlueprint): GuestAssumption[] {
     return this.entries(blueprint, 'assumptions').map((entry, position) => {
-      const ref = asString(entry['bom-ref'])
-      const label = asString(entry.description) || ref || `assumption ${position}`
+      const ref = asString(entry.refId)
+      const label = asString(entry.description) || ref || i18n.t('guest-editor:cyclonedxGuest.assumption', { position })
       const validityRaw = asString(entry.validity)
       let validity: GuestAssumption['validity'] = 'unverified'
       if (validityRaw === 'verified' || validityRaw === 'invalid' || validityRaw === 'unknown' || validityRaw === 'unverified') {
         validity = validityRaw
       } else if (validityRaw) {
-        this.warn(`Assumption '${label}': validity '${validityRaw}' is not a CycloneDX value; shown as unverified.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.assumptionValidityIsNotACycloneDx', { label, validityRaw }))
       }
       const topicName = typeName(entry.topic)
       const topicKnown = ['availability', 'business', 'compliance', 'operational', 'performance', 'security', 'technical'].includes(topicName)
@@ -1920,14 +2052,14 @@ class Importer {
       }
       if (topicName && !topicKnown) {
         passthrough.__customTopic = isObject(entry.topic) ? deepClone(entry.topic) : { name: topicName }
-        this.warn(`Assumption '${label}': topic '${topicName}' is not a CycloneDX value; shown without a topic and kept for the file.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.assumptionTopicIsNotACycloneDx', { label, topicName }))
       }
       return {
         id: ref || `assumption-${uuid()}`,
         description: asString(entry.description),
         validity,
         topic: topicKnown ? topicName : '',
-        ...(ref ? { bomRef: ref } : {}),
+        ...(ref ? { refId: ref } : {}),
         passthrough,
       }
     })
@@ -1946,14 +2078,16 @@ class Importer {
       else unresolved.push(ref)
     }
     if (unresolved.length > 0) {
-      this.warn(`Scope: ${unresolved.length} excluded component(s) are not on the diagram and are kept for the file.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.scopeExcludedComponentSAreNot', { count: unresolved.length }))
     }
     const properties = readProperties(scope.properties, PROPERTY_OWNER.SCOPE)
     for (const item of jsonPropertyItems(properties, 'precogly:out-of-scope')) {
       if (isObject(item) && asString(item.name)) items.push({ id: `oos-${uuid()}`, name: asString(item.name), reason: asString(item.reason) })
     }
     for (const [key, value] of Object.entries(scope)) {
-      if (!['name', 'excludedComponents'].includes(key)) this.kept.scope[key] = deepClone(value)
+      if (key !== 'excludedComponents' && !(key === 'name' && value === `${asString(blueprint.name)} scope`)) {
+        this.kept.scope[key] = deepClone(value)
+      }
     }
     if (unresolved.length > 0) this.kept.scope.__extraExcluded = unresolved
     return items
@@ -1991,45 +2125,50 @@ class Importer {
       }
     }
     if (hidden.length > 0) {
-      this.warn(`${what}: ${hidden.length} target(s) are not on this diagram and are kept for the file: ${hidden.join(', ')}.`)
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.targetSAreNotOnThis', { what, count: hidden.length, hidden: hidden.join(', ') }))
     }
     return { targets, hidden, hiddenInBlueprints, namesSystem }
   }
 
   // -- threats --------------------------------------------------------------
 
-  readThreats(): { threats: GuestThreat[]; scenarioRefToId: Map<string, string>; abstractToThreatIds: Map<string, string[]> } {
+  readThreats(): { threats: GuestThreat[]; abstractToThreatIds: Map<string, string[]>; placesByThreatId: Map<string, string[]> } {
     const section = isObject(this.document.threats) ? this.document.threats : {}
     const abstractList = Array.isArray(section.threats) ? section.threats : []
     for (const item of abstractList) {
-      if (!isObject(item) || typeof item['bom-ref'] !== 'string') continue
-      this.kept.abstractThreats[item['bom-ref']] = deepClone(item)
-      this.kept.abstractThreatOrder.push(item['bom-ref'])
+      if (!isObject(item) || typeof item.refId !== 'string') continue
+      this.kept.abstractThreats[item.refId] = deepClone(item)
+      this.kept.abstractThreatOrder.push(item.refId)
     }
-    const scenarios = Array.isArray(section.scenarios) ? section.scenarios : []
+    const scenarios = Array.isArray(section.threatScenarios) ? section.threatScenarios : []
+    const realizations = new Map<string, number>()
+    for (const scenario of scenarios) {
+      if (!isObject(scenario)) continue
+      for (const ref of stringList(scenario.threats)) realizations.set(ref, (realizations.get(ref) ?? 0) + 1)
+    }
+    this.kept.unrealizedThreats = this.kept.abstractThreatOrder.filter((ref) => !realizations.has(ref))
+    if (this.kept.unrealizedThreats.length > 0) {
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.threatSInTheFileHave', { count: this.kept.unrealizedThreats.length }))
+    }
     const usedNumbers = new Set<number>()
     const threats: GuestThreat[] = []
-    const scenarioRefToId = new Map<string, string>()
     const abstractToThreatIds = new Map<string, string[]>()
+    const placesByThreatId = new Map<string, string[]>()
     scenarios.forEach((scenario, position) => {
       if (!isObject(scenario)) {
-        this.warn(`Scenario ${position} is not an object and was skipped.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.scenarioIsNotAnObjectAnd', { position }))
         return
       }
-      const ref = asString(scenario['bom-ref'])
-      const label = entryLabel(scenario, `scenario ${position}`)
+      const ref = asString(scenario.refId)
+      const label = entryLabel(scenario, i18n.t('guest-editor:cyclonedxGuest.scenario', { position }))
       const abstractRefs = stringList(scenario.threats)
       const abstract = abstractRefs.length > 0 ? this.kept.abstractThreats[abstractRefs[0]] : undefined
       if (abstractRefs.length > 0 && !abstract) {
-        this.warn(`Scenario '${label}': threat '${abstractRefs[0]}' is not declared in the file; shown as a custom threat.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.scenarioThreatIsNotDeclaredIn', { label, abstractRefs: abstractRefs[0] }))
       }
-      if (abstractRefs.length === 0) this.warn(`Scenario '${label}' realizes no threat; shown as a custom threat.`)
+      if (abstractRefs.length === 0) this.warn(i18n.t('guest-editor:cyclonedxGuest.scenarioRealizesNoThreatShownAs', { label }))
       const properties = readProperties(scenario.properties, PROPERTY_OWNER.SCENARIO)
-      const riskScore = isObject(scenario.riskScore) ? scenario.riskScore : null
-      const levelRaw = asString(riskScore?.level)
-      let level: GuestRatingLevel = 'medium'
-      if ((RATING_LEVELS as readonly string[]).includes(levelRaw)) level = levelRaw as GuestRatingLevel
-      else this.warn(`Scenario '${label}': ${levelRaw ? `level '${levelRaw}' is not a CycloneDX value` : 'it has no risk level'}; shown as medium.`)
+      const abstractProperties = readProperties(abstract?.properties, PROPERTY_OWNER.THREAT)
       const strideEntry = (Array.isArray(abstract?.categories) ? abstract.categories : []).find(
         (category) => isObject(category) && category.taxonomy === 'STRIDE' && STRIDE_VALUES.has(asString(category.category))
       ) as JsonObject | undefined
@@ -2038,39 +2177,52 @@ class Importer {
       const numberRaw = properties.get('precogly:number')
       let number = typeof numberRaw === 'number' && numberRaw >= 1 && !usedNumbers.has(numberRaw) ? numberRaw : null
       if (typeof numberRaw === 'number' && number === null) {
-        this.warn(`Scenario '${label}': number ${numberRaw} is taken or invalid; a new one was given.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.scenarioNumberIsTakenOrInvalid', { label, numberRaw }))
       }
       if (number === null) number = -1 // allocated after the loop, past the highest seen
       else usedNumbers.add(number)
-      const { targets, hidden, hiddenInBlueprints, namesSystem } = this.resolveTargets(scenario.affectedAssets, `Threat '${label}'`)
-      const wholeSystem = namesSystem || (!Array.isArray(scenario.affectedAssets) || scenario.affectedAssets.length === 0)
+
+      const affects = stringList(scenario.affects).length > 0 ? stringList(scenario.affects) : stringList(abstract?.affects)
+      const { targets, hidden, hiddenInBlueprints, namesSystem } = this.resolveTargets(affects, i18n.t('guest-editor:cyclonedxGuest.threat', { label }))
       const passthrough: JsonObject = {}
       for (const [key, value] of Object.entries(scenario)) {
         if (!ENTRY_KNOWN_KEYS.scenarios.has(key)) passthrough[key] = deepClone(value)
       }
-      if (riskScore) passthrough.riskScore = deepClone(riskScore)
+      if (isObject(scenario.likelihood)) passthrough.likelihood = deepClone(scenario.likelihood)
       if (Array.isArray(scenario.properties)) passthrough.properties = deepClone(scenario.properties)
+
+      const name = asString(scenario.name) || asString(abstract?.name) || label
+      const description = asString(scenario.description)
+      if (
+        abstract && realizations.get(abstractRefs[0]) === 1 && asString(abstract.name) === name
+        && (!description || description === asString(abstract.description))
+      ) {
+        this.kept.ownedThreats.push(abstractRefs[0])
+      }
+      const computed = computedSeverity(
+        isObject(scenario.likelihood) ? scenario.likelihood.level : undefined,
+        impactLevels(scenario, this.kept.document)
+      )
       const id = ref || `threat-${uuid()}`
-      const threat: GuestThreat = {
+      threats.push({
         id,
         number,
-        name: asString(scenario.name) || asString(abstract?.name) || label,
-        description: asString(scenario.description) || asString(abstract?.description),
-        level,
+        name,
+        description: description || asString(abstract?.description),
+        level: computed || toSeverity(abstractProperties.get('precogly:severity')),
         ...(strideEntry ? { category: asString(strideEntry.category) as STRIDECategory } : {}),
         status,
         ...(asString(properties.get('precogly:decision-rationale')) ? { decisionRationale: asString(properties.get('precogly:decision-rationale')) } : {}),
         targets,
-        wholeSystem,
+        wholeSystem: namesSystem || affects.length === 0,
         hiddenTargetRefs: hidden,
         hiddenBlueprintTargetCount: hiddenInBlueprints,
         createdAt: new Date().toISOString(),
-        ...(ref ? { bomRef: ref } : {}),
+        ...(ref ? { refId: ref } : {}),
         ...(abstractRefs.length > 0 ? { abstractRefs } : {}),
         passthrough,
-      }
-      threats.push(threat)
-      if (ref) scenarioRefToId.set(ref, id)
+      })
+      placesByThreatId.set(id, affects.length > 0 ? affects : [this.systemRef])
       for (const abstractRef of abstractRefs) {
         ;(abstractToThreatIds.get(abstractRef) ?? abstractToThreatIds.set(abstractRef, []).get(abstractRef)!).push(id)
       }
@@ -2082,13 +2234,13 @@ class Importer {
         next += 1
       }
     }
-    return { threats, scenarioRefToId, abstractToThreatIds }
+    return { threats, abstractToThreatIds, placesByThreatId }
   }
 
-  readControls(scenarioRefToId: Map<string, string>, abstractToThreatIds: Map<string, string[]>): GuestCountermeasure[] {
+  readControls(abstractToThreatIds: Map<string, string[]>, placesByThreatId: Map<string, string[]>): GuestCountermeasure[] {
     const controlsRaw = this.document.controls
     if (controlsRaw !== undefined && !Array.isArray(controlsRaw)) {
-      this.warn("The 'controls' section is not a list and was skipped.")
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theControlsSectionIsNotA'))
       return []
     }
     const usedNumbers = new Set<number>()
@@ -2101,56 +2253,78 @@ class Importer {
     }
     ;(controlsRaw ?? []).forEach((control: unknown, position: number) => {
       if (!isObject(control)) {
-        this.warn(`Control ${position} is not an object and was skipped.`)
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.controlIsNotAnObjectAnd', { position }))
         return
       }
-      const ref = asString(control['bom-ref'])
-      const label = entryLabel(control, `control ${position}`)
-      const properties = readProperties(control.properties, PROPERTY_OWNER.CONTROL)
-      const functionsRaw = jsonPropertyItems(properties, 'precogly:control-functions')
-      let controlFunction = functionsRaw.filter((item): item is ControlFunction => typeof item === 'string' && (CONTROL_FUNCTIONS as readonly string[]).includes(item))
-      if (controlFunction.length === 0) {
-        const category = typeName(control.category)
+      const ref = asString(control.refId)
+      const label = entryLabel(control, i18n.t('guest-editor:cyclonedxGuest.control', { position }))
+      const own = (name: string): string => {
+        const list = Array.isArray(control.properties) ? control.properties.filter(isObject) : []
+        return asString(list.find((property) => property.name === name)?.value)
+      }
+      const category = typeName(control.category)
+      let functions: unknown = []
+      try {
+        functions = JSON.parse(own(GUEST_CONTROL_FUNCTIONS_PROPERTY) || '[]')
+      } catch {
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.controlItsFunctionsCouldNotBe', { label }))
+      }
+      let controlFunction = stringList(functions).filter((item): item is ControlFunction => (CONTROL_FUNCTIONS as readonly string[]).includes(item))
+      // The category is what a server changes, so it wins over a list that no longer has it.
+      if (category && !controlFunction.includes(category as ControlFunction)) {
         controlFunction = (CONTROL_FUNCTIONS as readonly string[]).includes(category) ? [category as ControlFunction] : []
       }
-      const natureRaw = asString(properties.get('precogly:control-nature'))
+      const natureRaw = own(GUEST_CONTROL_NATURE_PROPERTY)
       const controlNature: ControlNature | '' = (CONTROL_NATURES as readonly string[]).includes(natureRaw) ? (natureRaw as ControlNature) : ''
-      const numberRaw = properties.get('precogly:number')
-      const number = typeof numberRaw === 'number' && numberRaw >= 1 && !usedNumbers.has(numberRaw) ? numberRaw : -1
-      if (typeof numberRaw === 'number' && number === -1) this.warn(`Control '${label}': number ${numberRaw} is taken or invalid; a new one was given.`)
+
+      const statusName = typeName(control.status)
+      const status = readControlStatus(control.status)
+      if (statusName === 'verified') {
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.controlIsVerifiedInTheFile', { label }))
+      } else if (statusName && !(statusName in CONTROL_STATUS_LABELS) && !(IMPLEMENTATION_STATUSES as readonly string[]).includes(statusName)) {
+        this.warn(i18n.t('guest-editor:cyclonedxGuest.controlStatusIsNotACycloneDx', { label, statusName }))
+      }
+
+      const numberRaw = Number(own(GUEST_CONTROL_NUMBER_PROPERTY) || Number.NaN)
+      const number = Number.isInteger(numberRaw) && numberRaw >= 1 && !usedNumbers.has(numberRaw) ? numberRaw : -1
+      if (!Number.isNaN(numberRaw) && number === -1) this.warn(i18n.t('guest-editor:cyclonedxGuest.controlNumberIsTakenOrInvalid', { label, numberRaw }))
       if (number !== -1) usedNumbers.add(number)
-      const mitigates = jsonPropertyItems(properties, 'precogly:mitigates').filter((item): item is string => typeof item === 'string')
-      let threatIds: string[]
-      if (mitigates.length > 0) {
-        threatIds = mitigates.map((scenarioRef) => scenarioRefToId.get(scenarioRef)).filter((id): id is string => id !== undefined)
-        if (threatIds.length < mitigates.length) this.warn(`Control '${label}': ${mitigates.length - threatIds.length} mitigated threat(s) were not found in the file.`)
-      } else {
-        threatIds = []
-        for (const abstractRef of mitigatedBy.get(ref) ?? []) {
-          for (const threatId of abstractToThreatIds.get(abstractRef) ?? []) {
-            if (!threatIds.includes(threatId)) threatIds.push(threatId)
-          }
+
+      const threatIds: string[] = []
+      for (const abstractRef of mitigatedBy.get(ref) ?? []) {
+        for (const threatId of abstractToThreatIds.get(abstractRef) ?? []) {
+          if (!threatIds.includes(threatId)) threatIds.push(threatId)
         }
       }
-      const { targets, hidden } = this.resolveTargets(control.appliesTo, `Control '${label}'`)
+      // Applying where its threats do is no scope of its own.
+      const appliesTo = stringList(control.appliesTo)
+      const places = new Set(threatIds.flatMap((threatId) => placesByThreatId.get(threatId) ?? []))
+      const followsThreats = appliesTo.length === places.size && appliesTo.every((place) => places.has(place))
+      const { targets, hidden, namesSystem } = this.resolveTargets(followsThreats ? [] : appliesTo, i18n.t('guest-editor:cyclonedxGuest.controlNamed', { label }))
+
       const passthrough: JsonObject = {}
       for (const [key, value] of Object.entries(control)) {
         if (!ENTRY_KNOWN_KEYS.controls.has(key)) passthrough[key] = deepClone(value)
       }
+      if (control.category !== undefined && !(CONTROL_CATEGORIES as readonly string[]).includes(category)) {
+        passthrough.category = deepClone(control.category)
+      }
       if (control.status !== undefined) passthrough.status = deepClone(control.status)
       if (Array.isArray(control.properties)) passthrough.properties = deepClone(control.properties)
+      if (namesSystem) passthrough.__appliesToSystem = true
       countermeasures.push({
         id: ref || `countermeasure-${uuid()}`,
         number,
         threatIds,
         name: asString(control.name) || label,
         description: asString(control.description),
+        status,
         controlFunction,
         controlNature,
         targets,
         hiddenTargetRefs: hidden,
         createdAt: new Date().toISOString(),
-        ...(ref ? { bomRef: ref } : {}),
+        ...(ref ? { refId: ref } : {}),
         passthrough,
       })
     })
@@ -2169,7 +2343,7 @@ class Importer {
     for (const entry of Array.isArray(section.trustBoundaries) ? section.trustBoundaries : []) {
       if (!isObject(entry) || typeof entry.boundary !== 'string') continue
       this.kept.trustBoundaries[entry.boundary] = deepClone(entry)
-      ;(this.kept.entryOrder.trustBoundaries ??= []).push(asString(entry['bom-ref']))
+      ;(this.kept.entryOrder.trustBoundaries ??= []).push(asString(entry.refId))
     }
   }
 
@@ -2180,23 +2354,25 @@ class Importer {
     let serialNumber = serialRaw
     if (!SERIAL_PATTERN.test(serialRaw)) {
       serialNumber = newSerialNumber()
-      this.warn(serialRaw ? `Serial number '${serialRaw}' is not a UUID URN; a new one was given.` : 'The file has no serial number; a new one was given.')
+      this.warn(serialRaw ? i18n.t('guest-editor:cyclonedxGuest.serialNumberIsNotAUuid', { serialRaw }) : i18n.t('guest-editor:cyclonedxGuest.theFileHasNoSerialNumber'))
     }
     const versionRaw = this.document.version
     let version = 1
     if (typeof versionRaw === 'number' && Number.isInteger(versionRaw) && versionRaw >= 1) version = versionRaw
-    else if (versionRaw !== undefined) this.warn(`Version '${String(versionRaw)}' is not a positive integer; shown as 1.`)
+    else if (versionRaw !== undefined) this.warn(i18n.t('guest-editor:cyclonedxGuest.versionIsNotAPositiveInteger', { versionRaw: String(versionRaw) }))
     const properties = readProperties(this.document.properties, PROPERTY_OWNER.DOCUMENT)
     const highestThreat = Math.max(0, ...threats.map((threat) => threat.number))
     const highestCountermeasure = Math.max(0, ...countermeasures.map((countermeasure) => countermeasure.number))
     const nextThreatRaw = properties.get('precogly:next-threat-number')
-    const nextCountermeasureRaw = properties.get('precogly:next-countermeasure-number')
+    const nextCountermeasureRaw = Number(
+      this.kept.documentProperties.find((item) => item.name === GUEST_NEXT_CONTROL_NUMBER_PROPERTY)?.value
+    )
     return {
       serialNumber,
       version,
       exportDigest: null,
       nextThreatNumber: Math.max(highestThreat + 1, typeof nextThreatRaw === 'number' ? nextThreatRaw : 1),
-      nextCountermeasureNumber: Math.max(highestCountermeasure + 1, typeof nextCountermeasureRaw === 'number' ? nextCountermeasureRaw : 1),
+      nextCountermeasureNumber: Math.max(highestCountermeasure + 1, nextCountermeasureRaw || 1),
       kept: this.kept,
     }
   }
@@ -2213,13 +2389,13 @@ class Importer {
         session.meetingDate = asString(parsed.meetingDate)
       }
     } catch {
-      this.warn('The session details in the file could not be read.')
+      this.warn(i18n.t('guest-editor:cyclonedxGuest.theSessionDetailsInTheFile'))
     }
     return session
   }
 
   readCriticality(): GuestSystemContext['systemInfo']['criticality'] {
-    const properties = readProperties(this.kept.metadataComponent?.properties, PROPERTY_OWNER.SYSTEM)
+    const properties = readProperties(this.kept.itemComponent?.properties, PROPERTY_OWNER.ITEM)
     const raw = asString(properties.get('precogly:criticality'))
     return SPEC_TO_CRITICALITY[raw] ?? 'medium'
   }
@@ -2230,25 +2406,28 @@ export function deserializeCycloneDxToGuest(json: string): DeserializedFile {
   try {
     parsed = JSON.parse(json)
   } catch {
-    throw new Error('Could not parse file as JSON. Check that the file is valid JSON and try again.')
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.couldNotParseFileAsJson'))
   }
   if (!isObject(parsed)) {
-    throw new Error('Could not parse file as JSON. The file content must be a JSON object.')
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.couldNotParseFileAsJsonTheFile'))
   }
   if (!parsed.specFormat) {
-    throw new Error("This file is not in CycloneDX format. The file must have a 'specFormat' field set to 'CycloneDX'.")
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.thisFileIsNotInCycloneDx'))
   }
   if (parsed.specFormat !== 'CycloneDX') {
-    throw new Error(`This is not a CycloneDX file. Found specFormat '${String(parsed.specFormat)}' but expected 'CycloneDX'.`)
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.thisIsNotACycloneDxFile', { specFormat: String(parsed.specFormat) }))
   }
   const specVersion = asString(parsed.specVersion)
   if (!specVersion.startsWith('2.')) {
-    throw new Error(`Unsupported CycloneDX version '${specVersion || 'unknown'}'. Only version 2.x files are supported.`)
+    throw new Error(i18n.t('guest-editor:cyclonedxGuest.unsupportedCycloneDxVersionOnly', { specVersion: specVersion || 'unknown', madeByWords: madeByWords(parsed) }))
   }
 
   const legacySystemContext = upgradeLegacyGuestFile(parsed)
+  const olderDraft = isOlderDraft(parsed)
+  if (olderDraft) upgradeOlderDraft(parsed)
   const importer = new Importer(parsed)
-  if (legacySystemContext) importer.warn(LEGACY_FILE_WARNING)
+  if (legacySystemContext) importer.warn(legacyFileWarning())
+  else if (olderDraft) importer.warn(olderDraftWarning())
   importer.readDocumentLevel()
   const blueprint = importer.readBlueprint()
   const systemContext = emptySystemContext()
@@ -2266,22 +2445,35 @@ export function deserializeCycloneDxToGuest(json: string): DeserializedFile {
     systemContext.systemInfo.description = asString(blueprint.description)
   }
   importer.readTrustBoundaries()
-  const { threats, scenarioRefToId, abstractToThreatIds } = importer.readThreats()
-  const countermeasures = importer.readControls(scenarioRefToId, abstractToThreatIds)
+  const { threats, abstractToThreatIds, placesByThreatId } = importer.readThreats()
+  const countermeasures = importer.readControls(abstractToThreatIds, placesByThreatId)
   systemContext.session = importer.readSession()
   systemContext.systemInfo.criticality = importer.readCriticality()
   if (legacySystemContext) applyLegacySystemContext(systemContext, legacySystemContext)
   const documentState = importer.readIdentity(threats, countermeasures)
   const hiddenBlueprintCount = documentState.kept.extraBlueprints.length
   if (hiddenBlueprintCount > 0) {
-    importer.warn(`This file has ${hiddenBlueprintCount} more blueprint${hiddenBlueprintCount === 1 ? '' : 's'}. ${hiddenBlueprintCount === 1 ? 'It is' : 'They are'} not shown here and ${hiddenBlueprintCount === 1 ? 'is' : 'are'} kept when you save.`)
+    importer.warn(
+      i18n.t('guest-editor:fileNotices.hiddenBlueprints', { count: hiddenBlueprintCount })
+    )
   }
   if (importer.hiddenElementCount > 0) {
-    importer.warn(`${importer.hiddenElementCount} element${importer.hiddenElementCount === 1 ? '' : 's'} of the blueprint ${importer.hiddenElementCount === 1 ? 'is' : 'are'} not on the diagram. ${importer.hiddenElementCount === 1 ? 'It is' : 'They are'} kept when you save.`)
+    importer.warn(
+      i18n.t('guest-editor:fileNotices.hiddenElements', { count: importer.hiddenElementCount })
+    )
   }
   const notationRaw = asString(documentState.kept.canvasExtras.notation_style)
   const notationStyle = notationRaw === 'dfd3' || notationRaw === 'yourdon' ? notationRaw : undefined
-  const title = blueprint?.name || 'Untitled Diagram'
+  const documentNames = readProperties(documentState.kept.documentProperties, PROPERTY_OWNER.DOCUMENT)
+  const title = asString(documentNames.get('precogly:threat-model-name')) || blueprint?.name || i18n.t('guest-editor:cyclonedxGuest.untitledDiagram')
+  if (blueprint?.name && blueprint.name !== title) documentState.kept.blueprintName = blueprint.name
+  const modelDescription = asString(documentNames.get('precogly:threat-model-description'))
+  if (!systemContext.systemInfo.description && modelDescription) {
+    systemContext.systemInfo.description = modelDescription
+    documentState.kept.blueprint.__describesModel = true
+  }
+  const item = documentState.kept.itemComponent
+  if (item && item.name === title) item.__namedAfterTitle = true
 
   const loaded: DeserializedFile = {
     title,
@@ -2297,8 +2489,8 @@ export function deserializeCycloneDxToGuest(json: string): DeserializedFile {
     hiddenElementCount: importer.hiddenElementCount,
   }
   // Saving an unchanged document keeps its version: the digest of what a save
-  // would write right now is the baseline (I4).
-  loaded.documentState.exportDigest = buildGuestDocument({
+  // would write right now is the baseline. A converted file is changed content.
+  loaded.documentState.exportDigest = olderDraft ? 'converted' : buildGuestDocument({
     title,
     nodes: loaded.nodes,
     edges: loaded.edges,

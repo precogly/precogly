@@ -2,22 +2,35 @@
 Views for diagrams app.
 """
 
-from django.db.models import Q
+from django.db import transaction
 from django_filters.rest_framework import DjangoFilterBackend
-from rest_framework import filters, status, viewsets
+from drf_spectacular.utils import (
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_view,
+    inline_serializer,
+)
+from rest_framework import filters, serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.ai.providers.base import AIDisabledError, AIProviderError
 from apps.ai.resolver import resolve_config
-from apps.core.permissions import CanWrite
+from apps.core.actors import actor_of
+from apps.core.params import id_from
+from apps.core.permissions import HasItemAccess, check_write_access
+from apps.threat_models.changes import mark_edited
 from apps.threat_models.models import Blueprint, ThreatModel
+from apps.threats.services import before_deleting_rows
 
 from .ai import analyze_architecture_image, generate_dfd_from_analysis
 from .canvas import normalize_canvas
+from .library import ComponentFinder
 from .models import DFD, DFDTemplatesLibrary
 from .serializers import (
+    DFDCreateSerializer,
     DFDListSerializer,
     DFDSerializer,
     DFDTemplatesLibrarySerializer,
@@ -29,12 +42,20 @@ _ACCEPTED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 _MAX_IMAGE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter("threat_model", int, description="Only this model's"),
+            OpenApiParameter("blueprint", int, description="Only this blueprint's"),
+        ]
+    )
+)
 class DFDViewSet(viewsets.ModelViewSet):
     """ViewSet for DFD CRUD operations."""
 
     # drf-spectacular reads the model from here; requests go through get_queryset().
     queryset = DFD.objects.none()
-    permission_classes = [IsAuthenticated, CanWrite]
+    permission_classes = [IsAuthenticated, HasItemAccess]
     filter_backends = [
         DjangoFilterBackend,
         filters.SearchFilter,
@@ -47,20 +68,17 @@ class DFDViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         """Get DFDs accessible to the user."""
-        user = self.request.user
-        # Get organizations the user belongs to
-        org_ids = user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
 
         queryset = DFD.objects.filter(
-            blueprint__threat_model__organization_id__in=org_ids
+            blueprint__threat_model__in=ThreatModel.objects.visible_to(
+                self.request.user
+            )
         ).select_related("updated_by", "blueprint", "blueprint__threat_model")
-        threat_model_id = self.request.query_params.get("threat_model")
-        if threat_model_id:
+        threat_model_id = id_from(self.request.query_params, "threat_model")
+        if threat_model_id is not None:
             queryset = queryset.filter(blueprint__threat_model_id=threat_model_id)
-        blueprint_id = self.request.query_params.get("blueprint")
-        if blueprint_id:
+        blueprint_id = id_from(self.request.query_params, "blueprint")
+        if blueprint_id is not None:
             queryset = queryset.filter(blueprint_id=blueprint_id)
         return queryset
 
@@ -70,6 +88,7 @@ class DFDViewSet(viewsets.ModelViewSet):
             return DFDListSerializer
         return DFDSerializer
 
+    @extend_schema(request=DFDCreateSerializer, responses={201: DFDSerializer})
     def create(self, request, *args, **kwargs):
         """
         Create a DFD for a blueprint.
@@ -78,43 +97,38 @@ class DFDViewSet(viewsets.ModelViewSet):
         blueprint. Both are scoped to the caller's organizations. The first DFD
         of a blueprint becomes its primary diagram, the one that syncs to rows.
         """
-        blueprint_id = request.data.get("blueprint_id")
-        threat_model_id = request.data.get("threat_model_id")
+        blueprint_id = id_from(request.data, "blueprint_id")
+        threat_model_id = id_from(request.data, "threat_model_id")
         if not blueprint_id and not threat_model_id:
             return Response(
                 {
                     "error": "blueprint_id or threat_model_id is required. "
-                    "DFDs cannot be created without a blueprint."
+                    "Diagrams cannot be created without a blueprint."
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        org_ids = request.user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
         if blueprint_id:
             blueprint = (
                 Blueprint.objects.filter(
-                    id=blueprint_id, threat_model__organization_id__in=org_ids
+                    id=blueprint_id,
+                    threat_model__in=ThreatModel.objects.visible_to(self.request.user),
                 )
                 .select_related("threat_model")
                 .first()
             )
             if blueprint is None:
-                return Response(
-                    {"error": "Blueprint not found"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
+                raise NotFound()
         else:
-            threat_model = ThreatModel.objects.filter(
-                id=threat_model_id, organization_id__in=org_ids
-            ).first()
+            threat_model = (
+                ThreatModel.objects.visible_to(self.request.user)
+                .filter(id=threat_model_id)
+                .first()
+            )
             if threat_model is None:
-                return Response(
-                    {"error": "Threat model not found"},
-                    status=status.HTTP_404_NOT_FOUND,
-                )
+                raise NotFound()
             blueprint = threat_model.default_blueprint
+        check_write_access(self, blueprint)
 
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -130,6 +144,7 @@ class DFDViewSet(viewsets.ModelViewSet):
             serializer.data, status=status.HTTP_201_CREATED, headers=headers
         )
 
+    @transaction.atomic
     def perform_update(self, serializer):
         """Set updated_by to current user and sync nodes to components (primary only)."""
         # Capture canvas state before save so sync can detect deleted nodes/edges
@@ -139,26 +154,37 @@ class DFDViewSet(viewsets.ModelViewSet):
         dfd = serializer.save(updated_by=self.request.user)
 
         # Only the primary DFD of a blueprint syncs nodes to rows
-        self._sync_warnings = []
+        self._sync_told = {}
         if dfd.is_primary:
             result = sync_dfd_nodes_to_components(
-                dfd, dfd.blueprint, old_canvas_data=old_canvas_data
+                dfd,
+                dfd.blueprint,
+                old_canvas_data=old_canvas_data,
+                actor=actor_of(self.request),
             )
-            self._sync_warnings = result.get("warnings", [])
+            self._sync_told = {
+                "sync_warnings": result["warnings"],
+                "deleted_threats": result["deleted_threats"],
+                "requirements_left_open": result["requirements_left_open"],
+                "threats_flagged": result["threats_flagged"],
+            }
+        if normalize_canvas(old_canvas_data) != normalize_canvas(dfd.canvas_data or {}):
+            mark_edited(dfd.blueprint.threat_model_id)
 
     def update(self, request, *args, **kwargs):
-        """A save that left a control without scope says so (section 4.3)."""
+        """The answer names the threats that went with a deleted component or
+        flow, and the requirements they leave open."""
         response = super().update(request, *args, **kwargs)
-        warnings = getattr(self, "_sync_warnings", [])
-        if warnings and isinstance(response.data, dict):
-            response.data["sync_warnings"] = warnings
+        response.data.update({key: v for key, v in self._sync_told.items() if v})
         return response
 
+    @extend_schema(request=DFDCreateSerializer, responses={201: DFDSerializer})
     @action(detail=False, methods=["post"])
     def create_for_threat_model(self, request):
         """Create a DFD and associate it with a threat model. Delegates to create()."""
         return self.create(request)
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def delete_preview(self, request, pk=None):
         """
@@ -204,7 +230,7 @@ class DFDViewSet(viewsets.ModelViewSet):
 
             if orphaned_component_ids:
                 orphaned_comps = OrgsystemComponent.objects.filter(
-                    id__in=orphaned_component_ids
+                    id__in=orphaned_component_ids, blueprint=dfd.blueprint
                 ).select_related("component_library")
 
                 for comp in orphaned_comps:
@@ -232,27 +258,34 @@ class DFDViewSet(viewsets.ModelViewSet):
             }
         )
 
+    @extend_schema(
+        parameters=[OpenApiParameter("threat_model_id", int, required=True)],
+        responses=inline_serializer(
+            "DiagramAIAvailability",
+            {
+                "available": serializers.BooleanField(),
+                "reason": serializers.CharField(allow_null=True),
+            },
+        ),
+        filters=False,
+    )
     @action(detail=False, methods=["get"], url_path="ai-availability")
     def ai_availability(self, request):
         """Report whether AI-powered DFD generation is available for an org."""
-        threat_model_id = request.query_params.get("threat_model_id")
+        threat_model_id = id_from(request.query_params, "threat_model_id")
         if not threat_model_id:
             return Response(
                 {"error": "threat_model_id query parameter is required"},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        org_ids = request.user.organization_memberships.values_list(
-            "organization_id", flat=True
+        threat_model = (
+            ThreatModel.objects.visible_to(self.request.user)
+            .filter(id=threat_model_id)
+            .first()
         )
-        threat_model = ThreatModel.objects.filter(
-            id=threat_model_id, organization_id__in=org_ids
-        ).first()
         if threat_model is None:
-            return Response(
-                {"error": "Threat model not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            raise NotFound()
 
         try:
             resolve_config(threat_model.organization)
@@ -260,13 +293,41 @@ class DFDViewSet(viewsets.ModelViewSet):
             return Response({"available": False, "reason": str(err)})
         return Response({"available": True, "reason": None})
 
+    @extend_schema(
+        request={
+            "multipart/form-data": inline_serializer(
+                "AnalyzeImage",
+                {
+                    "image": serializers.FileField(
+                        help_text="JPEG, PNG or WebP, up to 10 MB"
+                    ),
+                    "app_name": serializers.CharField(),
+                    "app_description": serializers.CharField(required=False),
+                    "threat_model_id": serializers.IntegerField(),
+                },
+            )
+        },
+        responses=inline_serializer(
+            "ImageAnalysis",
+            {
+                "components": serializers.ListField(child=serializers.DictField()),
+                "flows": serializers.ListField(child=serializers.DictField()),
+                "zones": serializers.ListField(child=serializers.DictField()),
+                "boundaries": serializers.ListField(
+                    child=serializers.DictField(), required=False
+                ),
+                "system_scope": serializers.DictField(),
+                "questions": serializers.ListField(child=serializers.CharField()),
+            },
+        ),
+    )
     @action(detail=False, methods=["post"], url_path="analyze-image")
     def analyze_image(self, request):
         """Analyze an architecture diagram image and extract components."""
         image = request.FILES.get("image")
         app_name = request.data.get("app_name", "").strip()
         app_description = request.data.get("app_description", "").strip()
-        threat_model_id = request.data.get("threat_model_id")
+        threat_model_id = id_from(request.data, "threat_model_id")
 
         if not image:
             return Response(
@@ -298,20 +359,16 @@ class DFDViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Scope threat model to user's orgs.
-        org_ids = request.user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
         threat_model = (
-            ThreatModel.objects.filter(id=threat_model_id, organization_id__in=org_ids)
-            .select_related("organization")
+            ThreatModel.objects.visible_to(self.request.user)
+            .filter(id=threat_model_id)
+            .select_related("portfolio_item__organization")
             .first()
         )
         if threat_model is None:
-            return Response(
-                {"error": "Threat model not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            raise NotFound()
+        # Running a model costs money, so it needs Write like drawing does.
+        check_write_access(self, threat_model)
 
         try:
             result = analyze_architecture_image(
@@ -331,10 +388,37 @@ class DFDViewSet(viewsets.ModelViewSet):
 
         return Response(result)
 
+    @extend_schema(
+        request=inline_serializer(
+            "GenerateDiagram",
+            {
+                "threat_model_id": serializers.IntegerField(),
+                "analysis": serializers.DictField(
+                    help_text="What analyze-image answered"
+                ),
+                "answers": inline_serializer(
+                    "GenerateDiagramAnswer",
+                    {
+                        "question": serializers.CharField(),
+                        "answer": serializers.CharField(),
+                    },
+                    many=True,
+                    required=False,
+                ),
+            },
+        ),
+        responses=inline_serializer(
+            "GeneratedDiagram",
+            {
+                "nodes": serializers.ListField(child=serializers.DictField()),
+                "edges": serializers.ListField(child=serializers.DictField()),
+            },
+        ),
+    )
     @action(detail=False, methods=["post"], url_path="generate-dfd")
     def generate_dfd(self, request):
         """Generate DFD canvas data from an analysis and user answers."""
-        threat_model_id = request.data.get("threat_model_id")
+        threat_model_id = id_from(request.data, "threat_model_id")
         analysis = request.data.get("analysis")
         answers = request.data.get("answers", [])
 
@@ -349,19 +433,15 @@ class DFDViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        org_ids = request.user.organization_memberships.values_list(
-            "organization_id", flat=True
-        )
         threat_model = (
-            ThreatModel.objects.filter(id=threat_model_id, organization_id__in=org_ids)
-            .select_related("organization")
+            ThreatModel.objects.visible_to(self.request.user)
+            .filter(id=threat_model_id)
+            .select_related("portfolio_item__organization")
             .first()
         )
         if threat_model is None:
-            return Response(
-                {"error": "Threat model not found"},
-                status=status.HTTP_404_NOT_FOUND,
-            )
+            raise NotFound()
+        check_write_access(self, threat_model)
 
         try:
             canvas_data = generate_dfd_from_analysis(
@@ -380,6 +460,17 @@ class DFDViewSet(viewsets.ModelViewSet):
 
         return Response(canvas_data)
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "delete_orphaned_components",
+                bool,
+                description="Also delete the components only this diagram shows",
+            )
+        ],
+        responses={200: dict},
+    )
+    @transaction.atomic
     def destroy(self, request, *args, **kwargs):
         """
         Delete a DFD with optional orphaned component cleanup.
@@ -400,6 +491,7 @@ class DFDViewSet(viewsets.ModelViewSet):
         blueprint = dfd.blueprint
 
         orphaned_deleted_count = 0
+        told = {}
 
         if delete_orphaned:
             canvas_data = dfd.canvas_data or {}
@@ -423,12 +515,23 @@ class DFDViewSet(viewsets.ModelViewSet):
 
                 orphaned_component_ids = set(component_ids) - sibling_component_ids
                 if orphaned_component_ids:
+                    orphaned_component_ids = set(
+                        blueprint.components.filter(
+                            id__in=orphaned_component_ids
+                        ).values_list("id", flat=True)
+                    )
+                    told = before_deleting_rows(
+                        blueprint.threat_model_id,
+                        actor_of(request),
+                        component_ids=orphaned_component_ids,
+                    )
                     orphaned_deleted_count, _ = OrgsystemComponent.objects.filter(
                         id__in=orphaned_component_ids, blueprint=blueprint
                     ).delete()
 
         # Delete the DFD (cascades via FK)
         dfd.delete()
+        mark_edited(blueprint.threat_model_id)
 
         # Auto-promote the next DFD of the blueprint if the deleted one was primary
         if was_primary:
@@ -441,11 +544,23 @@ class DFDViewSet(viewsets.ModelViewSet):
             {
                 "status": "deleted",
                 "orphaned_components_deleted": orphaned_deleted_count,
+                **told,
             },
             status=status.HTTP_200_OK,
         )
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "threat_model",
+                int,
+                description="Only what this threat model's item has set",
+            )
+        ]
+    )
+)
 class DFDTemplatesLibraryViewSet(viewsets.ReadOnlyModelViewSet):
     """ViewSet for browsing DFD templates (read-only)."""
 
@@ -456,34 +571,27 @@ class DFDTemplatesLibraryViewSet(viewsets.ReadOnlyModelViewSet):
     search_fields = ["name", "description"]
 
     def get_queryset(self):
-        """Get available DFD templates, optionally filtered by connected packs."""
+        """Get available DFD templates, optionally only those of the item's packs."""
         qs = DFDTemplatesLibrary.objects.all().select_related("source_pack")
         threat_model_id = self.request.query_params.get("threat_model")
         if threat_model_id:
-            from apps.packs.models import LibraryPack
-            from apps.threat_models.models import ThreatModelLibraryPack
+            from apps.packs.placement import packs_of_item
 
-            connected_pack_ids = ThreatModelLibraryPack.objects.filter(
-                threat_model_id=threat_model_id
-            ).values_list("library_pack_id", flat=True)
-
-            # A template is gated on its pack being connected so that the
-            # `component_ref`s in it resolve: the `resolved` action below turns
-            # them into component_library ids, and inserting an AWS template
-            # without the AWS pack yields components that point at nothing.
-            #
-            # A template pack ships no components at all — it is worksheets, not
-            # a technology domain — so nothing in its templates can fail to
-            # resolve and there is nothing for a connection to supply. Gating
-            # those too would make a facilitator connect a STRIDE worksheet to
-            # their threat model as though it described their stack.
-            qs = qs.filter(
-                Q(source_pack_id__in=connected_pack_ids)
-                | Q(source_pack__isnull=True)
-                | Q(source_pack__pack_type=LibraryPack.PackType.TEMPLATE)
+            threat_model = (
+                ThreatModel.objects.visible_to(self.request.user)
+                .filter(pk=threat_model_id if str(threat_model_id).isdecimal() else 0)
+                .first()
             )
+            if threat_model is None:
+                raise NotFound()
+            packs = packs_of_item(threat_model.portfolio_item_id).values()
+
+            # A template is offered only where its pack is set, so that its
+            # components bring suggestions from that pack.
+            qs = qs.filter(source_pack__in=packs)
         return qs
 
+    @extend_schema(responses=dict)
     @action(detail=True, methods=["get"])
     def resolved(self, request, pk=None):
         """
@@ -492,9 +600,8 @@ class DFDTemplatesLibraryViewSet(viewsets.ReadOnlyModelViewSet):
         Returns the template's canvas_data with component_ref values resolved
         to actual component_library_id values for nodes that reference components.
         """
-        from apps.systems.models import ComponentLibrary
-
         template = self.get_object()
+        finder = ComponentFinder(template_pack=template.source_pack)
         canvas_data = normalize_canvas(template.canvas_data)
 
         source_pack = template.source_pack
@@ -512,19 +619,7 @@ class DFDTemplatesLibraryViewSet(viewsets.ReadOnlyModelViewSet):
             component_ref = node_data.get("component_ref")
 
             if component_ref:
-                component_library = None
-
-                if source_pack:
-                    qualified_slug = f"{source_pack.slug}/{component_ref}"
-                    component_library = ComponentLibrary.objects.filter(
-                        qualified_slug=qualified_slug,
-                    ).first()
-
-                if not component_library and "/" in component_ref:
-                    component_library = ComponentLibrary.objects.filter(
-                        qualified_slug=component_ref,
-                    ).first()
-
+                component_library = finder.by_ref(component_ref)
                 if component_library:
                     resolved_node["data"] = {
                         **node_data,

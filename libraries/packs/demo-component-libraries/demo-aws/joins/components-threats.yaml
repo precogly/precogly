@@ -1,0 +1,95 @@
+mappings:
+  - component: s3
+    threats:
+      - threat: s3-public-exposure
+      - threat: s3-data-tampering
+      - threat: s3-deletion
+      - threat: dataflow-eavesdropping
+        applies_to: flow
+      - threat: dataflow-mitm
+        applies_to: flow
+  - component: lambda
+    threats:
+      - threat: lambda-injection
+      - threat: lambda-privilege-escalation
+      - threat: lambda-secret-exposure
+      - threat: lambda-dos
+      - threat: dataflow-injection
+        applies_to: flow
+      - threat: dataflow-replay-attack
+        applies_to: flow
+  - component: api-gateway
+    threats:
+      - threat: apigw-unauthorized-access
+      - threat: apigw-injection
+        applies_to: both
+      - threat: apigw-rate-limit-bypass
+      - threat: apigw-logging-gap
+      - threat: dataflow-mitm
+        applies_to: flow
+      - threat: dataflow-eavesdropping
+        applies_to: flow
+      - threat: dataflow-replay-attack
+        applies_to: flow
+  - component: dynamodb
+    threats:
+      - threat: dynamodb-unauthorized-access
+      - threat: dynamodb-injection
+      - threat: dynamodb-capacity-exhaustion
+      - threat: dataflow-eavesdropping
+        applies_to: flow
+  - component: cognito
+    threats:
+      - threat: cognito-token-theft
+        applies_to: both
+      - threat: cognito-account-takeover
+      - threat: dataflow-mitm
+        applies_to: flow
+  - component: waf
+    threats:
+      - threat: waf-bypass
+  - component: iam
+    threats:
+      - threat: iam-overprivileged-policy
+      - threat: iam-stale-credentials
+      - threat: iam-root-user-abuse
+      - threat: iam-missing-mfa
+      - threat: iam-weak-password-policy
+      - threat: iam-cross-account-escalation
+      - threat: iam-policy-drift
+  - component: kms
+    threats:
+      - threat: kms-unrestricted-decrypt
+      - threat: kms-key-deletion
+      - threat: kms-no-key-rotation
+      - threat: kms-public-key-policy
+      - threat: dataflow-eavesdropping
+        applies_to: flow
+  - component: rds
+    threats:
+      - threat: rds-public-exposure
+      - threat: rds-snapshot-leak
+      - threat: rds-unencrypted-storage
+      - threat: rds-unencrypted-transit
+        applies_to: flow
+      - threat: rds-credential-abuse
+      - threat: rds-missing-audit-logging
+      - threat: rds-deletion-data-loss
+      - threat: dataflow-eavesdropping
+        applies_to: flow
+      - threat: dataflow-mitm
+        applies_to: flow
+  - component: cloudfront
+    threats:
+      - threat: cloudfront-http-only-origin
+        applies_to: both
+      - threat: cloudfront-missing-waf
+      - threat: cloudfront-default-certificate
+      - threat: cloudfront-missing-access-logs
+      - threat: cloudfront-outdated-tls
+        applies_to: flow
+      - threat: cloudfront-missing-oac
+      - threat: dataflow-mitm
+        applies_to: flow
+      - threat: dataflow-eavesdropping
+        applies_to: flow

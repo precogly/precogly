@@ -8,11 +8,11 @@
  * file written here reads the same in the signed-in app and back.
  */
 
+import { DISPLAY_ONLY_DATA_KEYS } from '@/features/dfd-editor/lib/display-changes'
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 
-/** React Flow and editor flags that describe a moment, not the diagram. */
+/** React Flow flags that describe a moment, not the diagram. */
 const TRANSIENT_NODE_KEYS = new Set(['selected', 'dragging', 'extent'])
-const TRANSIENT_DATA_KEYS = new Set(['isInlineEditing', 'isNewlyInserted', 'lockAnimationKey', 'receiveChildAnimationKey'])
 
 export function snakeCaseKey(key: string): string {
   return key.replace(/([A-Z])/g, (letter) => `_${letter.toLowerCase()}`)
@@ -43,7 +43,7 @@ export function keysToCamelCase(value: unknown): unknown {
 }
 
 /** A node as written to the file: transient flags dropped, keys in snake_case. */
-export function nodeForFile(node: DiagramNode, bomRef: string | null): Record<string, unknown> {
+export function nodeForFile(node: DiagramNode, refId: string | null): Record<string, unknown> {
   const cleaned: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(node)) {
     if (TRANSIENT_NODE_KEYS.has(key) || value === undefined) continue
@@ -51,16 +51,16 @@ export function nodeForFile(node: DiagramNode, bomRef: string | null): Record<st
   }
   const data: Record<string, unknown> = {}
   for (const [key, value] of Object.entries((node.data ?? {}) as Record<string, unknown>)) {
-    if (TRANSIENT_DATA_KEYS.has(key) || value === undefined) continue
+    if (DISPLAY_ONLY_DATA_KEYS.has(key) || value === undefined) continue
     data[key] = value
   }
-  if (bomRef) data.bomRef = bomRef
-  else delete data.bomRef
+  if (refId) data.refId = refId
+  else delete data.refId
   cleaned.data = data
   return keysToSnakeCase(cleaned) as Record<string, unknown>
 }
 
-export function edgeForFile(edge: DiagramEdge, bomRef: string | null): Record<string, unknown> {
+export function edgeForFile(edge: DiagramEdge, refId: string | null): Record<string, unknown> {
   const cleaned: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(edge)) {
     if (TRANSIENT_NODE_KEYS.has(key) || value === undefined) continue
@@ -68,11 +68,11 @@ export function edgeForFile(edge: DiagramEdge, bomRef: string | null): Record<st
   }
   const data: Record<string, unknown> = {}
   for (const [key, value] of Object.entries((edge.data ?? {}) as Record<string, unknown>)) {
-    if (TRANSIENT_DATA_KEYS.has(key) || value === undefined) continue
+    if (DISPLAY_ONLY_DATA_KEYS.has(key) || value === undefined) continue
     data[key] = value
   }
-  if (bomRef) data.bomRef = bomRef
-  else delete data.bomRef
+  if (refId) data.refId = refId
+  else delete data.refId
   cleaned.data = data
   return keysToSnakeCase(cleaned) as Record<string, unknown>
 }

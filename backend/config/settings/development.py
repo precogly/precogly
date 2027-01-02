@@ -6,9 +6,16 @@ from .base import *  # noqa: F403
 
 DEBUG = True
 
+# The frontend's own port, since development runs it apart from the backend.
+FRONTEND_URL = FRONTEND_URL or "http://localhost:5173"  # noqa: F405
+AI_SECRET_KEY = AI_SECRET_KEY or "for-development-only"  # noqa: F405
+LIBRARIES_PATH = LIBRARIES_PATH or str(BASE_DIR.parent / "libraries")  # noqa: F405
+
 # "0.0.0.0" is here so the container's runserver is reachable from the host;
 # this settings module is never loaded in production, which uses production.py.
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "backend"]  # noqa: S104
+
+DJANGO_ADMIN_ENABLED = env.bool("DJANGO_ADMIN_ENABLED", default=True)  # noqa: F405
 
 # Development-only apps
 INSTALLED_APPS += ["django_extensions"]  # noqa: F405
@@ -23,9 +30,6 @@ if DEBUG_TOOLBAR:
 
 # More permissive CORS for development
 CORS_ALLOW_ALL_ORIGINS = True
-
-# Email backend for development (print to console)
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Logging
 LOGGING = {

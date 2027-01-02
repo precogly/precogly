@@ -5,12 +5,8 @@ Precogly fetches it server-side. Unchecked, that makes the form a way to send a
 request from inside the deployment's network — including to the host Precogly
 runs on, which no firewall or egress rule can prevent.
 
-Users with freshly minted accounts can exploit this in a production environment:
-signup is routed unconditionally (``config/urls.py``), ``ACCOUNT_EMAIL_VERIFICATION``
-is ``"optional"``, and ``apps.organizations.signals`` auto-joins uninvited new
-users to the primary organization (intended; see ``docs/concepts/org-hierarchy.md``).
-Saving a config needs membership and no particular role. So anyone who can
-register can reach this.
+Only an Admin can save an address, and an account needs an invitation. The policy
+limits what someone who gets hold of an Admin's account can reach.
 
 ``AI_PROVIDER_URL_POLICY`` selects which addresses pass, defaulted per settings
 module; see ``config/settings/production.py``.

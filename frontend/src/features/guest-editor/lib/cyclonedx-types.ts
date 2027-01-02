@@ -26,6 +26,7 @@ export interface CycloneDxDocument {
   version?: number
   metadata?: CycloneDxMetadata
   blueprints?: CycloneDxBlueprint[]
+  definitions?: CycloneDxDefinitions
   threats?: CycloneDxThreatsSection
   controls?: CycloneDxControl[]
   properties?: CycloneDxProperty[]
@@ -35,22 +36,25 @@ export interface CycloneDxDocument {
 export interface CycloneDxMetadata {
   timestamp?: string
   tools?: { components?: { type: string; name: string; version?: string }[] }
-  component?: CycloneDxMetadataComponent
   [key: string]: unknown
 }
 
-export interface CycloneDxMetadataComponent {
+export interface CycloneDxDefinitions {
+  components?: CycloneDxComponent[]
+  [key: string]: unknown
+}
+
+export interface CycloneDxComponent {
   type: string
-  'bom-ref'?: string
+  refId?: string
   name: string
   description?: string
   properties?: CycloneDxProperty[]
-  parties?: Record<string, unknown>[]
   [key: string]: unknown
 }
 
 export interface CycloneDxBlueprint {
-  'bom-ref'?: string
+  refId?: string
   name: string
   description?: string
   modelTypes: CycloneDxTypeValue[]
@@ -75,7 +79,7 @@ export interface CycloneDxScope {
 }
 
 export interface CycloneDxAsset {
-  'bom-ref': string
+  refId: string
   name: string
   type: CycloneDxTypeValue
   description?: string
@@ -85,7 +89,7 @@ export interface CycloneDxAsset {
 }
 
 export interface CycloneDxDataStore {
-  'bom-ref': string
+  refId: string
   name: string
   type: CycloneDxTypeValue
   description?: string
@@ -97,7 +101,7 @@ export interface CycloneDxDataStore {
 }
 
 export interface CycloneDxDataProfile {
-  'bom-ref'?: string
+  refId?: string
   name: string
   classification?: CycloneDxTypeValue
   regulations?: string[]
@@ -105,16 +109,16 @@ export interface CycloneDxDataProfile {
 }
 
 export interface CycloneDxDataSet {
-  'bom-ref': string
+  refId: string
   name: string
   description: string
-  dataProfiles?: (CycloneDxDataProfile | string)[]
+  dataProfiles?: (CycloneDxDataProfile | { ref: string })[]
   properties?: CycloneDxProperty[]
   [key: string]: unknown
 }
 
 export interface CycloneDxZone {
-  'bom-ref': string
+  refId: string
   name: string
   type: CycloneDxTypeValue
   description?: string
@@ -135,7 +139,7 @@ export interface CycloneDxCrossingRequirements {
 }
 
 export interface CycloneDxBoundary {
-  'bom-ref': string
+  refId: string
   zones: string[]
   type?: CycloneDxTypeValue
   name?: string
@@ -146,7 +150,7 @@ export interface CycloneDxBoundary {
 }
 
 export interface CycloneDxFlow {
-  'bom-ref': string
+  refId: string
   name: string
   type: CycloneDxTypeValue
   source: string
@@ -161,7 +165,7 @@ export interface CycloneDxFlow {
 }
 
 export interface CycloneDxAssumption {
-  'bom-ref'?: string
+  refId?: string
   description: string
   validity?: string
   topic?: CycloneDxTypeValue
@@ -175,7 +179,7 @@ export interface CycloneDxAttachment {
 }
 
 export interface CycloneDxVisualization {
-  'bom-ref'?: string
+  refId?: string
   name: string
   type: { type: string } | CycloneDxCustomType
   attachment?: CycloneDxAttachment
@@ -185,7 +189,7 @@ export interface CycloneDxVisualization {
 
 export interface CycloneDxThreatsSection {
   threats?: CycloneDxThreat[]
-  scenarios?: CycloneDxScenario[]
+  threatScenarios?: CycloneDxScenario[]
   trustBoundaries?: CycloneDxTrustBoundary[]
   methodologies?: CycloneDxTypeValue[]
   [key: string]: unknown
@@ -197,7 +201,7 @@ export interface CycloneDxThreatCategory {
 }
 
 export interface CycloneDxThreat {
-  'bom-ref': string
+  refId: string
   name: string
   description?: string
   categories?: CycloneDxThreatCategory[]
@@ -206,28 +210,20 @@ export interface CycloneDxThreat {
   [key: string]: unknown
 }
 
-export interface CycloneDxRiskScore {
-  level: string
-  score?: number
-  methodology?: CycloneDxTypeValue
-  [key: string]: unknown
-}
-
 export interface CycloneDxScenario {
-  'bom-ref': string
+  refId: string
   name: string
   threats: string[]
   description?: string
-  affectedAssets?: string[]
-  riskScore?: CycloneDxRiskScore
+  affects?: string[]
   likelihood?: Record<string, unknown>
-  impact?: Record<string, unknown>
+  damageScenarios?: string[]
   properties?: CycloneDxProperty[]
   [key: string]: unknown
 }
 
 export interface CycloneDxTrustBoundary {
-  'bom-ref': string
+  refId: string
   boundary: string
   name?: string
   description?: string
@@ -238,7 +234,7 @@ export interface CycloneDxTrustBoundary {
 }
 
 export interface CycloneDxControl {
-  'bom-ref': string
+  refId: string
   name: string
   description?: string
   category?: CycloneDxTypeValue

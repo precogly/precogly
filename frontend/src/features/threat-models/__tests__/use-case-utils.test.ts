@@ -39,7 +39,6 @@ function abuseCase(overrides: Partial<AbuseCase> = {}): AbuseCase {
     components: [],
     flows: [],
     threats: [],
-    unlinkedRealizes: [],
     mitigations: [],
     createdAt: '',
     updatedAt: '',

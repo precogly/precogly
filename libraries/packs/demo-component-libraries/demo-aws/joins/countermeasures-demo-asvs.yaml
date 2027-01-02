@@ -1,0 +1,188 @@
+framework: demo-asvs-4
+
+mappings:
+  # ---- S3 ----
+  - countermeasure: s3-block-public-access
+    requirements: ["V4.1.1", "V8.3.4"]
+
+  - countermeasure: s3-bucket-policy
+    requirements: ["V4.1.3", "V8.3.4"]
+
+  - countermeasure: s3-versioning
+    requirements: ["V8.1.5"]
+
+  - countermeasure: s3-encryption
+    requirements: ["V6.1.1"]
+
+  - countermeasure: s3-access-logging
+    requirements: ["V7.1.3"]
+
+  - countermeasure: s3-mfa-delete
+    requirements: ["V14.1.1"]
+
+  # ---- Lambda ----
+  - countermeasure: lambda-input-validation
+    requirements: ["V5.1.3", "V5.1.4", "V5.5.3", "V13.2.2"]
+
+  - countermeasure: lambda-least-privilege
+    requirements: ["V1.4.1", "V4.1.3"]
+
+  - countermeasure: lambda-vpc
+    requirements: ["V1.14.1"]
+
+  - countermeasure: lambda-secrets-manager
+    requirements: ["V1.6.2", "V2.10.4", "V6.4.1"]
+
+  - countermeasure: lambda-reserved-concurrency
+    requirements: ["V11.1.4"]
+
+  - countermeasure: lambda-code-signing
+    requirements: ["V14.1.1"]
+
+  # ---- API Gateway ----
+  - countermeasure: apigw-cognito-auth
+    requirements: ["V1.4.1", "V4.1.1"]
+
+  - countermeasure: apigw-api-key
+    requirements: ["V4.1.1"]
+
+  - countermeasure: apigw-waf
+    requirements: ["V1.4.1", "V11.1.4"]
+
+  - countermeasure: apigw-throttling
+    requirements: ["V11.1.4"]
+
+  - countermeasure: apigw-request-validation
+    requirements: ["V5.1.3", "V5.1.4", "V13.2.2"]
+
+  - countermeasure: apigw-cloudwatch-logging
+    requirements: ["V7.1.3"]
+
+  # ---- DynamoDB ----
+  - countermeasure: dynamodb-fine-grained-access
+    requirements: ["V4.1.1", "V4.1.3"]
+
+  - countermeasure: dynamodb-encryption
+    requirements: ["V6.1.1"]
+
+  - countermeasure: dynamodb-pitr
+    requirements: ["V8.1.5"]
+
+  - countermeasure: dynamodb-vpc-endpoint
+    requirements: ["V1.14.1"]
+
+  # ---- Data Flow ----
+  - countermeasure: tls-encryption
+    requirements: ["V1.9.1", "V9.1.1", "V9.2.2"]
+
+  - countermeasure: mutual-tls
+    requirements: ["V9.1.1"]
+
+  - countermeasure: request-signing
+    requirements: ["V9.2.2"]
+
+  - countermeasure: vpc-private-link
+    requirements: ["V1.9.1", "V9.2.2"]
+
+  - countermeasure: api-gateway-private
+    requirements: ["V1.14.1"]
+
+  # ---- Cognito ----
+  - countermeasure: cognito-mfa
+    requirements: ["V4.1.1"]
+
+  - countermeasure: cognito-advanced-security
+    requirements: ["V4.1.1", "V11.1.4"]
+
+  # ---- WAF ----
+  - countermeasure: waf-managed-rules
+    requirements: ["V1.4.1", "V11.1.4"]
+
+  # ---- CloudWatch ----
+  - countermeasure: cloudwatch-alarm
+    requirements: ["V7.1.3"]
+
+  # ---- IAM ----
+  - countermeasure: iam-least-privilege
+    requirements: ["V1.4.1", "V4.1.3"]
+
+  - countermeasure: iam-access-key-rotation
+    requirements: ["V2.10.1", "V2.10.4"]
+
+  - countermeasure: iam-mfa-enforcement
+    requirements: ["V2.8.1", "V4.3.1"]
+
+  - countermeasure: iam-password-policy
+    requirements: ["V2.1.1", "V2.1.7", "V2.1.9"]
+
+  - countermeasure: iam-root-protection
+    requirements: ["V2.5.4", "V4.3.1"]
+
+  - countermeasure: iam-access-analyzer
+    requirements: ["V4.1.3", "V7.2.2"]
+
+  - countermeasure: iam-credential-report
+    requirements: ["V7.2.1"]
+
+  - countermeasure: iam-permission-boundaries
+    requirements: ["V1.4.1", "V4.1.3"]
+
+  # ---- KMS ----
+  - countermeasure: kms-restrictive-key-policy
+    requirements: ["V6.4.2", "V4.1.3"]
+
+  - countermeasure: kms-key-rotation
+    requirements: ["V1.6.3", "V6.2.4"]
+
+  - countermeasure: kms-deletion-protection
+    requirements: ["V1.6.1"]
+
+  - countermeasure: kms-key-usage-logging
+    requirements: ["V7.1.3", "V7.2.2"]
+
+  # ---- RDS ----
+  - countermeasure: rds-no-public-access
+    requirements: ["V1.14.1", "V4.1.3"]
+
+  - countermeasure: rds-snapshot-private
+    requirements: ["V4.1.3", "V8.3.4"]
+
+  - countermeasure: rds-encryption-at-rest
+    requirements: ["V6.1.1"]
+
+  - countermeasure: rds-encryption-in-transit
+    requirements: ["V9.1.1", "V9.2.2"]
+
+  - countermeasure: rds-iam-authentication
+    requirements: ["V2.10.4", "V4.1.1"]
+
+  - countermeasure: rds-automated-backups
+    requirements: ["V8.1.5"]
+
+  - countermeasure: rds-deletion-protection
+    requirements: ["V8.1.5"]
+
+  - countermeasure: rds-audit-logging
+    requirements: ["V7.1.3"]
+
+  - countermeasure: rds-multi-az
+    requirements: ["V11.1.4"]
+
+  # ---- CloudFront ----
+  - countermeasure: cloudfront-https-only
+    requirements: ["V1.9.1", "V9.1.1", "V9.2.2"]
+
+  - countermeasure: cloudfront-waf-integration
+    requirements: ["V5.1.3", "V5.5.3"]
+
+  - countermeasure: cloudfront-custom-ssl
+    requirements: ["V1.9.1", "V9.2.2"]
+
+  - countermeasure: cloudfront-access-logging
+    requirements: ["V7.1.3"]
+
+  - countermeasure: cloudfront-modern-tls
+    requirements: ["V1.9.1", "V9.1.1"]
+
+  - countermeasure: cloudfront-origin-access-control
+    requirements: ["V4.1.1"]

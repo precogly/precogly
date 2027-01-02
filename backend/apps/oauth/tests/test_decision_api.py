@@ -33,7 +33,7 @@ class TestDecidingAnAuthorizationRequest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(
-            username="consenter", email="consenter@test.org", password=PASSWORD
+            email="consenter@test.org", password=PASSWORD
         )
         cls.application = Application.objects.create(
             name="Claude Code",

@@ -1,4 +1,6 @@
 import { Fragment, useState, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import type { XYPosition } from '@xyflow/react'
 import { User, Server, Cog, Database, Shield, Box, StickyNote, Table, ChevronRight, ChevronDown, Search, X, Package, ShieldCheck, ArrowUp } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -33,15 +35,15 @@ interface DfdTypeItem {
 }
 
 const dfdTypes: DfdTypeItem[] = [
-  { type: 'humanActor', label: 'Human Actor', icon: User, color: 'text-green-600 dark:text-green-400' },
-  { type: 'systemActor', label: 'System Actor', icon: Server, color: 'text-slate-600 dark:text-muted-foreground' },
-  { type: 'process', label: 'Process', icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
-  { type: 'datastore', label: 'Data Store', icon: Database, color: 'text-purple-600 dark:text-purple-400' },
+  { type: 'humanActor', get label() { return i18n.t('dfd-editor:dfdTypes.humanActor') }, icon: User, color: 'text-green-600 dark:text-green-400' },
+  { type: 'systemActor', get label() { return i18n.t('dfd-editor:dfdTypes.systemActor') }, icon: Server, color: 'text-slate-600 dark:text-muted-foreground' },
+  { type: 'process', get label() { return i18n.t('dfd-editor:dfdTypes.process') }, icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
+  { type: 'datastore', get label() { return i18n.t('dfd-editor:dfdTypes.datastore') }, icon: Database, color: 'text-purple-600 dark:text-purple-400' },
   // A zone's type (trust, network, ...) is picked in the panel after placing it.
-  { type: 'trustZone', label: 'Zone', icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
-  { type: 'systemScope', label: 'System Scope', icon: Box, color: 'text-gray-600 dark:text-muted-foreground' },
-  { type: 'stickyNote', label: 'Sticky Note', icon: StickyNote, color: 'text-amber-700 dark:text-amber-300' },
-  { type: 'table', label: 'Table', icon: Table, color: 'text-sky-700 dark:text-sky-300' },
+  { type: 'trustZone', get label() { return i18n.t('dfd-editor:dfdTypes.trustZone') }, icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
+  { type: 'systemScope', get label() { return i18n.t('dfd-editor:dfdTypes.systemScope') }, icon: Box, color: 'text-gray-600 dark:text-muted-foreground' },
+  { type: 'stickyNote', get label() { return i18n.t('dfd-editor:dfdTypes.stickyNote') }, icon: StickyNote, color: 'text-amber-700 dark:text-amber-300' },
+  { type: 'table', get label() { return i18n.t('dfd-editor:dfdTypes.table') }, icon: Table, color: 'text-sky-700 dark:text-sky-300' },
 ]
 
 const categoryIcons: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string }> = {
@@ -103,6 +105,7 @@ export function ComponentPanel({
   getCanvasCenterPosition,
   notationStyle = 'dfd3',
 }: ComponentPanelProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [searchQuery, setSearchQuery] = useState('')
   const [tablePickerOpen, setTablePickerOpen] = useState(false)
   const { groups, isLoading } = useGroupedComponentLibrary(threatModelId)
@@ -145,7 +148,7 @@ export function ComponentPanel({
   return (
     <div className="w-64 bg-background border-r h-full flex flex-col">
       <div className="flex items-center justify-between px-3 py-2 border-b">
-        <span className="text-sm font-semibold">Components</span>
+        <span className="text-sm font-semibold">{t('common:components')}</span>
         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onClose}>
           <X className="h-4 w-4" />
         </Button>
@@ -156,7 +159,7 @@ export function ComponentPanel({
           <div className="relative">
             <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
-              placeholder="Search components..."
+              placeholder={t('componentPanel.searchComponents')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-7 h-8 text-sm"
@@ -177,7 +180,7 @@ export function ComponentPanel({
       <ScrollArea className="flex-1">
         <div className="pb-4">
           {(filteredDfdTypes.length > 0 || showTrustBoundary || showFlow) && (
-            <CollapsibleSection title="Threat Modeling" icon={<Shield className="h-3 w-3" />}>
+            <CollapsibleSection title={t('componentPanel.threatModeling')} icon={<Shield className="h-3 w-3" />}>
               {filteredDfdTypes.map((item) => {
                 const row = (
                   <div
@@ -219,7 +222,7 @@ export function ComponentPanel({
                   )}
                 >
                   <ShieldCheck className="h-4 w-4 flex-shrink-0" />
-                  <span className="truncate">Boundary</span>
+                  <span className="truncate">{t('componentPanel.boundary')}</span>
                 </div>
               )}
               {showFlow && onConnectionModeChange && (
@@ -231,14 +234,14 @@ export function ComponentPanel({
                   )}
                 >
                   <ArrowUp className="h-4 w-4 flex-shrink-0" />
-                  <span className="truncate">Flow</span>
+                  <span className="truncate">{t('componentPanel.flow')}</span>
                 </div>
               )}
             </CollapsibleSection>
           )}
 
           {showLibrary && isLoading && (
-            <div className="px-4 py-3 text-xs text-muted-foreground">Loading libraries...</div>
+            <div className="px-4 py-3 text-xs text-muted-foreground">{t('componentPanel.loadingLibraries')}</div>
           )}
 
           {showLibrary && filteredGroups.map((group) => (
@@ -274,7 +277,7 @@ export function ComponentPanel({
 
           {showLibrary && !isLoading && groups.length === 0 && (
             <div className="px-4 py-3 text-xs text-muted-foreground">
-              Connect component packs in Libraries to see components here.
+              {t('componentPanel.connectComponentPacksInLibrariesTo')}
             </div>
           )}
         </div>

@@ -1,3 +1,4 @@
+import i18n from '@/i18n'
 import {
   Document,
   ImageRun,
@@ -9,6 +10,7 @@ import {
 import type { DiagramNode, DiagramEdge } from '@/features/dfd-editor/types'
 import { isDataFlowEdge } from '@/features/dfd-editor/types'
 import type { GuestThreat, GuestCountermeasure, GuestSystemContext, ThreatStatus } from '../types'
+import { CONTROL_STATUS_LABELS } from '@/types/verification'
 import { GUEST_THREAT_STATUS_OPTIONS, GUEST_RATING_LEVELS, threatDisplayNumber, countermeasureDisplayNumber } from '../types'
 import { STRIDE_CONFIG, ASSUMPTION_TOPICS, FLOW_TYPES } from '@/types/domain'
 import type { STRIDECategory } from '@/types/domain'
@@ -29,6 +31,7 @@ import {
   createNumberingConfig,
   createPageProperties,
 } from '@/features/reports/utils/wordHelpers'
+import { formatDate } from '@/lib/format'
 
 // ---------------------------------------------------------------------------
 // Input data interface
@@ -51,24 +54,36 @@ export interface GuestReportData {
 /** Map node type strings to human-readable labels. */
 function formatNodeType(type: string | undefined): string {
   switch (type) {
-    case 'process': return 'Process'
-    case 'datastore': return 'Data Store'
-    case 'humanActor': return 'Human Actor'
-    case 'systemActor': return 'System Actor'
-    case 'trustZone': return 'Trust Zone'
-    case 'systemScope': return 'System Scope'
-    case 'stickyNote': return 'Sticky Note'
+    case 'process': return i18n.t('guest-editor:guestWordExport.process')
+    case 'datastore': return i18n.t('guest-editor:guestWordExport.dataStore')
+    case 'humanActor': return i18n.t('guest-editor:guestWordExport.humanActor')
+    case 'systemActor': return i18n.t('guest-editor:guestWordExport.systemActor')
+    case 'trustZone': return i18n.t('guest-editor:guestWordExport.trustZone')
+    case 'systemScope': return i18n.t('guest-editor:guestWordExport.systemScope')
+    case 'stickyNote': return i18n.t('guest-editor:guestWordExport.stickyNote')
     default: return type ?? '-'
   }
 }
 
 const ACTOR_TYPE_LABELS: Record<string, string> = {
-  user: 'User',
-  power_user: 'Power User',
-  administrator: 'Administrator',
-  engineer: 'Engineer',
-  third_party: 'Third Party',
-  customer: 'Customer',
+  get user() {
+    return i18n.t('guest-editor:actorTypeLabels.user')
+  },
+  get power_user() {
+    return i18n.t('guest-editor:actorTypeLabels.powerUser')
+  },
+  get administrator() {
+    return i18n.t('guest-editor:actorTypeLabels.administrator')
+  },
+  get engineer() {
+    return i18n.t('guest-editor:actorTypeLabels.engineer')
+  },
+  get third_party() {
+    return i18n.t('guest-editor:actorTypeLabels.thirdParty')
+  },
+  get customer() {
+    return i18n.t('guest-editor:actorTypeLabels.customer')
+  },
 }
 
 function formatActorType(actorType: string): string {
@@ -85,26 +100,26 @@ function resolveNodeName(nodeId: string, nodes: DiagramNode[]): string {
 /** What a threat applies to: its targets, the whole system, and what the file names elsewhere. */
 function describeThreatTargets(threat: GuestThreat, nodes: DiagramNode[], edges: DiagramEdge[]): string {
   const parts: string[] = []
-  if (threat.wholeSystem) parts.push('Whole system')
+  if (threat.wholeSystem) parts.push(i18n.t('guest-editor:guestWordExport.wholeSystem'))
   else if (threat.targets.length > 0) parts.push(threat.targets.map((target) => targetLabel(target, nodes, edges)).join(', '))
   const hidden = hiddenTargetsNote(threat.hiddenTargetRefs, threat.hiddenBlueprintTargetCount)
   if (hidden) parts.push(hidden)
   return parts.join('; ') || '-'
 }
 
-/** What a countermeasure applies to; empty means the whole system. */
+/** What a control applies to; empty means wherever its threats apply. */
 function describeCountermeasureScope(countermeasure: GuestCountermeasure, nodes: DiagramNode[], edges: DiagramEdge[]): string {
-  if (countermeasure.targets.length === 0 && countermeasure.hiddenTargetRefs.length === 0) return 'Whole system'
+  if (countermeasure.targets.length === 0 && countermeasure.hiddenTargetRefs.length === 0) return i18n.t('guest-editor:guestWordExport.whereItsThreatsApply')
   const parts: string[] = []
   if (countermeasure.targets.length > 0) parts.push(countermeasure.targets.map((target) => targetLabel(target, nodes, edges)).join(', '))
   if (countermeasure.hiddenTargetRefs.length > 0) {
-    parts.push(`${countermeasure.hiddenTargetRefs.length} element${countermeasure.hiddenTargetRefs.length === 1 ? '' : 's'} not on the diagram`)
+    parts.push(i18n.t('guest-editor:guestWordExport.elementsNotOnTheDiagram', { count: countermeasure.hiddenTargetRefs.length }))
   }
   return parts.join('; ')
 }
 
 function formatLevel(level: GuestThreat['level']): string {
-  return GUEST_RATING_LEVELS.find((option) => option.value === level)?.label ?? capitalize(level)
+  return GUEST_RATING_LEVELS.find((option) => option.value === level)?.label ?? i18n.t('guest-editor:guestWordExport.notRated')
 }
 
 /** Format a STRIDE category value to its display label. */
@@ -120,7 +135,7 @@ function capitalize(str: string): string {
 
 /** Format a ThreatStatus to its display label. */
 function formatThreatStatus(status: ThreatStatus | undefined): string {
-  if (!status) return 'Open'
+  if (!status) return i18n.t('guest-editor:guestWordExport.open')
   return GUEST_THREAT_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? capitalize(status)
 }
 
@@ -130,16 +145,16 @@ function formatThreatStatus(status: ThreatStatus | undefined): string {
 
 function buildOverviewSection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
   return [
-    h1(`${sectionNum}. Diagram Overview`),
+    h1(i18n.t('guest-editor:guestWordExport.diagramOverview', { sectionNum })),
     spacer(),
     buildTable(
       [4680, 4680],
-      ['Metric', 'Count'],
+      [i18n.t('guest-editor:guestWordExport.metric'), i18n.t('guest-editor:guestWordExport.count')],
       [
-        ['Components (Nodes)', String(data.nodes.filter((n) => n.type !== 'trustZone' && n.type !== 'systemScope').length)],
-        ['Data Flows (Edges)', String(data.edges.filter(isDataFlowEdge).length)],
-        ['Threats', String(data.threats.length)],
-        ['Countermeasures', String(data.countermeasures.length)],
+        [i18n.t('guest-editor:guestWordExport.componentsNodes'), String(data.nodes.filter((n) => n.type !== 'trustZone' && n.type !== 'systemScope').length)],
+        [i18n.t('guest-editor:guestWordExport.dataFlowsEdges'), String(data.edges.filter(isDataFlowEdge).length)],
+        [i18n.t('common:threats'), String(data.threats.length)],
+        [i18n.t('guest-editor:guestWordExport.countermeasures'), String(data.countermeasures.length)],
       ],
     ),
     spacer(),
@@ -172,7 +187,7 @@ function buildDiagramImageSection(diagramImage: Uint8Array): (Paragraph | Table)
   const displayHeight = Math.round(logicalHeight * scale)
 
   return [
-    h1('Data Flow Diagram'),
+    h1(i18n.t('guest-editor:guestWordExport.diagram')),
     spacer(),
     new Paragraph({
       children: [
@@ -192,11 +207,11 @@ function buildDiagramImageSection(diagramImage: Uint8Array): (Paragraph | Table)
 // ---------------------------------------------------------------------------
 
 function buildSystemInfoSection(systemContext: GuestSystemContext, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. System Information`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(i18n.t('guest-editor:guestWordExport.systemInformation', { sectionNum })), spacer()]
 
   if (systemContext.systemInfo.description) {
     children.push(
-      h2(`${sectionNum}.1 Description`),
+      h2(i18n.t('guest-editor:guestWordExport.headingDescription', { sectionNum })),
       spacer(),
       para(systemContext.systemInfo.description),
       spacer(),
@@ -204,7 +219,7 @@ function buildSystemInfoSection(systemContext: GuestSystemContext, sectionNum: n
   }
 
   children.push(
-    h2(`${sectionNum}.2 Criticality`),
+    h2(i18n.t('guest-editor:guestWordExport.headingCriticality', { sectionNum })),
     spacer(),
     para(capitalize(systemContext.systemInfo.criticality), { bold: true }),
     spacer(),
@@ -218,11 +233,11 @@ function buildSystemInfoSection(systemContext: GuestSystemContext, sectionNum: n
 // ---------------------------------------------------------------------------
 
 function buildDataAssetsSection(systemContext: GuestSystemContext, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Data Assets`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(i18n.t('guest-editor:guestWordExport.dataAssets', { sectionNum })), spacer()]
 
   if (systemContext.dataAssets.length === 0) {
     children.push(
-      para('No data assets have been defined.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.noDataAssetsHaveBeenDefined'), { italic: true }),
       spacer(),
     )
     return children
@@ -231,7 +246,7 @@ function buildDataAssetsSection(systemContext: GuestSystemContext, sectionNum: n
   children.push(
     buildTable(
       [1800, 1560, 2400, 1080, 1080, 1080, 1360],
-      ['Name', 'Classification', 'Description', 'C', 'I', 'A', 'Sensitivity'],
+      [i18n.t('common:name'), i18n.t('guest-editor:guestWordExport.classification'), i18n.t('common:description'), 'C', 'I', 'A', i18n.t('guest-editor:guestWordExport.sensitivity')],
       systemContext.dataAssets.map((asset) => [
         asset.name,
         capitalize(asset.classification),
@@ -253,11 +268,11 @@ function buildDataAssetsSection(systemContext: GuestSystemContext, sectionNum: n
 // ---------------------------------------------------------------------------
 
 function buildAssumptionsSection(systemContext: GuestSystemContext, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Assumptions`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(i18n.t('guest-editor:guestWordExport.assumptions', { sectionNum })), spacer()]
 
   if (systemContext.assumptions.length === 0) {
     children.push(
-      para('No assumptions have been documented.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.noAssumptionsHaveBeenDocumented'), { italic: true }),
       spacer(),
     )
     return children
@@ -266,7 +281,7 @@ function buildAssumptionsSection(systemContext: GuestSystemContext, sectionNum: 
   children.push(
     buildTable(
       [4680, 1800, 2880],
-      ['Description', 'Validity', 'Topic'],
+      [i18n.t('common:description'), i18n.t('guest-editor:guestWordExport.validity'), i18n.t('guest-editor:guestWordExport.topic')],
       systemContext.assumptions.map((assumption) => [
         assumption.description,
         capitalize(assumption.validity),
@@ -284,11 +299,11 @@ function buildAssumptionsSection(systemContext: GuestSystemContext, sectionNum: 
 // ---------------------------------------------------------------------------
 
 function buildOutOfScopeSection(systemContext: GuestSystemContext, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Out of Scope`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(i18n.t('guest-editor:guestWordExport.outOfScope', { sectionNum })), spacer()]
 
   if (systemContext.outOfScopeItems.length === 0) {
     children.push(
-      para('No out-of-scope items have been documented.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.noOutOfScopeItemsHave'), { italic: true }),
       spacer(),
     )
     return children
@@ -297,7 +312,7 @@ function buildOutOfScopeSection(systemContext: GuestSystemContext, sectionNum: n
   children.push(
     buildTable(
       [4680, 4680],
-      ['Item', 'Reason'],
+      [i18n.t('guest-editor:guestWordExport.item'), i18n.t('guest-editor:guestWordExport.reason')],
       systemContext.outOfScopeItems.map((item) => [
         item.name,
         item.reason || '-',
@@ -314,7 +329,7 @@ function buildOutOfScopeSection(systemContext: GuestSystemContext, sectionNum: n
 // ---------------------------------------------------------------------------
 
 function buildComponentInventorySection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Component Inventory`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(i18n.t('guest-editor:guestWordExport.componentInventory', { sectionNum })), spacer()]
 
   // Group nodes by type, leaving out the container types (trustZone, systemScope)
   const componentNodes = data.nodes.filter(
@@ -323,11 +338,11 @@ function buildComponentInventorySection(data: GuestReportData, sectionNum: numbe
 
   if (componentNodes.length > 0) {
     children.push(
-      h2(`${sectionNum}.1 Components`),
+      h2(i18n.t('guest-editor:guestWordExport.headingComponents', { sectionNum })),
       spacer(),
       buildTable(
         [3120, 2160, 4080],
-        ['Name', 'Type', 'Description'],
+        [i18n.t('common:name'), i18n.t('common:type'), i18n.t('common:description')],
         componentNodes.map((node) => {
           const nodeData = node.data as { label?: string; description?: string; actorType?: string }
           const typeName = formatNodeType(node.type)
@@ -345,7 +360,7 @@ function buildComponentInventorySection(data: GuestReportData, sectionNum: numbe
     )
   } else {
     children.push(
-      para('No components have been added to the diagram.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.noComponentsHaveBeenAddedTo'), { italic: true }),
       spacer(),
     )
   }
@@ -354,11 +369,11 @@ function buildComponentInventorySection(data: GuestReportData, sectionNum: numbe
   const dataFlows = data.edges.filter(isDataFlowEdge)
   if (dataFlows.length > 0) {
     children.push(
-      h2(`${sectionNum}.2 Data Flows`),
+      h2(i18n.t('guest-editor:guestWordExport.headingDataFlows', { sectionNum })),
       spacer(),
       buildTable(
         [2400, 1560, 1920, 1920, 1560],
-        ['Name', 'Type', 'Source', 'Destination', 'Authentication'],
+        [i18n.t('common:name'), i18n.t('common:type'), i18n.t('guest-editor:guestWordExport.source'), i18n.t('guest-editor:guestWordExport.destination'), i18n.t('guest-editor:guestWordExport.authentication')],
         dataFlows.map((edge) => {
           const edgeData = edge.data as { label?: string }
           const sourceName = resolveNodeName(edge.source, data.nodes)
@@ -366,12 +381,12 @@ function buildComponentInventorySection(data: GuestReportData, sectionNum: numbe
           const flowType = getFlowType(edge.data)
           const authentication = getAuthentication(edge.data)
           const authenticationText = authentication.length === 0
-            ? 'Not recorded'
+            ? i18n.t('guest-editor:guestWordExport.notRecorded')
             : isAuthenticated(authentication)
-              ? `Yes (${authentication.join(', ')})`
-              : 'No'
+              ? i18n.t('guest-editor:guestWordExport.yes', { authentication: authentication.join(', ') })
+              : i18n.t('common:no')
           return [
-            edgeData?.label || `${sourceName} to ${destName}`,
+            edgeData?.label || i18n.t('guest-editor:guestWordExport.to', { sourceName, destName }),
             FLOW_TYPES.find((option) => option.value === flowType)?.label ?? flowType,
             sourceName,
             destName,
@@ -391,18 +406,18 @@ function buildComponentInventorySection(data: GuestReportData, sectionNum: numbe
 // ---------------------------------------------------------------------------
 
 function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Threat Analysis`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(i18n.t('guest-editor:guestWordExport.threatAnalysis', { sectionNum })), spacer()]
 
   if (data.threats.length === 0) {
     children.push(
-      para('No threats have been identified.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.noThreatsHaveBeenIdentified'), { italic: true }),
       spacer(),
     )
     return children
   }
 
   // Summary stats
-  const levelCounts: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 }
+  const levelCounts: Record<string, number> = {}
   const strideCounts: Record<string, number> = {}
   const statusCounts: Record<string, number> = { open: 0, accept: 0, mitigate: 0, delegate: 0, eliminate: 0 }
 
@@ -419,18 +434,15 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
   let subSectionNum = 1
 
   children.push(
-    h2(`${sectionNum}.${subSectionNum} Summary`),
+    h2(i18n.t('guest-editor:guestWordExport.summary', { sectionNum, subSectionNum })),
     spacer(),
     buildTable(
       [4680, 4680],
-      ['Severity', 'Count'],
+      [i18n.t('common:severity'), i18n.t('guest-editor:guestWordExport.count')],
       [
-        ['Critical', String(levelCounts.critical)],
-        ['High', String(levelCounts.high)],
-        ['Medium', String(levelCounts.medium)],
-        ['Low', String(levelCounts.low)],
-        ['Info', String(levelCounts.info)],
-        ['Total', String(data.threats.length)],
+        ...GUEST_RATING_LEVELS.map((option) => [option.label, String(levelCounts[option.value] ?? 0)]),
+        [i18n.t('guest-editor:guestWordExport.notRated'), String(levelCounts[''] ?? 0)],
+        [i18n.t('guest-editor:guestWordExport.total'), String(data.threats.length)],
       ],
     ),
     spacer(),
@@ -439,11 +451,11 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
 
   // Status distribution
   children.push(
-    h2(`${sectionNum}.${subSectionNum} Status Distribution`),
+    h2(i18n.t('guest-editor:guestWordExport.statusDistribution', { sectionNum, subSectionNum })),
     spacer(),
     buildTable(
       [4680, 4680],
-      ['Status', 'Count'],
+      [i18n.t('common:status'), i18n.t('guest-editor:guestWordExport.count')],
       GUEST_THREAT_STATUS_OPTIONS.map((opt) => [
         opt.label,
         String(statusCounts[opt.value] ?? 0),
@@ -456,11 +468,11 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
   // STRIDE distribution
   if (Object.keys(strideCounts).length > 0) {
     children.push(
-      h2(`${sectionNum}.${subSectionNum} STRIDE Distribution`),
+      h2(i18n.t('guest-editor:guestWordExport.strideDistribution', { sectionNum, subSectionNum })),
       spacer(),
       buildTable(
         [4680, 4680],
-        ['STRIDE Category', 'Count'],
+        [i18n.t('guest-editor:guestWordExport.strideCategory'), i18n.t('guest-editor:guestWordExport.count')],
         Object.entries(strideCounts).map(([category, count]) => [category, String(count)]),
       ),
       spacer(),
@@ -470,11 +482,11 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
 
   // Main threats table with Status and Rationale columns
   children.push(
-    h2(`${sectionNum}.${subSectionNum} Threat Details`),
+    h2(i18n.t('guest-editor:guestWordExport.threatDetails', { sectionNum, subSectionNum })),
     spacer(),
     buildTable(
       [720, 1560, 1440, 1080, 840, 840, 1440, 1440],
-      ['No.', 'Threat Name', 'Applies to', 'STRIDE', 'Severity', 'Status', 'Rationale', 'Description'],
+      [i18n.t('guest-editor:guestWordExport.no'), i18n.t('guest-editor:guestWordExport.threatName'), i18n.t('guest-editor:guestWordExport.appliesTo'), 'STRIDE', i18n.t('common:severity'), i18n.t('common:status'), i18n.t('guest-editor:guestWordExport.rationale'), i18n.t('common:description')],
       data.threats.map((threat) => [
         threatDisplayNumber(threat),
         threat.name,
@@ -497,11 +509,11 @@ function buildThreatAnalysisSection(data: GuestReportData, sectionNum: number): 
 // ---------------------------------------------------------------------------
 
 function buildCountermeasuresSection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Countermeasures`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(i18n.t('guest-editor:guestWordExport.controls', { sectionNum })), spacer()]
 
   if (data.countermeasures.length === 0) {
     children.push(
-      para('No countermeasures have been defined.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.noControlsHaveBeenDefined'), { italic: true }),
       spacer(),
     )
     return children
@@ -524,24 +536,24 @@ function buildCountermeasuresSection(data: GuestReportData, sectionNum: number):
   }
 
   children.push(
-    h2(`${sectionNum}.1 Summary by Function`),
+    h2(i18n.t('guest-editor:guestWordExport.headingSummaryByFunction', { sectionNum })),
     spacer(),
     buildTable(
       [4680, 4680],
-      ['Control Function', 'Count'],
+      [i18n.t('guest-editor:guestWordExport.controlFunction'), i18n.t('guest-editor:guestWordExport.count')],
       [
         ...Object.entries(controlFunctionCounts).map(([type, count]) => [type, String(count)]),
       ],
     ),
     spacer(),
-    h2(`${sectionNum}.2 Summary by Nature`),
+    h2(i18n.t('guest-editor:guestWordExport.headingSummaryByNature', { sectionNum })),
     spacer(),
     buildTable(
       [4680, 4680],
-      ['Control Nature', 'Count'],
+      [i18n.t('guest-editor:guestWordExport.controlNature'), i18n.t('guest-editor:guestWordExport.count')],
       [
         ...Object.entries(controlNatureCounts).map(([type, count]) => [type, String(count)]),
-        ['Total Countermeasures', String(data.countermeasures.length)],
+        [i18n.t('guest-editor:guestWordExport.totalControls'), String(data.countermeasures.length)],
       ],
     ),
     spacer(),
@@ -552,11 +564,11 @@ function buildCountermeasuresSection(data: GuestReportData, sectionNum: number):
 
   // Main countermeasures table
   children.push(
-    h2(`${sectionNum}.3 Countermeasure Details`),
+    h2(i18n.t('guest-editor:guestWordExport.headingControlDetails', { sectionNum })),
     spacer(),
     buildTable(
-      [720, 1560, 1320, 1080, 1560, 1320, 1800],
-      ['No.', 'Countermeasure', 'Control Function', 'Control Nature', 'Mitigates', 'Applies to', 'Description'],
+      [600, 1440, 1080, 1200, 1080, 1440, 1200, 1320],
+      [i18n.t('guest-editor:guestWordExport.no'), i18n.t('common:control'), i18n.t('common:status'), i18n.t('guest-editor:guestWordExport.controlFunction'), i18n.t('guest-editor:guestWordExport.controlNature'), i18n.t('guest-editor:guestWordExport.mitigates'), i18n.t('guest-editor:guestWordExport.appliesTo'), i18n.t('common:description')],
       data.countermeasures.map((cm) => {
         const mitigated = cm.threatIds
           .map((threatId) => threatMap.get(threatId))
@@ -565,6 +577,7 @@ function buildCountermeasuresSection(data: GuestReportData, sectionNum: number):
         return [
           countermeasureDisplayNumber(cm),
           cm.name,
+          CONTROL_STATUS_LABELS[cm.status],
           cm.controlFunction.map(capitalize).join(', '),
           capitalize(cm.controlNature),
           mitigated.length > 0 ? mitigated.join('; ') : '-',
@@ -584,11 +597,11 @@ function buildCountermeasuresSection(data: GuestReportData, sectionNum: number):
 // ---------------------------------------------------------------------------
 
 function buildCoverageSummarySection(data: GuestReportData, sectionNum: number): (Paragraph | Table)[] {
-  const children: (Paragraph | Table)[] = [h1(`${sectionNum}. Coverage Summary`), spacer()]
+  const children: (Paragraph | Table)[] = [h1(i18n.t('guest-editor:guestWordExport.coverageSummary', { sectionNum })), spacer()]
 
   if (data.threats.length === 0) {
     children.push(
-      para('No threats have been identified. Coverage analysis is not applicable.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.noThreatsHaveBeenIdentifiedCoverage'), { italic: true }),
       spacer(),
     )
     return children
@@ -611,7 +624,7 @@ function buildCoverageSummarySection(data: GuestReportData, sectionNum: number):
     if (!needsCoverage) {
       coveredLabel = `N/A (${formatThreatStatus(threatStatus)})`
     } else {
-      coveredLabel = cmCount > 0 ? 'Yes' : 'No'
+      coveredLabel = cmCount > 0 ? i18n.t('common:yes') : i18n.t('common:no')
     }
     return [
       `${threatDisplayNumber(threat)} ${threat.name}`,
@@ -629,7 +642,7 @@ function buildCoverageSummarySection(data: GuestReportData, sectionNum: number):
   children.push(
     buildTable(
       [2400, 1200, 1200, 1800, 2760],
-      ['Threat', 'Severity', 'Status', '# Countermeasures', 'Covered?'],
+      [i18n.t('common:threat'), i18n.t('common:severity'), i18n.t('common:status'), '# Controls', i18n.t('guest-editor:guestWordExport.covered')],
       rows,
     ),
     spacer(),
@@ -637,17 +650,17 @@ function buildCoverageSummarySection(data: GuestReportData, sectionNum: number):
 
   if (mitigateThreats.length === 0) {
     children.push(
-      para('No threats are set to "Mitigate" status. Countermeasure coverage analysis is not applicable.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.noThreatsAreSetToMitigate'), { italic: true }),
       spacer(),
     )
   } else if (gapCount > 0) {
     children.push(
-      para(`${gapCount} threat${gapCount > 1 ? 's' : ''} with "Mitigate" status without countermeasures. Review recommended.`, { bold: true }),
+      para(i18n.t('guest-editor:guestWordExport.threatsWithMitigateStatusWithout', { count: gapCount }), { bold: true }),
       spacer(),
     )
   } else {
     children.push(
-      para('All threats with "Mitigate" status have at least one countermeasure.', { italic: true }),
+      para(i18n.t('guest-editor:guestWordExport.allThreatsWithMitigateStatusHave'), { italic: true }),
       spacer(),
     )
   }
@@ -677,7 +690,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
     new Paragraph({
       children: [
         new TextRun({
-          text: 'Threat Model Report (Guest)',
+          text: i18n.t('guest-editor:guestWordExport.threatModelReportGuest'),
           size: 28,
           color: '444444',
         }),
@@ -686,7 +699,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
     new Paragraph({
       children: [
         new TextRun({
-          text: `Generated: ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`,
+          text: i18n.t('guest-editor:guestWordExport.generated', { date: formatDate(new Date(), 'long') }),
           size: 24,
           color: '888888',
         }),
@@ -700,7 +713,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
       children.push(
         new Paragraph({
           children: [
-            new TextRun({ text: `Facilitator: ${systemContext.session.facilitator}`, size: 22, color: '666666' }),
+            new TextRun({ text: i18n.t('guest-editor:guestWordExport.facilitator', { facilitator: systemContext.session.facilitator }), size: 22, color: '666666' }),
           ],
         }),
       )
@@ -709,7 +722,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
       children.push(
         new Paragraph({
           children: [
-            new TextRun({ text: `Participants: ${systemContext.session.participants.join(', ')}`, size: 22, color: '666666' }),
+            new TextRun({ text: i18n.t('guest-editor:guestWordExport.participants', { participants: systemContext.session.participants.join(', ') }), size: 22, color: '666666' }),
           ],
         }),
       )
@@ -718,7 +731,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
       children.push(
         new Paragraph({
           children: [
-            new TextRun({ text: `Meeting Date: ${systemContext.session.meetingDate}`, size: 22, color: '666666' }),
+            new TextRun({ text: i18n.t('guest-editor:guestWordExport.meetingDate', { meetingDate: systemContext.session.meetingDate }), size: 22, color: '666666' }),
           ],
         }),
       )
@@ -727,7 +740,7 @@ export async function exportGuestWordDoc(data: GuestReportData): Promise<void> {
 
   children.push(
     spacer(),
-    para('Generated from Precogly Guest Editor', { italic: true, size: 20 }),
+    para(i18n.t('guest-editor:guestWordExport.generatedFromPrecoglyGuestEditor'), { italic: true, size: 20 }),
     pageBreak(),
   )
 

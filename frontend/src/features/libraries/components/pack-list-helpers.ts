@@ -1,24 +1,10 @@
 import { ApiError } from '@/lib/api'
+import i18n from '@/i18n'
 import type { AvailablePacksResponse, ImportFailureBody, SourcePackInfo } from '@/features/libraries/api/packs'
-import type { LibraryPackListItem, ValidationResult, WaitingFramework } from '@/features/libraries/types/packs'
+import type { LibraryPackListItem, PackLink } from '@/features/libraries/types/packs'
 import type { UnifiedPack } from './unified-pack'
-
-/** Folder prefix of the demo packs bundled with the app: demo-standards, demo-threat-libraries. */
-const DEMO_FOLDER_PREFIX = 'demo-'
-
-/**
- * The Libraries page category of a pack, from the first folder of its path.
- *
- * Bundled demo packs sit in `demo-standards/` and `demo-threat-libraries/`.
- * They belong to the same categories as the full packs, so the prefix is
- * dropped. Whether a pack is a demo comes from the server (`isDemo`), not from
- * the folder. A pack with no path (imported earlier, its files no longer
- * offered) has no category.
- */
-export function packCategoryFromPath(relativePath: string): string {
-  const firstFolder = relativePath.split('/')[0] ?? ''
-  return firstFolder.startsWith(DEMO_FOLDER_PREFIX) ? firstFolder.slice(DEMO_FOLDER_PREFIX.length) : firstFolder
-}
+import { joinWithAnd } from '../lib/pack-types'
+import { groupByPack } from '../lib/versions'
 
 /** The server's `error` text from a failed request, when it sent one. */
 export function serverErrorMessage(error: unknown): string | null {
@@ -28,8 +14,9 @@ export function serverErrorMessage(error: unknown): string | null {
 }
 
 /**
- * One list of every pack: those offered (bundled or catalog) and those only in
- * the database. Offered packs come first, in the server's order.
+ * The catalog's list: every pack offered (bundled or catalog), then catalog
+ * packs that are imported but no longer offered. Uploaded packs and the entries
+ * added by hand are not part of the catalog.
  */
 export function buildUnifiedPacks(
   sourcePacks: SourcePackInfo[] | undefined,
@@ -39,14 +26,15 @@ export function buildUnifiedPacks(
   const seenSlugs = new Set<string>()
 
   for (const sourcePack of sourcePacks ?? []) {
-    const databasePack = databasePacks?.find((candidate) => candidate.slug === sourcePack.slug)
+    const sameVersion = databasePacks?.find(
+      (candidate) => candidate.slug === sourcePack.slug && candidate.version === sourcePack.version,
+    )
     packs.push({
       slug: sourcePack.slug,
       name: sourcePack.name,
       description: sourcePack.description,
       version: sourcePack.version,
       packType: sourcePack.packType,
-      tags: sourcePack.tags,
       relativePath: sourcePack.relativePath,
       componentCount: sourcePack.componentCount,
       threatCount: sourcePack.threatCount,
@@ -57,45 +45,83 @@ export function buildUnifiedPacks(
       requirementCount: sourcePack.requirementCount ?? 0,
       templateCount: sourcePack.templateCount ?? 0,
       isInDatabase: sourcePack.isInDatabase,
-      isImported: sourcePack.isInDatabase || (databasePack?.isImported ?? false),
-      databaseId: databasePack?.id ?? null,
+      isImported: sourcePack.importedVersions.length > 0,
+      importedVersions: sourcePack.importedVersions,
+      isNewer: sourcePack.isNewer,
+      databaseId: sameVersion?.id ?? null,
       dependsOn: sourcePack.dependsOn ?? [],
+      linksTo: sourcePack.linksTo ?? [],
       source: sourcePack.source ?? 'bundled',
       isDemo: sourcePack.isDemo ?? false,
-      needsUpdate: sourcePack.needsUpdate ?? false,
-      databaseVersion: sourcePack.databaseVersion ?? null,
     })
     seenSlugs.add(sourcePack.slug)
   }
 
-  for (const databasePack of databasePacks ?? []) {
-    if (seenSlugs.has(databasePack.slug)) continue
+  const noLongerOffered = (databasePacks ?? []).filter(
+    (pack) => pack.source === 'catalog' && !seenSlugs.has(pack.slug),
+  )
+  for (const group of groupByPack(noLongerOffered)) {
+    const newest = group.versions[0]
     packs.push({
-      slug: databasePack.slug,
-      name: databasePack.name,
-      description: databasePack.description,
-      version: databasePack.version,
-      packType: databasePack.packType,
-      tags: databasePack.tags,
+      slug: newest.slug,
+      name: newest.name,
+      description: newest.description,
+      version: newest.version,
+      packType: newest.packType,
       relativePath: '',
-      componentCount: 0,
-      threatCount: 0,
-      countermeasureCount: 0,
-      taxonomyCount: 0,
-      taxonomyEntryCount: 0,
-      frameworkCount: 0,
-      requirementCount: 0,
-      templateCount: 0,
+      componentCount: newest.contentSummary.components,
+      threatCount: newest.contentSummary.threats,
+      countermeasureCount: newest.contentSummary.countermeasures,
+      taxonomyCount: newest.contentSummary.taxonomies,
+      taxonomyEntryCount: newest.contentSummary.taxonomyEntries,
+      frameworkCount: newest.contentSummary.frameworks,
+      requirementCount: newest.contentSummary.requirements,
+      templateCount: newest.contentSummary.templates,
       isInDatabase: true,
-      isImported: databasePack.isImported,
-      databaseId: databasePack.id,
+      isImported: true,
+      importedVersions: group.versions.map((pack) => pack.version),
+      isNewer: false,
+      databaseId: newest.id,
       dependsOn: [],
+      linksTo: [],
       isDemo: false,
-      needsUpdate: false,
-      databaseVersion: databasePack.version,
     })
   }
   return packs
+}
+
+/** Ticked at the start: small, and what the threat form offers as one-click categories. */
+const TICKED_AT_THE_START = 'stride-taxonomy'
+
+/** The linked packs to tick when a choice opens. */
+export function tickedAtTheStart(links: PackLink[]): string[] {
+  return links
+    .filter((link) => link.slug === TICKED_AT_THE_START && !link.isImported)
+    .map((link) => link.slug)
+}
+
+/**
+ * The taxonomies and requirement packs that a pack, or one it needs, links to
+ * and that are offered. Each once.
+ */
+export function collectLinkedPacks(requestedPack: UnifiedPack, allPacks: UnifiedPack[]): PackLink[] {
+  const packBySlug = new Map(allPacks.map((pack) => [pack.slug, pack]))
+  const links = new Map<string, PackLink>()
+  const seenSlugs = new Set<string>()
+  const toVisit = [requestedPack]
+  while (toVisit.length > 0) {
+    const pack = toVisit.pop()!
+    if (seenSlugs.has(pack.slug)) continue
+    seenSlugs.add(pack.slug)
+    for (const link of pack.linksTo) {
+      if (link.packType !== '') links.set(link.slug, link)
+    }
+    for (const needed of pack.dependsOn) {
+      const neededPack = packBySlug.get(needed.slug)
+      if (neededPack) toVisit.push(neededPack)
+    }
+  }
+  return [...links.values()].sort((first, second) => first.name.localeCompare(second.name))
 }
 
 export interface PacksToImport {
@@ -141,31 +167,45 @@ export function collectPacksToImport(requestedPack: UnifiedPack, allPacks: Unifi
  */
 export function importButtonLabel(pack: UnifiedPack, packCount: number): string {
   const dependencyCount = packCount - 1
-  if (pack.isInDatabase) {
-    if (dependencyCount <= 0) return `Install ${pack.version}`
-    return `Install ${pack.version} and import ${dependencyCount} pack${dependencyCount === 1 ? '' : 's'}`
+  if (pack.isImported) {
+    if (dependencyCount <= 0) {
+      return i18n.t('libraries:packList.importVersion', { version: pack.version })
+    }
+    return i18n.t('libraries:packList.importVersionAndMore', {
+      version: pack.version,
+      count: dependencyCount,
+    })
   }
-  return packCount > 1 ? `Import ${packCount} packs` : 'Import'
+  return packCount > 1
+    ? i18n.t('libraries:packList.importPacks', { count: packCount })
+    : i18n.t('libraries:packList.import')
 }
 
-export type PackStatusFilter = 'all' | 'imported' | 'not-imported' | 'update-available'
+export type PackStatusFilter = 'all' | 'imported' | 'not-imported' | 'newer-version'
 
 export const PACK_STATUS_LABELS: Record<PackStatusFilter, string> = {
-  all: 'All statuses',
-  imported: 'Imported',
-  'not-imported': 'Not imported',
-  'update-available': 'Update available',
+  get all() {
+    return i18n.t('libraries:packList.statusAll')
+  },
+  get imported() {
+    return i18n.t('libraries:packList.statusImported')
+  },
+  get 'not-imported'() {
+    return i18n.t('libraries:packList.statusNotImported')
+  },
+  get 'newer-version'() {
+    return i18n.t('libraries:packList.statusNewerVersion')
+  },
 }
 
-/** "Imported" includes database-only packs, which a category filter hides. */
 export function matchesStatus(pack: UnifiedPack, status: PackStatusFilter): boolean {
   switch (status) {
     case 'imported':
       return pack.isImported
     case 'not-imported':
       return !pack.isImported
-    case 'update-available':
-      return pack.isImported && pack.needsUpdate
+    case 'newer-version':
+      return pack.isNewer
     default:
       return true
   }
@@ -218,7 +258,7 @@ export function dependenciesImportedLine(data: unknown, allPacks: UnifiedPack[])
   const slugs = (data as { dependenciesImported?: unknown }).dependenciesImported
   if (!Array.isArray(slugs) || slugs.length === 0) return null
   const names = slugs.map((slug) => allPacks.find((pack) => pack.slug === slug)?.name ?? String(slug))
-  return `Dependencies already imported: ${names.join(', ')}`
+  return i18n.t('libraries:packList.alreadyImported', { names: names.join(', ') })
 }
 
 /**
@@ -235,9 +275,11 @@ export function importFailureLines(
   const imported = listOf(body.dependenciesImported)
   const notImported = listOf(body.notImported)
   return {
-    imported: imported && `Imported: ${imported}`,
-    failed: body.failedDependency ? `Failed: ${nameOf(body.failedDependency)}` : null,
-    notImported: notImported && `Not imported: ${notImported}`,
+    imported: imported && i18n.t('libraries:packList.importedPacks', { names: imported }),
+    failed: body.failedDependency
+      ? i18n.t('libraries:packList.failedPack', { name: nameOf(body.failedDependency) })
+      : null,
+    notImported: notImported && i18n.t('libraries:packList.notImportedPacks', { names: notImported }),
   }
 }
 
@@ -252,8 +294,7 @@ export function isNoUsableResponse(error: unknown): boolean {
   return typeof error.data !== 'object' || error.data === null
 }
 
-export const NO_RESPONSE_MESSAGE =
-  'The import did not finish. Some packs may have been imported. Reload to check.'
+export const noResponseMessage = () => i18n.t('libraries:packList.noResponse')
 
 /** The catalog flags the list endpoint returns. Older servers omit them. */
 export interface CatalogFlags {
@@ -267,30 +308,20 @@ export function showCatalogUnreachableNotice(flags: CatalogFlags | undefined): b
 }
 
 /**
- * "You are using demo content": for the security team, while every imported
+ * "You are using demo content": for those who can import, while every imported
  * pack is a bundled one and the full packs can actually be imported.
  */
 export function showDemoContentNotice(
   flags: CatalogFlags | undefined,
-  isSecurityTeam: boolean,
+  canImport: boolean,
   allPacks: UnifiedPack[],
 ): boolean {
   return (
-    isSecurityTeam &&
+    canImport &&
     flags?.catalogEnabled === true &&
     flags.catalogAvailable === true &&
     onlyBundledPacksImported(allPacks)
   )
-}
-
-function counted(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`
-}
-
-/** "a", "a and b", "a, b and c" */
-function joinWithAnd(parts: string[]): string {
-  if (parts.length <= 1) return parts.join('')
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
 
 /**
@@ -299,48 +330,62 @@ function joinWithAnd(parts: string[]): string {
  *
  *   AWS:  "41 components, 171 threats, 188 countermeasures and 9 diagram templates. The
  *          components go into the palette, and their threats are suggested when you use them."
- *   CRA:  "1 framework with 28 requirements. They appear in compliance reports, ..."
+ *   CRA:  "1 requirement set with 28 requirements. ..."
  *   CWE:  "1 taxonomy with 116 entries. Threats from other packs are tagged with them."
  */
 export function packContentsSummary(pack: UnifiedPack): string {
-  const isTemplatePack = pack.packType === 'template'
   const parts: string[] = []
-  if (pack.componentCount > 0) parts.push(counted(pack.componentCount, 'component'))
-  if (pack.threatCount > 0) parts.push(counted(pack.threatCount, 'threat'))
-  if (pack.countermeasureCount > 0) parts.push(counted(pack.countermeasureCount, 'countermeasure'))
+  if (pack.componentCount > 0) {
+    parts.push(i18n.t('libraries:packContents.components', { count: pack.componentCount }))
+  }
+  if (pack.threatCount > 0) {
+    parts.push(i18n.t('libraries:packContents.threats', { count: pack.threatCount }))
+  }
+  if (pack.countermeasureCount > 0) {
+    parts.push(
+      i18n.t('libraries:packContents.countermeasures', { count: pack.countermeasureCount })
+    )
+  }
   if (pack.frameworkCount > 0) {
-    parts.push(`${counted(pack.frameworkCount, 'framework')} with ${counted(pack.requirementCount, 'requirement')}`)
+    parts.push(
+      i18n.t('libraries:packContents.with', {
+        what: i18n.t('libraries:packContents.requirementSets', { count: pack.frameworkCount }),
+        contents: i18n.t('libraries:packContents.requirements', { count: pack.requirementCount }),
+      })
+    )
   }
   if (pack.taxonomyCount > 0) {
     parts.push(
-      `${counted(pack.taxonomyCount, 'taxonomy', 'taxonomies')} with ${counted(pack.taxonomyEntryCount, 'entry', 'entries')}`,
+      i18n.t('libraries:packContents.with', {
+        what: i18n.t('libraries:packContents.taxonomies', { count: pack.taxonomyCount }),
+        contents: i18n.t('libraries:packContents.entries', { count: pack.taxonomyEntryCount }),
+      })
     )
   }
-  if (pack.templateCount > 0 && !isTemplatePack) parts.push(counted(pack.templateCount, 'diagram template'))
-
-  if (isTemplatePack && pack.templateCount > 0) {
-    return `${counted(pack.templateCount, 'template')}, offered when you create a diagram.`
+  if (pack.templateCount > 0) {
+    parts.push(i18n.t('libraries:packContents.diagramTemplates', { count: pack.templateCount }))
   }
+
   if (parts.length === 0) {
-    return 'Use Preview to see what this pack contains.'
+    return i18n.t('libraries:packContents.usePreview')
   }
 
-  const contents = `${joinWithAnd(parts)}.`
+  const contents = joinWithAnd(parts)
   if (pack.threatCount > 0) {
     return pack.componentCount > 0
-      ? `${contents} The components go into the palette, and their threats are suggested when you use them.`
-      : `${contents} Its threats are suggested for matching components.`
+      ? i18n.t('libraries:packContents.componentsWithThreats', { contents })
+      : i18n.t('libraries:packContents.threatsAlone', { contents })
   }
   if (pack.componentCount > 0) {
-    return `${contents} The components go into the palette. This pack has no threats of its own.`
+    return i18n.t('libraries:packContents.componentsAlone', { contents })
   }
   if (pack.frameworkCount > 0) {
-    return `${contents} They appear in compliance reports, and packs that map to them link their countermeasures to them.`
+    return i18n.t('libraries:packContents.requirementsApply', { contents })
   }
   if (pack.taxonomyCount > 0) {
-    return `${contents} Threats from other packs are tagged with them.`
+    return i18n.t('libraries:packContents.taxonomyCategories', { contents })
   }
-  return contents
+  return i18n.t('libraries:packContents.plain', { contents })
 }
 
 /** Where the catalog packs come from, as the list response names it. */
@@ -368,29 +413,4 @@ export function catalogSourceInfo(response: AvailablePacksResponse | undefined):
 /** The pack's folder at the listed release on GitHub, or empty when there is none. */
 export function packSourceUrl(source: CatalogSourceInfo | null, relativePath: string): string {
   return source?.packsUrl && relativePath ? `${source.packsUrl}${relativePath}` : ''
-}
-
-/**
- * True when every issue found is a framework not imported yet. Those mappings
- * are saved and added when the framework is imported, so the page words the
- * dialog as information rather than a problem.
- */
-export function onlyWaitingForFrameworks(result: ValidationResult): boolean {
-  return (
-    result.errorCount === 0 &&
-    result.warnings.length > 0 &&
-    result.warnings.every((warning) => Boolean(warning.waitingForFramework))
-  )
-}
-
-/** "25 mappings are waiting for 3 frameworks: a, b, c.", or null when none wait. */
-export function waitingFrameworksLine(waitingFrameworks: WaitingFramework[] | undefined): string | null {
-  if (!waitingFrameworks?.length) return null
-  const mappingTotal = waitingFrameworks.reduce((sum, waiting) => sum + waiting.mappingCount, 0)
-  const frameworkSlugs = waitingFrameworks.map((waiting) => waiting.frameworkSlug).join(', ')
-  const mappingWords = mappingTotal === 1 ? '1 mapping is' : `${mappingTotal} mappings are`
-  if (waitingFrameworks.length === 1) {
-    return `${mappingWords} waiting for ${frameworkSlugs}. Import it to see the mappings.`
-  }
-  return `${mappingWords} waiting for ${waitingFrameworks.length} frameworks: ${frameworkSlugs}. Import them to see the mappings.`
 }

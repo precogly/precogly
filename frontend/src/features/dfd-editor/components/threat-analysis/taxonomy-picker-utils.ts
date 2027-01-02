@@ -83,37 +83,3 @@ export function toggleEntryId(selectedIds: number[], entryId: number): number[] 
     ? selectedIds.filter((selectedId) => selectedId !== entryId)
     : [...selectedIds, entryId]
 }
-
-/** What to create and delete to make a threat's instance links equal `wantedEntryIds`. */
-export function diffTaxonomyLinks(
-  currentLinks: { id: number; taxonomyEntry: number }[],
-  wantedEntryIds: number[]
-): { entryIdsToCreate: number[]; linkIdsToDelete: number[] } {
-  const currentEntryIds = new Set(currentLinks.map((link) => link.taxonomyEntry))
-  const wanted = new Set(wantedEntryIds)
-  return {
-    entryIdsToCreate: wantedEntryIds.filter((entryId) => !currentEntryIds.has(entryId)),
-    linkIdsToDelete: currentLinks.filter((link) => !wanted.has(link.taxonomyEntry)).map((link) => link.id),
-  }
-}
-
-/**
- * The categories of a threat's merged taxonomy list that are not edited here:
- * the library threat's own, and snapshot ones (kept from a library or taxonomy
- * that is not installed). Instance categories are edited, so they are left out.
- */
-export function fixedTaxonomyEntries(entries: TaxonomyEntry[] | undefined): TaxonomyEntry[] {
-  return (entries ?? []).filter((entry) => entry.source !== 'instance')
-}
-
-/** Identity of an entry across installed and snapshot rows (snapshot rows have no id). */
-export function taxonomyEntryKey(entry: Pick<TaxonomyEntry, 'taxonomySlug' | 'externalId'>): string {
-  return `${entry.taxonomySlug}:${entry.externalId}`
-}
-
-/** Why a category is shown fixed. */
-export function fixedEntryHint(entry: Pick<TaxonomyEntry, 'source'>): string {
-  return entry.source === 'snapshot'
-    ? 'Kept from a library that is not installed'
-    : 'From the library threat'
-}

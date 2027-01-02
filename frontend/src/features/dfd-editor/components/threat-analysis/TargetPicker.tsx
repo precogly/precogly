@@ -7,12 +7,14 @@
  */
 
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Plus } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { MultiSelectCombobox, type ComboboxOption } from '@/components/ui/multi-select-combobox'
 import { cn } from '@/lib/utils'
-import type { TargetRef } from '@/features/threat-models/api/threats'
+import type { TargetRef } from '@/features/threat-models/types/threat'
 import { targetKey } from './analysis-selection'
 import { useModelTargets } from './useModelTargets'
 
@@ -44,13 +46,14 @@ export function TargetPicker({
   allowWholeSystem = false,
   wholeSystem = false,
   onWholeSystemChange,
-  wholeSystemLabel = 'Applies to the whole system (no targets)',
+  wholeSystemLabel = i18n.t('dfd-editor:targetPicker.appliesToTheWholeSystemNo'),
   emptyHint,
   suggestedTargets,
   idPrefix = 'target-picker',
   disabled = false,
   className,
 }: TargetPickerProps) {
+  const { t } = useTranslation('dfd-editor')
   const { options, byKey, isLoading } = useModelTargets(threatModelId)
 
   const comboboxOptions = useMemo(
@@ -72,14 +75,14 @@ export function TargetPicker({
           onChange(next)
           if (next.length > 0 && wholeSystem) onWholeSystemChange?.(false)
         }}
-        placeholder={isLoading ? 'Loading targets' : 'Add a target: a component, flow, zone or boundary'}
-        searchPlaceholder="Search targets"
-        emptyMessage="No target matches"
+        placeholder={isLoading ? t('targetPicker.loadingTargets') : t('targetPicker.addATargetAComponentFlow')}
+        searchPlaceholder={t('targetPicker.searchTargets')}
+        emptyMessage={t('targetPicker.noTargetMatches')}
         className={cn((disabled || wholeSystem) && 'pointer-events-none opacity-60')}
       />
       {pendingSuggestions.length > 0 && !wholeSystem && (
         <div className="flex flex-wrap items-center gap-1.5" data-testid="suggested-targets">
-          <span className="text-xs text-muted-foreground">Suggested</span>
+          <span className="text-xs text-muted-foreground">{t('targetPicker.suggested')}</span>
           {pendingSuggestions.map((suggestion) => {
             const option = byKey.get(targetKey(suggestion))
             return (
@@ -89,7 +92,7 @@ export function TargetPicker({
                 disabled={disabled}
                 className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-xs hover:bg-muted"
                 onClick={() => onChange([...value, suggestion])}
-                aria-label={`Add ${option?.label ?? 'target'}`}
+                aria-label={t('targetPicker.add', { label: option?.label ?? t('targetPicker.target') })}
               >
                 <Plus className="h-3 w-3" />
                 {option?.label ?? `${suggestion.type} ${suggestion.id}`}

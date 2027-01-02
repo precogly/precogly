@@ -13,7 +13,7 @@ from django.test import TestCase
 
 from apps.diagrams.models import DFD
 from apps.diagrams.services import _sync_nodes_to_zones
-from apps.organizations.models import Organization
+from apps.organizations.testing import make_organization, root_item
 from apps.systems.models import Zone
 from apps.threat_models.models import Blueprint, ThreatModel
 
@@ -23,14 +23,12 @@ User = get_user_model()
 class CanvasZoneAdoptionTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.attacker_org = Organization.objects.create(name="Kestrel")
-        cls.victim_org = Organization.objects.create(name="Contoso")
-        cls.user = User.objects.create_user(
-            username="kestrel", email="user@kestrel.test", password="pw"
-        )
+        cls.attacker_org = make_organization("Kestrel")
+        cls.victim_org = make_organization("Contoso")
+        cls.user = User.objects.create_user(email="user@kestrel.test", password="pw")
 
         cls.threat_model = ThreatModel.objects.create(
-            organization=cls.attacker_org,
+            portfolio_item=root_item(cls.attacker_org),
             created_by=cls.user,
             name="Kestrel threat model",
         )
@@ -40,7 +38,9 @@ class CanvasZoneAdoptionTests(TestCase):
         )
 
         victim_model = ThreatModel.objects.create(
-            organization=cls.victim_org, created_by=cls.user, name="Contoso model"
+            portfolio_item=root_item(cls.victim_org),
+            created_by=cls.user,
+            name="Contoso model",
         )
         cls.victim_zone = Zone.objects.create(
             blueprint=victim_model.default_blueprint, name="Contoso DMZ", trust_level=20

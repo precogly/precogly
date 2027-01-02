@@ -8,7 +8,7 @@ import {
   treeKeyForSelection,
 } from '../components/threat-analysis/analysis-selection'
 import { buildAnalysisTree } from '../components/threat-analysis/hierarchy-utils'
-import type { AnalysisThreat } from '../types/threat-analysis'
+import { makeTarget, makeThreat } from '@/features/threat-models/__tests__/threat-fixtures'
 
 const maps = {
   nodeComponentMap: { 'node-plc': { componentId: 7 } },
@@ -27,21 +27,13 @@ describe('canvasElementSelection', () => {
 })
 
 describe('threatHomeSelection', () => {
-  const baseThreat = { wholeSystem: false, targets: [] } as unknown as AnalysisThreat
-
   it('picks the first target', () => {
-    const threat = {
-      ...baseThreat,
-      targets: [
-        { type: 'zone', id: 3 },
-        { type: 'component', id: 9 },
-      ],
-    } as unknown as AnalysisThreat
+    const threat = makeThreat(1, { targets: [makeTarget('zone', 3), makeTarget('component', 9)] })
     expect(threatHomeSelection(threat)).toEqual({ kind: 'target', type: 'zone', id: 3 })
   })
 
   it('picks the system for a whole-system threat', () => {
-    expect(threatHomeSelection({ ...baseThreat, wholeSystem: true } as AnalysisThreat)).toEqual(SYSTEM_SELECTION)
+    expect(threatHomeSelection(makeThreat(1, { wholeSystem: true }))).toEqual(SYSTEM_SELECTION)
   })
 })
 
@@ -66,17 +58,9 @@ describe('threatInSelectionSubtree', () => {
     ],
     flows: [],
     boundaries: [],
-    threats: [
-      {
-        id: 'threat-1',
-        wholeSystem: false,
-        targets: [{ type: 'component', id: 101 }],
-        triageStatus: 'open',
-        countermeasures: [],
-      } as unknown as AnalysisThreat,
-    ],
+    threats: [makeThreat(1, { targets: [makeTarget('component', 101)] })],
   })
-  const onWorker = { id: 'threat-1' }
+  const onWorker = { id: 1 }
 
   it('is in the parent component\'s, the enclosing zone\'s and the system\'s subtree', () => {
     expect(threatInSelectionSubtree(onWorker, targetSelection('component', 101), byKey)).toBe(true)

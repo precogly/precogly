@@ -9,7 +9,6 @@ so repeated entries are written once (an alternative flow's ``steps`` is not).
 from ..passthrough import collect_refs
 from ..properties import PropertyOwner, make_property
 from ..refs import RefRegistry
-from .blueprint import component_ref
 
 LIST_KEYS = (
     ("preconditions", "preconditions"),
@@ -19,7 +18,7 @@ LIST_KEYS = (
 )
 
 
-def _unique(items: list) -> list:
+def unique(items: list) -> list:
     """``items`` with repeats removed, first occurrence kept."""
     unique_items = []
     for item in items:
@@ -28,7 +27,7 @@ def _unique(items: list) -> list:
     return unique_items
 
 
-def _steps(raw) -> list[dict]:
+def steps_of_flow(raw) -> list[dict]:
     if not isinstance(raw, list):
         return []
     steps = []
@@ -56,6 +55,11 @@ def _steps(raw) -> list[dict]:
     return steps
 
 
+def text_list(raw) -> list[str]:
+    items = raw if isinstance(raw, list) else []
+    return unique([item for item in items if isinstance(item, str) and item])
+
+
 def _named_entry(item) -> dict | None:
     """``name``, ``condition`` and ``description`` of a flow or an exception."""
     if not isinstance(item, dict):
@@ -78,11 +82,11 @@ def _alternative_flows(raw) -> list[dict]:
         entry = _named_entry(item)
         if entry is None:
             continue
-        steps = _steps(item.get("steps"))
+        steps = steps_of_flow(item.get("steps"))
         if steps:
             entry["steps"] = steps
         flows.append(entry)
-    return _unique(flows)
+    return unique(flows)
 
 
 def _exceptions(raw) -> list[dict]:
@@ -96,24 +100,19 @@ def _exceptions(raw) -> list[dict]:
         if isinstance(handling, str) and handling:
             entry["handling"] = handling
         exceptions.append(entry)
-    return _unique(exceptions)
+    return unique(exceptions)
 
 
-def export_use_case(use_case, refs: RefRegistry) -> dict:
-    entry = {"bom-ref": refs.ref("usecase", use_case), "name": use_case.name}
+def export_use_case(use_case, refs: RefRegistry, objective_index) -> dict:
+    entry = {"refId": refs.ref(use_case), "name": use_case.name}
     if use_case.description:
         entry["description"] = use_case.description
     flow_data = use_case.flow_data or {}
     for ours, theirs in LIST_KEYS:
-        raw = flow_data.get(ours)
-        values = _unique(
-            [v for v in raw if isinstance(v, str) and v]
-            if isinstance(raw, list)
-            else []
-        )
+        values = text_list(flow_data.get(ours))
         if values:
             entry[theirs] = values
-    main_flow = _unique(_steps(flow_data.get("main_flow")))
+    main_flow = unique(steps_of_flow(flow_data.get("main_flow")))
     if main_flow:
         entry["mainFlow"] = main_flow
     alternative = _alternative_flows(flow_data.get("alternative_flows"))
@@ -123,23 +122,21 @@ def export_use_case(use_case, refs: RefRegistry) -> dict:
     if exceptions:
         entry["exceptions"] = exceptions
 
-    objectives = [
-        refs.ref("objective", link.business_objective)
-        for link in use_case.business_objective_links.all()
-    ]
+    objectives = objective_index.refs_of(
+        link.business_objective for link in use_case.business_objective_links.all()
+    )
     # Refs that arrived on import and point at nothing we store; written
     # back while they resolve (``drop_unresolved_refs``).
     kept = ((use_case.format_metadata or {}).get("cyclonedx") or {}).get(
         "extra_business_objectives"
     )
-    objectives = _unique(
+    objectives = unique(
         objectives + [ref for ref in kept or [] if isinstance(ref, str)]
     )
     if objectives:
         entry["businessObjectives"] = objectives
     abuse_case_refs = [
-        refs.ref("abusecase", link.abuse_case)
-        for link in use_case.abuse_case_links.all()
+        refs.ref(link.abuse_case) for link in use_case.abuse_case_links.all()
     ]
     if abuse_case_refs:
         entry["properties"] = [
@@ -152,21 +149,17 @@ def export_use_case(use_case, refs: RefRegistry) -> dict:
 
 def use_cases_queryset(threat_model):
     return threat_model.use_cases.order_by("display_order", "id").prefetch_related(
-        "business_objective_links__business_objective",
+        "business_objective_links__business_objective__owner",
         "abuse_case_links__abuse_case",
         "target_links__component",
         "target_links__flow",
     )
 
 
-def reserve_use_case_refs(threat_model, refs: RefRegistry) -> None:
-    refs.reserve_stored(threat_model.use_cases.all())
-    refs.reserve_stored(threat_model.abuse_cases.all())
-
-
-def export_use_cases(threat_model, refs: RefRegistry) -> list[dict]:
+def export_use_cases(threat_model, refs: RefRegistry, objective_index) -> list[dict]:
     return [
-        export_use_case(use_case, refs) for use_case in use_cases_queryset(threat_model)
+        export_use_case(use_case, refs, objective_index)
+        for use_case in use_cases_queryset(threat_model)
     ]
 
 
@@ -180,7 +173,7 @@ def add_use_case_links(document: dict, blueprints, threat_model, refs) -> None:
     """
     by_blueprint: dict[int, dict] = {}
     for use_case in use_cases_queryset(threat_model):
-        use_case_ref = refs.ref("usecase", use_case)
+        use_case_ref = refs.ref(use_case)
         for link in use_case.target_links.all():
             row = link.component or link.flow
             per_use_case = by_blueprint.setdefault(row.blueprint_id, {})
@@ -188,9 +181,9 @@ def add_use_case_links(document: dict, blueprints, threat_model, refs) -> None:
                 use_case_ref, {"ref": use_case_ref, "assets": [], "flows": []}
             )
             if link.component_id:
-                entry["assets"].append(component_ref(link.component, refs))
+                entry["assets"].append(refs.ref(link.component))
             else:
-                entry["flows"].append(refs.ref("flow", link.flow))
+                entry["flows"].append(refs.ref(link.flow))
     for blueprint, blueprint_entry in zip(
         blueprints, document.get("blueprints") or [], strict=False
     ):
@@ -205,12 +198,12 @@ def add_use_case_links(document: dict, blueprints, threat_model, refs) -> None:
             for asset_ref in entry.get("assets", []):
                 asset_use_cases.setdefault(asset_ref, []).append(entry["ref"])
         for asset in blueprint_entry.get("assets") or []:
-            use_case_refs = asset_use_cases.get(asset.get("bom-ref"))
+            use_case_refs = asset_use_cases.get(asset.get("refId"))
             if use_case_refs:
                 asset["useCases"] = use_case_refs
 
 
-def _steps_of(entry: dict) -> list[list]:
+def _flows_of(entry: dict) -> list[list]:
     flows = [entry.get("mainFlow") or []]
     for alternative in entry.get("alternativeFlows") or []:
         flows.append(alternative.get("steps") or [])
@@ -239,7 +232,7 @@ def drop_unresolved_refs(document: dict, warnings: list) -> None:
         for entry in (document.get("threats") or {}).get("abuseCases") or []
     ]
     for kind, entry in entries:
-        for steps in _steps_of(entry):
+        for steps in _flows_of(entry):
             for step in steps:
                 actor = step.get("actor")
                 if actor is None or _resolves(actor, known_refs):
@@ -271,4 +264,4 @@ def drop_unresolved_refs(document: dict, warnings: list) -> None:
                 del entry[key]
         # A step that lost its actor can now equal another step.
         if entry.get("mainFlow"):
-            entry["mainFlow"] = _unique(entry["mainFlow"])
+            entry["mainFlow"] = unique(entry["mainFlow"])

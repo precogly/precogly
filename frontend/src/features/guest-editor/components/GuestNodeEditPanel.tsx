@@ -1,4 +1,6 @@
 import { memo } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { useReactFlow } from '@xyflow/react'
 import { X, Trash2, Cog, Database, User, Server, Shield, Box, Table, ShieldCheck, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -47,14 +49,14 @@ const nodeTypeConfig: Record<
   DiagramNodeType,
   { label: string; icon: React.ComponentType<{ className?: string }>; color: string }
 > = {
-  process: { label: 'Process', icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
-  datastore: { label: 'Data Store', icon: Database, color: 'text-purple-600 dark:text-purple-400' },
-  humanActor: { label: 'Human Actor', icon: User, color: 'text-green-600 dark:text-green-400' },
-  systemActor: { label: 'System Actor', icon: Server, color: 'text-slate-600 dark:text-slate-400' },
-  trustZone: { label: 'Trust Zone', icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
-  systemScope: { label: 'System Scope', icon: Box, color: 'text-gray-600 dark:text-gray-400' },
-  stickyNote: { label: 'Sticky Note', icon: Box, color: 'text-amber-700 dark:text-amber-300' },
-  table: { label: 'Table', icon: Table, color: 'text-sky-700 dark:text-sky-300' },
+  process: { get label() { return i18n.t('guest-editor:nodeTypeConfig.process') }, icon: Cog, color: 'text-blue-600 dark:text-blue-400' },
+  datastore: { get label() { return i18n.t('guest-editor:nodeTypeConfig.datastore') }, icon: Database, color: 'text-purple-600 dark:text-purple-400' },
+  humanActor: { get label() { return i18n.t('guest-editor:nodeTypeConfig.humanActor') }, icon: User, color: 'text-green-600 dark:text-green-400' },
+  systemActor: { get label() { return i18n.t('guest-editor:nodeTypeConfig.systemActor') }, icon: Server, color: 'text-slate-600 dark:text-slate-400' },
+  trustZone: { get label() { return i18n.t('guest-editor:nodeTypeConfig.trustZone') }, icon: Shield, color: 'text-orange-600 dark:text-orange-400' },
+  systemScope: { get label() { return i18n.t('guest-editor:nodeTypeConfig.systemScope') }, icon: Box, color: 'text-gray-600 dark:text-gray-400' },
+  stickyNote: { get label() { return i18n.t('guest-editor:nodeTypeConfig.stickyNote') }, icon: Box, color: 'text-amber-700 dark:text-amber-300' },
+  table: { get label() { return i18n.t('guest-editor:nodeTypeConfig.table') }, icon: Table, color: 'text-sky-700 dark:text-sky-300' },
 }
 
 export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
@@ -62,6 +64,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
   onClose,
   renderExtra,
 }: GuestNodeEditPanelProps) {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const { setNodes, getNodes, getEdges, setEdges } = useReactFlow()
   const guestEditor = useGuestEditor()
 
@@ -133,7 +136,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
       <div className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center gap-2">
           <Icon className={`h-5 w-5 ${typeConfig?.color}`} />
-          <span className="font-medium">{typeConfig?.label || 'Node'}</span>
+          <span className="font-medium">{typeConfig?.label || t('guestNodeEditPanel.node')}</span>
         </div>
         <Button variant="ghost" size="icon" onClick={onClose}>
           <X className="h-4 w-4" />
@@ -145,34 +148,34 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         {/* Common fields */}
         {node.type === 'stickyNote' ? (
           <div className="space-y-2">
-            <Label htmlFor="node-label">Message</Label>
+            <Label htmlFor="node-label">{t('guestNodeEditPanel.message')}</Label>
             <Textarea
               id="node-label"
               value={node.data.label || ''}
               onChange={(e) => updateNodeData({ label: e.target.value })}
-              placeholder="Enter note text..."
+              placeholder={t('guestNodeEditPanel.enterNoteText')}
               rows={3}
             />
           </div>
         ) : (
           <>
             <div className="space-y-2">
-              <Label htmlFor="node-label">Name</Label>
+              <Label htmlFor="node-label">{t('common:name')}</Label>
               <Input
                 id="node-label"
                 value={node.data.label || ''}
                 onChange={(e) => updateNodeData({ label: e.target.value })}
-                placeholder={node.type === 'trustZone' ? 'e.g., Production VPC, DMZ...' : 'Enter name...'}
+                placeholder={node.type === 'trustZone' ? t('guestNodeEditPanel.eGProductionVpcDmz') : t('guestNodeEditPanel.enterName')}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="node-description">Description</Label>
+              <Label htmlFor="node-description">{t('common:description')}</Label>
               <Textarea
                 id="node-description"
                 value={node.data.description || ''}
                 onChange={(e) => updateNodeData({ description: e.target.value })}
-                placeholder="Enter description..."
+                placeholder={t('guestNodeEditPanel.enterDescription')}
                 rows={3}
               />
             </div>
@@ -184,34 +187,34 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         {node.type === 'stickyNote' && (
           <div className="space-y-3">
             <div className="space-y-2">
-              <Label>Note Color</Label>
+              <Label>{t('guestNodeEditPanel.noteColor')}</Label>
               <Select value={(node.data as { noteColor?: string }).noteColor || 'yellow'} onValueChange={(value) => updateNodeData({ noteColor: value })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="yellow">Yellow</SelectItem>
-                  <SelectItem value="blue">Blue</SelectItem>
-                  <SelectItem value="green">Green</SelectItem>
-                  <SelectItem value="pink">Pink</SelectItem>
-                  <SelectItem value="orange">Orange</SelectItem>
+                  <SelectItem value="yellow">{t('guestNodeEditPanel.yellow')}</SelectItem>
+                  <SelectItem value="blue">{t('guestNodeEditPanel.blue')}</SelectItem>
+                  <SelectItem value="green">{t('guestNodeEditPanel.green')}</SelectItem>
+                  <SelectItem value="pink">{t('guestNodeEditPanel.pink')}</SelectItem>
+                  <SelectItem value="orange">{t('guestNodeEditPanel.orange')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Text Size</Label>
+              <Label>{t('guestNodeEditPanel.textSize')}</Label>
               <Select
                 value={(node.data as { textSize?: StickyNoteTextSize }).textSize || 'medium'}
                 onValueChange={(value) => updateNodeData({ textSize: value as StickyNoteTextSize })}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="small">Small</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="large">Large</SelectItem>
+                  <SelectItem value="small">{t('guestNodeEditPanel.small')}</SelectItem>
+                  <SelectItem value="medium">{t('guestNodeEditPanel.medium')}</SelectItem>
+                  <SelectItem value="large">{t('guestNodeEditPanel.large')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(node.data as { bold?: boolean }).bold} onCheckedChange={(checked) => updateNodeData({ bold: checked === true })} />Bold text</label>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(node.data as { italic?: boolean }).italic} onCheckedChange={(checked) => updateNodeData({ italic: checked === true })} />Italic text</label>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(node.data as { bold?: boolean }).bold} onCheckedChange={(checked) => updateNodeData({ bold: checked === true })} />{t('guestNodeEditPanel.boldText')}</label>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!(node.data as { italic?: boolean }).italic} onCheckedChange={(checked) => updateNodeData({ italic: checked === true })} />{t('guestNodeEditPanel.italicText')}</label>
           </div>
         )}
 
@@ -226,42 +229,42 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         {(node.type === 'process' || node.type === 'datastore') && (
           <>
             <div className="space-y-2">
-              <Label>Technology</Label>
+              <Label>{t('guestNodeEditPanel.technology')}</Label>
               <Input
                 value={(node.data as { technology?: string }).technology || ''}
                 onChange={(e) => updateNodeData({ technology: e.target.value })}
                 placeholder={
                   node.type === 'datastore'
-                    ? 'e.g., PostgreSQL, Redis...'
-                    : 'e.g., Node.js, Python...'
+                    ? t('guestNodeEditPanel.eGPostgreSqlRedis')
+                    : t('guestNodeEditPanel.eGNodeJsPython')
                 }
               />
             </div>
 
             {node.type === 'datastore' && (
               <div className="space-y-2">
-                <Label htmlFor="node-storeType">Store Type</Label>
+                <Label htmlFor="node-storeType">{t('guestNodeEditPanel.storeType')}</Label>
                 <Select
                   value={(node.data as { dataStoreType?: string }).dataStoreType || ''}
                   onValueChange={(value) => updateNodeData({ dataStoreType: value })}
                 >
                   <SelectTrigger id="node-storeType">
-                    <SelectValue placeholder="Select store type..." />
+                    <SelectValue placeholder={t('guestNodeEditPanel.selectStoreType')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="sql">SQL</SelectItem>
-                    <SelectItem value="key_value">Key-Value</SelectItem>
-                    <SelectItem value="document">Document</SelectItem>
-                    <SelectItem value="object">Object</SelectItem>
-                    <SelectItem value="graph">Graph</SelectItem>
-                    <SelectItem value="time_series">Time Series</SelectItem>
+                    <SelectItem value="sql">{t('guestNodeEditPanel.sql')}</SelectItem>
+                    <SelectItem value="key_value">{t('guestNodeEditPanel.keyValue')}</SelectItem>
+                    <SelectItem value="document">{t('guestNodeEditPanel.document')}</SelectItem>
+                    <SelectItem value="object">{t('guestNodeEditPanel.object')}</SelectItem>
+                    <SelectItem value="graph">{t('guestNodeEditPanel.graph')}</SelectItem>
+                    <SelectItem value="time_series">{t('guestNodeEditPanel.timeSeries')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="node-sensitivity">Data Sensitivity</Label>
+              <Label htmlFor="node-sensitivity">{t('guestNodeEditPanel.dataSensitivity')}</Label>
               <Select
                 value={(node.data as { dataSensitivity?: DataSensitivity }).dataSensitivity || ''}
                 onValueChange={(value) =>
@@ -269,7 +272,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                 }
               >
                 <SelectTrigger id="node-sensitivity">
-                  <SelectValue placeholder="Select sensitivity..." />
+                  <SelectValue placeholder={t('guestNodeEditPanel.selectSensitivity')} />
                 </SelectTrigger>
                 <SelectContent>
                   {Object.entries(DATA_SENSITIVITY_CONFIG).map(([key, config]) => (
@@ -290,7 +293,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
             {/* Parent Process - only for process nodes */}
             {node.type === 'process' && (
               <div className="space-y-2">
-                <Label htmlFor="node-parent-process">Parent Process</Label>
+                <Label htmlFor="node-parent-process">{t('guestNodeEditPanel.parentProcess')}</Label>
                 <Select
                   value={(() => {
                     if (!node.parentId) return 'none'
@@ -372,10 +375,10 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                   }}
                 >
                   <SelectTrigger id="node-parent-process">
-                    <SelectValue placeholder="None (top-level)" />
+                    <SelectValue placeholder={t('guestNodeEditPanel.noneTopLevel')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">None (top-level)</SelectItem>
+                    <SelectItem value="none">{t('guestNodeEditPanel.noneTopLevel')}</SelectItem>
                     {(() => {
                       const allNodes = getNodes() as DiagramNode[]
                       const nodesMap = new Map(allNodes.map((n) => [n.id, n]))
@@ -418,7 +421,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  Nest this process inside another process
+                  {t('guestNodeEditPanel.nestThisProcessInsideAnotherProcess')}
                 </p>
               </div>
             )}
@@ -427,19 +430,19 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
 
         {node.type === 'humanActor' && (
           <div className="space-y-2">
-            <Label>Actor Type</Label>
+            <Label>{t('guestNodeEditPanel.actorType')}</Label>
             <SuggestionCombobox
               value={(node.data as { actorType?: string }).actorType || ''}
               onChange={(value) => updateNodeData({ actorType: value })}
               suggestions={[
-                { value: 'user', label: 'User' },
-                { value: 'power_user', label: 'Power User' },
-                { value: 'administrator', label: 'Administrator' },
-                { value: 'engineer', label: 'Engineer' },
-                { value: 'third_party', label: 'Third Party' },
-                { value: 'customer', label: 'Customer' },
+                { value: 'user', label: t('guestNodeEditPanel.user') },
+                { value: 'power_user', label: t('guestNodeEditPanel.powerUser') },
+                { value: 'administrator', label: t('guestNodeEditPanel.administrator') },
+                { value: 'engineer', label: t('guestNodeEditPanel.engineer') },
+                { value: 'third_party', label: t('guestNodeEditPanel.thirdParty') },
+                { value: 'customer', label: t('guestNodeEditPanel.customer') },
               ]}
-              placeholder="Select or type actor type..."
+              placeholder={t('guestNodeEditPanel.selectOrTypeActorType')}
             />
           </div>
         )}
@@ -447,7 +450,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         {node.type === 'trustZone' && (
           <>
             <div className="space-y-2">
-              <Label htmlFor="node-zone-type">Zone Type</Label>
+              <Label htmlFor="node-zone-type">{t('guestNodeEditPanel.zoneType')}</Label>
               <Select
                 value={getZoneType(node.data)}
                 onValueChange={(value) => updateNodeData({ zoneType: value as ZoneType })}
@@ -476,8 +479,8 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                         updateNodeData({ trustLevel: checked === true ? NEW_ZONE_TRUST_LEVEL : undefined })
                       }
                     />
-                    <span className="font-medium">Trust level</span>
-                    {trustLevel === null && <span className="text-xs text-muted-foreground">not set</span>}
+                    <span className="font-medium">{t('guestNodeEditPanel.trustLevel')}</span>
+                    {trustLevel === null && <span className="text-xs text-muted-foreground">{t('guestNodeEditPanel.notSet')}</span>}
                   </label>
                   {trustLevel !== null && (
                     <>
@@ -490,9 +493,9 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                         className="w-full"
                       />
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>0: untrusted</span>
+                        <span>{t('guestNodeEditPanel.untrustedHint')}</span>
                         <span className="font-medium text-foreground">{trustLevel}</span>
-                        <span>100: restricted</span>
+                        <span>{t('guestNodeEditPanel.restrictedHint')}</span>
                       </div>
                     </>
                   )}
@@ -501,7 +504,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
             })()}
 
             <div className="space-y-2">
-              <Label>Zone Color</Label>
+              <Label>{t('guestNodeEditPanel.zoneColor')}</Label>
               <Select
                 value={(node.data as { zoneColor?: string }).zoneColor || '#22c55e'}
                 onValueChange={(value) => updateNodeData({ zoneColor: value })}
@@ -513,7 +516,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                         className="w-3 h-3 rounded-full border"
                         style={{ backgroundColor: getZoneColorConfig((node.data as { zoneColor?: string }).zoneColor).borderColor }}
                       />
-                      {ZONE_COLOR_OPTIONS.find(o => o.borderColor === ((node.data as { zoneColor?: string }).zoneColor || '#22c55e'))?.label || 'Green'}
+                      {ZONE_COLOR_OPTIONS.find(o => o.borderColor === ((node.data as { zoneColor?: string }).zoneColor || '#22c55e'))?.label || t('guestNodeEditPanel.green')}
                     </div>
                   </SelectValue>
                 </SelectTrigger>
@@ -534,11 +537,11 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
             </div>
 
             <div className="space-y-2">
-              <Label>Technology</Label>
+              <Label>{t('guestNodeEditPanel.technology')}</Label>
               <Input
                 value={(node.data as { technology?: string }).technology || ''}
                 onChange={(e) => updateNodeData({ technology: e.target.value })}
-                placeholder="e.g., AWS VPC, Firewall..."
+                placeholder={t('guestNodeEditPanel.eGAwsVpcFirewall')}
               />
             </div>
 
@@ -558,7 +561,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                   <div className="space-y-2">
                     <Label className="flex items-center gap-1.5">
                       <ShieldCheck className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
-                      Trust Boundaries
+                      {t('guestNodeEditPanel.trustBoundaries')}
                     </Label>
                     <div className="space-y-1">
                       {boundaryEdges.map((boundaryEdge) => {
@@ -577,7 +580,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                               className={`h-3 w-3 text-orange-600 ${isSource ? '' : 'rotate-180'} dark:text-orange-400`}
                             />
                             <span className="text-muted-foreground">
-                              {isSource ? 'To' : 'From'}:
+                              {isSource ? t('guestNodeEditPanel.to') : t('guestNodeEditPanel.from')}:
                             </span>
                             <span className="font-medium">{otherLabel}</span>
                           </div>
@@ -594,29 +597,29 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         {node.type === 'systemActor' && (
           <>
             <div className="space-y-2">
-              <Label>System Type</Label>
+              <Label>{t('guestNodeEditPanel.systemType')}</Label>
               <SuggestionCombobox
                 value={(node.data as { systemType?: string }).systemType || ''}
                 onChange={(value) => updateNodeData({ systemType: value })}
                 suggestions={[
-                  { value: 'api', label: 'Third-party API' },
-                  { value: 'legacy', label: 'Legacy System' },
-                  { value: 'partner', label: 'Partner System' },
-                  { value: 'third_party', label: 'Third-party Service' },
-                  { value: 'saas', label: 'SaaS' },
-                  { value: 'other', label: 'Other' },
+                  { value: 'api', label: t('guestNodeEditPanel.thirdPartyApi') },
+                  { value: 'legacy', label: t('guestNodeEditPanel.legacySystem') },
+                  { value: 'partner', label: t('guestNodeEditPanel.partnerSystem') },
+                  { value: 'third_party', label: t('guestNodeEditPanel.thirdPartyService') },
+                  { value: 'saas', label: t('guestNodeEditPanel.saaS') },
+                  { value: 'other', label: t('guestNodeEditPanel.other') },
                 ]}
-                placeholder="Select or type system type..."
+                placeholder={t('guestNodeEditPanel.selectOrTypeSystemType')}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="node-vendor">Vendor</Label>
+              <Label htmlFor="node-vendor">{t('guestNodeEditPanel.vendor')}</Label>
               <Input
                 id="node-vendor"
                 value={(node.data as { vendor?: string }).vendor || ''}
                 onChange={(e) => updateNodeData({ vendor: e.target.value })}
-                placeholder="e.g., Stripe, Twilio..."
+                placeholder={t('guestNodeEditPanel.eGStripeTwilio')}
               />
             </div>
           </>
@@ -625,21 +628,21 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         {node.type === 'systemScope' && (
           <>
             <div className="space-y-2">
-              <Label>Technology</Label>
+              <Label>{t('guestNodeEditPanel.technology')}</Label>
               <Input
                 value={(node.data as { technology?: string }).technology || ''}
                 onChange={(e) => updateNodeData({ technology: e.target.value })}
-                placeholder="e.g., AWS, Kubernetes..."
+                placeholder={t('guestNodeEditPanel.eGAwsKubernetes')}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="node-owner">Owner</Label>
+              <Label htmlFor="node-owner">{t('common:owner')}</Label>
               <Input
                 id="node-owner"
                 value={(node.data as { owner?: string }).owner || ''}
                 onChange={(e) => updateNodeData({ owner: e.target.value })}
-                placeholder="Team or person responsible..."
+                placeholder={t('guestNodeEditPanel.teamOrPersonResponsible')}
               />
             </div>
           </>
@@ -648,7 +651,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         {/* Spec asset type (kind) for the nodes that sync to a component */}
         {(node.type === 'process' || node.type === 'datastore' || node.type === 'humanActor' || node.type === 'systemActor' || node.type === 'systemScope') && (
           <div className="space-y-2">
-            <Label htmlFor="node-kind">Kind</Label>
+            <Label htmlFor="node-kind">{t('guestNodeEditPanel.kind')}</Label>
             <Select
               value={getComponentKind(node.data, node.type)}
               onValueChange={(value) => updateNodeData({ kind: value as ComponentKind })}
@@ -664,7 +667,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">The CycloneDX asset type written to the file.</p>
+            <p className="text-xs text-muted-foreground">{t('guestNodeEditPanel.theCycloneDxAssetTypeWrittenTo')}</p>
           </div>
         )}
 
@@ -673,7 +676,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
           <>
             <Separator />
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Contained In</Label>
+              <Label className="text-muted-foreground">{t('guestNodeEditPanel.containedIn')}</Label>
               <div className="flex items-center gap-2 p-2 rounded-md bg-muted/50">
                 {parentNode.type === 'trustZone' ? (
                   <Shield className="h-4 w-4 text-orange-600 dark:text-orange-400" />
@@ -700,8 +703,8 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
         <Separator />
 
         <div className="space-y-1 text-xs text-muted-foreground">
-          <div>ID: {node.id}</div>
-          <div>Type: {node.type}</div>
+          <div>{t('guestNodeEditPanel.id', { id: node.id })}</div>
+          <div>{t('guestNodeEditPanel.type', { type: node.type })}</div>
         </div>
       </div>
 
@@ -713,7 +716,7 @@ export const GuestNodeEditPanel = memo(function GuestNodeEditPanel({
           onClick={handleDelete}
         >
           <Trash2 className="h-4 w-4 mr-2" />
-          Delete Node
+          {t('guestNodeEditPanel.deleteNode')}
         </Button>
       </div>
     </div>

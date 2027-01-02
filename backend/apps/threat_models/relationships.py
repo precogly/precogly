@@ -1,33 +1,30 @@
-"""Relationships between threat models (plan J15, K4).
+"""Relationships between threat models .
 
 One place for the rules the relationship actions and the TM-BOM importer
 share:
 
 - a model is never linked to itself;
-- ``subsystem_of`` and ``superseded_by`` never form a loop: following that
-  relation type from the target must not lead back to the source;
-- ``related_to`` is symmetric, so the reverse row between the same two models
+- ``superseded-by`` never forms a loop: following it from the target must not
+  lead back to the source;
+- ``related-to`` is symmetric, so the reverse row between the same two models
   stands for the requested one and nothing is stored twice;
-- ``depends_on`` may form a loop, because two systems can depend on each
+- ``depends-on`` may form a loop, because two systems can depend on each
   other and the schema accepts it.
 """
 
 from .models import ThreatModelRelationship
 
+RELATED_TO = ThreatModelRelationship.RelationType.RELATED_TO
 RELATION_TYPES = tuple(ThreatModelRelationship.RelationType.values)
 
 # Types where a loop is refused.
-ACYCLIC_RELATION_TYPES = (
-    ThreatModelRelationship.RelationType.SUBSYSTEM_OF,
-    ThreatModelRelationship.RelationType.SUPERSEDED_BY,
-)
+ACYCLIC_RELATION_TYPES = (ThreatModelRelationship.RelationType.SUPERSEDED_BY,)
 
 # Types where the reverse row stands for the requested one.
 SYMMETRIC_RELATION_TYPES = (ThreatModelRelationship.RelationType.RELATED_TO,)
 
 RELATION_PHRASES = {
     ThreatModelRelationship.RelationType.DEPENDS_ON: "depends on",
-    ThreatModelRelationship.RelationType.SUBSYSTEM_OF: "is a subsystem of",
     ThreatModelRelationship.RelationType.RELATED_TO: "is related to",
     ThreatModelRelationship.RelationType.SUPERSEDED_BY: "is superseded by",
 }
@@ -108,10 +105,6 @@ def add_relationship(source, target, relation_type):
         )
     if source.id == target.id:
         raise RelationshipError("A threat model cannot reference itself.")
-    if source.organization_id != target.organization_id:
-        raise RelationshipError(
-            "Related threat models must belong to the same organization."
-        )
     phrase = RELATION_PHRASES[relation_type]
 
     if relation_type in SYMMETRIC_RELATION_TYPES:
@@ -148,15 +141,19 @@ def remove_relationship(source, target_id, relation_type):
     return deleted
 
 
-def relationships_of(threat_model):
+def relationships_of(threat_model, readable=None):
     """Every relationship the model takes part in, outgoing rows first, each
-    as ``relationship_payload`` seen from the model."""
+    as ``relationship_payload`` seen from the model. With ``readable`` (a
+    queryset of threat models), only those whose other end is in it."""
     outgoing = threat_model.outgoing_relationships.select_related(
         "target_threat_model"
     ).order_by("id")
     incoming = threat_model.incoming_relationships.select_related(
         "source_threat_model"
     ).order_by("id")
+    if readable is not None:
+        outgoing = outgoing.filter(target_threat_model__in=readable)
+        incoming = incoming.filter(source_threat_model__in=readable)
     return [relationship_payload(row, threat_model) for row in outgoing] + [
         relationship_payload(row, threat_model) for row in incoming
     ]

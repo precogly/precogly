@@ -18,8 +18,8 @@ row and hands the consent page a handle. `/o/authorize/` needs no sign-in, so ea
 from anyone writes a row, and nothing deletes expired or used ones. Vikram's review of #670
 (2026-11-24) pointed out that a script calling it in a loop grows the table without bound.
 
-Precogly runs nothing on a schedule. celery and django-celery-beat are dependencies but
-are not configured, and no container runs a worker or beat. django-oauth-toolkit's
+Precogly runs nothing on a schedule. It has no task queue, and no container runs a
+worker. django-oauth-toolkit's
 `cleartokens`, a command meant for cron, is not run either.
 
 What other servers keep for a request before the user decides, checked 2026-11-26 and

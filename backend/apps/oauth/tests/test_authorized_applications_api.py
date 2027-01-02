@@ -29,10 +29,10 @@ class TestAuthorizedApplications(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_user(
-            username="owner", email="owner@test.org", password="testpass123"
+            email="owner@test.org", password="testpass123"
         )
         cls.other_user = User.objects.create_user(
-            username="bystander", email="bystander@test.org", password="testpass123"
+            email="bystander@test.org", password="testpass123"
         )
         cls.claude = Application.objects.create(
             name="Claude Code",

@@ -6,7 +6,7 @@ from django.test import SimpleTestCase, TestCase
 from apps.diagrams.canvas import normalize_canvas, to_snake_case
 from apps.diagrams.models import DFD
 from apps.diagrams.services import sync_dfd_nodes_to_components
-from apps.organizations.models import Organization
+from apps.organizations.testing import make_organization, root_item
 from apps.systems.models import OrgsystemComponent, Zone
 from apps.threat_models.models import ThreatModel
 
@@ -95,9 +95,11 @@ class SyncNormalizesTemplateCanvasTests(TestCase):
     """A seeded canvas in template casing keeps its zone membership."""
 
     def test_component_inside_camel_case_zone_gets_the_zone(self):
-        organization = Organization.objects.create(name="Org", domain="org.test")
-        user = User.objects.create_user(username="u", email="u@org.test", password="x")
-        threat_model = ThreatModel.objects.create(name="TM", organization=organization)
+        organization = make_organization("Org")
+        user = User.objects.create_user(email="u@org.test", password="x")
+        threat_model = ThreatModel.objects.create(
+            name="TM", portfolio_item=root_item(organization)
+        )
         dfd = DFD.objects.create(
             name="DFD",
             blueprint=threat_model.default_blueprint,

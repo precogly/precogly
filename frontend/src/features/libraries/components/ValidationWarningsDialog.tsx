@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { AlertTriangle, Loader2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,7 +10,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { ValidationResult } from '@/features/libraries/types/packs'
-import { onlyWaitingForFrameworks } from './pack-list-helpers'
 
 export interface FailedImportSummary {
   /** The dependency that failed, by name. */
@@ -37,6 +37,7 @@ export function ValidationWarningsDialog({
   /** For the requested pack's own warnings: the dependencies imported before it. */
   progressLine?: string | null
 }) {
+  const { t } = useTranslation(['libraries', 'common'])
   if (!validationResult) return null
 
   const hasErrors = validationResult.errorCount > 0
@@ -44,19 +45,15 @@ export function ValidationWarningsDialog({
   // "Import anyway" never applies to a dependency.
   const canImportAnyway = hasWarnings && !hasErrors && onImportAnyway && !failedImport
   const pendingDependencyCount = validationResult.pendingDependencies?.length ?? 0
-  // Only frameworks not imported yet: nothing is wrong, the mappings wait for them.
-  const onlyWaiting = !failedImport && onlyWaitingForFrameworks(validationResult)
 
   return (
     <Dialog open={open} onOpenChange={isImporting ? undefined : onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[80vh] flex flex-col">
+      <DialogContent className="sm:max-w-lg max-h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>
             {failedImport
-              ? `${failedImport.dependencyName} could not be imported`
-              : onlyWaiting
-                ? 'Some mappings are waiting for a framework'
-                : 'Validation Issues Found'}
+              ? t('validationWarningsDialog.couldNotBeImported', { dependencyName: failedImport.dependencyName })
+              : t('validationWarningsDialog.validationIssuesFound')}
           </DialogTitle>
           <DialogDescription>
             {validationResult.packName}
@@ -80,8 +77,7 @@ export function ValidationWarningsDialog({
 
           {pendingDependencyCount > 0 && (
             <p className="text-sm text-muted-foreground" data-testid="pending-dependencies">
-              {pendingDependencyCount} {pendingDependencyCount === 1 ? 'dependency is' : 'dependencies are'} not
-              imported yet. Import brings them in first, and warnings about them go away then.
+              {t('validationWarningsDialog.neededPacksAreNotImportedYet', { count: pendingDependencyCount })}
             </p>
           )}
 
@@ -89,7 +85,7 @@ export function ValidationWarningsDialog({
           {hasErrors && (
             <div className="space-y-2">
               <h4 className="text-sm font-medium text-red-800 dark:text-red-300">
-                Errors ({validationResult.errorCount})
+                {t('validationWarningsDialog.errors', { errorCount: validationResult.errorCount })}
               </h4>
               {validationResult.errors.map((error, index) => (
                 <div
@@ -101,8 +97,8 @@ export function ValidationWarningsDialog({
                     <div className="text-sm">
                       <p className="text-red-800 font-medium dark:text-red-300">{error.message}</p>
                       <p className="text-red-600 mt-1 dark:text-red-400">
-                        File: {error.file}
-                        {error.reference && <> | Reference: {error.reference}</>}
+                        {t('validationWarningsDialog.file', { file: error.file })}
+                        {error.reference && <>{' '}{t('validationWarningsDialog.reference', { reference: error.reference })}</>}
                       </p>
                     </div>
                   </div>
@@ -111,25 +107,11 @@ export function ValidationWarningsDialog({
             </div>
           )}
 
-          {onlyWaiting && (
-            <div className="space-y-2 text-sm" data-testid="waiting-frameworks">
-              <p>
-                These frameworks aren&apos;t imported yet. {validationResult.packName}&apos;s mappings to them
-                are kept and show up when you import them.
-              </p>
-              <ul className="list-disc pl-5 text-muted-foreground">
-                {validationResult.warnings.map((warning) => (
-                  <li key={warning.waitingForFramework}>{warning.waitingForFramework}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
           {/* Warnings */}
-          {hasWarnings && !onlyWaiting && (
+          {hasWarnings && (
             <div className="space-y-2">
               <h4 className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                Warnings ({validationResult.warningCount})
+                {t('validationWarningsDialog.warnings', { warningCount: validationResult.warningCount })}
               </h4>
               {validationResult.warnings.map((warning, index) => (
                 <div
@@ -141,10 +123,10 @@ export function ValidationWarningsDialog({
                     <div className="text-sm">
                       <p className="text-amber-800 dark:text-amber-300">{warning.message}</p>
                       <p className="text-amber-600 mt-1 dark:text-amber-400">
-                        File: {warning.file} | Field: {warning.field}
+                        {t('validationWarningsDialog.fileField', { file: warning.file, field: warning.field })}
                       </p>
                       <p className="text-amber-700 mt-1 font-medium dark:text-amber-300">
-                        Fix: {warning.suggestion}
+                        {t('validationWarningsDialog.fix', { suggestion: warning.suggestion })}
                       </p>
                     </div>
                   </div>
@@ -156,12 +138,12 @@ export function ValidationWarningsDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isImporting}>
-            Close
+            {t('common:close')}
           </Button>
           {canImportAnyway && (
             <Button onClick={onImportAnyway} disabled={isImporting}>
               {isImporting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-              {onlyWaiting ? 'Import' : 'Import Anyway'}
+              {t('validationWarningsDialog.importAnyway')}
             </Button>
           )}
         </DialogFooter>

@@ -7,6 +7,7 @@
  */
 
 import { createElement } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Boxes,
   Building2,
@@ -20,12 +21,13 @@ import {
   Trash2,
   User,
 } from 'lucide-react'
+import { DetailsButton } from '@/components/shared/CardButtons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { ZONE_TYPES } from '@/types/domain'
-import type { AnalysisTreeNode } from './hierarchy-utils'
+import { hasDetails, type AnalysisTreeNode } from './hierarchy-utils'
 import { isSameSelection, type AnalysisSelection } from './analysis-selection'
 import { ComponentDataAssetsDisplay } from './ComponentDataAssetsDisplay'
 import { DataFlowAssetsDisplay } from './DataFlowAssetsDisplay'
@@ -67,7 +69,10 @@ interface AnalysisTreeItemProps {
   collapsedKeys: Set<string>
   onSelect: (selection: AnalysisSelection) => void
   onToggleCollapsed: (key: string) => void
-  onRequestDeleteComponent: (component: { id: number; name: string }) => void
+  /** Without it the tree is read-only. */
+  onRequestDeleteComponent?: (component: { id: number; name: string }) => void
+  /** Opens the details of the selected component, zone or flow. */
+  onOpenDetails: () => void
 }
 
 export function AnalysisTreeItem({
@@ -77,7 +82,9 @@ export function AnalysisTreeItem({
   onSelect,
   onToggleCollapsed,
   onRequestDeleteComponent,
+  onOpenDetails,
 }: AnalysisTreeItemProps) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const isGroup = node.selection === null
   const isSelected = !isGroup && isSameSelection(node.selection, selection)
   const hasChildren = node.children.length > 0
@@ -88,10 +95,9 @@ export function AnalysisTreeItem({
   const beneathCount = counts.total - ownCount
   // A group row (Flows, Boundaries) can hold nothing of its own, so it keeps the plain total.
   const splitsCount = hasChildren && !isGroup && beneathCount > 0
-  const totalTitle = splitsCount
-    ? `${ownCount} on this row, ${beneathCount} beneath it, each threat counted once`
-    : 'Threats, each counted once'
-  const badgeTitle = splitsCount ? `${counts.total} threats, ${ownCount} on this row` : `${counts.total} threats`
+  const countText = splitsCount
+    ? t('analysisTreeItem.threatsHereAndInside', { ownCount, beneathCount })
+    : t('analysisTreeItem.threats', { count: counts.total })
 
   const select = () => {
     if (node.selection) onSelect(node.selection)
@@ -106,6 +112,8 @@ export function AnalysisTreeItem({
         data-tree-key={node.key}
         onClick={select}
         onKeyDown={(event) => {
+          // A button inside the row has its own Enter and Space.
+          if (event.target !== event.currentTarget) return
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
             select()
@@ -113,7 +121,7 @@ export function AnalysisTreeItem({
         }}
         className={cn(
           'group w-full cursor-pointer rounded-md p-1.5 text-left transition-colors',
-          isSelected ? 'border border-slate-300 dark:border-border bg-slate-100 dark:bg-muted' : 'hover:bg-slate-50 dark:hover:bg-accent',
+          isSelected ? 'bg-muted' : 'hover:bg-muted/50',
           isGroup && 'mt-1'
         )}
         style={{ paddingLeft: `${6 + node.depth * 14}px` }}
@@ -128,7 +136,7 @@ export function AnalysisTreeItem({
                   event.stopPropagation()
                   onToggleCollapsed(node.key)
                 }}
-                aria-label={isCollapsed ? `Expand ${node.label}` : `Collapse ${node.label}`}
+                aria-label={isCollapsed ? t('analysisTreeItem.expand', { label: node.label }) : t('analysisTreeItem.collapse', { label: node.label })}
               >
                 <ChevronRight
                   className={cn('h-3 w-3 text-muted-foreground transition-transform', !isCollapsed && 'rotate-90')}
@@ -150,13 +158,13 @@ export function AnalysisTreeItem({
               {(node.secondaryLabel || (node.kind === 'zone' && node.trustLevel != null)) && (
                 <div className="truncate text-xs text-muted-foreground">
                   {node.secondaryLabel}
-                  {node.kind === 'zone' && node.trustLevel != null && `TL ${node.trustLevel}`}
+                  {node.kind === 'zone' && node.trustLevel != null && t('analysisTreeItem.trustLevel', { trustLevel: node.trustLevel })}
                 </div>
               )}
             </div>
           </div>
           <div className="ml-1 flex shrink-0 items-center gap-1">
-            {node.kind === 'component' && node.backendId !== undefined && node.isAnalysisOnly && (
+            {onRequestDeleteComponent && node.kind === 'component' && node.backendId !== undefined && node.isAnalysisOnly && (
               <Button
                 variant="ghost"
                 size="icon"
@@ -165,13 +173,13 @@ export function AnalysisTreeItem({
                   event.stopPropagation()
                   onRequestDeleteComponent({ id: node.backendId!, name: node.label })
                 }}
-                aria-label={`Delete ${node.label}`}
-                title="Delete component"
+                aria-label={t('analysisTreeItem.delete', { label: node.label })}
+                title={t('analysisTreeItem.deleteComponent')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
             )}
-            {node.kind === 'component' && node.backendId !== undefined && !node.isAnalysisOnly && (
+            {onRequestDeleteComponent && node.kind === 'component' && node.backendId !== undefined && !node.isAnalysisOnly && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="opacity-0 transition-opacity group-hover:opacity-100 touch:opacity-100">
@@ -180,33 +188,48 @@ export function AnalysisTreeItem({
                       size="icon"
                       className="pointer-events-none h-7 w-7 text-muted-foreground opacity-50"
                       disabled
-                      aria-label={`Cannot delete ${node.label}`}
+                      aria-label={t('analysisTreeItem.cannotDelete', { label: node.label })}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="left">
-                  This component is on a diagram. Delete it where you drew it.
+                  {t('analysisTreeItem.thisComponentIsOnADiagram')}
                 </TooltipContent>
               </Tooltip>
             )}
             {counts.exposed > 0 ? (
-              <Badge variant="outline" className="shrink-0 bg-red-100 text-xs text-red-700 dark:bg-red-950 dark:text-red-300" title={badgeTitle}>
-                {counts.exposed} exposed
+              <Badge variant="outline" className="shrink-0 bg-red-100 text-xs text-red-700 dark:bg-red-950 dark:text-red-300">
+                {t('analysisTreeItem.exposed', { exposed: counts.exposed })}
               </Badge>
-            ) : counts.addressable > 0 ? (
-              <Badge variant="outline" className="shrink-0 bg-yellow-100 text-xs text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300" title={badgeTitle}>
-                {counts.addressable} in progress
+            ) : counts.beingAddressed > 0 ? (
+              <Badge variant="outline" className="shrink-0 bg-yellow-100 text-xs text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300">
+                {t('analysisTreeItem.beingAddressed', { beingAddressed: counts.beingAddressed })}
               </Badge>
             ) : null}
             {counts.total > 0 && (
-              <span className="text-xs tabular-nums text-muted-foreground" title={totalTitle} data-testid="tree-count">
-                {splitsCount ? `(${ownCount} + ${beneathCount})` : `(${counts.total})`}
-              </span>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="text-xs tabular-nums text-muted-foreground" data-testid="tree-count">
+                    {splitsCount ? `(${ownCount} + ${beneathCount})` : `(${counts.total})`}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{countText}</TooltipContent>
+              </Tooltip>
             )}
           </div>
         </div>
+        {isSelected && hasDetails(node) && (
+          <div className="flex justify-end">
+            <DetailsButton
+              onClick={(event) => {
+                event.stopPropagation()
+                onOpenDetails()
+              }}
+            />
+          </div>
+        )}
       </div>
       {isSelected && node.kind === 'component' && <ComponentDataAssetsDisplay componentId={node.backendId} />}
       {isSelected && node.kind === 'flow' && <DataFlowAssetsDisplay dataFlowId={node.backendId} />}
@@ -221,6 +244,7 @@ export function AnalysisTreeItem({
             onSelect={onSelect}
             onToggleCollapsed={onToggleCollapsed}
             onRequestDeleteComponent={onRequestDeleteComponent}
+            onOpenDetails={onOpenDetails}
           />
         ))}
     </>

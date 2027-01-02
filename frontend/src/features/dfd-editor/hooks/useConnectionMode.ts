@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from 'react'
+import { useCallback, useState } from 'react'
 import { addEdge } from '@xyflow/react'
 import type { XYPosition } from '@xyflow/react'
 import type { DiagramNode, DiagramEdge, DataFlowEdge } from '../types'
@@ -24,12 +24,10 @@ export function useConnectionMode({
   const [mousePosition, setMousePosition] = useState<XYPosition | null>(null)
 
   // Clear connection source when connection mode is turned off
-  useEffect(() => {
-    if (!connectionMode) {
-      setConnectionSourceId(null)
-      setMousePosition(null)
-    }
-  }, [connectionMode])
+  if (!connectionMode && (connectionSourceId !== null || mousePosition !== null)) {
+    setConnectionSourceId(null)
+    setMousePosition(null)
+  }
 
   // Calculate absolute position of a node (accounting for parent offsets)
   const getAbsolutePosition = useCallback(

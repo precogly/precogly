@@ -1,10 +1,10 @@
-"""Admin management for per-tenant AI provider configs.
+"""AI provider configs in the Django admin.
 
-This is the management bridge until a first-class settings UI exists: operators
-can add, edit, and test an organization's model here. The API key is treated as
-write-only — the form accepts a new value but never renders the stored one, the
-same posture the eventual UI will take — and a "test connection" action probes
-the endpoint without running a real completion.
+People normally manage these under Settings > AI providers. This is a second way
+in for operators, when the Django admin is turned on (``DJANGO_ADMIN_ENABLED``).
+The API key is write-only here too: the form accepts a new value but never shows
+the stored one. The "test connection" action probes the endpoint without running
+a real completion.
 """
 
 from django import forms
@@ -26,8 +26,17 @@ class AIProviderConfigForm(forms.ModelForm):
 
     class Meta:
         model = AIProviderConfig
-        # api_key_encrypted is managed through the write-only api_key field above.
-        exclude = ["api_key_encrypted"]
+        # api_key_encrypted is left out: the write-only api_key field above manages it.
+        fields = [
+            "organization",
+            "name",
+            "provider_type",
+            "base_url",
+            "model",
+            "request_timeout",
+            "is_default",
+            "enabled",
+        ]
 
     def save(self, commit: bool = True) -> AIProviderConfig:
         config = super().save(commit=False)

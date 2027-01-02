@@ -1,5 +1,6 @@
 import { ThemeMenu } from '@/components/ThemeMenu'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Download, FileText, FolderOpen, Pencil, ArrowLeft, Save, ChevronDown, ShieldAlert, Undo2, Redo2, HelpCircle, ImageDown, PanelLeft, MoreHorizontal } from 'lucide-react'
@@ -104,6 +105,7 @@ export function GuestEditorHeader({
   onFileHandleChange,
   onFileHandleClear,
 }: GuestEditorHeaderProps) {
+  const { t } = useTranslation(['guest-editor', 'common'])
   const navigate = useNavigate()
   const location = useLocation()
   const guestEditor = useGuestEditor()
@@ -230,9 +232,9 @@ export function GuestEditorHeader({
       recordSaved(result)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      toast.error('Could not save the diagram')
+      toast.error(t('guestEditorHeader.couldNotSaveTheDiagram'))
     }
-  }, [buildContent, recordSaved, fileHandle, title, onFileHandleChange, onFileHandleClear])
+  }, [buildContent, recordSaved, fileHandle, title, onFileHandleChange, onFileHandleClear, t])
 
   const handleSave = useCallback(() => saveDocument(false), [saveDocument])
   const handleSaveAs = useCallback(() => saveDocument(true), [saveDocument])
@@ -310,8 +312,8 @@ export function GuestEditorHeader({
 
   // Determine save button tooltip
   const saveTooltip = fileHandle && fileName
-    ? `Save to ${fileName}`
-    : 'Save as CycloneDX JSON'
+    ? t('guestEditorHeader.saveTo', { fileName })
+    : t('guestEditorHeader.saveAsCycloneDxJson')
 
   return (
     <>
@@ -332,7 +334,9 @@ export function GuestEditorHeader({
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent side="bottom">
-                  {showComponentPanel ? 'Hide' : 'Show'} component panel
+                  {showComponentPanel
+                    ? t('guestEditorHeader.hideComponentPanel')
+                    : t('guestEditorHeader.showComponentPanel')}
                 </TooltipContent>
               </Tooltip>
               <Separator orientation="vertical" className="h-6" />
@@ -341,14 +345,14 @@ export function GuestEditorHeader({
 
           <button
             onClick={() => {
-              if (!hasUnsavedChanges || window.confirm('Changes that you made may not be saved.')) {
+              if (!hasUnsavedChanges || window.confirm(t('guestEditorHeader.changesMayNotBeSaved'))) {
                 navigate('/')
               }
             }}
             className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground text-sm"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full dark:bg-amber-950 dark:text-amber-300">Guest</span>
+            <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full dark:bg-amber-950 dark:text-amber-300">{t('guestEditorHeader.guest')}</span>
           </button>
           <div className="mr-2 min-w-0 max-w-[240px] shrink">
             {isEditingTitle ? (
@@ -376,23 +380,23 @@ export function GuestEditorHeader({
               </button>
             )}
             <p className="text-xs text-muted-foreground truncate">
-              {fileName ? fileName : 'Data Flow Diagram'}
+              {fileName ? fileName : t('guestEditorHeader.diagram')}
             </p>
           </div>
           {hasUnsavedChanges && (
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <div className="h-2 w-2 rounded-full bg-yellow-500" />
-              <span>Unsaved</span>
+              <span>{t('guestEditorHeader.unsaved')}</span>
             </div>
           )}
           <Tooltip>
             <TooltipTrigger asChild>
               <Button variant="outline" size="sm" className="bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800 dark:hover:bg-teal-950" onClick={() => setShowSystemContextModal(true)}>
                 <Pencil className="h-3.5 w-3.5 mr-1.5" />
-                Add / Edit Context
+                {t('guestEditorHeader.addEditContext')}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Define system context, data assets, and assumptions</TooltipContent>
+            <TooltipContent>{t('guestEditorHeader.defineSystemContextDataAssetsAnd')}</TooltipContent>
           </Tooltip>
 
           {/* Canvas tools (from toolbar) */}
@@ -400,19 +404,19 @@ export function GuestEditorHeader({
             <div className="hidden xl:flex items-center gap-0.5">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onUndo} disabled={!canUndo} aria-label="Undo">
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onUndo} disabled={!canUndo} aria-label={t('guestEditorHeader.undo')}>
                     <Undo2 className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">Undo (Ctrl/Cmd + Z)</TooltipContent>
+                <TooltipContent side="bottom">{t('guestEditorHeader.undoCtrlCmdZ')}</TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onRedo} disabled={!canRedo} aria-label="Redo">
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onRedo} disabled={!canRedo} aria-label={t('guestEditorHeader.redo')}>
                     <Redo2 className="h-4 w-4" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">Redo (Ctrl/Cmd + Shift + Z)</TooltipContent>
+                <TooltipContent side="bottom">{t('guestEditorHeader.redoCtrlCmdShiftZ')}</TooltipContent>
               </Tooltip>
             </div>
           )}
@@ -427,8 +431,8 @@ export function GuestEditorHeader({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="dfd3">DFD3</SelectItem>
-                  <SelectItem value="yourdon">Yourdon</SelectItem>
+                  <SelectItem value="dfd3">{t('guestEditorHeader.dfd3')}</SelectItem>
+                  <SelectItem value="yourdon">{t('guestEditorHeader.yourdon')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -441,13 +445,13 @@ export function GuestEditorHeader({
                   variant="ghost"
                   size="icon"
                   className="h-8 w-8"
-                  aria-label="Keyboard shortcuts"
+                  aria-label={t('guestEditorHeader.keyboardShortcuts')}
                   onClick={() => setShortcutsOpen(true)}
                 >
                   <HelpCircle className="h-4 w-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Keyboard shortcuts (?)</TooltipContent>
+              <TooltipContent side="bottom">{t('guestEditorHeader.keyboardShortcutsHint')}</TooltipContent>
             </Tooltip>
           </div>
 
@@ -461,17 +465,17 @@ export function GuestEditorHeader({
                   onClick={onOpenExportDialog}
                 >
                   <ImageDown className="h-4 w-4" />
-                  <span className="hidden xl:inline">Export Image</span>
+                  <span className="hidden xl:inline">{t('guestEditorHeader.exportImage')}</span>
                 </Button>
               </TooltipTrigger>
-              <TooltipContent side="bottom">Download diagram as PNG or SVG</TooltipContent>
+              <TooltipContent side="bottom">{t('guestEditorHeader.downloadDiagramAsPngOrSvg')}</TooltipContent>
             </Tooltip>
           )}
 
           {/* Overflow menu for narrow viewports */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="xl:hidden h-8 w-8" aria-label="More options">
+              <Button variant="ghost" size="icon" className="xl:hidden h-8 w-8" aria-label={t('guestEditorHeader.moreOptions')}>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -480,12 +484,12 @@ export function GuestEditorHeader({
                 <>
                   <DropdownMenuItem onClick={onUndo} disabled={!canUndo}>
                     <Undo2 className="h-4 w-4 mr-2" />
-                    Undo
+                    {t('guestEditorHeader.undo')}
                     <DropdownMenuShortcut>⌘Z</DropdownMenuShortcut>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={onRedo} disabled={!canRedo}>
                     <Redo2 className="h-4 w-4 mr-2" />
-                    Redo
+                    {t('guestEditorHeader.redo')}
                     <DropdownMenuShortcut>⇧⌘Z</DropdownMenuShortcut>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -493,17 +497,17 @@ export function GuestEditorHeader({
               )}
               {onNotationChange && (
                 <>
-                  <DropdownMenuLabel className="text-xs text-muted-foreground">Notation</DropdownMenuLabel>
+                  <DropdownMenuLabel className="text-xs text-muted-foreground">{t('guestEditorHeader.notation')}</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={notationStyle ?? 'yourdon'} onValueChange={(value) => onNotationChange(value as DFDNotationStyle)}>
-                    <DropdownMenuRadioItem value="dfd3">DFD3</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="yourdon">Yourdon</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="dfd3">{t('guestEditorHeader.dfd3')}</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="yourdon">{t('guestEditorHeader.yourdon')}</DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                   <DropdownMenuSeparator />
                 </>
               )}
               <DropdownMenuItem onClick={() => setShortcutsOpen(true)}>
                 <HelpCircle className="h-4 w-4 mr-2" />
-                Keyboard shortcuts
+                {t('guestEditorHeader.keyboardShortcuts')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -515,10 +519,10 @@ export function GuestEditorHeader({
               <TooltipTrigger asChild>
                 <Button variant="ghost" size="sm" onClick={handleOpen}>
                   <FolderOpen className="h-4 w-4 mr-2" />
-                  Open
+                  {t('guestEditorHeader.open')}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>Open a CycloneDX JSON file</TooltipContent>
+              <TooltipContent>{t('guestEditorHeader.openACycloneDxJsonFile')}</TooltipContent>
             </Tooltip>
 
             {/* Save button with Save As dropdown */}
@@ -532,7 +536,7 @@ export function GuestEditorHeader({
                     className="rounded-r-none"
                   >
                     <Save className="h-4 w-4 mr-2" />
-                    Save
+                    {t('common:save')}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>{saveTooltip}</TooltipContent>
@@ -550,11 +554,11 @@ export function GuestEditorHeader({
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={handleSave}>
                     <Save className="h-4 w-4 mr-2" />
-                    Save
+                    {t('common:save')}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleSaveAs}>
                     <Download className="h-4 w-4 mr-2" />
-                    Save As...
+                    {t('guestEditorHeader.saveAs')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -565,10 +569,10 @@ export function GuestEditorHeader({
                 <TooltipTrigger asChild>
                   <Button variant="default" size="sm" onClick={onAnalyzeThreats}>
                     <ShieldAlert className="h-4 w-4 mr-2" />
-                    Analyze Threats
+                    {t('guestEditorHeader.analyzeThreats')}
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Review and manage threats based on your diagram components</TooltipContent>
+                <TooltipContent>{t('guestEditorHeader.reviewAndManageThreatsBasedOn')}</TooltipContent>
               </Tooltip>
             )}
 
@@ -577,10 +581,10 @@ export function GuestEditorHeader({
                 <TooltipTrigger asChild>
                   <Button variant="default" size="sm" onClick={handleDownloadReport}>
                     <FileText className="h-4 w-4 mr-2" />
-                    Report
+                    {t('guestEditorHeader.report')}
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Download threat model report as Word document</TooltipContent>
+                <TooltipContent>{t('guestEditorHeader.downloadThreatModelReportAsWord')}</TooltipContent>
               </Tooltip>
             )}
           </div>
@@ -591,20 +595,20 @@ export function GuestEditorHeader({
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Keyboard shortcuts</DialogTitle>
-            <DialogDescription>Shortcuts are active when the canvas is focused and a form field is not being edited.</DialogDescription>
+            <DialogTitle>{t('guestEditorHeader.keyboardShortcuts')}</DialogTitle>
+            <DialogDescription>{t('guestEditorHeader.shortcutsAreActiveWhenTheCanvas')}</DialogDescription>
           </DialogHeader>
           <div className="divide-y rounded-md border">
             {[
-              ['Ctrl/Cmd + S', 'Save the diagram'],
-              ['Ctrl/Cmd + Z', 'Undo the last change'],
-              ['Ctrl/Cmd + Shift + Z or Ctrl/Cmd + Y', 'Redo the last undone change'],
-              ['Ctrl/Cmd + A', 'Select all nodes and edges'],
-              ['Ctrl/Cmd + C', 'Copy selected nodes'],
-              ['Ctrl/Cmd + V', 'Paste copied nodes or clipboard text into a selected node'],
-              ['Ctrl/Cmd + D', 'Duplicate selected nodes'],
-              ['Delete / Backspace', 'Delete selected nodes or edges'],
-              ['Escape', 'Deselect and cancel the active interaction'],
+              [t('guestEditorHeader.ctrlCmdS'), t('guestEditorHeader.saveTheDiagram')],
+              [t('guestEditorHeader.ctrlCmdZ'), t('guestEditorHeader.undoTheLastChange')],
+              [t('guestEditorHeader.ctrlCmdShiftZOrCtrl'), t('guestEditorHeader.redoTheLastUndoneChange')],
+              [t('guestEditorHeader.ctrlCmdA'), t('guestEditorHeader.selectAllNodesAndEdges')],
+              [t('guestEditorHeader.ctrlCmdC'), t('guestEditorHeader.copySelectedNodes')],
+              [t('guestEditorHeader.ctrlCmdV'), t('guestEditorHeader.pasteCopiedNodesOrClipboardText')],
+              [t('guestEditorHeader.ctrlCmdD'), t('guestEditorHeader.duplicateSelectedNodes')],
+              [t('guestEditorHeader.deleteBackspace'), t('guestEditorHeader.deleteSelectedNodesOrEdges')],
+              [t('guestEditorHeader.escape'), t('guestEditorHeader.deselectAndCancelTheActive')],
             ].map(([shortcut, description]) => (
               <div key={shortcut} className="flex items-center justify-between gap-4 px-3 py-2 text-sm">
                 <kbd className="rounded border bg-muted px-2 py-1 font-mono text-xs whitespace-nowrap">{shortcut}</kbd>
@@ -619,11 +623,11 @@ export function GuestEditorHeader({
       <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle>Save Diagram</DialogTitle>
-            <DialogDescription>Choose a filename for your diagram.</DialogDescription>
+            <DialogTitle>{t('guestEditorHeader.saveDiagram')}</DialogTitle>
+            <DialogDescription>{t('guestEditorHeader.chooseAFilenameForYourDiagram')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="save-filename">Filename</Label>
+            <Label htmlFor="save-filename">{t('guestEditorHeader.filename')}</Label>
             <div className="flex items-center gap-1">
               <Input
                 ref={filenameInputRef}
@@ -635,16 +639,16 @@ export function GuestEditorHeader({
                 }}
                 className="flex-1"
               />
-              <span className="text-sm text-muted-foreground shrink-0">.cdx.json</span>
+              <span className="text-sm text-muted-foreground shrink-0">{t('guestEditorHeader.cdxJson')}</span>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowSaveDialog(false)}>
-              Cancel
+              {t('common:cancel')}
             </Button>
             <Button onClick={handleConfirmSave}>
               <Download className="h-4 w-4 mr-2" />
-              Download
+              {t('common:download')}
             </Button>
           </DialogFooter>
         </DialogContent>

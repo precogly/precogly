@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseExportWarnings } from '../api/threat-models'
+import { parseExportWarnings } from '../api/versions'
 
 describe('parseExportWarnings', () => {
   it('reads the JSON list the export endpoint sends', () => {

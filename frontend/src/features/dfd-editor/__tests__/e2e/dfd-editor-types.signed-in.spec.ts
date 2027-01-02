@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { expect, request, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { SIGNED_IN_STORAGE_STATE } from '../../../../../e2e/global-setup'
+import { SIGNED_IN_STORAGE_STATE } from '../../../../../e2e/helpers'
 
 /**
  * Zone, flow and boundary types in the DFD editor (plan 11.2): network zones
@@ -11,20 +11,26 @@ import { SIGNED_IN_STORAGE_STATE } from '../../../../../e2e/global-setup'
  * ("IDMZ conduit").
  *
  * The spec builds its own threat model and diagram through the API, from the
- * canvas of the LNG process control template in fixtures/. The seed no longer
- * has an OT sample, and this spec tests the editor, not a pack. The fixture
+ * canvas of the LNG process control template in fixtures/. There is no OT
+ * sample, and this spec tests the editor, not a pack. The fixture
  * carries no database ids and no component_ref, so it cannot bind to rows of
  * any other model. The model is removed afterwards.
  */
 
 const API_URL = process.env.E2E_API_URL ?? 'http://localhost:8000'
 const MODEL_NAME = 'E2E editor types (LNG canvas)'
+const ITEM_NAME = 'Web app'
 const FIXTURE_CANVAS = JSON.parse(
   fs.readFileSync(
     path.join(process.cwd(), 'src/features/dfd-editor/__tests__/e2e/fixtures/lng-process-control-canvas.json'),
     'utf-8',
   ),
 ) as Record<string, unknown>
+
+interface ItemRow {
+  id: number
+  name: string
+}
 
 let api: APIRequestContext
 let threatModelId: number | string
@@ -48,7 +54,16 @@ test.beforeAll(async () => {
     extraHTTPHeaders: { Authorization: `Bearer ${storedAccessToken()}` },
   })
 
-  const modelResponse = await api.post('/api/threat-models/', { data: { name: MODEL_NAME } })
+  const itemsResponse = await api.get('/api/portfolio-items/')
+  expect(itemsResponse.ok(), await itemsResponse.text()).toBe(true)
+  const itemsBody = (await itemsResponse.json()) as ItemRow[] | { results: ItemRow[] }
+  const items = Array.isArray(itemsBody) ? itemsBody : itemsBody.results
+  const portfolioItem = items.find((item) => item.name === ITEM_NAME)
+  if (!portfolioItem) throw new Error(`${ITEM_NAME} is missing`)
+
+  const modelResponse = await api.post('/api/threat-models/', {
+    data: { name: MODEL_NAME, portfolioItem: portfolioItem.id },
+  })
   expect(modelResponse.ok(), await modelResponse.text()).toBe(true)
   threatModelId = ((await modelResponse.json()) as { id: number | string }).id
 
@@ -88,7 +103,7 @@ async function selectEdge(page: Page, edgeId: string): Promise<void> {
 test('a zone node carries its type and trust level, and the panel edits them', async ({ page }) => {
   await openSampleDiagram(page)
 
-  // The canvas badge and the trust level indicator of a seeded network zone.
+  // The canvas badge and the trust level indicator of a network zone.
   const controlZone = page.locator('.react-flow__node-trustZone', {
     hasText: 'Control Network (Level 0-1)',
   })
@@ -136,6 +151,8 @@ test('a signal flow shows its type on the canvas and hides the data-only fields'
   // Edge labels are drawn in React Flow's label layer, outside the edge element; they carry the edge id.
   const signalEdgeLabel = page.locator('.react-flow__edgelabel-renderer [data-id="edge-plc-actuators"]')
   await expect(signalEdgeLabel.getByTestId('flow-type-chip')).toHaveText('Signal')
+  // The template says it is not encrypted, which means nothing for a signal.
+  await expect(signalEdgeLabel.getByTitle('Not Encrypted')).toHaveCount(0)
 
   // Switching to a data flow brings protocol, encryption and the port back.
   await panel.getByTestId('flow-type-select').click()
@@ -145,8 +162,9 @@ test('a signal flow shows its type on the canvas and hides the data-only fields'
   await panel.getByRole('button', { name: 'Advanced' }).click()
   await expect(panel.getByLabel('Port')).toBeVisible()
   await expect(signalEdgeLabel.getByTestId('flow-type-chip')).toHaveCount(0)
+  await expect(signalEdgeLabel.getByTitle('Not Encrypted')).toBeVisible()
 
-  // Put the seeded flow back, so the next run (and autosave) finds it as a signal flow.
+  // Put the flow back, so the next run (and autosave) finds it as a signal flow.
   await panel.getByTestId('flow-type-select').click()
   await page.getByRole('option', { name: 'Signal flow' }).click()
   await expect(signalEdgeLabel.getByTestId('flow-type-chip')).toHaveText('Signal')

@@ -2,30 +2,35 @@ from django.contrib import admin
 
 from .models import (
     Boundary,
+    BusinessObjective,
     ComponentDataAsset,
     ComponentLibrary,
     DataAsset,
     Flow,
     FlowAsset,
-    IntegrationSource,
-    Orgsystem,
     OrgsystemComponent,
+    OrgUnitAccess,
+    PortfolioItem,
+    PortfolioItemType,
     Zone,
 )
 
 
-@admin.register(Orgsystem)
-class OrgsystemAdmin(admin.ModelAdmin):
-    list_display = ["name", "organization", "criticality", "lifecycle_state"]
-    list_filter = ["criticality", "lifecycle_state", "organization"]
-    search_fields = ["name", "owner"]
+@admin.register(PortfolioItemType)
+class PortfolioItemTypeAdmin(admin.ModelAdmin):
+    list_display = ["name", "position", "can_nest"]
 
 
-@admin.register(IntegrationSource)
-class IntegrationSourceAdmin(admin.ModelAdmin):
-    list_display = ["name", "orgsystem", "source_type", "status", "last_sync_at"]
-    list_filter = ["source_type", "status"]
+@admin.register(PortfolioItem)
+class PortfolioItemAdmin(admin.ModelAdmin):
+    list_display = ["name", "type", "parent", "owning_org_unit", "criticality"]
+    list_filter = ["type", "criticality", "lifecycle_state"]
     search_fields = ["name"]
+
+
+@admin.register(OrgUnitAccess)
+class OrgUnitAccessAdmin(admin.ModelAdmin):
+    list_display = ["portfolio_item", "org_unit", "granted_by", "created_at"]
 
 
 @admin.register(Zone)
@@ -51,8 +56,8 @@ class ComponentLibraryAdmin(admin.ModelAdmin):
 
 @admin.register(OrgsystemComponent)
 class OrgsystemComponentAdmin(admin.ModelAdmin):
-    list_display = ["name", "blueprint", "orgsystem", "component_library", "zone"]
-    list_filter = ["blueprint", "orgsystem"]
+    list_display = ["name", "blueprint", "portfolio_item", "component_library", "zone"]
+    list_filter = ["blueprint"]
     search_fields = ["name"]
 
 
@@ -90,3 +95,9 @@ class FlowAdmin(admin.ModelAdmin):
 class FlowAssetAdmin(admin.ModelAdmin):
     list_display = ["flow", "data_asset", "protection_method"]
     list_filter = ["protection_method"]
+
+
+@admin.register(BusinessObjective)
+class BusinessObjectiveAdmin(admin.ModelAdmin):
+    list_display = ["name", "portfolio_item", "criticality"]
+    search_fields = ["name"]

@@ -1,4 +1,6 @@
 import { Suspense, useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Box, Castle, Loader2, Pencil, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -33,9 +35,9 @@ interface TerrainExplorerProps {
 }
 
 const LEGEND = [
-  { color: '#64748b', label: 'Flow inside one zone' },
-  { color: '#f59e0b', label: 'Encrypted flow crossing a boundary' },
-  { color: '#ef4444', label: 'Unencrypted flow crossing a boundary', dashed: true },
+  { color: '#64748b', get label() { return i18n.t('dfd-editor:legend.insideZone') } },
+  { color: '#f59e0b', get label() { return i18n.t('dfd-editor:legend.encryptedCrossing') } },
+  { color: '#ef4444', get label() { return i18n.t('dfd-editor:legend.unencryptedCrossing') }, dashed: true },
 ]
 
 export type ViewMode = '2d' | '3d' | 'castle'
@@ -47,8 +49,11 @@ interface ViewModeToggleProps {
   showCastle: boolean
 }
 
+const LEGEND_LEVELS = ['low', 'medium', 'high', 'critical'] as const
+
 /** The "2D / 3D" switch floating over the top of the canvas. */
 export function ViewModeToggle({ mode, onChange, showCastle }: ViewModeToggleProps) {
+  const { t } = useTranslation('dfd-editor')
   // The edit panel lies over the 3D views, so there the switch keeps out of its way when space is short.
   const beside3DPanel = mode !== '2d'
   const option = (value: ViewMode, label: string, Icon: typeof Box) => (
@@ -79,7 +84,7 @@ export function ViewModeToggle({ mode, onChange, showCastle }: ViewModeTogglePro
       >
         {option('2d', '2D', Square)}
         {option('3d', '3D', Box)}
-        {showCastle && option('castle', 'Castle', Castle)}
+        {showCastle && option('castle', t('viewModeToggle.castle'), Castle)}
       </div>
     </div>
   )
@@ -107,6 +112,7 @@ export function EditPanelSlot({ mode, children }: { mode: ViewMode; children: Re
  * Moving elements and drawing flows is done in 2D.
  */
 export function TerrainExplorer({ view, nodes, edges, threats, selected, onSelect, onEditIn2D }: TerrainExplorerProps) {
+  const { t } = useTranslation('dfd-editor')
   const [showLabels, setShowLabels] = useState(true)
   const iconFor = useTechnologyIconLookup()
 
@@ -127,13 +133,13 @@ export function TerrainExplorer({ view, nodes, edges, threats, selected, onSelec
     <div className="relative h-full w-full" data-testid={view === 'castle' ? 'castle-view' : 'terrain-view'}>
       {isEmpty ? (
         <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-          Add some components in 2D to see them in 3D.
+          {t('terrainExplorer.addSomeComponentsIn2DTo')}
         </div>
       ) : (
         <Suspense
           fallback={
             <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Loading 3D view…
+              <Loader2 className="h-4 w-4 animate-spin" />{' '}{t('terrainExplorer.loading3DView')}
             </div>
           }
         >
@@ -147,7 +153,7 @@ export function TerrainExplorer({ view, nodes, edges, threats, selected, onSelec
 
       {/* Legend and hints */}
       <div className="absolute bottom-3 left-3 max-w-md rounded-md border bg-background/90 p-2 text-[11px] shadow-sm">
-        <div className="mb-1 font-semibold">{view === 'castle' ? 'Castle view' : '3D view'}</div>
+        <div className="mb-1 font-semibold">{view === 'castle' ? t('terrainExplorer.castleView') : t('terrainExplorer.view3D')}</div>
         {LEGEND.map((item) => (
           <div key={item.label} className="flex items-center gap-2">
             <span
@@ -158,29 +164,29 @@ export function TerrainExplorer({ view, nodes, edges, threats, selected, onSelec
           </div>
         ))}
         <div className="mt-1 flex items-center gap-1.5">
-          {(['low', 'medium', 'high', 'critical'] as const).map((level) => (
+          {LEGEND_LEVELS.map((level) => (
             <span key={level} className="inline-flex items-center gap-1">
               <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: THREAT_LEVEL_COLORS[level] }} />
-              {level}
+              {t(`terrainExplorer.level.${level}`)}
             </span>
           ))}
         </div>
         <div className="mt-1 text-muted-foreground">
           {view === 'castle'
-            ? 'Higher wall = higher trust. More open threats = more fire; smoke only = being mitigated.'
-            : 'Taller terrace = higher trust.'}{' '}
-          Drag to orbit, right-drag to pan, scroll to zoom. Click to edit; move elements and draw flows in 2D.
+            ? t('terrainExplorer.castleLegend')
+            : t('terrainExplorer.terraceLegend')}{' '}
+          {t('terrainExplorer.howToMove')}
         </div>
         <label className="mt-1 flex items-center gap-1.5">
           <input type="checkbox" checked={showLabels} onChange={(event) => setShowLabels(event.target.checked)} />
-          Show all labels
+          {t('terrainExplorer.showAllLabels')}
         </label>
       </div>
 
       {selected && (
         // Left of the edit panel, which is 20rem wide.
         <Button size="sm" className="absolute right-[20.75rem] top-14 shadow-sm" onClick={() => onEditIn2D(selected)}>
-          <Pencil className="mr-1.5 h-3.5 w-3.5" /> Show in 2D
+          <Pencil className="mr-1.5 h-3.5 w-3.5" />{' '}{t('terrainExplorer.showIn2D')}
         </Button>
       )}
     </div>

@@ -29,11 +29,9 @@ export function useBoundaryMode({
   useEffect(() => { boundarySourceIdRef.current = boundarySourceId }, [boundarySourceId])
 
   // Clear boundary source when boundary mode is turned off
-  useEffect(() => {
-    if (!boundaryMode) {
-      setBoundarySourceId(null)
-    }
-  }, [boundaryMode])
+  if (!boundaryMode && boundarySourceId !== null) {
+    setBoundarySourceId(null)
+  }
 
   // Enable boundary mode only when there are at least 2 zones
   const enableBoundaryMode = useCallback(

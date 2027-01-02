@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Database, ChevronDown, ChevronUp, Lock, LockOpen } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { useFlowAssets } from '@/features/threat-models/api/flow-assets'
@@ -8,17 +9,18 @@ export function DataFlowAssetsDisplay({
 }: {
   dataFlowId: number | undefined
 }) {
+  const { t } = useTranslation(['dfd-editor', 'common'])
   const [collapsed, setCollapsed] = useState(false)
   const { data: flowDataAssets = [] } = useFlowAssets(dataFlowId)
 
   if (!dataFlowId || flowDataAssets.length === 0) return null
 
   const protectionLabels: Record<string, string> = {
-    encrypted: 'Encrypted',
-    masked: 'Masked',
-    tokenized: 'Tokenized',
-    hashed: 'Hashed',
-    none: 'None',
+    encrypted: t('dataFlowAssetsDisplay.encrypted'),
+    masked: t('dataFlowAssetsDisplay.masked'),
+    tokenized: t('dataFlowAssetsDisplay.tokenized'),
+    hashed: t('dataFlowAssetsDisplay.hashed'),
+    none: t('common:none'),
   }
 
   return (
@@ -32,7 +34,7 @@ export function DataFlowAssetsDisplay({
       >
         <div className="flex items-center gap-1.5">
           <Database className="h-3 w-3 text-purple-600 dark:text-purple-400" />
-          <span className="font-medium text-muted-foreground">Data Assets</span>
+          <span className="font-medium text-muted-foreground">{t('dataFlowAssetsDisplay.dataAssets')}</span>
           <Badge variant="secondary" className="h-4 px-1 text-[10px]">
             {flowDataAssets.length}
           </Badge>

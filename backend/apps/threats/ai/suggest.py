@@ -5,8 +5,8 @@ threat is worse than one with no AI at all, so we never let the model produce
 free-form findings. Instead we:
 
 1. Gather the *real* library threats already associated with the component's
-   type (the same candidate pool the deterministic ``generate_threats`` action
-   draws from), minus any the component already has.
+   type (what Precogly suggests without AI), minus any the component already
+   has or someone marked "Not relevant".
 2. Ask the model only to *select* the most relevant of those and explain why
    each applies to this component — a ranking-and-rationale task, not invention.
 3. Discard any suggestion whose id is not in the candidate pool.
@@ -19,15 +19,13 @@ one through the normal create path.
 
 from __future__ import annotations
 
-from django.db.models import Q
-
 from apps.ai import resolve_provider_for_component
 from apps.ai.utils import extract_json_object
-from apps.threat_models.models import ThreatModelLibraryPack
-from apps.threats.models import ComponentLibraryThreat, InstanceThreat, Rating
+from apps.threats.models import Severity
+from apps.threats.suggestions import SuggestedThreat, ThreatSuggestions
 
 # Keep the prompt and the validation honest about which severities exist.
-VALID_SEVERITIES = {choice.value for choice in Rating.Level}
+VALID_SEVERITIES = {choice.value for choice in Severity}
 
 # A single model call is bounded by how many candidates we hand it. Real packs
 # rarely associate more than a few dozen threats with one component type, but we
@@ -37,45 +35,11 @@ VALID_SEVERITIES = {choice.value for choice in Rating.Level}
 MAX_CANDIDATES = 40
 
 
-def candidate_library_threats(component):
-    """Library threats applicable to ``component`` that it doesn't already have.
-
-    Mirrors the candidate selection in
-    ``apps.threats.services.generate_threats_for_component`` (component- or
-    both-scoped threats, filtered to the threat model's connected packs) so the
-    AI suggests from exactly the pool the deterministic generator would use.
-    Threats already present on the component are excluded — we suggest gaps, not
-    duplicates.
-    """
-    if not component.component_library_id:
-        return ComponentLibraryThreat.objects.none()
-
-    library_threats = ComponentLibraryThreat.objects.filter(
-        component_library_id=component.component_library_id,
-        applies_to__in=[
-            ComponentLibraryThreat.AppliesTo.COMPONENT,
-            ComponentLibraryThreat.AppliesTo.BOTH,
-        ],
-    ).select_related("threat_library", "threat_library__source_pack")
-
-    # Restrict to packs connected to this threat model; always allow custom or
-    # legacy threats (no source pack) through, matching the generator.
-    if component.blueprint_id:
-        connected_pack_ids = ThreatModelLibraryPack.objects.filter(
-            threat_model_id=component.blueprint.threat_model_id
-        ).values_list("library_pack_id", flat=True)
-        library_threats = library_threats.filter(
-            Q(threat_library__source_pack_id__in=connected_pack_ids)
-            | Q(threat_library__source_pack__isnull=True)
-        )
-
-    already_present = InstanceThreat.objects.filter(
-        targets__component=component
-    ).values_list("threat_library_id", flat=True)
-
-    return library_threats.exclude(threat_library_id__in=already_present)[
-        :MAX_CANDIDATES
-    ]
+def candidate_library_threats(component) -> list[SuggestedThreat]:
+    """What Precogly suggests for ``component`` anyway, most severe first: the
+    AI only ranks and explains, so it never adds to that list."""
+    found = ThreatSuggestions(component.blueprint.threat_model).for_all_targets()
+    return found["component"].get(component.pk, [])[:MAX_CANDIDATES]
 
 
 def suggest_component_threats(component, *, user=None) -> list[dict]:
@@ -89,14 +53,14 @@ def suggest_component_threats(component, *, user=None) -> list[dict]:
     ``user`` (the requester) is recorded on the usage row this call meters, so
     the org admin's report can attribute spend per person.
     """
-    candidates = list(candidate_library_threats(component))
+    candidates = candidate_library_threats(component)
     if not candidates:
         return []
 
     # Index by the threat-library id we hand to the model; this is also the id
     # the create endpoint needs, so a validated suggestion maps straight to a
     # create payload with no extra lookups.
-    by_id = {clt.threat_library_id: clt for clt in candidates}
+    by_id = {candidate.threat_library.pk: candidate for candidate in candidates}
 
     # Resolve the model for this component's organization (its own config if it
     # brought one, else the operator-wide fallback). We do this only after
@@ -114,31 +78,29 @@ def suggest_component_threats(component, *, user=None) -> list[dict]:
         threat_library_id = selection.get("id")
         # The trust boundary: silently drop anything the model invented or that
         # isn't in the candidate pool we offered.
-        clt = by_id.get(threat_library_id)
-        if clt is None:
+        candidate = by_id.get(threat_library_id)
+        if candidate is None:
             continue
 
-        threat = clt.threat_library
+        threat = candidate.threat_library
         suggestions.append(
             {
                 "threat_library": threat_library_id,
                 "threat_name": threat.name,
                 "threat_description": threat.description,
-                "default_level": clt.default_level,
+                "severity": candidate.severity,
                 # Trust the model's severity only if it's a real choice;
                 # otherwise fall back to the pack's default.
                 "suggested_severity": _coerce_severity(
-                    selection.get("severity"), clt.default_level
+                    selection.get("severity"), candidate.severity
                 ),
                 "rationale": _clean_rationale(selection.get("rationale")),
                 "taxonomy": _taxonomy_tags(threat),
                 # Citation back to the grounding source builds reviewer trust:
                 # "suggested from <pack>" beats an unattributed assertion.
                 "source": {
-                    "qualified_slug": threat.qualified_slug,
-                    "pack_name": (
-                        threat.source_pack.name if threat.source_pack else None
-                    ),
+                    "qualified_slug": f"{threat.source_pack.slug}/{threat.slug}",
+                    "pack_name": threat.source_pack.name,
                 },
             }
         )
@@ -155,14 +117,16 @@ def _build_messages(component, candidates) -> list[dict[str, str]]:
         "candidate threats provided — never invent new threats. Respond with a "
         "single JSON object of the form "
         '{"suggestions": [{"id": <candidate id>, "severity": '
-        '"low|medium|high|critical", "rationale": "<one or two sentences on why '
+        '"negligible|low|medium|high|critical", "rationale": "<one or two sentences on why '
         'this threat applies to THIS component>"}]}. Order suggestions from most '
         "to least relevant. Omit candidates that are not relevant rather than "
         "padding the list."
     )
 
     component_block = _describe_component(component)
-    candidate_lines = "\n".join(_describe_candidate(clt) for clt in candidates)
+    candidate_lines = "\n".join(
+        _describe_candidate(candidate) for candidate in candidates
+    )
     user = (
         f"Component under review:\n{component_block}\n\n"
         f"Candidate threats (choose by id):\n{candidate_lines}\n\n"
@@ -187,9 +151,9 @@ def _describe_component(component) -> str:
     return "\n".join(parts)
 
 
-def _describe_candidate(clt) -> str:
+def _describe_candidate(candidate) -> str:
     """One line per candidate: id, name, default severity, taxonomy, description."""
-    threat = clt.threat_library
+    threat = candidate.threat_library
     tags = ", ".join(_taxonomy_tags(threat))
     tag_suffix = f" [{tags}]" if tags else ""
     # Trim long descriptions so a big candidate set stays within a small model's
@@ -198,8 +162,8 @@ def _describe_candidate(clt) -> str:
     if len(description) > 240:
         description = description[:237] + "..."
     return (
-        f"- id={clt.threat_library_id} | {threat.name} "
-        f"(default severity: {clt.default_level}){tag_suffix}: {description}"
+        f"- id={threat.pk} | {threat.name} "
+        f"(default severity: {candidate.severity}){tag_suffix}: {description}"
     )
 
 

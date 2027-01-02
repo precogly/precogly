@@ -1,208 +1,139 @@
 # Configuration
 
-Precogly is configured through environment variables defined in a `.env` file at the project root. A commented example is provided at `.env.example`:
+Precogly runs without any settings. To change one, copy the example file and edit it:
 
 ```bash
 cp .env.example .env
+docker compose up -d
 ```
 
-For local development, Precogly works out of the box without a `.env` file — sensible defaults are built into the Docker Compose configuration. The `.env` file is only needed when you want to override defaults or deploy to production.
+Never commit `.env`.
 
-## Environment Variables
+## The settings that matter
 
-The values below reflect what `.env.example` provides for local development.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `FRONTEND_URL` | _(empty)_ | The address people open, such as `https://precogly.example.com`, without a `/` at the end. Emails and connected apps use it. **Set it on a server.** |
+| `PRECOGLY_PORT` | `80` | The port on this machine. `127.0.0.1:8080` opens it only to a proxy on the same machine |
+| `POSTGRES_PASSWORD` | a published default | The database password. Set it before the first start: the database keeps the one it was made with. No port of the database is open |
 
-### Database
+## HTTPS
 
-| Variable            | Dev Value                | Description          |
-| ------------------- | ------------------------ | -------------------- |
-| `POSTGRES_DB`       | `precogly`               | Database name        |
-| `POSTGRES_USER`     | `precogly`               | Database user        |
-| `POSTGRES_PASSWORD` | `precogly_dev_password`  | Database password    |
-| `DATABASE_URL`      | `postgres://precogly:precogly_dev_password@db:5432/precogly` | Full connection string (uses `db` hostname inside Docker) |
+An address in `FRONTEND_URL` that starts with `https://` turns on the redirect to HTTPS, HSTS for one year (including subdomains) and secure cookies.
 
-### Django
+Precogly holds no certificate itself. Put a proxy in front that does, and that sends `X-Forwarded-Proto`.
 
-| Variable                  | Dev Value                           | Description                |
-| ------------------------- | ----------------------------------- | -------------------------- |
-| `SECRET_KEY`              | `django-insecure-dev-key-change-in-production` | Django secret key |
-| `DEBUG`                   | `True`                              | Enable debug mode          |
-| `ALLOWED_HOSTS`           | `localhost,127.0.0.1`               | Accepted hostnames         |
-| `DJANGO_SETTINGS_MODULE`  | `config.settings.development`       | Settings module to use     |
+## Keys
 
-### CORS & Frontend
+Precogly makes two keys on the first start and keeps them in the `keys_data` volume:
 
-| Variable               | Dev Value                                       | Description                       |
-| ---------------------- | ----------------------------------------------- | --------------------------------- |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost`          | Origins allowed for API requests |
-| `FRONTEND_URL`         | `http://localhost:5173`                          | Used for password reset links     |
+| Variable | Used for |
+| --- | --- |
+| `SECRET_KEY` | Signs sign-ins, reset links and invitation links |
+| `AI_SECRET_KEY` | Encrypts the saved API keys and the mail password |
 
-### AI model endpoints
+Set them only to keep them somewhere else, such as a secrets manager. `SECRET_KEY` needs at least 32 random characters:
 
-Organizations configure their own model endpoint in the settings UI and Precogly
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+`AI_SECRET_KEY` has its own format:
+
+```bash
+docker compose exec backend python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+A new `SECRET_KEY` signs everyone out. After a new `AI_SECRET_KEY`, enter the saved API keys and the mail password again.
+
+## Email
+
+Email is optional. It sends invitations and password reset links. Set it up in the app under **Settings > Organization**: mail server, port, security (STARTTLS, TLS or none), username, password and from address. Use the test button to check it. Without email, an Admin copies links and sends them.
+
+## AI
+
+See [AI Features](../guides/ai-features.md) for setting up a provider in the app. These variables set a fallback provider for the whole installation:
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `AI_SUGGESTIONS_ENABLED` | `False` | Turn the fallback provider on |
+| `AI_BASE_URL` | `http://localhost:1234/v1` | OpenAI-compatible base URL |
+| `AI_MODEL` | `local-model` | Model name sent to the endpoint |
+| `AI_API_KEY` | _(empty)_ | Key for the endpoint, if it needs one |
+| `AI_REQUEST_TIMEOUT` | `60` | Seconds before a request times out |
+
+### A model on the same machine
+
+Precogly runs in a container, so `localhost` is not your machine. This setting forwards port 1234, where LM Studio listens:
+
+```bash
+COMPOSE_PROFILES=local-ai
+AI_PROVIDER_URL_POLICY=allow-loopback
+```
+
+The address of the model is then `http://localhost:1234/v1`.
+
+### Which model addresses are allowed
+
+An Admin sets the model endpoint in Settings and Precogly
 fetches that URL from the server, so `AI_PROVIDER_URL_POLICY` bounds where those
 requests can go.
 
 | Value            | Permits                                          | Default in    |
 | ---------------- | ------------------------------------------------ | ------------- |
-| `allow-loopback` | `127.0.0.0/8` and `::1`, plus public addresses    | development   |
-| `deny-private`   | Public addresses only                            | production    |
+| `allow-loopback` | `127.0.0.0/8` and `::1`, plus public addresses    | the development stack |
+| `deny-private`   | Public addresses only                            | Precogly |
 
-You do not normally set this. A local install runs a model on the same host, so
-development settings permit loopback; production settings do not, because any
-member can save an endpoint and new signups join the primary organization
-automatically — a permissive policy there would let anyone who can register make
-the server issue requests from inside your network.
+A saved address must not make the server send requests inside your network, so only
+public addresses work by default. The development stack permits loopback, because
+developers run a model on the same machine.
 
-Set it explicitly to override, most often `allow-loopback` in production when the
-model really does run beside Precogly.
+Set `allow-loopback` when the model really does run beside Precogly.
 
 Neither value permits private or link-local ranges: `169.254.169.254` and
 `10.0.0.0/8` are refused under both. `allow-loopback` reaches a model on the same
 host; it does not reach the cloud metadata service.
 
-### MCP endpoint
+## Library packs
 
-Precogly serves an [MCP server](../guides/mcp.md) at `/mcp`. These two variables
-tell it the public address it is reached at.
+`PACK_CATALOG_URL` says where the catalog of the **Libraries** page is.
 
-| Variable           | Default                     | Description |
-| ------------------ | --------------------------- | ----------- |
-| `MCP_RESOURCE_URL` | `http://localhost:8000/mcp` | Full public URL of the MCP endpoint, for example `https://yourdomain.com/mcp`. |
-| `MCP_ISSUER_URL`   | `http://localhost:8000`     | Public root URL of Precogly, for example `https://yourdomain.com`. MCP clients sign in through it. |
+- **Network.** The server needs outbound HTTPS to github.com and GitHub's release download hosts. Without it the page says that the pack library could not be reached. Imported packs still work, and you can upload a pack as a file.
+- **Default.** `https://github.com/precogly/library-packs/releases/download/catalog-v0.6/catalog.json`, the catalog for v0.6. A pack published there reaches you within about 10 minutes.
+- **Freeze to one release.** Set `https://github.com/precogly/library-packs/releases/download/<tag>/catalog.json`, with a release tag.
+- **Turn it off.** Set it to an empty value. Only imported packs are listed.
+- **Offline sites.** On another machine, download a release's `catalog.json` and every `.tar.gz` file from [the library-packs releases](https://github.com/precogly/library-packs/releases). Put them in one folder on an internal web server and set `PACK_CATALOG_URL` to that `catalog.json`.
 
-The defaults work for a local install. On any other address, set both.
-`MCP_RESOURCE_URL` must be the exact URL clients connect to: tokens are issued for
-that address and checked against it, so a mismatch rejects every token.
+Only `http://` and `https://` addresses are accepted. With any other, the backend does not start, and the error `precogly.E002` names the address.
 
-## Settings Modules
+## MCP
 
-Precogly uses split settings for different environments:
+Precogly serves an [MCP server](../guides/mcp.md) at `/mcp`. Its address follows `FRONTEND_URL`. When you use another port without `FRONTEND_URL`, set `FRONTEND_URL=http://localhost:8080` for MCP clients.
 
-| Module                        | When used   | Key differences                                |
-| ----------------------------- | ----------- | ---------------------------------------------- |
-| `config.settings.development` | Local dev   | `DEBUG=True`, permissive CORS, debug toolbar   |
-| `config.settings.production`  | Deployment  | `DEBUG=False`, HTTPS enforced, strict CORS     |
+`MCP_RESOURCE_URL` and `MCP_ISSUER_URL` override the two addresses, for a setup where MCP clients use another one. Tokens are checked against `MCP_RESOURCE_URL`, so it must be the exact URL that clients connect to.
 
-Set the active module via `DJANGO_SETTINGS_MODULE`.
+## The Django admin
 
-!!! note "Development overrides"
-    The development settings module explicitly enables `DEBUG`, allows all CORS origins, and fixes the accepted host list for the local containers. Changing `DEBUG`, `CORS_ALLOWED_ORIGINS`, or `ALLOWED_HOSTS` in `.env` does not override those development-only values. Use `config.settings.production` and the production Compose configuration when validating deployment settings.
+Precogly has a second, technical panel at `/admin/` that shows the database records. It is **off by default**: `/admin/` answers "not found". You don't need it to run Precogly, and Precogly's own Admins have no access to it.
 
-## Production Deployment
+Whoever signs in there can read and change nearly everything, past the access levels and approvals. There is no limit on password guesses and no second sign-in step. So turn it on only while you need it:
 
-Use the production Docker Compose file:
+1. Set `DJANGO_ADMIN_ENABLED=True` in `.env` and run `docker compose up -d`.
+2. Make an account for it, with a long, unique password: `docker compose exec backend python manage.py createsuperuser`.
+3. On a server, let only your own network or VPN reach `/admin/`. Set that in the proxy in front of Precogly.
+4. When you are done, remove the setting and run `docker compose up -d` again.
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
-```
+The development stack has it on.
 
-### Required Production Variables
+Locked out of Precogly? You don't need the panel: `docker compose exec backend python manage.py admin_link` prints a password reset link for an Admin.
 
-These **must** be set in your `.env` for production:
+## Less common
 
-```bash
-SECRET_KEY=your-random-secret-key-here
-POSTGRES_PASSWORD=a-strong-database-password
-ALLOWED_HOSTS=yourdomain.com
-CORS_ALLOWED_ORIGINS=https://yourdomain.com
-FRONTEND_URL=https://yourdomain.com
-DJANGO_SETTINGS_MODULE=config.settings.production
-MCP_RESOURCE_URL=https://yourdomain.com/mcp
-MCP_ISSUER_URL=https://yourdomain.com
-```
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ALLOWED_HOSTS` | the host in `FRONTEND_URL`, `localhost` and `127.0.0.1` | Host names the backend answers to. Without `FRONTEND_URL`, any |
+| `POSTGRES_DB`, `POSTGRES_USER` | `precogly` | Database name and user |
 
-Without the two `MCP_` variables, the [MCP endpoint](../guides/mcp.md) keeps its `localhost` defaults and every client fails to sign in.
+## Showing Precogly inside another tool
 
-!!! warning
-    Never use the default `SECRET_KEY` or `POSTGRES_PASSWORD` in production. Generate a random secret key with:
-
-    ```bash
-    python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
-    ```
-
-### What Production Settings Enable
-
-The production settings module automatically configures HTTPS redirect, HSTS, secure cookies, `X-Frame-Options: DENY`, and content type sniffing protection. The frontend is served by nginx as a static bundle.
-
-The frontend also refuses to load in a frame on another site: `frontend/nginx.conf` and `frontend/vercel.json` send `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. To embed Precogly in another tool, change `frame-ancestors 'none'` to list the tool's address, for example `frame-ancestors https://risk-tool.example`, and remove the `X-Frame-Options` header, which has no supported way to allow one site.
-
-## AI Threat Suggestions (Bring Your Own Model)
-
-For the complete user-facing guide—including how to set up an AI provider, AI threat suggestions, AI-powered DFD generation, usage reporting, and key handling—see [AI Features](../guides/ai-features.md).
-
-The operator-wide fallback provider is configured with these environment variables:
-
-When enabled, the AI connects Precogly to a language model for two workflows:
-
-- **Threat suggestions** rank threats from your installed library packs against a component and explain why each applies.
-- **DFD generation** analyzes an uploaded architecture image, lets you review the detected structure and clarifying questions, and creates an editable data flow diagram.
-
-![AI provider settings in the organization settings page](../assets/images/ai-provider-settings.png)
-
-Provider resolution follows a two-tier chain:
-
-1. **Per-organization config** — if the org has saved its own AI provider through the settings UI, that provider is used.
-2. **Operator fallback** — the `AI_*` environment variables below. Used when an organization has no provider of its own.
-3. **Disabled** — if neither is configured, AI features return a clear "not configured" response and the UI routes users to the provider setup page.
-
-### Environment Variables
-
-| Variable                | Default                          | Description |
-| ----------------------- | -------------------------------- | ----------- |
-| `AI_SUGGESTIONS_ENABLED`| `False`                          | Master switch. Set to `True` to enable the operator-wide fallback provider. |
-| `AI_BASE_URL`           | `http://localhost:1234/v1`       | OpenAI-compatible base URL (the root that exposes `/chat/completions`). |
-| `AI_MODEL`              | `local-model`                    | Model identifier sent in the API request. Must match what the endpoint serves. |
-| `AI_API_KEY`            | _(empty)_                        | API key for the endpoint. Optional — local servers (LM Studio, Ollama) typically don't require one. |
-| `AI_REQUEST_TIMEOUT`    | `60`                             | Seconds before a suggestion request times out. Increase for slower local models. |
-| `AI_SECRET_KEY`         | _(empty)_                        | Fernet key that encrypts per-organization API keys at rest. Only required when orgs store their own keys via the UI. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. |
-
-### Common Provider Configurations
-
-**LM Studio** (local, default):
-
-```bash
-AI_SUGGESTIONS_ENABLED=True
-AI_BASE_URL=http://localhost:1234/v1
-AI_MODEL=local-model
-```
-
-**Ollama** (local, with OpenAI compatibility):
-
-```bash
-AI_SUGGESTIONS_ENABLED=True
-AI_BASE_URL=http://localhost:11434/v1
-AI_MODEL=llama3
-```
-
-**OpenAI**:
-
-```bash
-AI_SUGGESTIONS_ENABLED=True
-AI_BASE_URL=https://api.openai.com/v1
-AI_MODEL=gpt-4o
-AI_API_KEY=sk-your-key-here
-```
-
-### Per-Organization Overrides
-
-Organizations can bring their own model by saving an AI provider config through the settings UI (**Settings → AI Providers**). This overrides the operator fallback for that organization only. The stored API key is encrypted at rest using `AI_SECRET_KEY`.
-
-![Per-organization AI provider configuration in settings](../assets/images/ai-org-provider-config.png)
-
-### Using AI Suggestions
-
-Once a provider is configured, an owl icon appears next to components in the threat analysis workspace. Click it to get AI-generated threat suggestions for that component.
-
-![The owl icon in the threat analysis workspace triggers AI suggestions](../assets/images/ai-owl-suggestion.png)
-
-### Generating a DFD with AI
-
-Open a DFD and click **Generate** in the editor toolbar. Enter the application context, upload a JPEG, PNG, or WebP architecture diagram, review the detected components and flows, then generate the editable DFD. See the [DFD editor guide](../concepts/dfd-editor.md#generate-a-dfd-from-an-image) for the full workflow.
-
-### Reviewing AI Usage
-
-Organization settings include an **AI Usage** report with total cost, total tokens, average tokens per call, and usage over time. Breakdowns show usage by feature, user, and model/provider. Self-hosted providers can report token activity without a dollar cost.
-
-!!! note
-    `AI_SECRET_KEY` is separate from Django's `SECRET_KEY` so it can be rotated independently. Rotating it invalidates any stored per-org API keys, which must then be re-entered.
+Precogly refuses to load in a frame on another site. `frontend/nginx.conf` and `frontend/vercel.json` send `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. To embed Precogly in another tool, change `frame-ancestors 'none'` to list the tool's address, for example `frame-ancestors https://risk-tool.example`, and remove the `X-Frame-Options` header, which has no supported way to allow one site.

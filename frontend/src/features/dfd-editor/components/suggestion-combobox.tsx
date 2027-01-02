@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n'
 import { Check, ChevronsUpDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -27,8 +29,9 @@ export function SuggestionCombobox({
   value,
   onChange,
   suggestions,
-  placeholder = 'Select or type...',
+  placeholder = i18n.t('dfd-editor:suggestionCombobox.selectOrType'),
 }: SuggestionComboboxProps) {
+  const { t } = useTranslation('dfd-editor')
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
 
@@ -74,24 +77,24 @@ export function SuggestionCombobox({
       <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command>
           <CommandInput
-            placeholder="Search or type custom..."
+            placeholder={t('suggestionCombobox.searchOrTypeCustom')}
             value={search}
             onValueChange={setSearch}
           />
           <CommandList>
             {filtered.length === 0 && !search.trim() && (
-              <CommandEmpty>No suggestions found.</CommandEmpty>
+              <CommandEmpty>{t('suggestionCombobox.noSuggestionsFound')}</CommandEmpty>
             )}
             {search.trim() && !filtered.some((s) => s.value === search.trim()) && (
-              <CommandGroup heading="Custom">
+              <CommandGroup heading={t('suggestionCombobox.custom')}>
                 <CommandItem value={`custom-${search}`} onSelect={handleCustomValue}>
                   <Check className={cn('mr-2 h-4 w-4', value === search.trim() ? 'opacity-100' : 'opacity-0')} />
-                  Use &quot;{search.trim()}&quot;
+                  {t('suggestionCombobox.use', { search: search.trim() })}
                 </CommandItem>
               </CommandGroup>
             )}
             {filtered.length > 0 && (
-              <CommandGroup heading="Suggestions">
+              <CommandGroup heading={t('suggestionCombobox.suggestions')}>
                 {filtered.map((suggestion) => (
                   <CommandItem
                     key={suggestion.value}

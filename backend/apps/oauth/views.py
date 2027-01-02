@@ -256,20 +256,25 @@ def live_access_tokens(user):
 
 def revoke_access(user, application_id):
     """Revoke every token and grant `user` holds for an application."""
+    _revoke(user=user, application_id=application_id)
+
+
+def revoke_all_access(user):
+    """Revoke every token and grant `user` holds, for all applications."""
+    _revoke(user=user)
+
+
+def _revoke(**whose):
     # Refresh tokens first: `revoke` marks each one revoked and deletes the access
     # token it last issued. Deleting the remaining access tokens and grants then
     # leaves the client nothing to use or exchange.
     with transaction.atomic():
         for refresh_token in get_refresh_token_model().objects.filter(
-            user=user, application_id=application_id, revoked__isnull=True
+            revoked__isnull=True, **whose
         ):
             refresh_token.revoke()
-        get_access_token_model().objects.filter(
-            user=user, application_id=application_id
-        ).delete()
-        get_grant_model().objects.filter(
-            user=user, application_id=application_id
-        ).delete()
+        get_access_token_model().objects.filter(**whose).delete()
+        get_grant_model().objects.filter(**whose).delete()
 
 
 class AuthorizedApplicationsView(APIView):

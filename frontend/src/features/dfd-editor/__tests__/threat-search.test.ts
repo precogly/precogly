@@ -26,7 +26,7 @@ describe('parseThreatSearch', () => {
 })
 
 describe('threatMatchesSearch', () => {
-  const threat = { number: 7, threatName: 'Unauthorized command injection', targetNames: ['PLC', 'Control signals'] }
+  const threat = { number: 7, name: 'Unauthorized command injection', targetNames: ['PLC', 'Control signals'] }
 
   it('matches everything on an empty search', () => {
     expect(threatMatchesSearch(threat, parseThreatSearch(''))).toBe(true)
